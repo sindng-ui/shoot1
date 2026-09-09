@@ -93,9 +93,14 @@ namespace HappyShoot.Domain.Settings
 
         public static void SetUiScale(float scale)
         {
-            UiScale = Math.Max(0.8f, Math.Min(1.25f, scale));
+            UiScale = Math.Max(0.8f, Math.Min(2.0f, scale));
             _storage?.SetFloat(KeyUiScale, UiScale);
             _storage?.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void TriggerSettingsChanged()
+        {
             OnSettingsChanged?.Invoke();
         }
 

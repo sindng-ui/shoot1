@@ -34,15 +34,17 @@ namespace HappyShoot.View.Utils
             bool isSide = (viewDir == HeroSpriteHelper.ViewDirection.Side);
             bool isBack = (viewDir == HeroSpriteHelper.ViewDirection.Back || viewDir == HeroSpriteHelper.ViewDirection.BackDiagonal);
 
-            // Dominant right-hand position:
-            // - FrontDiagonal: Screen-right hand (+0.19m) when facing left (SW), Screen-left hand (-0.19m) when facing right (SE)
-            // - Side profile: Hand is +0.08m (East) or -0.08m (West)
-            // - Front / Back: Symmetrical hand offsets
-            float handX = isSide ? (isFacingLeft ? -0.08f : 0.08f) : (isFacingLeft ? 0.19f : -0.19f);
-            float handY = isSide ? -0.10f : -0.09f;
+            // Dominant hand position correctly aligned with chibi wizard sleeves & gloves:
+            // - Side: Hand at +/- 0.22m
+            // - Diagonal: Hand at +/- 0.26m
+            // - Front / Back: Symmetrical hands at +/- 0.28m, height at -0.16m
+            float handX = isSide ? (isFacingLeft ? -0.22f : 0.22f)
+                        : (isDiag ? (isFacingLeft ? -0.26f : 0.26f)
+                        : (isFacingLeft ? -0.28f : 0.28f));
+            float handY = isBack ? -0.14f : -0.16f;
 
-            float baseAngle = isSide ? (isFacingLeft ? 25f : -25f) : (isFacingLeft ? -25f : 25f);
-            bool weaponFlip = isSide ? isFacingLeft : !isFacingLeft;
+            float baseAngle = isFacingLeft ? 22f : -22f;
+            bool weaponFlip = isFacingLeft;
             int sortingOrder = isBack ? 15 : 17;
 
             return new StaffPlacement
@@ -51,7 +53,7 @@ namespace HappyShoot.View.Utils
                 RotationZ = baseAngle + castAngleOffset,
                 FlipX = weaponFlip,
                 SortingOrder = sortingOrder,
-                Scale = Vector3.one * 1.2f,
+                Scale = Vector3.one * 1.25f,
                 HandCenterWorld = new Vector2(handX, handY)
             };
         }

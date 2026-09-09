@@ -26,6 +26,10 @@ namespace HappyShoot.View.Projectiles
             public float Radius;
             public float Damage;
             public float SparkTimer;
+            public float FlipTimer;
+            public bool FlipY;
+            public float BaseScale;
+            public float BaseAngle;
             public bool IsActive;
         }
 
@@ -38,6 +42,7 @@ namespace HappyShoot.View.Projectiles
             public float RotSpeed;
             public float Elapsed;
             public float Duration;
+            public float MaxOpacity;
             public bool IsActive;
         }
 
@@ -74,8 +79,8 @@ namespace HappyShoot.View.Projectiles
             _eventBus = eventBus;
             _spawnerView = spawnerView;
             _playerView = playerView;
-            _cometSprite = WizardSkillSpriteHelper.GetOrCreateFireballCometSprite();
-            _explosionSprite = WizardSkillSpriteHelper.GetOrCreateFireballExplosionSprite();
+            _cometSprite = CustomSkillSpriteLoader.GetOrCreateFireballCometSprite();
+            _explosionSprite = CustomSkillSpriteLoader.GetOrCreateFireballExplosionSprite();
             _emberSprite = WizardSkillSpriteHelper.GetOrCreateEmberSparkSprite();
             _flashSprite = WizardSkillSpriteHelper.GetOrCreateMuzzleFlashSprite();
 
@@ -153,9 +158,27 @@ namespace HappyShoot.View.Projectiles
                     Vector2 dir = (target - start).normalized;
                     float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
 
+                    float projScale = 0.50f;
+                    try
+                    {
+                        var cfg = HappyShoot.View.Config.SkillConfigRepository.Instance?.GetConfig()?.Fireball;
+                        if (cfg != null && cfg.ProjectileScale > 0.05f)
+                            projScale = cfg.ProjectileScale;
+                    }
+                    catch
+                    {
+                        // Fallback to default
+                    }
+
+                    comet.BaseScale = projScale;
+                    comet.BaseAngle = angle;
+                    comet.FlipTimer = 0f;
+                    comet.FlipY = false;
+                    comet.Renderer.flipY = false;
+
                     comet.Root.transform.position = start;
                     comet.Root.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-                    comet.Root.transform.localScale = Vector3.one * 1.25f;
+                    comet.Root.transform.localScale = Vector3.one * projScale;
                     comet.Renderer.color = Color.white;
                     comet.Root.SetActive(true);
                     _cometPool[i] = comet;
@@ -185,12 +208,15 @@ namespace HappyShoot.View.Projectiles
                     exp.TargetScale = Mathf.Max(0.8f, radius * 1.05f);
                     exp.RotSpeed = Random.Range(-180f, 180f);
                     exp.Elapsed = 0f;
-                    exp.Duration = 0.26f;
+
+                    var fbCfg = Config.SkillConfigRepository.Instance.GetConfig()?.Fireball;
+                    exp.Duration = (fbCfg != null && fbCfg.HitEffectDuration > 0.01f) ? fbCfg.HitEffectDuration : 0.26f;
+                    exp.MaxOpacity = (fbCfg != null && fbCfg.HitEffectOpacity > 0.01f) ? fbCfg.HitEffectOpacity : 1.0f;
 
                     exp.Root.transform.position = pos;
                     exp.Root.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
                     exp.Root.transform.localScale = Vector3.one * (exp.TargetScale * 0.2f);
-                    exp.Renderer.color = Color.white;
+                    exp.Renderer.color = new Color(1f, 1f, 1f, exp.MaxOpacity);
                     exp.Root.SetActive(true);
                     _explosionPool[i] = exp;
                     break;
@@ -262,6 +288,22 @@ namespace HappyShoot.View.Projectiles
                 Vector2 curPos = Vector2.Lerp(c.StartPos, c.TargetPos, progress);
                 c.Root.transform.position = curPos;
 
+                // 1-A. Flapping flame tail: Flip Y every 0.072s to simulate organic waving flame tail
+                c.FlipTimer += dt;
+                if (c.FlipTimer >= 0.072f)
+                {
+                    c.FlipTimer = 0f;
+                    c.FlipY = !c.FlipY;
+                    c.Renderer.flipY = c.FlipY;
+                }
+
+                // 1-B. Dynamic tail wobble and organic breathing pulse
+                float wobbleAngle = Mathf.Sin(c.Elapsed * 32f) * 3.2f;
+                c.Root.transform.rotation = Quaternion.Euler(0f, 0f, c.BaseAngle + wobbleAngle);
+
+                float pulse = 1f + Mathf.Sin(c.Elapsed * 26f) * 0.06f;
+                c.Root.transform.localScale = Vector3.one * (c.BaseScale * pulse);
+
                 // Spawn trailing ember sparkles
                 c.SparkTimer += dt;
                 if (c.SparkTimer >= 0.035f)
@@ -298,7 +340,7 @@ namespace HappyShoot.View.Projectiles
 
                 float alpha = Mathf.Clamp01(1.0f - progress * progress);
                 Color col = Color.Lerp(Color.white, new Color(1f, 0.45f, 0.1f, 1f), progress);
-                col.a = alpha * 0.9f;
+                col.a = alpha * exp.MaxOpacity;
                 exp.Renderer.color = col;
 
                 if (exp.Elapsed >= exp.Duration)

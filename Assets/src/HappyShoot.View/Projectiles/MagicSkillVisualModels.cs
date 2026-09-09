@@ -10,6 +10,8 @@ namespace HappyShoot.View.Projectiles
         public float TargetScale;
         public float Timer;
         public float Duration;
+        public float RotSpeed;
+        public float MaxOpacity = 1f;
         public bool IsActive;
     }
 
@@ -20,8 +22,13 @@ namespace HappyShoot.View.Projectiles
         public SpriteRenderer Renderer;
         public Color BaseColor;
         public float BaseWidth;
+        public float BaseLength;
+        public float BaseAngle;
+        public Vector3 BasePosition;
+        public Vector3 PerpDir;
         public float Timer;
         public float Duration;
+        public float FlipTimer;
         public bool IsActive;
     }
 
@@ -45,6 +52,7 @@ namespace HappyShoot.View.Projectiles
         public Vector2 Velocity;
         public float Timer;
         public float Lifetime;
+        public float MaxOpacity = 1f;
         public bool IsActive;
     }
 }

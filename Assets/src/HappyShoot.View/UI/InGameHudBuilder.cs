@@ -144,10 +144,10 @@ namespace HappyShoot.View.UI
             res.LevelText = levelText;
 
             // Exp Progress Text (Center of Exp Bar)
-            var expText = CreateText(expRootGo.transform, "ExpText", "EXP 0 / 12 (0%)", 14, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
+            var expText = CreateText(expRootGo.transform, "ExpText", "EXP 0 / 12 (0%)", 17, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
             var expTextOutline = expText.gameObject.AddComponent<Outline>();
             expTextOutline.effectColor = Color.black;
-            expTextOutline.effectDistance = new Vector2(1f, -1f);
+            expTextOutline.effectDistance = new Vector2(1.5f, -1.5f);
             res.ExpText = expText;
 
             // =========================================================================
@@ -255,10 +255,10 @@ namespace HappyShoot.View.UI
             emblemImg.raycastTarget = false;
 
             // HP Text
-            var healthText = CreateText(hpRootGo.transform, "HpText", "100 / 100", 16, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
+            var healthText = CreateText(hpRootGo.transform, "HpText", "100 / 100", 18, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
             var hpTextOutline = healthText.gameObject.AddComponent<Outline>();
             hpTextOutline.effectColor = Color.black;
-            hpTextOutline.effectDistance = new Vector2(1f, -1f);
+            hpTextOutline.effectDistance = new Vector2(1.5f, -1.5f);
             res.HealthText = healthText;
 
             // =========================================================================
@@ -394,11 +394,11 @@ namespace HappyShoot.View.UI
             textRt.anchorMax = new Vector2(0f, 0.5f);
             textRt.pivot = new Vector2(0f, 0.5f);
             textRt.anchoredPosition = new Vector2(26f, 0f);
-            textRt.sizeDelta = new Vector2(width - 26f, 22f);
+            textRt.sizeDelta = new Vector2(width - 26f, 24f);
 
             textComponent = textGo.AddComponent<Text>();
             textComponent.font = FontHelper.GetKoreanFont();
-            textComponent.fontSize = 15;
+            textComponent.fontSize = 17;
             textComponent.fontStyle = FontStyle.Bold;
             textComponent.alignment = TextAnchor.MiddleLeft;
             textComponent.color = textColor;

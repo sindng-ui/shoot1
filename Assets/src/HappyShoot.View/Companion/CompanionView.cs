@@ -41,6 +41,7 @@ namespace HappyShoot.View.Companion
         private HeroSpriteHelper.ViewDirection _currentViewDir = HeroSpriteHelper.ViewDirection.Front;
         private bool _isRegrouping = false;
         private Vector3 _regroupTarget;
+        private float _charScaleMultiplier = 1.0f;
 
         public void Initialize(
             CompanionEntity entity,
@@ -106,6 +107,23 @@ namespace HappyShoot.View.Companion
             }
 
             _lastPos = transform.position;
+            RefreshCharacterScaleFromConfig();
+        }
+
+        public void ApplyCharacterScale(float scaleMultiplier)
+        {
+            _charScaleMultiplier = Mathf.Max(0.5f, scaleMultiplier);
+            if (_bodyVisualGo != null) _bodyVisualGo.transform.localScale = Vector3.one * (1.5f * _charScaleMultiplier);
+            if (_weaponSr != null && _weaponSr.transform != null) _weaponSr.transform.localScale = Vector3.one * (1.3f * _charScaleMultiplier);
+            if (_shadowGo != null) _shadowGo.transform.localScale = new Vector3(1.6f * _charScaleMultiplier, 0.8f * _charScaleMultiplier, 1f);
+        }
+
+        public void RefreshCharacterScaleFromConfig()
+        {
+            var cfg = SkillConfigRepository.Instance.GetConfig()?.CharacterScale;
+            if (cfg == null) return;
+            float mul = (Entity.Type == CompanionType.Warrior) ? cfg.WarriorScale : cfg.RangerScale;
+            ApplyCharacterScale(mul);
         }
 
         private void Update()
@@ -260,6 +278,7 @@ namespace HappyShoot.View.Companion
 
             // 5. Brotato Movement Bobbing (마법사와 100% 동일한 통통 튀는 보빙)
             float hop = 0f;
+            float baseScale = 1.5f * _charScaleMultiplier;
             if (isMoving)
             {
                 _walkBobTimer += dt * 16f; // 마법사와 동일한 16f 템포
@@ -270,13 +289,13 @@ namespace HappyShoot.View.Companion
                 if (_bodyVisualGo != null)
                 {
                     _bodyVisualGo.transform.localPosition = new Vector3(0f, hop, 0f);
-                    _bodyVisualGo.transform.localScale = new Vector3(1.5f * (1f - squashY * 0.5f), 1.5f * (1f + squashY), 1f);
+                    _bodyVisualGo.transform.localScale = new Vector3(baseScale * (1f - squashY * 0.5f), baseScale * (1f + squashY), 1f);
                     _bodyVisualGo.transform.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
                 }
                 if (_shadowGo != null)
                 {
                     float shadowScale = 1f - (hop * 0.6f);
-                    _shadowGo.transform.localScale = new Vector3(1.6f * shadowScale, 0.8f * shadowScale, 1f);
+                    _shadowGo.transform.localScale = new Vector3(1.6f * _charScaleMultiplier * shadowScale, 0.8f * _charScaleMultiplier * shadowScale, 1f);
                 }
             }
             else
@@ -286,12 +305,12 @@ namespace HappyShoot.View.Companion
                 if (_bodyVisualGo != null)
                 {
                     _bodyVisualGo.transform.localPosition = Vector3.zero;
-                    _bodyVisualGo.transform.localScale = new Vector3(1.5f * (1f - breatheY * 0.5f), 1.5f * (1f + breatheY), 1f);
+                    _bodyVisualGo.transform.localScale = new Vector3(baseScale * (1f - breatheY * 0.5f), baseScale * (1f + breatheY), 1f);
                     _bodyVisualGo.transform.localRotation = Quaternion.identity;
                 }
                 if (_shadowGo != null)
                 {
-                    _shadowGo.transform.localScale = new Vector3(1.6f, 0.8f, 1f);
+                    _shadowGo.transform.localScale = new Vector3(1.6f * _charScaleMultiplier, 0.8f * _charScaleMultiplier, 1f);
                 }
             }
 
@@ -330,18 +349,22 @@ namespace HappyShoot.View.Companion
 
             if (_bodySr != null) _bodySr.flipX = faceLeft;
 
-            // 7. 무기 포즈 (무기도 몸통 hop에 맞춰 통통 튐!)
+            // 7. 무기 포즈 (무기도 몸통 hop에 맞춰 통통 튐 & 캐릭터 스케일 비례 손 위치 동기화!)
             if (_slashEffect == null || !_slashEffect.IsSlashing)
             {
                 if (_weaponPivotGo != null)
                 {
-                    _weaponPivotGo.transform.localPosition = new Vector3(faceLeft ? -0.25f : 0.25f, -0.05f + hop, 0f);
+                    float compHandX = (faceLeft ? -0.26f : 0.26f) * _charScaleMultiplier;
+                    float compHandY = -0.08f * _charScaleMultiplier;
+                    _weaponPivotGo.transform.localPosition = new Vector3(compHandX, compHandY + hop, 0f);
                     float weaponWobble = isMoving ? Mathf.Sin(_walkBobTimer) * 8f : 0f;
                     float baseRestAngle = (Entity.Type == CompanionType.Warrior)
                         ? (faceLeft ? 135f : -45f)
                         : (faceLeft ? 25f : -25f);
                     _weaponPivotGo.transform.localRotation = Quaternion.Euler(0f, 0f, baseRestAngle + weaponWobble);
                 }
+
+                if (_weaponSr != null) _weaponSr.transform.localScale = Vector3.one * (1.3f * _charScaleMultiplier);
 
                 if (_weaponSr != null)
                 {

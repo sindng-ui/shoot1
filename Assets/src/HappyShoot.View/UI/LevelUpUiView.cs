@@ -26,6 +26,8 @@ namespace HappyShoot.View.UI
         private SkillRewardManager _rewardManager;
         private List<SkillRewardOption> _currentOptions;
         private readonly List<GameObject> _cardObjects = new List<GameObject>(3);
+        private CanvasScaler _scaler;
+        private GameObject _headerGo;
 
         public LevelSystem LevelSystem => _levelSystem;
         public SkillRewardManager RewardManager => _rewardManager;
@@ -42,11 +44,28 @@ namespace HappyShoot.View.UI
             }
 
             EnsureUiElements();
+            ApplyUiScale();
+            Domain.Settings.GameSettings.OnSettingsChanged += ApplyUiScale;
 
             if (_panelRoot != null)
             {
                 _panelRoot.SetActive(false);
             }
+        }
+
+        private void ApplyUiScale()
+        {
+            if (_scaler != null) _scaler.referenceResolution = new Vector2(1440f, 810f);
+
+            var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
+            float baseScale = Domain.Settings.GameSettings.UiScale;
+            float cardScaleMul = (uiCfg != null && uiCfg.LevelUpCardScale > 0.01f) ? uiCfg.LevelUpCardScale : 1.0f;
+            float headerScaleMul = (uiCfg != null && uiCfg.LevelUpHeaderScale > 0.01f) ? uiCfg.LevelUpHeaderScale : 1.0f;
+
+            float effectiveScale = Mathf.Clamp(0.85f + (baseScale - 1.0f) * 0.28f, 0.85f, 1.20f) * cardScaleMul;
+
+            if (_cardsContainer != null) _cardsContainer.localScale = Vector3.one * effectiveScale;
+            if (_headerGo != null) _headerGo.transform.localScale = Vector3.one * Mathf.Min(1.25f, effectiveScale) * headerScaleMul;
         }
 
         public void ShowLevelUpPopup(int newLevel)
@@ -108,13 +127,13 @@ namespace HappyShoot.View.UI
             cardGo.transform.SetParent(parent, false);
 
             var rt = cardGo.AddComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(320f, 460f);
+            rt.sizeDelta = new Vector2(280f, 420f);
 
             var le = cardGo.AddComponent<LayoutElement>();
-            le.preferredWidth = 320f;
-            le.preferredHeight = 460f;
-            le.minWidth = 320f;
-            le.minHeight = 460f;
+            le.preferredWidth = 280f;
+            le.preferredHeight = 420f;
+            le.minWidth = 280f;
+            le.minHeight = 420f;
 
             var img = cardGo.AddComponent<Image>();
             img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -131,7 +150,7 @@ namespace HappyShoot.View.UI
             // Outline border
             var outline = cardGo.AddComponent<Outline>();
             outline.effectColor = GetCategoryBorderColor(option.Category);
-            outline.effectDistance = new Vector2(3.5f, -3.5f);
+            outline.effectDistance = new Vector2(3f, -3f);
 
             Font koreanFont = FontHelper.GetKoreanFont();
 
@@ -142,11 +161,11 @@ namespace HappyShoot.View.UI
             badgeRt.anchorMin = new Vector2(0f, 1f);
             badgeRt.anchorMax = new Vector2(1f, 1f);
             badgeRt.pivot = new Vector2(0.5f, 1f);
-            badgeRt.anchoredPosition = new Vector2(0f, -14f);
-            badgeRt.sizeDelta = new Vector2(-20f, 26f);
+            badgeRt.anchoredPosition = new Vector2(0f, -12f);
+            badgeRt.sizeDelta = new Vector2(-16f, 24f);
             var badgeTxt = badgeGo.AddComponent<Text>();
             badgeTxt.text = GetCategoryBadgeText(option);
-            badgeTxt.fontSize = 14;
+            badgeTxt.fontSize = 15;
             badgeTxt.fontStyle = FontStyle.Bold;
             badgeTxt.alignment = TextAnchor.MiddleCenter;
             badgeTxt.color = GetCategoryBorderColor(option.Category);
@@ -159,8 +178,8 @@ namespace HappyShoot.View.UI
             iconBgRt.anchorMin = new Vector2(0.5f, 1f);
             iconBgRt.anchorMax = new Vector2(0.5f, 1f);
             iconBgRt.pivot = new Vector2(0.5f, 1f);
-            iconBgRt.anchoredPosition = new Vector2(0f, -48f);
-            iconBgRt.sizeDelta = new Vector2(88f, 88f);
+            iconBgRt.anchoredPosition = new Vector2(0f, -42f);
+            iconBgRt.sizeDelta = new Vector2(80f, 80f);
             var iconBgImg = iconBgGo.AddComponent<Image>();
             iconBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             iconBgImg.color = new Color(0.06f, 0.08f, 0.12f, 0.95f);
@@ -173,7 +192,7 @@ namespace HappyShoot.View.UI
             var iconImgRt = iconImgGo.AddComponent<RectTransform>();
             iconImgRt.anchorMin = Vector2.zero;
             iconImgRt.anchorMax = Vector2.one;
-            iconImgRt.sizeDelta = new Vector2(-8f, -8f);
+            iconImgRt.sizeDelta = new Vector2(-6f, -6f);
             var iconImg = iconImgGo.AddComponent<Image>();
             iconImg.sprite = RewardIconHelper.GetOrCreateRewardIcon(option.Id, size: 80);
             iconImg.preserveAspect = true;
@@ -183,13 +202,16 @@ namespace HappyShoot.View.UI
             titleGo.transform.SetParent(cardGo.transform, false);
             var titleRt = titleGo.AddComponent<RectTransform>();
             titleRt.anchorMin = new Vector2(0f, 1f);
+            var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
+            float fontMul = (uiCfg != null && uiCfg.LevelUpFontScale > 0.01f) ? uiCfg.LevelUpFontScale : 1.0f;
+
             titleRt.anchorMax = new Vector2(1f, 1f);
             titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.anchoredPosition = new Vector2(0f, -146f);
-            titleRt.sizeDelta = new Vector2(-24f, 36f);
+            titleRt.anchoredPosition = new Vector2(0f, -132f);
+            titleRt.sizeDelta = new Vector2(-20f, 34f);
             var titleTxt = titleGo.AddComponent<Text>();
             titleTxt.text = option.Title;
-            titleTxt.fontSize = 22;
+            titleTxt.fontSize = Mathf.RoundToInt(22 * fontMul);
             titleTxt.fontStyle = FontStyle.Bold;
             titleTxt.alignment = TextAnchor.MiddleCenter;
             titleTxt.color = Color.white;
@@ -202,11 +224,11 @@ namespace HappyShoot.View.UI
             descRt.anchorMin = new Vector2(0f, 0f);
             descRt.anchorMax = new Vector2(1f, 1f);
             descRt.pivot = new Vector2(0.5f, 0.5f);
-            descRt.anchoredPosition = new Vector2(0f, -30f);
-            descRt.sizeDelta = new Vector2(-36f, -260f);
+            descRt.anchoredPosition = new Vector2(0f, -22f);
+            descRt.sizeDelta = new Vector2(-24f, -230f);
             var descTxt = descGo.AddComponent<Text>();
             descTxt.text = option.Description;
-            descTxt.fontSize = 16;
+            descTxt.fontSize = Mathf.RoundToInt(16 * fontMul);
             descTxt.alignment = TextAnchor.MiddleCenter;
             descTxt.color = new Color(0.92f, 0.95f, 1.0f, 1f);
             descTxt.font = koreanFont;
@@ -218,8 +240,8 @@ namespace HappyShoot.View.UI
             sBgRt.anchorMin = new Vector2(0f, 0f);
             sBgRt.anchorMax = new Vector2(1f, 0f);
             sBgRt.pivot = new Vector2(0.5f, 0f);
-            sBgRt.anchoredPosition = new Vector2(0f, 18f);
-            sBgRt.sizeDelta = new Vector2(-48f, 44f);
+            sBgRt.anchoredPosition = new Vector2(0f, 16f);
+            sBgRt.sizeDelta = new Vector2(-36f, 44f);
             var sBgImg = selectBtnBg.AddComponent<Image>();
             sBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             sBgImg.color = new Color(0.12f, 0.14f, 0.20f, 0.95f);
@@ -307,10 +329,11 @@ namespace HappyShoot.View.UI
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 20; // Above HUD
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1440, 810);
-            scaler.matchWidthOrHeight = 1.0f;
+            _scaler = canvasGo.AddComponent<CanvasScaler>();
+            _scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            _scaler.referenceResolution = new Vector2(1440f, 810f);
+            _scaler.matchWidthOrHeight = 0.5f;
+            ApplyUiScale();
             canvasGo.AddComponent<GraphicRaycaster>();
 
             _panelRoot = new GameObject("LevelUpPanelRoot");
@@ -333,15 +356,16 @@ namespace HappyShoot.View.UI
             titleRt.anchorMin = new Vector2(0.5f, 1f);
             titleRt.anchorMax = new Vector2(0.5f, 1f);
             titleRt.pivot = new Vector2(0.5f, 1f);
-            titleRt.anchoredPosition = new Vector2(0f, -60f);
-            titleRt.sizeDelta = new Vector2(700f, 60f);
+            titleRt.anchoredPosition = new Vector2(0f, -48f);
+            titleRt.sizeDelta = new Vector2(750f, 54f);
             var titleTxt = titleGo.AddComponent<Text>();
             titleTxt.text = "★ 레벨 업! 보상을 선택하세요 ★";
-            titleTxt.fontSize = 32;
+            titleTxt.fontSize = 30;
             titleTxt.fontStyle = FontStyle.Bold;
             titleTxt.alignment = TextAnchor.MiddleCenter;
             titleTxt.color = new Color(1f, 0.9f, 0.2f, 1f);
             titleTxt.font = FontHelper.GetKoreanFont();
+            _headerGo = titleGo;
 
             // Cards Horizontal Layout Container
             var containerGo = new GameObject("CardsContainer");
@@ -350,11 +374,11 @@ namespace HappyShoot.View.UI
             cRt.anchorMin = new Vector2(0.5f, 0.5f);
             cRt.anchorMax = new Vector2(0.5f, 0.5f);
             cRt.pivot = new Vector2(0.5f, 0.5f);
-            cRt.anchoredPosition = new Vector2(0f, -25f);
-            cRt.sizeDelta = new Vector2(1080f, 500f);
+            cRt.anchoredPosition = new Vector2(0f, -20f);
+            cRt.sizeDelta = new Vector2(960f, 450f);
 
             var hlg = containerGo.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 35f;
+            hlg.spacing = 26f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = false;
             hlg.childControlHeight = false;
@@ -362,6 +386,7 @@ namespace HappyShoot.View.UI
             hlg.childForceExpandHeight = false;
 
             _cardsContainer = containerGo.transform;
+            ApplyUiScale();
         }
 
         /// <summary>
@@ -433,6 +458,7 @@ namespace HappyShoot.View.UI
 
         private void OnDestroy()
         {
+            Domain.Settings.GameSettings.OnSettingsChanged -= ApplyUiScale;
             if (_levelSystem != null)
             {
                 _levelSystem.OnLevelUp -= ShowLevelUpPopup;

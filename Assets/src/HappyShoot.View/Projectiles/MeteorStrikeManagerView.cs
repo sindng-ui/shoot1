@@ -31,6 +31,10 @@ namespace HappyShoot.View.Projectiles
             public float Damage;
             public int PiercesRemaining;
             public float SparkTimer;
+            public float FlipTimer;
+            public bool FlipY;
+            public float BaseScale;
+            public float BaseAngle;
             public bool IsActive;
             public HashSet<int> HitMonsterIds;
         }
@@ -81,8 +85,8 @@ namespace HappyShoot.View.Projectiles
             _spawnerView = spawnerView;
             _playerView = playerView;
 
-            _cometSprite = WizardSkillSpriteHelper.GetOrCreateFireballCometSprite();
-            _explosionSprite = WizardSkillSpriteHelper.GetOrCreateFireballExplosionSprite();
+            _cometSprite = CustomSkillSpriteLoader.GetOrCreateFireballCometSprite();
+            _explosionSprite = CustomSkillSpriteLoader.GetOrCreateFireballExplosionSprite();
             _emberSprite = WizardSkillSpriteHelper.GetOrCreateEmberSparkSprite();
 
             PrewarmPools();
@@ -169,10 +173,28 @@ namespace HappyShoot.View.Projectiles
                     comet.SparkTimer = 0f;
                     comet.HitMonsterIds.Clear();
 
+                    float projScale = 0.85f;
+                    try
+                    {
+                        var cfg = HappyShoot.View.Config.SkillConfigRepository.Instance?.GetConfig()?.Fireball;
+                        if (cfg != null && cfg.ProjectileScale > 0.05f)
+                            projScale = cfg.ProjectileScale * 1.5f;
+                    }
+                    catch
+                    {
+                        // Fallback
+                    }
+
                     float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+                    comet.BaseScale = projScale;
+                    comet.BaseAngle = angle;
+                    comet.FlipTimer = 0f;
+                    comet.FlipY = false;
+                    comet.Renderer.flipY = false;
+
                     comet.Root.transform.position = start;
                     comet.Root.transform.rotation = Quaternion.Euler(0f, 0f, angle);
-                    comet.Root.transform.localScale = Vector3.one * 1.6f; // Giant 1.6x size for Evolved spell
+                    comet.Root.transform.localScale = Vector3.one * projScale;
                     comet.Renderer.color = new Color(1.0f, 0.45f, 0.15f, 1.0f); // Fiery orange-red tint
                     comet.Root.SetActive(true);
 
@@ -197,6 +219,21 @@ namespace HappyShoot.View.Projectiles
                 c.DistanceTravelled += step;
                 Vector2 curPos = c.StartPos + c.Direction * c.DistanceTravelled;
                 c.Root.transform.position = curPos;
+
+                // Flapping flame tail for evolved meteor
+                c.FlipTimer += dt;
+                if (c.FlipTimer >= 0.068f)
+                {
+                    c.FlipTimer = 0f;
+                    c.FlipY = !c.FlipY;
+                    c.Renderer.flipY = c.FlipY;
+                }
+
+                float wobbleAngle = Mathf.Sin(c.DistanceTravelled * 4.5f) * 4.0f;
+                c.Root.transform.rotation = Quaternion.Euler(0f, 0f, c.BaseAngle + wobbleAngle);
+
+                float pulse = 1f + Mathf.Sin(c.DistanceTravelled * 3.5f) * 0.08f;
+                c.Root.transform.localScale = Vector3.one * (c.BaseScale * pulse);
 
                 // Flight ember trail
                 c.SparkTimer += dt;

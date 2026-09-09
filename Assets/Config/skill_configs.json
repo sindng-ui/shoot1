@@ -50,21 +50,28 @@
         "Speed": 14.0,
         "FireballCount": 1,
         "Cooldown": 1.2000000476837159,
+        "ProjectileScale": 0.699999988079071,
+        "HitEffectOpacity": 1.0,
+        "HitEffectDuration": 0.25999999046325686,
         "CameraShakeScale": 40.0
     },
     "FrostNova": {
         "Damage": 28.0,
-        "Radius": 2.799999952316284,
+        "Radius": 4.1953125,
         "ChillDuration": 3.5,
         "Cooldown": 1.7999999523162842,
+        "HitEffectOpacity": 1.0,
+        "HitEffectDuration": 0.45000001788139346,
         "CameraShakeScale": 0.0
     },
     "ChainLightning": {
         "Damage": 30.0,
-        "ChainCount": 4,
-        "JumpRadius": 4.0,
+        "ChainCount": 5,
+        "JumpRadius": 5.013367652893066,
         "Cooldown": 1.5,
-        "CameraShakeScale": 47.0
+        "HitEffectOpacity": 0.6000000238418579,
+        "HitEffectDuration": 0.5046875476837158,
+        "CameraShakeScale": 49.0
     },
     "Orbital": {
         "Damage": 25.0,
@@ -138,7 +145,7 @@
         "JumpRadius": 7.5,
         "SparkRadius": 2.200000047683716,
         "Cooldown": 1.5000001192092896,
-        "StreamCount": 3,
+        "StreamCount": 2,
         "CameraShakeScale": 26.0
     },
     "BlizzardNova": {
@@ -721,7 +728,7 @@
             "SkillId": "frost_nova",
             "Level": 1,
             "Damage": -1.0,
-            "Radius": -1.0,
+            "Radius": 4.1953125,
             "Cooldown": -1.0,
             "Speed": -1.0,
             "Count": -1,
@@ -734,7 +741,7 @@
             "SkillId": "frost_nova",
             "Level": 2,
             "Damage": 39.97464370727539,
-            "Radius": -1.0,
+            "Radius": 4.390625,
             "Cooldown": -1.0,
             "Speed": -1.0,
             "Count": -1,
@@ -747,7 +754,7 @@
             "SkillId": "frost_nova",
             "Level": 3,
             "Damage": 51.949134826660159,
-            "Radius": -1.0,
+            "Radius": 4.600000381469727,
             "Cooldown": -1.0,
             "Speed": -1.0,
             "Count": -1,
@@ -760,7 +767,7 @@
             "SkillId": "frost_nova",
             "Level": 4,
             "Damage": 63.92377853393555,
-            "Radius": -1.0,
+            "Radius": 4.821875095367432,
             "Cooldown": -1.0,
             "Speed": -1.0,
             "Count": -1,
@@ -773,7 +780,7 @@
             "SkillId": "frost_nova",
             "Level": 5,
             "Damage": 75.89842224121094,
-            "Radius": -1.0,
+            "Radius": 5.032812595367432,
             "Cooldown": -1.0,
             "Speed": -1.0,
             "Count": -1,
@@ -1061,5 +1068,26 @@
         "GhostInterval": 0.02800000086426735,
         "InvincibleDuration": 0.25,
         "MaxCharges": 1
+    },
+    "CharacterScale": {
+        "WarriorScale": 1.1999998092651368,
+        "RangerScale": 1.1999998092651368,
+        "WizardScale": 1.199999213218689,
+        "IsCustom": true
+    },
+    "UiScale": {
+        "TitleScale": 1.0,
+        "TitleFontScale": 1.2999999523162842,
+        "HudMasterScale": 1.0,
+        "CurrencyScale": 1.0499999523162842,
+        "PlayerHealthBarScale": 0.9999999403953552,
+        "ExpBarScale": 0.9499999284744263,
+        "HudHpBarScale": 0.949999988079071,
+        "LevelUpCardScale": 1.0999999046325684,
+        "LevelUpHeaderScale": 1.0999999046325684,
+        "HudFontScale": 1.0999999046325684,
+        "LevelUpFontScale": 1.0999999046325684,
+        "DamageTextScale": 1.1979159116744996,
+        "IsCustom": true
     }
 }

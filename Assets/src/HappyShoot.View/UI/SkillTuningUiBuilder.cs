@@ -98,11 +98,13 @@ namespace HappyShoot.View.UI
             // 5. Common & Stats
             ("orbital", "⚔️ 수호의 검 (오비탈)", "common", false),
             ("crit_tuning", "🎯 치명/코어스탯", "common", true),
+            ("char_scale_tuning", "🧍 영웅 외형 크기", "common", false),
 
             // 6. System
             ("exp_tuning", "💎 경험치/레벨 튜닝", "system", false),
             ("monster_tuning", "👾 몬스터 스탯 튜닝", "system", false),
-            ("companion_tuning", "👥 AI 동료 튜닝", "system", true)
+            ("companion_tuning", "👥 AI 동료 튜닝", "system", true),
+            ("ui_scale_tuning", "🖥️ UI/폰트 상세 크기", "system", false)
         };
 
         public static (string catId, string catName)[] Categories = new (string, string)[]

@@ -298,11 +298,12 @@ namespace HappyShoot.View.UI
 
             // Row 1: UI Scale
             CreateOptionRow(_panelDisplay.transform, "🔍 UI 크기 조절", 100f,
-                "80% (미니) -> 100% (표준) -> 120% (크게)",
+                "80% ~ 200% (모바일 권장 140~180%)",
                 out _txtUiScaleStatus, () =>
                 {
-                    float nextScale = GameSettings.UiScale < 0.95f ? 1.0f : (GameSettings.UiScale < 1.15f ? 1.20f : 0.80f);
-                    GameSettings.SetUiScale(nextScale);
+                    float cur = GameSettings.UiScale;
+                    float next = (cur < 0.95f) ? 1.0f : (cur < 1.15f) ? 1.20f : (cur < 1.35f) ? 1.40f : (cur < 1.55f) ? 1.60f : (cur < 1.75f) ? 1.80f : (cur < 1.95f) ? 2.00f : 0.80f;
+                    GameSettings.SetUiScale(next);
                     RefreshAllValues();
                 });
 
@@ -467,21 +468,9 @@ namespace HappyShoot.View.UI
                 _txtMuteStatus.color = GameSettings.IsMuted ? new Color(1f, 0.5f, 0.5f) : new Color(0.4f, 1f, 0.5f);
             }
 
-            if (_txtBgmValue != null)
-            {
-                _txtBgmValue.text = $"{Mathf.RoundToInt(GameSettings.BgmVolume * 100)}%";
-            }
-
-            if (_txtSfxValue != null)
-            {
-                _txtSfxValue.text = $"{Mathf.RoundToInt(GameSettings.SfxVolume * 100)}%";
-            }
-
-            // Display
-            if (_txtUiScaleStatus != null)
-            {
-                _txtUiScaleStatus.text = $"{Mathf.RoundToInt(GameSettings.UiScale * 100)}%";
-            }
+            if (_txtBgmValue != null) _txtBgmValue.text = $"{Mathf.RoundToInt(GameSettings.BgmVolume * 100)}%";
+            if (_txtSfxValue != null) _txtSfxValue.text = $"{Mathf.RoundToInt(GameSettings.SfxVolume * 100)}%";
+            if (_txtUiScaleStatus != null) _txtUiScaleStatus.text = $"{Mathf.RoundToInt(GameSettings.UiScale * 100)}%";
 
             if (_txtScreenShakeStatus != null)
             {

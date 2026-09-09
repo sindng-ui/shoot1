@@ -88,10 +88,13 @@ namespace HappyShoot.View.UI
             _textMesh.color = _baseColor;
             _textMesh.fontStyle = FontStyle.Bold;
 
+            var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
+            float dmgScaleMul = (uiCfg != null && uiCfg.DamageTextScale > 0.01f) ? uiCfg.DamageTextScale : 1.0f;
+
             if (entity.IsCritical)
             {
                 _textMesh.fontSize = 48;
-                _targetBaseScale = 0.165f; // Extra large for critical strikes
+                _targetBaseScale = 0.165f * dmgScaleMul; // Extra large for critical strikes
 
                 // Diagonal tilt: -12 degrees for dynamic comic/RPG feel (0% runtime per-frame overhead!)
                 transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
@@ -100,7 +103,7 @@ namespace HappyShoot.View.UI
             else
             {
                 _textMesh.fontSize = 38;
-                _targetBaseScale = 0.115f; // Highly visible on mobile screens
+                _targetBaseScale = 0.115f * dmgScaleMul; // Highly visible on mobile screens
 
                 // Upright for standard strikes
                 transform.localRotation = Quaternion.identity;

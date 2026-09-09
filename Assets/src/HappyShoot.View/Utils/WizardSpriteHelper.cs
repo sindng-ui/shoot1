@@ -255,6 +255,34 @@ namespace HappyShoot.View.Utils
             if (_magicIconCache.TryGetValue(skillId, out var cached) && cached != null)
                 return cached;
 
+            if (skillId == "fireball")
+            {
+                var customIcon = CustomSkillSpriteLoader.GetOrCreateFireballIconSprite();
+                if (customIcon != null)
+                {
+                    _magicIconCache[skillId] = customIcon;
+                    return customIcon;
+                }
+            }
+            else if (skillId == "frost_nova")
+            {
+                var customIcon = CustomSkillSpriteLoader.GetOrCreateFrostNovaIconSprite();
+                if (customIcon != null)
+                {
+                    _magicIconCache[skillId] = customIcon;
+                    return customIcon;
+                }
+            }
+            else if (skillId == "chain_lightning")
+            {
+                var customIcon = CustomSkillSpriteLoader.GetOrCreateChainLightningIconSprite();
+                if (customIcon != null)
+                {
+                    _magicIconCache[skillId] = customIcon;
+                    return customIcon;
+                }
+            }
+
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             tex.filterMode = FilterMode.Point;
             Color[] pixels = new Color[size * size];

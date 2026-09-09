@@ -71,6 +71,21 @@ namespace HappyShoot.Domain.Skills
 
         // 12. Player Dash Tuning
         public HappyShoot.Domain.Entities.DashConfigData Dash = new HappyShoot.Domain.Entities.DashConfigData();
+
+        // 13. Character Scale Tuning (Warrior, Ranger, Wizard)
+        public CharacterScaleConfig CharacterScale = new CharacterScaleConfig();
+
+        // 14. UI & Font Scale Tuning
+        public UiScaleConfig UiScale = new UiScaleConfig();
+    }
+
+    [Serializable]
+    public class CharacterScaleConfig
+    {
+        public float WarriorScale = 1.0f;
+        public float RangerScale = 1.0f;
+        public float WizardScale = 1.0f;
+        public bool IsCustom = false;
     }
 
     [Serializable]
@@ -175,6 +190,9 @@ namespace HappyShoot.Domain.Skills
         public float Speed = 14f;
         public int FireballCount = 1;
         public float Cooldown = 1.2f;
+        public float ProjectileScale = 0.50f;
+        public float HitEffectOpacity = 1.0f;
+        public float HitEffectDuration = 0.26f;
         public float CameraShakeScale = 0f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
@@ -186,6 +204,8 @@ namespace HappyShoot.Domain.Skills
         public float Radius = 2.8f;
         public float ChillDuration = 3.5f;
         public float Cooldown = 1.8f;
+        public float HitEffectOpacity = 0.95f;
+        public float HitEffectDuration = 0.40f;
         public float CameraShakeScale = 0f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
@@ -197,6 +217,8 @@ namespace HappyShoot.Domain.Skills
         public int ChainCount = 4;
         public float JumpRadius = 4.0f;
         public float Cooldown = 2.0f;
+        public float HitEffectOpacity = 0.70f;
+        public float HitEffectDuration = 0.20f;
         public float CameraShakeScale = 0f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
@@ -375,5 +397,31 @@ namespace HappyShoot.Domain.Skills
         // 9. Hawk's Eye (치명타의 눈)
         public float CritEyeChancePercent = 8f; // Lv당 +8%
         public float CritEyeDamageMultiplierPercent = 5f; // Lv당 +5%
+    }
+
+    [Serializable]
+    public class UiScaleConfig
+    {
+        // 1. 첫화면
+        public float TitleScale = 1.0f;
+        public float TitleFontScale = 1.0f;
+
+        // 2. 게임중 화면
+        public float HudMasterScale = 1.0f;
+        public float CurrencyScale = 1.0f;
+        public float PlayerHealthBarScale = 1.0f;
+        public float ExpBarScale = 1.0f;
+        public float HudHpBarScale = 1.0f;
+
+        // 3. 3지 선다 선택창
+        public float LevelUpCardScale = 1.0f;
+        public float LevelUpHeaderScale = 1.0f;
+
+        // 4. 각 폰트 등
+        public float HudFontScale = 1.0f;
+        public float LevelUpFontScale = 1.0f;
+        public float DamageTextScale = 1.0f;
+
+        public bool IsCustom = false;
     }
 }

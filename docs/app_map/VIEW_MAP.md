@@ -31,13 +31,13 @@
 ### 2. Player, Companions & Control
 | 카테고리 | 파일명 | 주요 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Player** | `PlayerView.cs` | `PlayerView` | 플레이어 외형 3단 분기, 스마트 하이브리드 시선 질주/조준, 대검 스윙 동적 궤적(-halfArc ~ +halfArc), 동료(11~14) 상위 레이어링(몸체 sortingOrder=16, 무기 15/17, 공격 피크 18), 피격 위임 분리 |
+| **Player** | `PlayerView.cs` | `PlayerView` | 플레이어 외형 3단 분기, 스마트 하이브리드 시선 질주/조준, 캐릭터 외형 크기(`_charScaleMultiplier`) 비례 무기 위치·크기 실시간 손 위치 동기화, 걷기 바운스(hop) 무기 동기화, 대검 스윙 동적 궤적(-halfArc ~ +halfArc), 동료(11~14) 상위 레이어링(몸체 sortingOrder=16, 무기 15/17, 공격 피크 18), 피격 위임 분리 |
 | | `PlayerHitFeedbackView.cs` | `PlayerHitFeedbackView` | 💥 피격 피드백(Juice): 화이트$\rightarrow$크림슨 레드 2단계 플래시, 스쿼시&바운스 찌그러짐, 펀치 미세 카메라 셰이크, 0-GC 2.5D 도트 피격 스파크 |
 | | `PlayerDamageVignetteView.cs` | `PlayerDamageVignetteView` | 🩸 외곽 피격 비네트 UI: 피격 시 붉은 펄스 페이드아웃, HP 30% 이하 시 심장 박동 경고, Blur 배제 0-GC 절차적 Radial Gradient 1 DrawCall |
-| | `PlayerHealthBarView.cs` | `PlayerHealthBarView` | 머리 위 오버헤드 미니 체력바 (SpriteRenderer 기반 0-할당, sortingOrder 20/21) |
+| | `PlayerHealthBarView.cs` | `PlayerHealthBarView` | 머리 위 오버헤드 미니 체력바 (SpriteRenderer 기반 0-할당, sortingOrder 20/21, 샌드박스 크기 조절 연동) |
 | | `PlayerInputHandler.cs` | `PlayerInputHandler` | New Input System 기반 WASD/터치 이동 입력 수신 및 도메인 전달 |
-| | `WizardWeaponPlacementHelper.cs` | `WizardWeaponPlacementHelper` | 🧙‍♂️ 마법사 8방향+정면/후면 지팡이 오른손 1:1 결합 스냅, 캐스팅 펄스 리프트, flipX 및 소팅오더(등 뒤 15 / 앞손 17) 완전 제어 |
-| **Companions** | `CompanionView.cs` | `CompanionView` | AI 동료 시각화 및 전투 AI: 마법사 하위/몬스터 상위 레이어링(몸체 sortingOrder=12, 무기 11/13), 샌드박스 쿨다운/데미지 실시간 연동, 다중 스킬 순차 발동, 6m 정속 재합류, 젤리 보빙, 횡스크롤 독립 보행 및 동적 발판 높이 추적 |
+| | `WizardWeaponPlacementHelper.cs` | `WizardWeaponPlacementHelper` | 🧙‍♂️ 마법사 소매/장갑 기준 정밀 손 좌표(±0.28m, -0.16m), 캐릭터 스케일 배율 연동 손-지팡이 1:1 결합 스냅, 캐스팅 펄스 리프트, flipX 및 소팅오더(등 뒤 15 / 앞손 17) 완전 제어 |
+| **Companions**| | `CompanionView.cs` | `CompanionView` | AI 동료 시각화 및 전투 AI: 캐릭터 스케일(_charScaleMultiplier) 비례 손 위치 및 무기 크기 실시간 동기화, 마법사 하위/몬스터 상위 레이어링(몸체 sortingOrder=12, 무기 11/13), 샌드박스 쿨다운/데미지 실시간 연동, 다중 스킬 순차 발동, 6m 정속 재합류, 젤리 보빙, 횡스크롤 독립 보행 및 동적 발판 높이 추적 |
 | | `CompanionSlashEffect.cs` | `CompanionSlashEffect` | ⚔️ 전사 동료 대검 스윙 회전 및 절차적 슬래시 궤적 호(SlashArc) 비주얼 이펙트 전담 컴포넌트 |
 | | `CompanionManagerView.cs` | `CompanionManagerView` | AI 동료 생명주기 관리: CompanionRewardSyncEvent 구독, 마법사 레벨업 시 동료 스킬 해금/레벨업/패시브 자동 동기화, 클리어 회차 기반 스폰 |
 | | `CompanionSkillExecutor.cs` | `CompanionSkillExecutor` | 동료 스킬 실행 및 VFX 전담: 글레이브, 화살비, 지면강타, 휠윈드 전용 비주얼 연동 |
@@ -81,10 +81,11 @@
 | | `CriticalHitVfxManagerView.cs`| `CriticalHitVfxManagerView` | 황금빛 십자 섬광 + 8방향 스타버스트 크리티컬 스파크 VFX 및 역경직 트리거 |
 | | `HitStopManager.cs` | `HitStopManager` | 0-Allocation Update 루프 타이머 기반 초경량 타격 역경직 매니저 (찰진 20% 슬로우모션) |
 | **Wizard Spells**| `FireballSkillManagerView.cs` | `FireballSkillManagerView` | [마법사] 초고속 혜성 화염구 비행 & 불씨 잔상, 128x128 다단 플라즈마 화염 폭발, 방사형 불티 비산 |
-| | `MagicSkillManagerView.cs` | `MagicSkillManagerView` | [마법사] 서리폭발/빙하샤드, 기가스톰 1~3갈래 다중 번개 줄기 및 체인 플라즈마 빔 |
+| | `MagicSkillManagerView.cs` | `MagicSkillManagerView` | [마법사] 신규 고화질 얼음 가시 링(frost_ring) 연동, 회전 없는 방사형 가시 찌르기(Punchy Radial Thorn Thrust) 팽창 & 빙결 섬광, 고전압 플라즈마 연쇄번개 빔 초고속(0.030s) 4방향 플립 & 단선 없는 매끄러운 20% 오버랩 연결, 솔리드 불투명 빙하 샤드(90.6% 솔리드) & 고휘도 2연속 전기 스파크(0.22s) 버스트 풀링 |
 | | `MeteorStrikeManagerView.cs` | `MeteorStrikeManagerView` | [마법사 궁극기] 메테오 스트라이크: 마법진, 운석 화염 꼬리, 황금-주황 충격파 링, 12개 마그마 파편 비산 |
 | | `WizardSkillSpriteHelper.cs` | `WizardSkillSpriteHelper` | 화염구 혜성/폭발구/불씨, 32x16 고전압 플라즈마 번개 빔, 16x16 십자 전기 스파크 생성기 |
-| | `MagicSkillVisualModels.cs` | `MagicSkillVisualModels` | 서리 파동/번개 볼트/빙하 파편 풀링 인스턴스 데이터 모델 |
+| | `CustomSkillSpriteLoader.cs` | `CustomSkillSpriteLoader` | 🔥⚡ 마법사 3대 스킬(화염구, 서리폭발, 연쇄번개) 고해상도 PNG(투사체/폭발/링/빔/샤드/스파크/아이콘 총 9종) 자동 감지, 최적 PPU/피벗 보정 및 100% 절차적 픽셀아트 안전 Fallback |
+| | `MagicSkillVisualModels.cs` | `MagicSkillVisualModels` | 서리 파동(`RotSpeed` 룬 회전각)/번개 볼트(`FlipTimer` 고속 플립)/빙하 파편/전기 스파크 풀링 인스턴스 데이터 모델 |
 | **Warrior Skills**| `WhirlwindManagerView.cs` | `WhirlwindManagerView` | [전사] 128x128 360도 강철 소용돌이 3중 칼날 & 1080 deg/s 초고속 사이클론 스핀 |
 | | `GroundStompManagerView.cs` | `GroundStompManagerView` | [전사] 💥 지각변동(Upheaval): 0.030s 간격 쐐기형 V자 지진파가 뻗어나가며 좌우 바위 슬래브가 들썩이는 연출 |
 | | `UpheavalSpriteHelper.cs` | `UpheavalSpriteHelper` | 쐐기형 지진파 아크, 파쇄 바위 슬래브, 암석 가시 픽셀아트 생성기 |
@@ -111,7 +112,7 @@
 | | `HudSpriteHelper.cs` | `HudSpriteHelper` | 10칸 분할 EXP 프레임, 다이아몬드 레벨 뱃지, 골드 스킬 보더, 투구 엠블럼 생성기 |
 | | `AimReticleView.cs` | `AimReticleView` | 최상위 Canvas Overlay 기반 조준선: 마우스 능동 조작 감지, 유휴 시 페이드아웃, 클릭 펄스 |
 | | `ReticleSpriteHelper.cs` | `ReticleSpriteHelper` | 네온 라임-그린 십자선 과녁 링 픽셀아트 생성기 |
-| **Modals & Popups**| `LevelUpUiView.cs` | `LevelUpUiView` | 대형 카드 & 픽셀아트 아이콘 3지선다 보상 선택 UI (숫자키 1, 2, 3 및 마우스 클릭 즉시 선택) |
+| **Modals & Popups**| `LevelUpUiView.cs` | `LevelUpUiView` | 대형 카드 & 픽셀아트 아이콘 3지선다 보상 선택 UI: 화면 경계 안전 클램핑(0.85x~1.20x) 기반 UiScale 비례 확대, 최적 카드 규격(280x420)으로 3개 카드가 화면 안에 여유 있게 안착, 숫자키 1, 2, 3 및 마우스 클릭 즉시 선택 |
 | | `TreasureChestView.cs` | `TreasureChestView` | 황금 보물상자 필드 렌더링 및 펄스 반짝임 |
 | | `TreasureChestManagerView.cs`| `TreasureChestManagerView`| 보물상자 매니저 업데이트 및 뷰 풀링 |
 | | `TreasureChestPopupView.cs` | `TreasureChestPopupView` | 보물상자 개봉 시 대형 카드 다이얼로그 (Space/Enter/1/2/3 키보드 수령) |
@@ -158,7 +159,11 @@
 | :--- | :--- | :--- |
 | `SkillTuningUiView.cs` | `SkillTuningUiView` | 🧪 전투 & 밸런스 샌드박스: 실시간 10종 스킬 + 9종 진화 + 9종 패시브 + 경험치/레벨업 + 몬스터 스탯 + 치명타 + AI 동료 8종 조절 및 JSON 영구 저장 |
 | `SkillTuningUiBuilder.cs` | `SkillTuningUiBuilder` | 샌드박스 UI 빌더: 6대 대분류 카테고리 탭(전사/궁수/마법사/패시브/공통/시스템) 및 동료 튜닝 연동 |
+| `SkillTuningRowConfigurator.cs` | `SkillTuningRowConfigurator` | 🎛️ 스킬별 샌드박스 슬라이더 행 생성기: 공격력/반경/속도/투사체수/쿨다운 + 화염구 투사체 크기(Scale %: 10~200%) 및 셰이크 행 동적 구성 |
+| `SkillTuningMagicHitEffectConfigurator.cs`| `SkillTuningMagicHitEffectConfigurator`| 💥 마법 3종 피격 이펙트 튜닝: 화염구 폭발 투명도(10~100%)·시간(0.1~1.0s), 서리폭발 링 투명도(10~100%)·시간(0.1~1.0s), 연쇄번개 스파크 투명도(10~100%)·시간(0.05~0.8s) 실시간 슬라이더 & JSON 영구 저장 |
 | `SkillTuningCompanionConfigurator.cs`| `SkillTuningCompanionConfigurator`| 👥 AI 동료 8종 슬라이더(최종 공격력, 패시브 보정, 주변 반경, 안착거리, 이속배율, 전사/궁수 사거리, 경호 타겟팅) 생성 헬퍼 |
+| `SkillTuningCharacterScaleConfigurator.cs`| `SkillTuningCharacterScaleConfigurator`| 🧍 캐릭터 외형 크기 튜닝: 전사/궁수/마법사 3대 영웅 외형 및 무기/그림자 크기(0.8x~2.2x) 실시간 뷰 & 동료 동기화 슬라이더 |
+| `SkillTuningUiScaleConfigurator.cs`       | `SkillTuningUiScaleConfigurator`       | 🖥️ UI & 폰트 상세 크기 튜닝: 첫화면(전체/폰트), 인게임 HUD(마스터/재화/머리위체력바/경험치바/HUD체력바), 3지선다(카드/헤더), 각 폰트(HUD/3지선다/대미지) 10종 실시간 조절 & 기본값 복원 |
 | `SkillTuningPassiveConfigurator.cs` | `SkillTuningPassiveConfigurator` | 🧬 9종 패시브 스킬 샌드박스 슬라이더 행 생성 및 실시간 핫리로드 연동 헬퍼 |
 | `SkillTuningSliderFactory.cs` | `SkillTuningSliderFactory` | 슬라이더 + [-]/[+] 버튼 + 키보드 숫자 직접 입력창(`InputField`) 완벽 결합 양방향 동기화 팩토리 |
 | `SkillLiveApplier.cs` | `SkillLiveApplier` | 스킬 수치 실시간 핫리로드 및 플레이어 보유 패시브 레벨 비례 스탯 실시간 동기화 |

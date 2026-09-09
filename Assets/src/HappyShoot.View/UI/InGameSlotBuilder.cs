@@ -48,16 +48,16 @@ namespace HappyShoot.View.UI
             icon.raycastTarget = false;
 
             // Level Badge (Inside Icon bottom-right)
-            lvlTxt = InGameHudBuilder.CreateText(frameGo.transform, "LvBadge", "1", 13, TextAnchor.LowerRight, Vector2.zero, Vector2.one, new Vector2(1f, 0f), new Vector2(-2f, 2f), Vector2.zero, new Color(1f, 0.90f, 0.30f, 1f));
+            lvlTxt = InGameHudBuilder.CreateText(frameGo.transform, "LvBadge", "1", 15, TextAnchor.LowerRight, Vector2.zero, Vector2.one, new Vector2(1f, 0f), new Vector2(-2f, 2f), Vector2.zero, new Color(1f, 0.90f, 0.30f, 1f));
             var lvOutline = lvlTxt.gameObject.AddComponent<Outline>();
             lvOutline.effectColor = Color.black;
-            lvOutline.effectDistance = new Vector2(1f, -1f);
+            lvOutline.effectDistance = new Vector2(1.2f, -1.2f);
 
             // Value / Stat Label (Right of icon)
-            valTxt = InGameHudBuilder.CreateText(root.transform, "ValueText", "+15% ATK", 14, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(size + 6f, 0f), new Vector2(100f, 20f), new Color(0.9f, 0.95f, 1f, 1f));
+            valTxt = InGameHudBuilder.CreateText(root.transform, "ValueText", "+15% ATK", 16, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(size + 6f, 0f), new Vector2(110f, 22f), new Color(0.9f, 0.95f, 1f, 1f));
             var valOutline = valTxt.gameObject.AddComponent<Outline>();
             valOutline.effectColor = Color.black;
-            valOutline.effectDistance = new Vector2(1f, -1f);
+            valOutline.effectDistance = new Vector2(1.2f, -1.2f);
 
             return root;
         }
@@ -124,14 +124,15 @@ namespace HappyShoot.View.UI
             }
             else
             {
-                lvlTxt = InGameHudBuilder.CreateText(root.transform, "LvBadge", "Lv.1", 14, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -6f), new Vector2(36f, 16f), new Color(1f, 0.90f, 0.30f, 1f));
+                lvlTxt = InGameHudBuilder.CreateText(root.transform, "LvBadge", "Lv.1", 16, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -6f), new Vector2(40f, 18f), new Color(1f, 0.90f, 0.30f, 1f));
                 var lvOutline = lvlTxt.gameObject.AddComponent<Outline>();
                 lvOutline.effectColor = Color.black;
+                lvOutline.effectDistance = new Vector2(1.2f, -1.2f);
 
-                countTxt = InGameHudBuilder.CreateText(root.transform, "CountBadge", "", 15, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-4f, -4f), new Vector2(24f, 16f), new Color(0.35f, 0.95f, 1f, 1f));
+                countTxt = InGameHudBuilder.CreateText(root.transform, "CountBadge", "", 17, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-4f, -4f), new Vector2(28f, 18f), new Color(0.35f, 0.95f, 1f, 1f));
                 var countOutline = countTxt.gameObject.AddComponent<Outline>();
                 countOutline.effectColor = Color.black;
-                countOutline.effectDistance = new Vector2(1f, -1f);
+                countOutline.effectDistance = new Vector2(1.2f, -1.2f);
             }
 
             return root;

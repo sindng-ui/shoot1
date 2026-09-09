@@ -96,10 +96,26 @@ namespace HappyShoot.View.UI
 
         private void ApplyUiScale()
         {
-            if (_scaler != null)
+            var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
+            float masterScale = (uiCfg != null && uiCfg.HudMasterScale > 0.01f) ? uiCfg.HudMasterScale : Domain.Settings.GameSettings.UiScale;
+            if (_scaler != null) _scaler.referenceResolution = new Vector2(1440f / masterScale, 810f / masterScale);
+
+            float curScale = (uiCfg != null && uiCfg.CurrencyScale > 0.01f) ? uiCfg.CurrencyScale : 1.0f;
+            var resourceCapsule = transform.Find("InGameHudCanvas/TopLeftUnifiedResourceCapsule");
+            if (resourceCapsule != null) resourceCapsule.localScale = Vector3.one * curScale;
+
+            float expScale = (uiCfg != null && uiCfg.ExpBarScale > 0.01f) ? uiCfg.ExpBarScale : 1.0f;
+            var expBarRoot = transform.Find("InGameHudCanvas/ExpBarRoot");
+            if (expBarRoot != null) expBarRoot.localScale = Vector3.one * expScale;
+
+            float hpScale = (uiCfg != null && uiCfg.HudHpBarScale > 0.01f) ? uiCfg.HudHpBarScale : 1.0f;
+            var hpBarRoot = transform.Find("InGameHudCanvas/HealthBarRoot");
+            if (hpBarRoot != null) hpBarRoot.localScale = Vector3.one * hpScale;
+
+            if (_playerView != null)
             {
-                float scale = Domain.Settings.GameSettings.UiScale;
-                _scaler.referenceResolution = new Vector2(1440f / scale, 810f / scale);
+                var pBar = _playerView.GetComponentInChildren<PlayerHealthBarView>();
+                if (pBar != null && uiCfg != null) pBar.ApplyScale(uiCfg.PlayerHealthBarScale);
             }
         }
 
@@ -423,31 +439,15 @@ namespace HappyShoot.View.UI
             Components = hud;
 
             _scaler = hud.Scaler;
-            _expSlider = hud.ExpSlider;
-            _levelText = hud.LevelText;
-            _expText = hud.ExpText;
-            _healthSlider = hud.HealthSlider;
-            _healthText = hud.HealthText;
-            _timerText = hud.TimerText;
-            _killCountText = hud.KillCountText;
-            _goldText = hud.GoldText;
-
-            _skillSlotIcons = hud.SkillSlotIcons;
-            _skillSlotCooldownMasks = hud.SkillSlotCooldownMasks;
-            _skillSlotLevelTexts = hud.SkillSlotLevelTexts;
-            _skillSlotCountTexts = hud.SkillSlotCountTexts;
-            _skillSlotRoots = hud.SkillSlotRoots;
-            _passiveSlotIcons = hud.PassiveSlotIcons;
-            _passiveSlotLevelTexts = hud.PassiveSlotLevelTexts;
-            _passiveSlotValueTexts = hud.PassiveSlotValueTexts;
-            _passiveSlotRoots = hud.PassiveSlotRoots;
-            _dashIcon = hud.DashIcon;
-            _dashCooldownMask = hud.DashCooldownMask;
-            _dashCooldownText = hud.DashCooldownText;
-            if (_dashIcon != null)
-            {
-                _dashIcon.sprite = Utils.HudSpriteHelper.GetOrCreateDashSkillIcon();
-            }
+            _expSlider = hud.ExpSlider; _levelText = hud.LevelText; _expText = hud.ExpText;
+            _healthSlider = hud.HealthSlider; _healthText = hud.HealthText; _timerText = hud.TimerText;
+            _killCountText = hud.KillCountText; _goldText = hud.GoldText;
+            _skillSlotIcons = hud.SkillSlotIcons; _skillSlotCooldownMasks = hud.SkillSlotCooldownMasks;
+            _skillSlotLevelTexts = hud.SkillSlotLevelTexts; _skillSlotCountTexts = hud.SkillSlotCountTexts; _skillSlotRoots = hud.SkillSlotRoots;
+            _passiveSlotIcons = hud.PassiveSlotIcons; _passiveSlotLevelTexts = hud.PassiveSlotLevelTexts;
+            _passiveSlotValueTexts = hud.PassiveSlotValueTexts; _passiveSlotRoots = hud.PassiveSlotRoots;
+            _dashIcon = hud.DashIcon; _dashCooldownMask = hud.DashCooldownMask; _dashCooldownText = hud.DashCooldownText;
+            if (_dashIcon != null) _dashIcon.sprite = Utils.HudSpriteHelper.GetOrCreateDashSkillIcon();
         }
 
         private void UpdateDashCooldownDisplay()

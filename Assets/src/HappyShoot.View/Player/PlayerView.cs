@@ -55,6 +55,7 @@ namespace HappyShoot.View.Player
 
         private Vector3 _lastPos;
         private float _walkBobTimer;
+        private float _charScaleMultiplier = 1.0f;
         private HeroSpriteHelper.ViewDirection _currentViewDir = HeroSpriteHelper.ViewDirection.Front;
 
         public CharacterClassType ClassType => _classType;
@@ -68,47 +69,27 @@ namespace HappyShoot.View.Player
 
         private void Awake()
         {
-            // 1. Root & Base visuals
-            _bodyVisualGo = new GameObject("BodyVisual");
-            _bodyVisualGo.transform.SetParent(transform, false);
-            _bodySr = _bodyVisualGo.AddComponent<SpriteRenderer>();
-            _bodySr.sortingOrder = 16;
+            _bodyVisualGo = CreateChild("BodyVisual", out _bodySr, 16);
             _originalColor = _bodySr.color;
             _bodyVisualGo.transform.localScale = Vector3.one * 1.5f;
 
-            // 2. 2.5D Blob Shadow
-            _shadowGo = new GameObject("BlobShadow");
-            _shadowGo.transform.SetParent(transform, false);
+            _shadowGo = CreateChild("BlobShadow", out _shadowSr, 8);
             _shadowGo.transform.localPosition = new Vector3(0f, -0.36f, 0f);
             _shadowGo.transform.localScale = new Vector3(1.6f, 0.8f, 1f);
-            _shadowSr = _shadowGo.AddComponent<SpriteRenderer>();
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
-            _shadowSr.sortingOrder = 8;
 
-            // 3. Weapon Pivot & Visual
             _weaponPivotGo = new GameObject("WeaponPivot");
             _weaponPivotGo.transform.SetParent(transform, false);
             _weaponPivotGo.transform.localPosition = new Vector3(0.25f, -0.05f, 0f);
-            _weaponGo = new GameObject("WeaponVisual");
-            _weaponGo.transform.SetParent(_weaponPivotGo.transform, false);
-            _weaponGo.transform.localPosition = Vector3.zero;
+            _weaponGo = CreateChild("WeaponVisual", out _weaponSr, 17, _weaponPivotGo.transform);
             _weaponGo.transform.localScale = Vector3.one * 1.3f;
-            _weaponSr = _weaponGo.AddComponent<SpriteRenderer>();
-            _weaponSr.sortingOrder = 17;
 
-            // 4. Slash Effect Pivot & Visual
             _slashPivotGo = new GameObject("SlashPivot");
             _slashPivotGo.transform.SetParent(transform, false);
-            _slashPivotGo.transform.localPosition = Vector3.zero;
-            _slashVisualGo = new GameObject("SlashVisual");
-            _slashVisualGo.transform.SetParent(_slashPivotGo.transform, false);
-            _slashVisualGo.transform.localPosition = Vector3.zero;
-            _slashVisualSr = _slashVisualGo.AddComponent<SpriteRenderer>();
+            _slashVisualGo = CreateChild("SlashVisual", out _slashVisualSr, 18, _slashPivotGo.transform);
             _slashVisualSr.sprite = SpriteHelper.GetOrCreateSlashArcSprite();
-            _slashVisualSr.sortingOrder = 18;
             _slashPivotGo.SetActive(false);
 
-            // 5. Orbiting Blades Visual
             var orbitGo = new GameObject("OrbitingBladesVisual");
             orbitGo.transform.SetParent(transform, false);
             _orbitingBladeView = orbitGo.AddComponent<Projectiles.OrbitingBladeView>();
@@ -117,33 +98,27 @@ namespace HappyShoot.View.Player
 
             // 6. Domain Setup
             _eventBus = new EventBus();
-            Vector2D startPos = new Vector2D(transform.position.x, transform.position.y);
-            _entity = PlayerClassFactory.CreatePlayer(1, _classType, startPos, _eventBus);
+            _entity = PlayerClassFactory.CreatePlayer(1, _classType, new Vector2D(transform.position.x, transform.position.y), _eventBus);
             ApplyClassVisuals();
 
-            // Subscribe to domain events
             _eventBus.Subscribe<PlayerMovedEvent>(OnPlayerMoved);
             _eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
             _eventBus.Subscribe<PlayerDiedEvent>(OnPlayerDied);
             _eventBus.Subscribe<PlayerSlashExecutedEvent>(OnPlayerSlashExecuted);
             _eventBus.Subscribe<BloodEaterExecutedEvent>(OnBloodEaterExecuted);
-
-            // Ranger recoil events
             _eventBus.Subscribe<PiercingArrowExecutedEvent>(OnRangerShoot);
             _eventBus.Subscribe<StormBowExecutedEvent>(e => TriggerRangerRecoil(new Vector2(e.TargetDirection.X, e.TargetDirection.Y)));
             _eventBus.Subscribe<WindGlaiveExecutedEvent>(e => TriggerRangerRecoil(new Vector2(e.TargetDirection.X, e.TargetDirection.Y)));
             _eventBus.Subscribe<PhantomGlaiveExecutedEvent>(e => TriggerRangerRecoil(new Vector2(e.TargetDirection.X, e.TargetDirection.Y)));
             _eventBus.Subscribe<StellarRainExecutedEvent>(_ => TriggerRangerRecoil(Vector2.down));
             _eventBus.Subscribe<ArrowRainExecutedEvent>(_ => TriggerRangerRecoil(Vector2.down));
-
-            // Wizard cast pulse events
-            _eventBus.Subscribe<FireballLaunchedEvent>(_ => TriggerWizardCastPulse());
-            _eventBus.Subscribe<MeteorStrikeLaunchedEvent>(_ => TriggerWizardCastPulse());
-            _eventBus.Subscribe<ChainLightningExecutedEvent>(_ => TriggerWizardCastPulse());
-            _eventBus.Subscribe<GigastormLightningExecutedEvent>(_ => TriggerWizardCastPulse());
-            _eventBus.Subscribe<FrostNovaExecutedEvent>(_ => TriggerWizardCastPulse());
-            _eventBus.Subscribe<BlizzardNovaExecutedEvent>(_ => TriggerWizardCastPulse());
-
+            System.Action onCast = () => TriggerWizardCastPulse();
+            _eventBus.Subscribe<FireballLaunchedEvent>(_ => onCast());
+            _eventBus.Subscribe<MeteorStrikeLaunchedEvent>(_ => onCast());
+            _eventBus.Subscribe<ChainLightningExecutedEvent>(_ => onCast());
+            _eventBus.Subscribe<GigastormLightningExecutedEvent>(_ => onCast());
+            _eventBus.Subscribe<FrostNovaExecutedEvent>(_ => onCast());
+            _eventBus.Subscribe<BlizzardNovaExecutedEvent>(_ => onCast());
             _lastPos = transform.position;
         }
 
@@ -152,21 +127,37 @@ namespace HappyShoot.View.Player
             _classType = classType;
             Vector2D currentPos = _entity != null ? _entity.Position : new Vector2D(transform.position.x, transform.position.y);
             _entity = PlayerClassFactory.CreatePlayer(1, _classType, currentPos, _eventBus, startSkillId);
-
             _slashVisualTimer = 0f;
             _rangerRecoilTimer = 0f;
             _wizardCastPulseTimer = 0f;
             if (_slashPivotGo != null) _slashPivotGo.SetActive(false);
             if (_weaponPivotGo != null) _weaponPivotGo.transform.rotation = Quaternion.identity;
-
             ApplyClassVisuals();
             IsGameStarted = true;
+        }
+
+        public void ApplyCharacterScale(float scaleMultiplier)
+        {
+            _charScaleMultiplier = Mathf.Max(0.5f, scaleMultiplier);
+            if (_bodyVisualGo != null) _bodyVisualGo.transform.localScale = Vector3.one * (1.5f * _charScaleMultiplier);
+            if (_weaponGo != null) _weaponGo.transform.localScale = Vector3.one * (1.3f * _charScaleMultiplier);
+            if (_shadowGo != null) _shadowGo.transform.localScale = new Vector3(1.6f * _charScaleMultiplier, 0.8f * _charScaleMultiplier, 1f);
+            if (_slashVisualGo != null) _slashVisualGo.transform.localScale = Vector3.one * (1.5f * _charScaleMultiplier);
+        }
+
+        public void RefreshCharacterScaleFromConfig()
+        {
+            var cfg = Config.SkillConfigRepository.Instance.GetConfig()?.CharacterScale;
+            if (cfg == null) return;
+            float mul = (_classType == CharacterClassType.Warrior) ? cfg.WarriorScale : ((_classType == CharacterClassType.Ranger) ? cfg.RangerScale : cfg.WizardScale);
+            ApplyCharacterScale(mul);
         }
 
         private void ApplyClassVisuals()
         {
             if (_bodySr != null) _bodySr.sprite = HeroSpriteHelper.GetHeroSprite(_classType, _currentViewDir, 32);
             if (_weaponSr != null) _weaponSr.sprite = HeroSpriteHelper.GetWeaponSprite(_classType, 32);
+            RefreshCharacterScaleFromConfig();
         }
 
         private void Update()
@@ -206,7 +197,8 @@ namespace HappyShoot.View.Player
             // 5. Domain skills update
             _entity.Update(dt, _spawnerView?.MonsterGrid, _projectileManagerView?.DomainManager);
 
-            // 6. Movement Jelly Bobbing & Shadow scaling
+            // 6. Movement Jelly Bobbing & Shadow scaling (Respects _charScaleMultiplier)
+            float baseScale = 1.5f * _charScaleMultiplier;
             if (moveDist > 0.0001f)
             {
                 _walkBobTimer += dt * 16f;
@@ -216,13 +208,13 @@ namespace HappyShoot.View.Player
                 if (_bodyVisualGo != null)
                 {
                     _bodyVisualGo.transform.localPosition = new Vector3(0f, hop, 0f);
-                    _bodyVisualGo.transform.localScale = new Vector3(1.5f * (1f - squashY * 0.5f), 1.5f * (1f + squashY), 1f);
+                    _bodyVisualGo.transform.localScale = new Vector3(baseScale * (1f - squashY * 0.5f), baseScale * (1f + squashY), 1f);
                     _bodyVisualGo.transform.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
                 }
                 if (_shadowGo != null)
                 {
                     float shadowScale = 1f - (hop * 0.6f);
-                    _shadowGo.transform.localScale = new Vector3(1.6f * shadowScale, 0.8f * shadowScale, 1f);
+                    _shadowGo.transform.localScale = new Vector3(1.6f * _charScaleMultiplier * shadowScale, 0.8f * _charScaleMultiplier * shadowScale, 1f);
                 }
             }
             else
@@ -232,9 +224,10 @@ namespace HappyShoot.View.Player
                 if (_bodyVisualGo != null)
                 {
                     _bodyVisualGo.transform.localPosition = Vector3.zero;
-                    _bodyVisualGo.transform.localScale = new Vector3(1.5f * (1f - breatheY * 0.5f), 1.5f * (1f + breatheY), 1f);
+                    _bodyVisualGo.transform.localScale = new Vector3(baseScale * (1f - breatheY * 0.5f), baseScale * (1f + breatheY), 1f);
                     _bodyVisualGo.transform.localRotation = Quaternion.identity;
                 }
+                if (_shadowGo != null) _shadowGo.transform.localScale = new Vector3(1.6f * _charScaleMultiplier, 0.8f * _charScaleMultiplier, 1f);
             }
 
             // Apply recoil kickback to body visual if shooting
@@ -325,13 +318,13 @@ namespace HappyShoot.View.Player
         {
             if (_slashVisualTimer > 0f || _weaponPivotGo == null) return;
 
+            float hop = (_bodyVisualGo != null) ? _bodyVisualGo.transform.localPosition.y : 0f;
+            float charScale = _charScaleMultiplier;
+
             if (_classType == CharacterClassType.Ranger)
             {
                 // Ranger Recoil Spring Animation
-                float recoilX = 0f;
-                float recoilY = 0f;
-                float bowScaleBonus = 0f;
-
+                float recoilX = 0f, recoilY = 0f, bowScaleBonus = 0f;
                 if (_rangerRecoilTimer > 0f)
                 {
                     _rangerRecoilTimer -= dt;
@@ -342,14 +335,12 @@ namespace HappyShoot.View.Player
                     bowScaleBonus = snap * 0.22f;
                 }
 
-                float sideOffset = isFacingLeft ? -0.20f : 0.20f;
-                float handY = -0.16f;
-                _weaponPivotGo.transform.localPosition = new Vector3(sideOffset + recoilX, handY + recoilY, 0f);
-
-                float restAngle = isFacingLeft ? 25f : -25f;
-                _weaponPivotGo.transform.rotation = Quaternion.Euler(0f, 0f, restAngle);
+                float sideOffset = (isFacingLeft ? -0.24f : 0.24f) * charScale;
+                float handY = -0.16f * charScale;
+                _weaponPivotGo.transform.localPosition = new Vector3(sideOffset + (recoilX * charScale), handY + (recoilY * charScale) + hop, 0f);
+                _weaponPivotGo.transform.rotation = Quaternion.Euler(0f, 0f, isFacingLeft ? 25f : -25f);
                 if (_weaponSr != null) _weaponSr.flipX = isFacingLeft;
-                if (_weaponGo != null) _weaponGo.transform.localScale = Vector3.one * (1.2f + bowScaleBonus);
+                if (_weaponGo != null) _weaponGo.transform.localScale = Vector3.one * ((1.2f + bowScaleBonus) * charScale);
             }
             else if (_classType == CharacterClassType.Wizard)
             {
@@ -357,21 +348,26 @@ namespace HappyShoot.View.Player
                 if (_wizardCastPulseTimer > 0f) _wizardCastPulseTimer -= dt;
 
                 var placement = WizardWeaponPlacementHelper.CalculatePlacement(newDir, isFacingLeft, castProgress);
-                _weaponPivotGo.transform.localPosition = placement.LocalPosition;
+                _weaponPivotGo.transform.localPosition = new Vector3(
+                    placement.LocalPosition.x * charScale,
+                    (placement.LocalPosition.y * charScale) + hop,
+                    0f);
                 _weaponPivotGo.transform.rotation = Quaternion.Euler(0f, 0f, placement.RotationZ);
                 if (_weaponSr != null)
                 {
                     _weaponSr.flipX = placement.FlipX;
                     _weaponSr.sortingOrder = placement.SortingOrder;
                 }
-                if (_weaponGo != null) _weaponGo.transform.localScale = placement.Scale;
+                if (_weaponGo != null) _weaponGo.transform.localScale = placement.Scale * charScale;
             }
             else
             {
                 // Warrior Classic Broadsword Pose
-                _weaponPivotGo.transform.localPosition = new Vector3(isFacingLeft ? -0.25f : 0.25f, -0.05f, 0f);
+                float warriorHandX = (isFacingLeft ? -0.28f : 0.28f) * charScale;
+                float warriorHandY = -0.10f * charScale;
+                _weaponPivotGo.transform.localPosition = new Vector3(warriorHandX, warriorHandY + hop, 0f);
                 _weaponPivotGo.transform.rotation = Quaternion.Euler(0f, 0f, isFacingLeft ? 135f : -45f);
-                if (_weaponGo != null) _weaponGo.transform.localScale = Vector3.one * 1.3f;
+                if (_weaponGo != null) _weaponGo.transform.localScale = Vector3.one * (1.3f * charScale);
             }
 
             if (_weaponSr != null)
@@ -447,25 +443,21 @@ namespace HappyShoot.View.Player
         private void TriggerRangerRecoil(Vector2 dir) { _rangerRecoilTimer = RangerRecoilDuration; _lastShootAimDir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right; }
         private void TriggerWizardCastPulse() => _wizardCastPulseTimer = WizardCastPulseDuration;
 
-        private void OnPlayerSlashExecuted(PlayerSlashExecutedEvent evt)
+        private void OnPlayerSlashExecuted(PlayerSlashExecutedEvent evt) =>
+            ExecuteSlashVisual(evt.DirectionAngleDegrees, evt.ArcAngleDegrees, evt.Radius, SpriteHelper.GetOrCreateSlashArcSprite(), Color.white);
+
+        private void OnBloodEaterExecuted(BloodEaterExecutedEvent evt) =>
+            ExecuteSlashVisual(evt.DirectionAngleDegrees, evt.ArcAngleDegrees, evt.Radius, SpriteHelper.GetOrCreateBloodSlashArcSprite(), new Color(1.0f, 0.35f, 0.45f, 1f));
+
+        private void ExecuteSlashVisual(float dirAngle, float arcAngle, float radius, Sprite sprite, Color weaponColor)
         {
-            _slashBaseAngle = evt.DirectionAngleDegrees;
-            _slashHalfArc = Mathf.Max(15f, evt.ArcAngleDegrees * 0.5f);
+            _slashBaseAngle = dirAngle;
+            _slashHalfArc = Mathf.Max(15f, arcAngle * 0.5f);
             _slashVisualTimer = SlashDuration;
             CameraFollowView.Instance?.TriggerShake("slash", 0.12f, 0.18f);
-            if (_slashVisualSr != null) _slashVisualSr.sprite = SpriteHelper.GetOrCreateSlashArcSprite();
-            if (_weaponSr != null) { _weaponSr.color = Color.white; _weaponSr.sortingOrder = 18; }
-            TriggerSlashPivot(evt.Radius);
-        }
-
-        private void OnBloodEaterExecuted(BloodEaterExecutedEvent evt)
-        {
-            _slashBaseAngle = evt.DirectionAngleDegrees;
-            _slashHalfArc = Mathf.Max(15f, evt.ArcAngleDegrees * 0.5f);
-            _slashVisualTimer = SlashDuration;
-            if (_slashVisualSr != null) _slashVisualSr.sprite = SpriteHelper.GetOrCreateBloodSlashArcSprite();
-            if (_weaponSr != null) { _weaponSr.color = new Color(1.0f, 0.35f, 0.45f, 1f); _weaponSr.sortingOrder = 18; }
-            TriggerSlashPivot(evt.Radius);
+            if (_slashVisualSr != null) _slashVisualSr.sprite = sprite;
+            if (_weaponSr != null) { _weaponSr.color = weaponColor; _weaponSr.sortingOrder = 18; }
+            TriggerSlashPivot(radius);
         }
 
         private void TriggerSlashPivot(float radius)
@@ -482,9 +474,19 @@ namespace HappyShoot.View.Player
                 _slashVisualSr.color = Color.white;
             }
         }
+
         private void OnPlayerMoved(PlayerMovedEvent evt) => transform.position = new Vector3(evt.Position.X, evt.Position.Y, transform.position.z);
         private void OnPlayerDamaged(PlayerDamagedEvent evt) { if (_bodySr != null) _bodySr.color = _flashDamageColor; _flashTimer = _flashDuration; }
         private void OnPlayerDied(PlayerDiedEvent evt) { if (_bodySr != null) _bodySr.color = Color.gray; }
+        private GameObject CreateChild(string name, out SpriteRenderer sr, int sortingOrder, Transform parent = null)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent ?? transform, false);
+            sr = go.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = sortingOrder;
+            return go;
+        }
+
         private void OnDestroy() => _eventBus?.Clear();
     }
 }

@@ -34,6 +34,7 @@ namespace HappyShoot.View.UI
         // Magic Forge UI callback (connected by GameBootstrap when Phase 2 is ready)
         private Action _onMagicForgeCallback;
         private SkillTreeManager _skillTreeManager;
+        private CanvasScaler _scaler;
 
         public void SetSettingsDialog(SettingsDialogUiView dialog) { _settingsDialog = dialog; }
         public void SetSkillTreeUiView(SkillTreeUiView treeView) { _skillTreeUiView = treeView; }
@@ -44,6 +45,8 @@ namespace HappyShoot.View.UI
         {
             _onSelectedCallback = onSelectedCallback;
             EnsureUiElements();
+            ApplyUiScale();
+            SkillTuningUiScaleConfigurator.OnUiScaleConfigChanged += ApplyUiScale;
             ShowSelectScreen();
         }
 
@@ -175,10 +178,10 @@ namespace HappyShoot.View.UI
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 85;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
+            _scaler = canvasGo.AddComponent<CanvasScaler>();
+            _scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            _scaler.referenceResolution = new Vector2(1920, 1080);
+            _scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
             // Full-screen dark backdrop
@@ -445,6 +448,21 @@ namespace HappyShoot.View.UI
             txt.raycastTarget = false;
             txt.font = FontHelper.GetKoreanFont();
             return txt;
+        }
+
+        private void ApplyUiScale()
+        {
+            var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
+            float titleScale = (uiCfg != null && uiCfg.TitleScale > 0.01f) ? uiCfg.TitleScale : 1.0f;
+            if (_scaler != null)
+            {
+                _scaler.referenceResolution = new Vector2(1920f / titleScale, 1080f / titleScale);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            SkillTuningUiScaleConfigurator.OnUiScaleConfigChanged -= ApplyUiScale;
         }
     }
 }

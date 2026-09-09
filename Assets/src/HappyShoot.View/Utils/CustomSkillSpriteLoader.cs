@@ -4,83 +4,259 @@ using UnityEngine;
 namespace HappyShoot.View.Utils
 {
     /// <summary>
-    /// Loads and caches custom high-resolution skill effect sprites (e.g. Chain Lightning).
-    /// Provides transparent fallback to procedural sprites if custom assets are missing.
+    /// Loads and caches custom high-resolution skill effect sprites (Fireball, Frost Nova, Chain Lightning).
+    /// Transparently falls back to procedural pixel-art sprites if custom assets are missing.
+    /// Modular and strictly under 500 lines.
     /// </summary>
     public static class CustomSkillSpriteLoader
     {
-        private static Sprite _cachedChainLightningSprite;
-        private static bool _attemptedLoad;
+        #region Fireball Cached Sprites
+        private static Sprite _cachedFireballCometSprite;
+        private static bool _attemptedFireballComet;
+        private static Sprite _cachedFireballExplosionSprite;
+        private static bool _attemptedFireballExplosion;
+        private static Sprite _cachedFireballIconSprite;
+        private static bool _attemptedFireballIcon;
+        #endregion
 
-        /// <summary>
-        /// Attempts to get the custom chain lightning sprite from Resources/skills/ChainLightning.
-        /// Falls back to procedural plasma beam sprite if not found.
-        /// </summary>
+        #region Frost Nova Cached Sprites
+        private static Sprite _cachedFrostRingSprite;
+        private static bool _attemptedFrostRing;
+        private static Sprite _cachedIceShardSprite;
+        private static bool _attemptedIceShard;
+        private static Sprite _cachedFrostNovaIconSprite;
+        private static bool _attemptedFrostNovaIcon;
+        #endregion
+
+        #region Chain Lightning Cached Sprites
+        private static Sprite _cachedChainLightningSprite;
+        private static bool _attemptedChainLightning;
+        private static Sprite _cachedLightningSparkSprite;
+        private static bool _attemptedLightningSpark;
+        private static Sprite _cachedChainLightningIconSprite;
+        private static bool _attemptedChainLightningIcon;
+        #endregion
+
+        #region Fireball Getters
+
+        public static Sprite GetOrCreateFireballCometSprite()
+        {
+            if (_cachedFireballCometSprite != null) return _cachedFireballCometSprite;
+            if (_attemptedFireballComet) return WizardSkillSpriteHelper.GetOrCreateFireballCometSprite();
+            _attemptedFireballComet = true;
+
+            string[] res = { "skills/FireBall/fireball_comet_ready", "skills/Fireball/fireball_comet_ready", "skills/FireBall/fireball_comet" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "FireBall", "fireball_comet_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "Fireball", "fireball_comet_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "FireBall", "fireball_comet.png")
+            };
+
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedFireballCometSprite = CreateSpriteFromTexture(tex, new Vector2(0.7556f, 0.50f), ppu: 350f);
+
+            return _cachedFireballCometSprite ?? WizardSkillSpriteHelper.GetOrCreateFireballCometSprite();
+        }
+
+        public static Sprite GetOrCreateFireballExplosionSprite()
+        {
+            if (_cachedFireballExplosionSprite != null) return _cachedFireballExplosionSprite;
+            if (_attemptedFireballExplosion) return WizardSkillSpriteHelper.GetOrCreateFireballExplosionSprite();
+            _attemptedFireballExplosion = true;
+
+            string[] res = { "skills/FireBall/fireball_explosion_ready", "skills/Fireball/fireball_explosion_ready", "skills/FireBall/fireball_explosion" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "FireBall", "fireball_explosion_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "Fireball", "fireball_explosion_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "FireBall", "fireball_explosion.png")
+            };
+
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedFireballExplosionSprite = CreateSpriteFromTexture(tex, new Vector2(0.5f, 0.5f), ppu: 350f);
+
+            return _cachedFireballExplosionSprite ?? WizardSkillSpriteHelper.GetOrCreateFireballExplosionSprite();
+        }
+
+        public static Sprite GetOrCreateFireballIconSprite()
+        {
+            if (_cachedFireballIconSprite != null) return _cachedFireballIconSprite;
+            if (_attemptedFireballIcon) return null;
+            _attemptedFireballIcon = true;
+
+            string[] res = { "skills/FireBall/icon_fireball_ready", "skills/Fireball/icon_fireball_ready", "skills/FireBall/icon_fireball" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "FireBall", "icon_fireball_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "Fireball", "icon_fireball_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "FireBall", "icon_fireball.png")
+            };
+
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedFireballIconSprite = CreateSpriteFromTexture(tex, new Vector2(0.5f, 0.5f), ppu: 100f);
+
+            return _cachedFireballIconSprite;
+        }
+
+        #endregion
+
+        #region Frost Nova Getters
+
+        public static Sprite GetOrCreateFrostNovaRingSprite()
+        {
+            if (_cachedFrostRingSprite != null) return _cachedFrostRingSprite;
+            if (_attemptedFrostRing) return WizardSpriteHelper.GetOrCreateFrostNovaRingSprite();
+            _attemptedFrostRing = true;
+
+            string[] res = { "skills/FrostNova/frost_ring_ready", "Skills/FrostNova/frost_ring_ready", "skills/FrostNova/frost_ring" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "FrostNova", "frost_ring_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "Skills", "FrostNova", "frost_ring_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "FrostNova", "frost_ring.png")
+            };
+
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedFrostRingSprite = CreateSpriteFromTexture(tex, new Vector2(0.5f, 0.5f), ppu: 1024f);
+
+            return _cachedFrostRingSprite ?? WizardSpriteHelper.GetOrCreateFrostNovaRingSprite();
+        }
+
+        public static Sprite GetOrCreateIceShardSprite()
+        {
+            if (_cachedIceShardSprite != null) return _cachedIceShardSprite;
+            if (_attemptedIceShard) return WizardSpriteHelper.GetOrCreateIceShardSprite();
+            _attemptedIceShard = true;
+
+            string[] res = { "skills/FrostNova/ice_shard_ready", "Skills/FrostNova/ice_shard_ready", "skills/FrostNova/ice_shard" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "FrostNova", "ice_shard_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "Skills", "FrostNova", "ice_shard_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "FrostNova", "ice_shard.png")
+            };
+
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedIceShardSprite = CreateSpriteFromTexture(tex, new Vector2(0.5f, 0.5f), ppu: 1024f);
+
+            return _cachedIceShardSprite ?? WizardSpriteHelper.GetOrCreateIceShardSprite();
+        }
+
+        public static Sprite GetOrCreateFrostNovaIconSprite()
+        {
+            if (_cachedFrostNovaIconSprite != null) return _cachedFrostNovaIconSprite;
+            if (_attemptedFrostNovaIcon) return null;
+            _attemptedFrostNovaIcon = true;
+
+            string[] res = { "skills/FrostNova/icon_frost_nova_ready", "skills/FrostNova/ice_frost_nova" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "FrostNova", "icon_frost_nova_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "FrostNova", "ice_frost_nova.png")
+            };
+
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedFrostNovaIconSprite = CreateSpriteFromTexture(tex, new Vector2(0.5f, 0.5f), ppu: 100f);
+
+            return _cachedFrostNovaIconSprite;
+        }
+
+        #endregion
+
+        #region Chain Lightning Getters
+
         public static Sprite GetOrCreateChainLightningSprite()
         {
-            if (_cachedChainLightningSprite != null)
-                return _cachedChainLightningSprite;
+            if (_cachedChainLightningSprite != null) return _cachedChainLightningSprite;
+            if (_attemptedChainLightning) return WizardSkillSpriteHelper.GetOrCreateLightningBeamSprite();
+            _attemptedChainLightning = true;
 
-            if (_attemptedLoad)
-                return WizardSkillSpriteHelper.GetOrCreateLightningBeamSprite();
+            string[] res = { "skills/ChainLightning/chainlightning_ready", "Skills/ChainLightning/chainlightning_ready", "skills/ChainLightning/chainlightning" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "chainlightning_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "Skills", "ChainLightning", "chainlightning_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "chainlightning.png")
+            };
 
-            _attemptedLoad = true;
-            _cachedChainLightningSprite = LoadChainLightningSpriteInternal();
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedChainLightningSprite = CreateSpriteFromTexture(tex, new Vector2(0.5f, 0.5f), ppu: 1584f);
 
             return _cachedChainLightningSprite ?? WizardSkillSpriteHelper.GetOrCreateLightningBeamSprite();
         }
 
-        private static Sprite LoadChainLightningSpriteInternal()
+        public static Sprite GetOrCreateLightningSparkSprite()
         {
-            // Try different Resource paths (case tolerance & filename variants)
-            string[] resourcePaths = new[]
-            {
-                "skills/ChainLightning/chainlightning_ready",
-                "Skills/ChainLightning/chainlightning_ready",
-                "skills/ChainLightning/chainlightning",
-                "Skills/ChainLightning/chainlightning"
+            if (_cachedLightningSparkSprite != null) return _cachedLightningSparkSprite;
+            if (_attemptedLightningSpark) return WizardSkillSpriteHelper.GetOrCreateElectricSparkSprite();
+            _attemptedLightningSpark = true;
+
+            string[] res = { "skills/ChainLightning/lightning_spark_ready", "skills/ChainLightning/lightning_spark" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "lightning_spark_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "lightning_spark.png")
             };
 
-            foreach (var path in resourcePaths)
-            {
-                var tex = Resources.Load<Texture2D>(path);
-                if (tex == null)
-                {
-                    var sp = Resources.Load<Sprite>(path);
-                    if (sp != null) tex = sp.texture;
-                }
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedLightningSparkSprite = CreateSpriteFromTexture(tex, new Vector2(0.5f, 0.5f), ppu: 1000f);
 
-                if (tex != null)
+            return _cachedLightningSparkSprite ?? WizardSkillSpriteHelper.GetOrCreateElectricSparkSprite();
+        }
+
+        public static Sprite GetOrCreateChainLightningIconSprite()
+        {
+            if (_cachedChainLightningIconSprite != null) return _cachedChainLightningIconSprite;
+            if (_attemptedChainLightningIcon) return null;
+            _attemptedChainLightningIcon = true;
+
+            string[] res = { "skills/ChainLightning/icon_chain_lightning_ready", "skills/ChainLightning/icon_chain_lightning" };
+            string[] disk = {
+                Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "icon_chain_lightning_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "icon_chain_lightning.png")
+            };
+
+            var tex = LoadTextureInternal(res, disk);
+            if (tex != null)
+                _cachedChainLightningIconSprite = CreateSpriteFromTexture(tex, new Vector2(0.5f, 0.5f), ppu: 100f);
+
+            return _cachedChainLightningIconSprite;
+        }
+
+        #endregion
+
+        #region Common Texture Helpers
+
+        private static Texture2D LoadTextureInternal(string[] resourcePaths, string[] diskPaths)
+        {
+            if (resourcePaths != null)
+            {
+                foreach (var path in resourcePaths)
                 {
-                    return CreateSpriteFromTexture(tex);
+                    var tex = Resources.Load<Texture2D>(path);
+                    if (tex == null)
+                    {
+                        var sp = Resources.Load<Sprite>(path);
+                        if (sp != null) tex = sp.texture;
+                    }
+                    if (tex != null) return tex;
                 }
             }
 
-            // Direct file I/O fallback for immediate loading without waiting for Unity DB reindex
-            string[] diskPaths = new[]
+            if (diskPaths != null)
             {
-                Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "chainlightning_ready.png"),
-                Path.Combine(Application.dataPath, "Resources", "Skills", "ChainLightning", "chainlightning_ready.png"),
-                Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "chainlightning.png"),
-                Path.Combine(Application.dataPath, "Resources", "Skills", "ChainLightning", "chainlightning.png")
-            };
-
-            foreach (var diskPath in diskPaths)
-            {
-                if (File.Exists(diskPath))
+                foreach (var diskPath in diskPaths)
                 {
-                    try
+                    if (File.Exists(diskPath))
                     {
-                        byte[] fileData = File.ReadAllBytes(diskPath);
-                        var diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
-                        if (diskTex.LoadImage(fileData))
+                        try
                         {
-                            return CreateSpriteFromTexture(diskTex);
+                            byte[] fileData = File.ReadAllBytes(diskPath);
+                            var diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
+                            if (diskTex.LoadImage(fileData)) return diskTex;
                         }
-                    }
-                    catch
-                    {
-                        // Ignore and try next path
+                        catch { }
                     }
                 }
             }
@@ -88,26 +264,28 @@ namespace HappyShoot.View.Utils
             return null;
         }
 
-        private static Sprite CreateSpriteFromTexture(Texture2D tex)
+        private static Sprite CreateSpriteFromTexture(Texture2D tex, Vector2 pivot, float ppu = 100f)
         {
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
-            // PPU 100: Pivot exactly in center (0.5f, 0.5f)
-            return Sprite.Create(
-                tex,
-                new Rect(0, 0, tex.width, tex.height),
-                new Vector2(0.5f, 0.5f),
-                100f
-            );
+            return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), pivot, ppu);
         }
 
-        /// <summary>
-        /// Clears the cached sprite (useful for live reload during testing).
-        /// </summary>
         public static void ClearCache()
         {
-            _cachedChainLightningSprite = null;
-            _attemptedLoad = false;
+            _cachedFireballCometSprite = null; _attemptedFireballComet = false;
+            _cachedFireballExplosionSprite = null; _attemptedFireballExplosion = false;
+            _cachedFireballIconSprite = null; _attemptedFireballIcon = false;
+
+            _cachedFrostRingSprite = null; _attemptedFrostRing = false;
+            _cachedIceShardSprite = null; _attemptedIceShard = false;
+            _cachedFrostNovaIconSprite = null; _attemptedFrostNovaIcon = false;
+
+            _cachedChainLightningSprite = null; _attemptedChainLightning = false;
+            _cachedLightningSparkSprite = null; _attemptedLightningSpark = false;
+            _cachedChainLightningIconSprite = null; _attemptedChainLightningIcon = false;
         }
+
+        #endregion
     }
 }

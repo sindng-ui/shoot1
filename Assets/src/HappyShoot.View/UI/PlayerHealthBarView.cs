@@ -44,6 +44,16 @@ namespace HappyShoot.View.UI
                 var stats = playerView.Entity.Stats;
                 UpdateHealth(playerView.Entity.CurrentHealth, stats.MaxHealth, immediate: true);
             }
+
+            var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
+            if (uiCfg != null) ApplyScale(uiCfg.PlayerHealthBarScale);
+        }
+
+        public void ApplyScale(float scale)
+        {
+            if (scale <= 0.01f) scale = 1.0f;
+            transform.localScale = Vector3.one * scale;
+            transform.localPosition = new Vector3(_offset.x, _offset.y * Mathf.Max(1.0f, scale * 0.85f), _offset.z);
         }
 
         private void CreateBarSprites()

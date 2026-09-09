@@ -284,7 +284,7 @@ namespace HappyShoot.View.UI
 
             SetMonsterSubTabsVisible(false);
 
-            if (skillId == "exp_tuning" || skillId == "crit_tuning")
+            if (skillId == "exp_tuning" || skillId == "crit_tuning" || skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning")
             {
                 for (int i = 0; i < _levelButtonImgs.Count; i++)
                 {
