@@ -362,6 +362,11 @@ namespace HappyShoot.Domain.Skills
         public float HitStopDuration = 0.035f;    // 역경직 지속 시간 (초, 0.00~0.15s)
         public float HitStopSlowScale = 0.20f;    // 역경직 슬로우 강도 (0.00~0.50, 부드러운 슬로우 모션)
         public float MasterCameraShakeScale = 100f; // 📳 마스터 카메라 셰이크 강도 배율 (0~100%)
+
+        // Vacuum Magnet Orb Tuning
+        public int VacuumDropChanceDenominator = 200; // 🧲 자석 오브 드롭 확률 (1/N 몹 처치시 드롭, 기본 200)
+        public float VacuumFreezeDuration = 0.10f;    // ⏱️ 자석 오브 순간 정지 지속 시간 (초, 0.00~0.50s, 기본 0.10s)
+        public string VacuumBannerText = "VACUUM!";   // 💬 자석 오브 습득 시 표시할 팝업 텍스트
     }
 
     [Serializable]

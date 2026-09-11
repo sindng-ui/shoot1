@@ -182,7 +182,10 @@
         "EnableHitStop": true,
         "HitStopDuration": 0.04419510066509247,
         "HitStopSlowScale": 0.20328323543071748,
-        "MasterCameraShakeScale": 80.0
+        "MasterCameraShakeScale": 80.0,
+        "VacuumDropChanceDenominator": 200,
+        "VacuumFreezeDuration": 0.29569169878959658,
+        "VacuumBannerText": "VACUUM!"
     },
     "Monsters": {
         "Slime": {

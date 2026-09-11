@@ -433,7 +433,7 @@ namespace HappyShoot.View.UI
 
         private void OnSaveClicked()
         {
-            bool success = SkillTuningPersistenceHelper.SaveConfig(_playerView?.Entity, _selectedSkillId, _config);
+            bool success = SkillTuningPersistenceHelper.SaveConfig(_playerView?.Entity, _selectedSkillId, _config, _gemManager);
 
             if (_statusNoticeText != null)
             {

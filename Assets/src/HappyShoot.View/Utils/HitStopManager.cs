@@ -68,6 +68,24 @@ namespace HappyShoot.View.Utils
         }
 
         /// <summary>
+        /// Forces a dramatic freeze (hit-stop) bypassing debounce cooldowns (e.g. Vacuum Orb pickup).
+        /// </summary>
+        public void TriggerDramaticFreeze(float duration = 0.10f, float slowScale = 0.02f)
+        {
+            if (!gameObject.activeInHierarchy || duration <= 0f) return;
+            if (Time.timeScale <= 0.001f) return;
+
+            if (!_isHitStopping)
+            {
+                _originalTimeScale = Time.timeScale > 0.001f ? Time.timeScale : 1.0f;
+            }
+
+            _remainingHitStopTime = duration;
+            _isHitStopping = true;
+            Time.timeScale = slowScale;
+        }
+
+        /// <summary>
         /// Immediately cancels any active hit-stop and leaves Time.timeScale untouched.
         /// Used by LevelUpUiView and Pause menus.
         /// </summary>

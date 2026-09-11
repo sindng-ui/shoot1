@@ -22,12 +22,36 @@ namespace HappyShoot.Domain.Gems
         private readonly ObjectPool<GemStoneEntity> _gemStonePool;
         private readonly List<GemStoneEntity> _activeGemStones;
 
+        private readonly ObjectPool<VacuumOrbEntity> _vacuumOrbPool;
+        private readonly List<VacuumOrbEntity> _activeVacuumOrbs;
+
         private readonly EventBus _eventBus;
         private readonly Random _random;
         private int _idCounter = 10000;
         private int _stoneIdCounter = 50000;
+        private int _vacuumIdCounter = 90000;
 
-        public ExpConfig Config { get; set; }
+        private ExpConfig _config;
+        public ExpConfig Config
+        {
+            get => _config;
+            set
+            {
+                _config = value;
+                if (value != null)
+                {
+                    if (value.VacuumDropChanceDenominator > 0)
+                        VacuumDropChanceDenominator = value.VacuumDropChanceDenominator;
+                    if (value.VacuumFreezeDuration >= 0f)
+                        VacuumFreezeDuration = value.VacuumFreezeDuration;
+                    if (!string.IsNullOrEmpty(value.VacuumBannerText))
+                        VacuumBannerText = value.VacuumBannerText;
+                }
+            }
+        }
+        public int VacuumDropChanceDenominator { get; set; } = 200;
+        public float VacuumFreezeDuration { get; set; } = 0.10f;
+        public string VacuumBannerText { get; set; } = "VACUUM!";
 
         public IReadOnlyList<ExpGemEntity> ActiveGems => _activeGems;
         public int ActiveCount => _activeGems.Count;
@@ -35,11 +59,17 @@ namespace HappyShoot.Domain.Gems
         public IReadOnlyList<GemStoneEntity> ActiveGemStones => _activeGemStones;
         public int ActiveGemStoneCount => _activeGemStones.Count;
 
+        public IReadOnlyList<VacuumOrbEntity> ActiveVacuumOrbs => _activeVacuumOrbs;
+        public int ActiveVacuumOrbCount => _activeVacuumOrbs.Count;
+
         public event Action<int> OnExpCollected;
         public event Action<ExpGemEntity> OnGemSpawned;
 
         public event Action<GemType> OnGemStoneCollected;
         public event Action<GemStoneEntity> OnGemStoneSpawned;
+
+        public event Action<VacuumOrbEntity> OnVacuumOrbSpawned;
+        public event Action<VacuumOrbEntity> OnVacuumOrbCollected;
 
         public GemManager(EventBus eventBus = null, int initialCapacity = 1500, ExpConfig config = null, int? seed = null)
         {
@@ -52,6 +82,9 @@ namespace HappyShoot.Domain.Gems
 
             _activeGemStones = new List<GemStoneEntity>(64);
             _gemStonePool = new ObjectPool<GemStoneEntity>(() => new GemStoneEntity(), initialCapacity: 64);
+
+            _activeVacuumOrbs = new List<VacuumOrbEntity>(16);
+            _vacuumOrbPool = new ObjectPool<VacuumOrbEntity>(() => new VacuumOrbEntity(), initialCapacity: 16);
 
             _eventBus?.Subscribe<MonsterDiedEvent>(OnMonsterDied);
         }
@@ -90,6 +123,12 @@ namespace HappyShoot.Domain.Gems
                 GemType randomType = (GemType)_random.Next(0, 3);
                 SpawnGemStone(evt.Position, randomType);
             }
+
+            // 3) Vacuum Magnet Orb Drop: 1/N chance (Default: 1/200, tunable via Sandbox)
+            if (VacuumDropChanceDenominator > 0 && _random.Next(0, VacuumDropChanceDenominator) == 0)
+            {
+                SpawnVacuumOrb(evt.Position);
+            }
         }
 
         /// <summary>
@@ -118,7 +157,49 @@ namespace HappyShoot.Domain.Gems
         }
 
         /// <summary>
-        /// Updates magnet attraction for all active gems and gem stones and collects completed ones.
+        /// Spawns a glowing magnetic vacuum orb at the given position.
+        /// </summary>
+        public VacuumOrbEntity SpawnVacuumOrb(Vector2D position)
+        {
+            var orb = _vacuumOrbPool.Spawn();
+            orb.Initialize(++_vacuumIdCounter, position);
+            _activeVacuumOrbs.Add(orb);
+            OnVacuumOrbSpawned?.Invoke(orb);
+            return orb;
+        }
+
+        /// <summary>
+        /// Instantly magnetizes all active Exp Gems and Gem Stones that pass the screen predicate (e.g. in-camera viewport).
+        /// </summary>
+        public int TriggerScreenVacuum(Func<Vector2D, bool> isInsideScreenPredicate)
+        {
+            int affectedCount = 0;
+
+            for (int i = 0; i < _activeGems.Count; i++)
+            {
+                var gem = _activeGems[i];
+                if (gem.IsActive && (isInsideScreenPredicate == null || isInsideScreenPredicate(gem.Position)))
+                {
+                    gem.TriggerVacuumSuction();
+                    affectedCount++;
+                }
+            }
+
+            for (int i = 0; i < _activeGemStones.Count; i++)
+            {
+                var stone = _activeGemStones[i];
+                if (stone.IsActive && (isInsideScreenPredicate == null || isInsideScreenPredicate(stone.Position)))
+                {
+                    stone.TriggerVacuumSuction();
+                    affectedCount++;
+                }
+            }
+
+            return affectedCount;
+        }
+
+        /// <summary>
+        /// Updates magnet attraction for all active gems, gem stones, and checks pickup for vacuum orbs.
         /// </summary>
         public void Update(Vector2D playerPosition, float pickupRadius, float deltaTime)
         {
@@ -163,10 +244,27 @@ namespace HappyShoot.Domain.Gems
                     _gemStonePool.Despawn(stone);
                 }
             }
+
+            // 3. Update Vacuum Magnet Orbs
+            for (int i = _activeVacuumOrbs.Count - 1; i >= 0; i--)
+            {
+                var orb = _activeVacuumOrbs[i];
+                if (orb.CheckPickup(playerPosition))
+                {
+                    OnVacuumOrbCollected?.Invoke(orb);
+                    _activeVacuumOrbs.RemoveAt(i);
+                    _vacuumOrbPool.Despawn(orb);
+                }
+                else if (!orb.IsActive)
+                {
+                    _activeVacuumOrbs.RemoveAt(i);
+                    _vacuumOrbPool.Despawn(orb);
+                }
+            }
         }
 
         /// <summary>
-        /// Despawns all active gems and gem stones.
+        /// Despawns all active gems, gem stones, and vacuum orbs.
         /// </summary>
         public void Clear()
         {
@@ -181,6 +279,12 @@ namespace HappyShoot.Domain.Gems
                 _gemStonePool.Despawn(_activeGemStones[i]);
             }
             _activeGemStones.Clear();
+
+            for (int i = _activeVacuumOrbs.Count - 1; i >= 0; i--)
+            {
+                _vacuumOrbPool.Despawn(_activeVacuumOrbs[i]);
+            }
+            _activeVacuumOrbs.Clear();
         }
     }
 }

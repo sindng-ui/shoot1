@@ -79,7 +79,7 @@
 | :--- | :--- | :--- | :--- |
 | **Juice & VFX**| `SlashHitVfxManagerView.cs` | `SlashHitVfxManagerView` | ⚔️ 슬래시 타격 이펙트: 피격 시 대각선 슬래시 컷 스파크(0.10s) 32개 무할당 풀링 |
 | | `CriticalHitVfxManagerView.cs`| `CriticalHitVfxManagerView` | 황금빛 십자 섬광 + 8방향 스타버스트 크리티컬 스파크 VFX 및 역경직 트리거 |
-| | `HitStopManager.cs` | `HitStopManager` | 0-Allocation Update 루프 타이머 기반 초경량 타격 역경직 매니저 (찰진 20% 슬로우모션) |
+| | `HitStopManager.cs` | `HitStopManager` | 0-Allocation Update 루프 타이머 기반 초경량 타격 역경직 매니저 (찰진 20% 슬로우모션 및 자석 오브 습득 시 0.1초 Dramatic Freeze 지원) |
 | **Wizard Spells**| `FireballSkillManagerView.cs` | `FireballSkillManagerView` | [마법사] 초고속 혜성 화염구 비행 & 불씨 잔상, 128x128 다단 플라즈마 화염 폭발, 방사형 불티 비산 |
 | | `MagicSkillManagerView.cs` | `MagicSkillManagerView` | [마법사] 신규 고화질 얼음 가시 링(frost_ring) 연동, 회전 없는 방사형 가시 찌르기(Punchy Radial Thorn Thrust) 팽창 & 빙결 섬광, 고전압 플라즈마 연쇄번개 빔 초고속(0.030s) 4방향 플립 & 단선 없는 매끄러운 20% 오버랩 연결, 솔리드 불투명 빙하 샤드(90.6% 솔리드) & 고휘도 2연속 전기 스파크(0.22s) 버스트 풀링 |
 | | `MeteorStrikeManagerView.cs` | `MeteorStrikeManagerView` | [마법사 궁극기] 메테오 스트라이크: 마법진, 운석 화염 꼬리, 황금-주황 충격파 링, 12개 마그마 파편 비산 |
@@ -164,10 +164,12 @@
 | `SkillTuningCompanionConfigurator.cs`| `SkillTuningCompanionConfigurator`| 👥 AI 동료 8종 슬라이더(최종 공격력, 패시브 보정, 주변 반경, 안착거리, 이속배율, 전사/궁수 사거리, 경호 타겟팅) 생성 헬퍼 |
 | `SkillTuningCharacterScaleConfigurator.cs`| `SkillTuningCharacterScaleConfigurator`| 🧍 캐릭터 외형 크기 튜닝: 전사/궁수/마법사 3대 영웅 외형 및 무기/그림자 크기(0.8x~2.2x) 실시간 뷰 & 동료 동기화 슬라이더 |
 | `SkillTuningUiScaleConfigurator.cs`       | `SkillTuningUiScaleConfigurator`       | 🖥️ UI & 폰트 상세 크기 튜닝: 첫화면(전체/폰트), 인게임 HUD(마스터/재화/머리위체력바/경험치바/HUD체력바), 3지선다(카드/헤더), 각 폰트(HUD/3지선다/대미지) 10종 실시간 조절 & 기본값 복원 |
+| `SkillTuningMagnetConfigurator.cs`        | `SkillTuningMagnetConfigurator`        | 🧲 자석 오브 샌드박스 튜닝: 몬스터 처치 시 자석 오브 드롭 확률(1/N, 1~500) 슬라이더, 즉시 스폰 테스트 버튼, 화면 내 구슬/보석 전역 진공 흡수 즉시 발동 테스트 버튼 |
 | `SkillTuningPassiveConfigurator.cs` | `SkillTuningPassiveConfigurator` | 🧬 9종 패시브 스킬 샌드박스 슬라이더 행 생성 및 실시간 핫리로드 연동 헬퍼 |
 | `SkillTuningResetController.cs` | `SkillTuningResetController` | 🗑️ 샌드박스 진행도 선택 초기화 컨트롤러: 재화(골드/보석 0), 동료(궁수/전사 제거), 영구 성장 스킬(성좌/메타샵 초기화), 마법 대장간(룬/결정체/리포지 초기화) 4대 항목 선택적 리셋 & 2단계 클릭(더블클릭 확인) 안전장치 탑재 |
 | `SkillTuningSliderFactory.cs` | `SkillTuningSliderFactory` | 슬라이더 + [-]/[+] 버튼 + 키보드 숫자 직접 입력창(`InputField`) 완벽 결합 양방향 동기화 팩토리 |
 | `SkillLiveApplier.cs` | `SkillLiveApplier` | 스킬 수치 실시간 핫리로드 및 플레이어 보유 패시브 레벨 비례 스탯 실시간 동기화 |
+| `SkillTuningPersistenceHelper.cs` | `SkillTuningPersistenceHelper` | 샌드박스 튜닝 데이터 저장([파일에 저장]), 리셋([기본값 복원]), 핫리로드 및 자석 오브 드롭률(`VacuumDropChanceDenominator`) 영속화 전담 헬퍼 |
 | `SkillTuningMemoryCache.cs` | `SkillTuningMemoryCache` | L1~L5 레벨 간 이동 시 각 레벨별 커스텀 튜닝 수치를 메모리에 보존/복원하는 세션 캐시 |
 | `SkillConfigRepository.cs` | `SkillConfigRepository` | 📁 샌드박스 설정 파일 멀티 PC/Git 동기화 저장소 (`Assets/Resources/Config/skill_configs.json` 및 `Assets/Config/skill_configs.json` 이중 저장) |
 | `DevSkillSelectorUiView.cs` | `DevSkillSelectorUiView` | 🛠️ 인게임 개발자 콘솔: 모든 액티브/진화/패시브 무기 실시간 레벨링, AI 동료 실시간 소환/해제 |
@@ -209,11 +211,15 @@
 [🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
 
 - [BossSpriteHelper.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/BossSpriteHelper.cs): Phase 1~3 삼대 보스(Boss1 마그마 로드, Boss2 거미/비룡, Boss3 리치킹) 스프라이트 로딩 전담 헬퍼
-- [CustomResourceSpriteLoader.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/CustomResourceSpriteLoader.cs): 보석류(루비/에메랄드/자수정), 경험치 구슬(Exp1/Exp2), 황금 코인, 차원 포탈(`Portal/portal.png`) 고화질 스프라이트 로딩 전담 헬퍼
+- [CustomResourceSpriteLoader.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/CustomResourceSpriteLoader.cs): 보석류(루비/에메랄드/자수정), 경험치 구슬(Exp1/Exp2), 황금 코인, 차원 포탈(`Portal/portal.png`), 자석 오브(`VacuumOrb/vacuum_orb.png`) 고화질 스프라이트 로딩 전담 헬퍼
 - [PlayerDashController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashController.cs): 플레이어 대시 물리(Ease-Out 감속 곡선), 쿨타임 제어, 고스트 트레일 잔상 스폰 전담 컨트롤러
 - [PlayerDashGhostTrail.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashGhostTrail.cs): 대시 이동 시 생성되는 반투명 고스트 트레일 잔상 페이드아웃 뷰 컴포넌트
 - [PlayerDashChargeIndicatorView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashChargeIndicatorView.cs): 캐릭터 머리 위 대시 충전 점(살짝 푸른빛 하얀 점 1~3개) 부유 인디케이터
 - [MobileDashTouchZoneView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/MobileDashTouchZoneView.cs): 모바일 화면 우측 45% 전역 터치존: 탑다운 모드에서는 대시(Dash), 횡스크롤 모드에서는 점프(Jump)로 동적 전환 트리거
+- [VacuumOrbView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Gems/VacuumOrbView.cs): 몬스터 처치 시 1/N 확률로 드롭되는 영롱한 진공 자석 크리스탈 오브 (압도적 1.8m 스케일, 네온 오라 맥동, 교차 회전 오비탈 링, 십자 스타 플레어, 3색 반짝이 파티클, 2.5D 마법진 및 그림자)
+- [VacuumOrbSpriteFactory.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Gems/VacuumOrbSpriteFactory.cs): 자석 오브용 96x96 절차적 다면체 마법 크리스탈, 오라, 궤도 링, 스타 플레어, 스파클, 바닥 마법진 무할당 메모이제이션 팩토리
+- [VacuumBannerTextView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Gems/VacuumBannerTextView.cs): 자석 오브 습득 시 순간 정지 시간 동안 화면에 팝업되는 눈부신 배너 텍스트 팝업 (펀치 바운스, 헤일로 플레어 후광, 골드/시안 네온 글로우 & 부유 페이드아웃)
+- [SkillTuningMagnetConfigurator.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/SkillTuningMagnetConfigurator.cs): 샌드박스 패널 내 자석 오브 드롭 확률(1/N), 순간 정지 시간(0.00~0.50s), 4대 텍스트 프리셋(VACUUM!, STORM!, ALL!, SURGE!) 선택기, 오브 즉시 스폰 테스트 및 화면 내 보석 전역 진공 흡수 테스트 버튼 생성기
 
 ---
 

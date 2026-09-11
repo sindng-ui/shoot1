@@ -29,6 +29,7 @@ namespace HappyShoot.View.Utils
         public static Sprite TryGetPortalSprite() => GetOrLoad("Portal", "portal", CenterPivot, 500f);
         public static Sprite TryGetPortalFrameSprite() => GetOrLoad("Portal", "portal_frame", CenterPivot, 500f);
         public static Sprite TryGetPortalCoreSprite() => GetOrLoad("Portal", "portal_core", CenterPivot, 500f);
+        public static Sprite TryGetVacuumOrbSprite() => GetOrLoad("VacuumOrb", "vacuum_orb", CenterPivot, 580f);
 
         public static Sprite TryGetGemSprite(GemType type)
         {

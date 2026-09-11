@@ -32,7 +32,8 @@
 | | `MonsterType.cs` | `MonsterType`, `MonsterDefinition` | 7종 일반 몬스터(Slime, Bat, Skeleton, Golem, FireImp, ToxicSpider, DarkKnight) + 4종 Phase 3 몬스터(망령, 사령술사, 어보미네이션, 사신) + 3대 보스(골렘 킹, 대악마, 사령왕 리치) 정의 |
 | | `MonsterSpawner.cs` | `MonsterSpawner` | 도메인 몬스터 스포너. 1,280 오브젝트 풀링 및 SpatialGrid2D 공간분할 쿼리 |
 | **Gems** | `GemStoneEntity.cs` | `GemStoneEntity` | 보석 3종(루비/에메랄드/아메시스트) 필드 드랍 엔티티 (0-GC 풀링, 자석 흡수) |
-| | `GemManager.cs` | `GemManager` | 경험치 보석 + 영구 성장 보석 통합 풀링 관리자 (일반몹 1% 드랍, 보스 확정 5개 드랍) |
+| | `VacuumOrbEntity.cs`| `VacuumOrbEntity` | 🌟 200몹 처치 시 드랍되는 진공 자석 구슬 엔티티 (화면 내 경험치/보석 전역 초고속 흡수) |
+| | `GemManager.cs` | `GemManager` | 경험치 보석 + 영구 성장 보석 + 자석 오브 통합 풀링 및 화면 내 전역 진공 흡수 관리자 (일반몹 1% 보석, 1/N 자석 오브 드랍) |
 | **Projectiles** | `ProjectileEntity.cs` | `ProjectileEntity` | 투사체 관통 적중 및 미니 AoE 폭발 시 개별 크리티컬 롤링 판정 지원 |
 | | `ProjectileManager.cs` | `ProjectileManager` | 투사체 생성 및 발사자의 `CritChance`, `CritDamageMultiplier` 주입 관리 |
 | **Chests** | `TreasureChestEntity.cs` | `TreasureChestEntity` | 필드에 스폰된 황금 보물상자 도메인 엔티티 |
@@ -122,7 +123,7 @@
 | `MetaUpgradeApplier.cs` | `MetaUpgradeApplier` | 세이브 데이터를 읽어 플레이어 시작 스탯에 영구 증강 적용 |
 | `SpatialGrid2D.cs` | `SpatialGrid2D<T>` | 2D 공간 분할 해시 그리드 (대규모 몬스터/보석/투사체 0-GC 고속 충돌 쿼리) |
 | `ObjectPool.cs` | `ObjectPool<T>` | 제네릭 무할당 메모리 풀러 |
-| `SkillConfigModels.cs` | `ExpConfig`, `SkillConfigData`, `CharacterScaleConfig` | 경험치/몬스터 스탯 및 캐릭터 3종 외형 크기(Warrior/Ranger/Wizard) 설정 직렬화 모델 |
+| `SkillConfigModels.cs` | `ExpConfig`, `SkillConfigData`, `CharacterScaleConfig` | 경험치/몬스터 스탯, 자석 오브 드롭 확률(`VacuumDropChanceDenominator`), 순간 정지 시간(`VacuumFreezeDuration`), 배너 텍스트(`VacuumBannerText`), 캐릭터 3종 외형 크기 설정 직렬화 모델 |
 
 ---
 

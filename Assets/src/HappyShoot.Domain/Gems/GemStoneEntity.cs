@@ -83,5 +83,15 @@ namespace HappyShoot.Domain.Gems
 
             return false;
         }
+
+        /// <summary>
+        /// Instantly magnetizes this gem stone with high speed when vacuum orb is collected.
+        /// </summary>
+        public void TriggerVacuumSuction()
+        {
+            if (!IsActive) return;
+            IsMagnetized = true;
+            CurrentSpeed = Math.Max(CurrentSpeed, 14.0f);
+        }
     }
 }

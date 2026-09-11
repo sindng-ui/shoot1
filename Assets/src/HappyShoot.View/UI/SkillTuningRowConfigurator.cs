@@ -150,6 +150,7 @@ namespace HappyShoot.View.UI
                 AddRow("⏱️ 역경직 지속 시간 (Hit-Stop Duration: s)", exp.HitStopDuration, 0.00f, 0.15f, 0.01f, v => exp.HitStopDuration = v);
                 AddRow("🧊 역경직 슬로우 강도 (SlowScale: 0~0.5)", exp.HitStopSlowScale, 0.00f, 0.50f, 0.02f, v => exp.HitStopSlowScale = v);
                 AddRow("📳 마스터 카메라 셰이크 강도 (%: 0~100%)", exp.MasterCameraShakeScale, 0f, 100f, 5f, v => exp.MasterCameraShakeScale = v, isInt: true);
+                SkillTuningMagnetConfigurator.ConfigureRows(gemManager, exp, player, container, AddRow, onRowCreated, ref yOffset);
                 return;
             }
 

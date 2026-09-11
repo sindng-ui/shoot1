@@ -13,7 +13,7 @@ namespace HappyShoot.View.UI
     /// </summary>
     public static class SkillTuningPersistenceHelper
     {
-        public static bool SaveConfig(PlayerEntity player, string selectedSkillId, SkillConfigData config)
+        public static bool SaveConfig(PlayerEntity player, string selectedSkillId, SkillConfigData config, GemManager gemManager = null)
         {
             if (player != null)
             {
@@ -35,6 +35,13 @@ namespace HappyShoot.View.UI
                 config.CritStat.IsCustom = true;
             }
 
+            if (gemManager != null && config?.Exp != null)
+            {
+                config.Exp.VacuumDropChanceDenominator = gemManager.VacuumDropChanceDenominator;
+                config.Exp.VacuumFreezeDuration = gemManager.VacuumFreezeDuration;
+                config.Exp.VacuumBannerText = gemManager.VacuumBannerText;
+            }
+
             SkillTuningMemoryCache.ExportToConfig(config);
             return SkillConfigRepository.Instance.Save(config);
         }
@@ -45,7 +52,19 @@ namespace HappyShoot.View.UI
             SkillTuningMemoryCache.ImportFromConfig(config);
 
             if (levelSystem != null) levelSystem.Config = config.Exp;
-            if (gemManager != null) gemManager.Config = config.Exp;
+            if (gemManager != null)
+            {
+                gemManager.Config = config.Exp;
+                if (config.Exp != null)
+                {
+                    if (config.Exp.VacuumDropChanceDenominator > 0)
+                        gemManager.VacuumDropChanceDenominator = config.Exp.VacuumDropChanceDenominator;
+                    if (config.Exp.VacuumFreezeDuration >= 0f)
+                        gemManager.VacuumFreezeDuration = config.Exp.VacuumFreezeDuration;
+                    if (!string.IsNullOrEmpty(config.Exp.VacuumBannerText))
+                        gemManager.VacuumBannerText = config.Exp.VacuumBannerText;
+                }
+            }
 
             if (config.CritStat != null && config.CritStat.IsCustom && player != null)
             {
