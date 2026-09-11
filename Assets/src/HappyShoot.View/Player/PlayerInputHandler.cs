@@ -42,10 +42,11 @@ namespace HappyShoot.View.Player
 
         public bool IsSideScrollMode { get; set; }
         public float SideScrollFixedY { get; set; } = -1.8f;
+        public bool IsInputLocked { get; set; }
 
         private void Update()
         {
-            if (_playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead)
+            if (IsInputLocked || _playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead)
                 return;
 
             float horizontal = 0f;

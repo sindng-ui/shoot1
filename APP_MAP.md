@@ -59,6 +59,8 @@ graph TD
         MV --> DPV[DimensionPortalView (3rd Clear Portal)]
         DPV --> SSM
         SSM --> SVU
+        CRSL[CustomResourceSpriteLoader (Gems/Coin/Portal)] -.-> DPV
+        CRSL -.-> GV
         GB --> STV[SkillTreeUiView (360° Arcane Dial)]
         GB --> IGC[InGameGemCounterHudView (Gold & 3-Gems)]
         GB --> TJV[TouchJoystickView (Mobile Floating)]

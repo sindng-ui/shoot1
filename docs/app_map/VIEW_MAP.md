@@ -67,7 +67,7 @@
 ### 4. Side-Scrolling Dimension Trial (New!)
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Dimension Mode** | `DimensionPortalView.cs` | `DimensionPortalView` | 🌀 3회차(궁수 해금) 보스3 격파 시 출현하는 시공간 균열 차원 포탈: 보라/시안 성운 회전 펄스, 근접 플레이어 흡수 스핀 & 화이트 플래시 전환 |
+| **Dimension Mode** | `DimensionPortalView.cs` | `DimensionPortalView` | 🌀 3회차(궁수 해금) 보스3 격파 시 출현하는 시공간 균열 차원 포탈: 커스텀 고화질 포탈 스프라이트(`Portal/portal.png`), 유기적 호흡 맥동(XY 비대칭 펄스), 미세 코스믹 드리프트 회전, 역회전 글로우 오라, 플레이어 흡수 스핀 & 전환 |
 | | `SideScrollModeController.cs` | `SideScrollModeController` | 🚀 횡스크롤 모드 총괄 마스터: 카메라 Y축 고정, 수평 좌우 1D 이동, 300m 돌파 거리 HUD 게이지, 마법 오버드라이브(-50% CDR) 및 최종 승리 연계 |
 | | `SideScrollBackgroundView.cs` | `SideScrollBackgroundView` | 🌌 3중 패럴랙스 차원 회랑 배경: 원경 네온 성운(0.15x), 중경 고대 룬 모놀리스(0.40x), 근경 빛나는 바닥 레일 무한 루프 |
 | | `SideScrollMonsterSpawner.cs` | `SideScrollMonsterSpawner` | 👾 횡스크롤 우측 웨이브 스포너: 차원 슬라임/임프/가고일, 가속 링(Speed Ring), 보석 폭풍(Gem Storm), 300m 거대 차원 핵(Void Core) 보스전 |
@@ -193,7 +193,7 @@
 ### 9. Side-Scrolling Dimension Corridor Mode (3rd Clear Secret Mode)
 | 파일명 | 주요 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- |
-| `DimensionPortalView.cs` | `DimensionPortalView` | 🌀 3회차 보스3(사령왕 리치) 격파 시 스폰되는 차원 포탈. 2중 역회전 펄스 링 & 마법사 흡수 트윈 연출 |
+| `DimensionPortalView.cs` | `DimensionPortalView` | 🌀 3회차 보스3(사령왕 리치) 격파 시 스폰되는 차원 포탈. 커스텀 고화질 포탈 스프라이트(`Portal/portal.png`), 유기적 호흡 맥동, 2중 역회전 오라, 진입 시 이동키 입력 잠금(InputLock) 및 정밀 결정론적 나선 흡수 연출 |
 | `SideScrollModeController.cs`| `SideScrollModeController` | 🚀 횡스크롤 모드 마스터 컨트롤러: 징검다리 낙하/2회 목숨(❤️❤️) 연동, 마법사 단독 질주(동료 일시 은닉), 탑다운 배경/스포너 100% 은폐, 300m 게이지 HUD, 탈락/승리 연계 |
 | `SideScrollPlatformManager.cs`| `SideScrollPlatformManager`| 🌉 입체 징검다리 플랫폼(3.3m 발판, 1.7m 틈새 심연, -1.8f~+0.6f 5단 높낮이) 및 낙하 감지: 1회 추락 시 발판 정중앙 안전 장소 리스폰(❤️💔), 2회 추락 시 탈락 룰 전담 관리자 |
 | `SideScrollBackgroundView.cs`| `SideScrollBackgroundView` | 🌌 횡스크롤 전용 100% 불투명 솔리드 우주 백드롭(-60), 3중 패럴랙스(성운 0.15x, 부유 모놀리스 0.45x, 솔리드 차원 그리드) |
@@ -201,7 +201,7 @@
 | `UnstableVoidCrystalView.cs` | `UnstableVoidCrystalView` | 💥 차원 불안정 폭발 수정: 타격 시 반경 6m 내 모든 적을 일망타진하는 연쇄 폭발 기믹 |
 | `SpeedBoostRingView.cs` | `SpeedBoostRingView` | ⚡ 피버 초가속 링: 통과 시 3.5초간 이동속도 1.7배 상승 + 적 100뎀 로드킬 충격파 버프 |
 | `DimensionalVoidCoreView.cs` | `DimensionalVoidCoreView` | 🔮 300m 도달 시 출현하는 거대 차원 핵 보스 뷰: 도망치지 않는 고정형 아레나 보스, 도메인 MonsterEntity 연동으로 모든 스킬/동료 자동 타겟팅 피격, 머리 위 전용 체력바, 근접 전투 피해, 보석/골드 대폭발 격파 연출 |
-| `PlayerInputHandler.cs` | `PlayerInputHandler` | 🕹️ 횡스크롤 점프(W/Up/Dpad Up 속도 9.0f, 중력 -26f, 바닥 착지) & 수평 순간이동 대시(Space) 지원 & 발판 중심 안전 리스폰 좌표 등록 |
+| `PlayerInputHandler.cs` | `PlayerInputHandler` | 🕹️ 횡스크롤 점프(W/Up/Dpad Up 속도 9.0f, 중력 -26f, 바닥 착지) & 수평 순간이동 대시(Space) 지원 & 발판 중심 안전 리스폰 좌표 등록 & `IsInputLocked`(포탈 흡수/연출 중 입력 차단) 지원 |
 | `CompanionView.cs` | `CompanionView` | 👥 횡스크롤 모드 진입 시 마법사 단독 질주를 위해 자동 은닉, 일반 탑다운 복귀 시 정상 복구 |
 
 ---
@@ -209,7 +209,7 @@
 [🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
 
 - [BossSpriteHelper.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/BossSpriteHelper.cs): Phase 1~3 삼대 보스(Boss1 마그마 로드, Boss2 거미/비룡, Boss3 리치킹) 스프라이트 로딩 전담 헬퍼
-- [CustomResourceSpriteLoader.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/CustomResourceSpriteLoader.cs): 보석류(루비/에메랄드/자수정), 경험치 구슬(Exp1/Exp2), 황금 코인 고화질 스프라이트 로딩 전담 헬퍼
+- [CustomResourceSpriteLoader.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/CustomResourceSpriteLoader.cs): 보석류(루비/에메랄드/자수정), 경험치 구슬(Exp1/Exp2), 황금 코인, 차원 포탈(`Portal/portal.png`) 고화질 스프라이트 로딩 전담 헬퍼
 - [PlayerDashController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashController.cs): 플레이어 대시 물리(Ease-Out 감속 곡선), 쿨타임 제어, 고스트 트레일 잔상 스폰 전담 컨트롤러
 - [PlayerDashGhostTrail.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashGhostTrail.cs): 대시 이동 시 생성되는 반투명 고스트 트레일 잔상 페이드아웃 뷰 컴포넌트
 - [PlayerDashChargeIndicatorView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashChargeIndicatorView.cs): 캐릭터 머리 위 대시 충전 점(살짝 푸른빛 하얀 점 1~3개) 부유 인디케이터
@@ -222,7 +222,7 @@
 - [SideScrollModeController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/SideScrollModeController.cs): 3페이즈 클리어 포탈 진입 시 활성화되는 횡스크롤 차원 모드 마스터 컨트롤러. 마법사 단독 진행(동료 은닉), 300m 질주, 카메라 Y축 고정 및 뷰포트 확대, 카메라 우측 편향(+4.5m 오프셋)을 통한 플레이어 좌측 35% 배치 & 우측 전방 시야 65% 확보, 차원의 핵 보스전, 탈락/승리 트랜지션 총괄.
 - [SideScrollPlatformManager.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/SideScrollPlatformManager.cs): 5단계 가변 높이(-1.8f~+0.6f) 플랫폼, 3.3m 발판 너비 & 1.7m 틈새 심연, 넉넉한 착지 스윕 판정, 1회 추락 시 발판 정중앙 안전 장소 리스폰(❤️💔), 2회 추락 탈락 규칙, 심연(-10.5f) 완전 추락 소멸 연출 총괄.
 - [SideScrollMonsterSpawner.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/SideScrollMonsterSpawner.cs): 화면 우측 화면 밖(20m+ 전방)에서 대규모 몬스터 군단(슬라임 러셔, 골렘 선봉, 박쥐 파동), 불안정한 공허 수정, 가속 링, 보석 소나기를 스폰하고 뷰를 즉시 동기화. 300m 보스전 시 고정형 MonsterEntity와 DimensionalVoidCoreView를 결합하여 자동 타겟팅 연동.
-- [DimensionPortalView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/DimensionPortalView.cs): 사령왕 리치 처치 시 바닥에 등장하는 차원 균열 포탈 뷰. 플레이어 진입 감지 및 횡스크롤 모드 전환 트리거.
+- [DimensionPortalView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/DimensionPortalView.cs): 사령왕 리치 처치 시 바닥에 등장하는 차원 균열 포탈 뷰. 커스텀 고화질 포탈 스프라이트, 유기적 호흡 맥동(XY 위상차 스케일링), 크로마틱 틴트 펄스 및 플레이어 진입 감지/횡스크롤 모드 전환 트리거.
 - [SideScrollBackgroundView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/SideScrollBackgroundView.cs): 성운, 심연 산맥, 시공간 왜곡 별무리로 구성된 3중 패럴랙스 횡스크롤 배경 뷰.
 - [UnstableVoidCrystalView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/UnstableVoidCrystalView.cs): 타격 시 0.6초 후 대폭발(반경 5.5m, 350 데미지)을 일으켜 몬스터 무리를 일망타진하는 전략 오브젝트.
 - [SpeedBoostRingView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/SpeedBoostRingView.cs): 통과 시 3.5초간 이속 +70% 폭풍 질주, 로드킬 충격파, 0.05초 간격의 찬란한 비전 고스트 트레일 잔상(Afterimage Ghost Trail) 연출.

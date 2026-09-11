@@ -15,15 +15,20 @@ namespace HappyShoot.View.SideScroll
     {
         private PlayerView _playerView;
         private Action _onEnteredCallback;
+        private SpriteRenderer _frameSr;
         private SpriteRenderer _portalSr;
         private SpriteRenderer _glowSr;
         private SpriteRenderer _shadowSr;
+        private SpriteRenderer _innerShadowSr;
 
         private float _swirlAngle;
         private float _pulseTimer;
         private bool _isEntering;
         private float _enterTimer;
+        private Vector3 _enterStartPos;
+        private PlayerInputHandler _playerInputHandler;
         private const float EnterDuration = 1.1f;
+        private const float PortalCenterY = 0.85f;
 
         private static Sprite _portalSprite;
         private static Sprite _portalGlowSprite;
@@ -38,54 +43,108 @@ namespace HappyShoot.View.SideScroll
 
         private void BuildVisuals()
         {
-            // 1. 2.5D Blob Shadow
-            var shadowGo = new GameObject("PortalShadow");
-            shadowGo.transform.SetParent(transform, false);
-            shadowGo.transform.localPosition = new Vector3(0f, -0.65f, 0f);
-            shadowGo.transform.localScale = new Vector3(2.4f, 1.2f, 1f);
-            _shadowSr = shadowGo.AddComponent<SpriteRenderer>();
+            // 1. Double 2.5D Ground Shadow (Deep, solid contact with the floor)
+            var outerShadowGo = new GameObject("PortalOuterShadow");
+            outerShadowGo.transform.SetParent(transform, false);
+            outerShadowGo.transform.localPosition = new Vector3(0f, -0.05f, 0f);
+            outerShadowGo.transform.localScale = new Vector3(3.2f, 1.25f, 1f);
+            _shadowSr = outerShadowGo.AddComponent<SpriteRenderer>();
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
             _shadowSr.sortingOrder = 8;
-            _shadowSr.color = new Color(0.1f, 0f, 0.25f, 0.7f);
+            _shadowSr.color = new Color(0.01f, 0.01f, 0.03f, 0.88f); // Deep solid shadow
 
-            // 2. Cosmic Portal Core (Swirl)
-            var coreGo = new GameObject("PortalCore");
-            coreGo.transform.SetParent(transform, false);
-            coreGo.transform.localPosition = Vector3.zero;
-            coreGo.transform.localScale = Vector3.one * 1.8f;
-            _portalSr = coreGo.AddComponent<SpriteRenderer>();
-            _portalSr.sprite = GetOrCreatePortalSprite();
-            _portalSr.sortingOrder = 14; // Above floor/monsters, right under wizard body (16)
+            var innerShadowGo = new GameObject("PortalInnerShadow");
+            innerShadowGo.transform.SetParent(transform, false);
+            innerShadowGo.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            innerShadowGo.transform.localScale = new Vector3(2.3f, 0.8f, 1f);
+            _innerShadowSr = innerShadowGo.AddComponent<SpriteRenderer>();
+            _innerShadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
+            _innerShadowSr.sortingOrder = 9;
+            _innerShadowSr.color = new Color(0f, 0f, 0f, 0.98f); // Absolute occlusion contact
 
-            // 3. Outer Glow Aura
+            // Center position elevated so portal bottom firmly plants onto the floor shadow
+            Vector3 centerPos = new Vector3(0f, PortalCenterY, 0f);
+
+            // 2. Outer Glow Aura (Behind portal)
             var glowGo = new GameObject("PortalGlow");
             glowGo.transform.SetParent(transform, false);
-            glowGo.transform.localPosition = Vector3.zero;
-            glowGo.transform.localScale = Vector3.one * 2.5f;
+            glowGo.transform.localPosition = centerPos;
+            glowGo.transform.localScale = new Vector3(1.7f, 1.9f, 1f);
             _glowSr = glowGo.AddComponent<SpriteRenderer>();
             _glowSr.sprite = GetOrCreatePortalGlowSprite();
             _glowSr.sortingOrder = 13;
-            _glowSr.color = new Color(0.6f, 0.2f, 1.0f, 0.45f);
+            _glowSr.color = new Color(0.55f, 0.15f, 0.95f, 0.45f);
+
+            // 3. Cosmic Portal Core (Rotating vortex inside stone gate)
+            var coreGo = new GameObject("PortalCore");
+            coreGo.transform.SetParent(transform, false);
+            coreGo.transform.localPosition = centerPos;
+            coreGo.transform.localScale = new Vector3(1.15f, 1.28f, 1f);
+            _portalSr = coreGo.AddComponent<SpriteRenderer>();
+            _portalSr.sprite = GetPortalCoreSprite();
+            _portalSr.sortingOrder = 14;
+
+            // 4. Static Stone Frame (Firmly planted upright on the ground)
+            var frameGo = new GameObject("PortalStoneFrame");
+            frameGo.transform.SetParent(transform, false);
+            frameGo.transform.localPosition = centerPos;
+            frameGo.transform.localScale = new Vector3(1.15f, 1.28f, 1f);
+            _frameSr = frameGo.AddComponent<SpriteRenderer>();
+            _frameSr.sprite = GetPortalFrameSprite();
+            _frameSr.sortingOrder = 15; // In front of core vortex
         }
 
         private void Update()
         {
             float dt = Time.deltaTime;
-            _pulseTimer += dt * 3.5f;
-            _swirlAngle += dt * 120f;
+            _pulseTimer += dt * 2.2f;
+            _swirlAngle += dt * 36f; // Smooth cosmic vortex drift
 
+            // 1. Inner vortex core spins and pulses with life
             if (_portalSr != null)
             {
                 _portalSr.transform.localRotation = Quaternion.Euler(0f, 0f, _swirlAngle);
-                float pulseScale = 1.8f + Mathf.Sin(_pulseTimer) * 0.15f;
-                _portalSr.transform.localScale = new Vector3(pulseScale, pulseScale, 1f);
+                
+                // Living organic breathing pulse
+                float pulseX = 1.15f + Mathf.Sin(_pulseTimer) * 0.05f;
+                float pulseY = 1.28f + Mathf.Sin(_pulseTimer + 0.4f) * 0.05f;
+                _portalSr.transform.localScale = new Vector3(pulseX, pulseY, 1f);
+
+                // Subtle chromatic breathing tint
+                float tintB = 0.92f + Mathf.Sin(_pulseTimer * 1.5f) * 0.08f;
+                _portalSr.color = new Color(1f, 0.95f + Mathf.Sin(_pulseTimer) * 0.05f, tintB, 1f);
             }
 
+            // 2. Stone frame stays firmly planted on ground (NO ROTATION), with subtle energy hum
+            if (_frameSr != null)
+            {
+                float frameHum = 1.28f + Mathf.Sin(_pulseTimer * 1.2f) * 0.015f;
+                _frameSr.transform.localScale = new Vector3(1.15f, frameHum, 1f);
+                // Subtle glowing runes pulse
+                float runeGlow = 0.94f + Mathf.Sin(_pulseTimer * 2f) * 0.06f;
+                _frameSr.color = new Color(runeGlow, runeGlow, 1f, 1f);
+            }
+
+            // 3. Glow aura rotates counter-clockwise
             if (_glowSr != null)
             {
-                _glowSr.transform.localRotation = Quaternion.Euler(0f, 0f, -_swirlAngle * 0.5f);
-                float glowAlpha = 0.35f + Mathf.Sin(_pulseTimer * 1.5f) * 0.15f;
+                _glowSr.transform.localRotation = Quaternion.Euler(0f, 0f, -_swirlAngle * 0.4f);
+                float glowAlpha = 0.35f + Mathf.Sin(_pulseTimer * 1.2f) * 0.15f;
+                float glowScaleY = 1.9f + Mathf.Sin(_pulseTimer * 1.8f) * 0.1f;
+                _glowSr.transform.localScale = new Vector3(1.7f, glowScaleY, 1f);
                 _glowSr.color = new Color(0.7f, 0.25f, 1f, glowAlpha);
+            }
+
+            // 4. Ground shadows react with subtle breathing
+            if (_shadowSr != null)
+            {
+                float shadowW = 3.2f + Mathf.Sin(_pulseTimer) * 0.12f;
+                _shadowSr.transform.localScale = new Vector3(shadowW, 1.25f, 1f);
+            }
+            if (_innerShadowSr != null)
+            {
+                float innerW = 2.3f + Mathf.Sin(_pulseTimer) * 0.08f;
+                _innerShadowSr.transform.localScale = new Vector3(innerW, 0.8f, 1f);
             }
 
             if (_isEntering)
@@ -94,10 +153,11 @@ namespace HappyShoot.View.SideScroll
                 return;
             }
 
-            // Proximity check with wizard player
+            // Proximity check with wizard player (check against portal center)
             if (_playerView != null)
             {
-                float dist = Vector2.Distance(transform.position, _playerView.transform.position);
+                Vector3 portalCenter = transform.position + Vector3.up * PortalCenterY;
+                float dist = Vector2.Distance(portalCenter, _playerView.transform.position);
                 if (dist <= 1.65f)
                 {
                     StartEnteringSequence();
@@ -110,8 +170,18 @@ namespace HappyShoot.View.SideScroll
             _isEntering = true;
             _enterTimer = EnterDuration;
 
+            if (_playerView != null)
+            {
+                _enterStartPos = _playerView.transform.position;
+                _playerInputHandler = _playerView.GetComponent<PlayerInputHandler>();
+                if (_playerInputHandler != null)
+                {
+                    _playerInputHandler.IsInputLocked = true;
+                }
+            }
+
             // Trigger portal entrance sound & camera rumble
-            _playerView.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.WeaponEvolve));
+            _playerView?.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.WeaponEvolve));
             CameraFollowView.Instance?.TriggerShake("meteor_strike", 0.6f, 0.35f);
         }
 
@@ -122,8 +192,17 @@ namespace HappyShoot.View.SideScroll
 
             if (_playerView != null)
             {
-                // Vortex suction: player spins and scales down into portal center
-                _playerView.transform.position = Vector3.Lerp(_playerView.transform.position, transform.position, dt * 5.0f);
+                // Consistent spiral suction: player cannot walk away even if holding keys
+                Vector3 portalCenter = transform.position + Vector3.up * PortalCenterY;
+                float t = Mathf.SmoothStep(0f, 1f, progress);
+                Vector3 newPos = Vector3.Lerp(_enterStartPos, portalCenter, t);
+
+                _playerView.transform.position = newPos;
+                if (_playerView.Entity != null)
+                {
+                    _playerView.Entity.SetPosition(new Domain.Spatial.Vector2D(newPos.x, newPos.y));
+                }
+
                 float scale = Mathf.Lerp(1.0f, 0.05f, progress);
                 _playerView.transform.localScale = Vector3.one * scale;
                 _playerView.transform.Rotate(0f, 0f, dt * 720f);
@@ -132,6 +211,11 @@ namespace HappyShoot.View.SideScroll
             if (_enterTimer <= 0f)
             {
                 _isEntering = false;
+                if (_playerInputHandler != null)
+                {
+                    _playerInputHandler.IsInputLocked = false;
+                }
+
                 if (_playerView != null)
                 {
                     _playerView.transform.localScale = Vector3.one * 0.9f;
@@ -141,6 +225,36 @@ namespace HappyShoot.View.SideScroll
                 _onEnteredCallback?.Invoke();
                 Destroy(gameObject);
             }
+        }
+
+        private void OnDestroy()
+        {
+            // Safety unlock if portal is destroyed unexpectedly
+            if (_playerInputHandler != null)
+            {
+                _playerInputHandler.IsInputLocked = false;
+            }
+        }
+
+        public static Sprite GetPortalFrameSprite()
+        {
+            var custom = CustomResourceSpriteLoader.TryGetPortalFrameSprite();
+            if (custom != null) return custom;
+            return GetPortalSprite();
+        }
+
+        public static Sprite GetPortalCoreSprite()
+        {
+            var custom = CustomResourceSpriteLoader.TryGetPortalCoreSprite();
+            if (custom != null) return custom;
+            return GetPortalSprite();
+        }
+
+        public static Sprite GetPortalSprite()
+        {
+            var custom = CustomResourceSpriteLoader.TryGetPortalSprite();
+            if (custom != null) return custom;
+            return GetOrCreatePortalSprite();
         }
 
         public static Sprite GetOrCreatePortalSprite(int size = 64)

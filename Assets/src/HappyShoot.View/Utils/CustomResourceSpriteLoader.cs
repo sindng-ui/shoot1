@@ -26,6 +26,9 @@ namespace HappyShoot.View.Utils
         public static Sprite TryGetExp1Sprite() => GetOrLoad("Exp1", "exp1", CenterPivot, ExpPPU);
         public static Sprite TryGetExp2Sprite() => GetOrLoad("Exp2", "exp2", CenterPivot, ExpPPU * 0.95f);
         public static Sprite TryGetGoldCoinSprite() => GetOrLoad("goldcoin", "goldcoin", CenterPivot, CoinPPU);
+        public static Sprite TryGetPortalSprite() => GetOrLoad("Portal", "portal", CenterPivot, 500f);
+        public static Sprite TryGetPortalFrameSprite() => GetOrLoad("Portal", "portal_frame", CenterPivot, 500f);
+        public static Sprite TryGetPortalCoreSprite() => GetOrLoad("Portal", "portal_core", CenterPivot, 500f);
 
         public static Sprite TryGetGemSprite(GemType type)
         {
