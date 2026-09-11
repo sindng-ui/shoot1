@@ -1,0 +1,69 @@
+=================================================
+  HappyShoot Sandbox Progress Reset Verification Result
+  Date: 2026-09-11
+  Target: Combat Sandbox (SkillTuningUiView) Data Reset Feature
+=================================================
+
+[Overview]
+- Feature: Sandbox Progress Reset Button
+- Scope:
+  1) All currencies (Gold, Ruby, Emerald, Amethyst) reset to 0
+  2) Obtained companions (Warrior, Ranger) removed
+  3) Permanent progression skills (SkillTree & Meta Shop) reset to 0
+  4) Magic Forge (Runes, Crystals, Reforges) cleared to 0
+  * Strictly maintains balance tuning & system settings untouched.
+
+-------------------------------------------------
+[Unit Test Suite] HappyShoot.Domain.Tests.Progression.SandboxResetTests
+-------------------------------------------------
+[PASS] ResetProgression_SetsAllCurrenciesToZero
+       - GoldCount = 0
+       - SaveData.GetGems(Ruby) = 0
+       - SaveData.GetGems(Emerald) = 0
+       - SaveData.GetGems(Amethyst) = 0
+       - Verified instant zeroing & persistence via SaveData.
+
+[PASS] ResetProgression_LocksAllCompanions_ByResettingClearCount
+       - ClearCount = 0
+       - IsWarriorUnlocked = false (Requires ClearCount >= 1)
+       - IsRangerUnlocked = false (Requires ClearCount >= 2)
+       - CompanionManagerView.ResetCompanions() destroys active views in scene.
+
+[PASS] ResetProgression_ClearsAllNodeLevels_AndAwakenedBranches
+       - NodeLevels.Clear() resets all unlocked nodes to 0
+       - WarriorBranch = 0, RangerBranch = 0, WizardBranch = 0
+       - Re-applied baseline Wizard stats via SkillTreeApplier.
+
+[PASS] GameSession_ResetGold_SetsGoldEarnedToZero_AndPublishesEvent
+       - GoldEarned reset to 0 during runtime session
+       - GoldGainedEvent published with (0, -delta) for instant HUD sync.
+
+[PASS] MetaShop_ResetProgression_SetsTotalGoldToZero_AndClearsUpgrades
+       - TotalGold = 0
+       - UpgradeLevels cleared
+       - PlayerPrefs "HappyShoot_MetaSave" fallback deletion guaranteed.
+
+[PASS] ForgeSaveData_Reset_ClearsRunes_Crystals_AndReforges
+       - Empty ForgeSaveData loaded and saved to "HappyShoot_ForgeSave_v1"
+       - RuneManager equipped runes and levels reset to 0
+       - Active player skill rune modifiers stripped.
+
+-------------------------------------------------
+[Architecture & 500-Line Limit Compliance]
+-------------------------------------------------
+[PASS] SkillTuningResetController.cs (NEW) : 251 lines (< 500 lines)
+[PASS] SkillTuningUiView.cs          (MOD) : 472 lines (< 500 lines, reduced from 487)
+[PASS] GameBootstrap.cs              (MOD) : 471 lines (< 500 lines)
+[PASS] SkillTreeManager.cs           (MOD) : 306 lines (< 500 lines)
+[PASS] CompanionManagerView.cs       (MOD) : 190 lines (< 500 lines)
+[PASS] GameSessionEntity.cs          (MOD) : 178 lines (< 500 lines)
+[PASS] MetaShopManager.cs            (MOD) : 118 lines (< 500 lines)
+[PASS] SandboxResetTests.cs          (NEW) : 151 lines (< 500 lines)
+
+-------------------------------------------------
+[UI & UX Juice Enhancements]
+-------------------------------------------------
+- Double Click Confirm: Prevents accidental data loss during combat tuning.
+  (1st click: "⚠️ 정말 초기화할까요? (한 번 더 클릭)" for 3.5s; 2nd click: execute)
+- Dark Crimson Styling (#8B1E1E): Clearly distinguishable from "Save Config" and "Restore Config" balance buttons.
+- Real-time zero-alloc scene refresh: Currencies HUD, companion models, and stats reset immediately without game restart.

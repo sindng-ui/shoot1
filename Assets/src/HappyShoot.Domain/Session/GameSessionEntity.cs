@@ -120,6 +120,13 @@ namespace HappyShoot.Domain.Session
             _eventBus?.Publish(new GoldGainedEvent(GoldEarned, amount));
         }
 
+        public void ResetGold()
+        {
+            int oldGold = GoldEarned;
+            GoldEarned = 0;
+            _eventBus?.Publish(new GoldGainedEvent(0, -oldGold));
+        }
+
         public void ResetSession()
         {
             ElapsedTime = 0f;

@@ -165,6 +165,7 @@
 | `SkillTuningCharacterScaleConfigurator.cs`| `SkillTuningCharacterScaleConfigurator`| 🧍 캐릭터 외형 크기 튜닝: 전사/궁수/마법사 3대 영웅 외형 및 무기/그림자 크기(0.8x~2.2x) 실시간 뷰 & 동료 동기화 슬라이더 |
 | `SkillTuningUiScaleConfigurator.cs`       | `SkillTuningUiScaleConfigurator`       | 🖥️ UI & 폰트 상세 크기 튜닝: 첫화면(전체/폰트), 인게임 HUD(마스터/재화/머리위체력바/경험치바/HUD체력바), 3지선다(카드/헤더), 각 폰트(HUD/3지선다/대미지) 10종 실시간 조절 & 기본값 복원 |
 | `SkillTuningPassiveConfigurator.cs` | `SkillTuningPassiveConfigurator` | 🧬 9종 패시브 스킬 샌드박스 슬라이더 행 생성 및 실시간 핫리로드 연동 헬퍼 |
+| `SkillTuningResetController.cs` | `SkillTuningResetController` | 🗑️ 샌드박스 진행도 선택 초기화 컨트롤러: 재화(골드/보석 0), 동료(궁수/전사 제거), 영구 성장 스킬(성좌/메타샵 초기화), 마법 대장간(룬/결정체/리포지 초기화) 4대 항목 선택적 리셋 & 2단계 클릭(더블클릭 확인) 안전장치 탑재 |
 | `SkillTuningSliderFactory.cs` | `SkillTuningSliderFactory` | 슬라이더 + [-]/[+] 버튼 + 키보드 숫자 직접 입력창(`InputField`) 완벽 결합 양방향 동기화 팩토리 |
 | `SkillLiveApplier.cs` | `SkillLiveApplier` | 스킬 수치 실시간 핫리로드 및 플레이어 보유 패시브 레벨 비례 스탯 실시간 동기화 |
 | `SkillTuningMemoryCache.cs` | `SkillTuningMemoryCache` | L1~L5 레벨 간 이동 시 각 레벨별 커스텀 튜닝 수치를 메모리에 보존/복원하는 세션 캐시 |

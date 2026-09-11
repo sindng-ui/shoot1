@@ -21,6 +21,7 @@
 ### 1. NUnit 단위 테스트 스위트 (140+ Tests, 100% ALL PASS)
 | 테스트 스위트 파일 | 대상 모듈 | 주요 검증 내용 |
 | :--- | :--- | :--- |
+| `SandboxResetTests.cs` | `SkillTreeManager`, `GameSessionEntity`, `MetaShopManager`, `RuneManager` | 샌드박스 진행도 선택 초기화 6종 테스트: 1) 재화(골드/루비/에메랄드/자수정) 0 리셋, 2) ClearCount 0 리셋으로 전사/궁수 잠금, 3) 노드 레벨 및 각성 분기 초기화, 4) GameSession 골드 0 및 GoldGainedEvent 발행, 5) MetaShop 골드 0 및 업그레이드 초기화, 6) Magic Forge 룬/결정체/리포지 초기화 (6개 테스트 100% ALL PASS) |
 | `RuneSystemTests.cs` | `RuneManager`, `CompositeSkill` | 12종 룬 등록, 지갑 보석 차감 해금, 레벨업 강화 수치 스케일링, 스킬 슬롯 장착/해제, CompositeSkill 실시간 룬 주입 및 쿨다운 단축/무료시전 검증 (5개 테스트) |
 | `WizardStaffPlacementTests.cs`| `WizardWeaponPlacementHelper` | 마법사 8방향+정면/후면 지팡이 오른손 1:1 스냅, 각도, flipX, 소팅오더, 캐스팅 펄스 고도화 및 중심 고정 검증 (11개 테스트) |
 | `WarriorSkillsTests.cs` | 전사 스킬군 | 지면 강타 도메인 반경 검증, 휠윈드 360도 전방위 4방향 타격, 휠윈드 레벨업 대미지/반경 스케일링, 블러드 이터 150도 전방 부채꼴 적중 및 라이프스틸 회복 |

@@ -49,6 +49,7 @@ namespace HappyShoot.View.UI
         private readonly Dictionary<string, (GameObject go, Image img)> _skillTabButtons = new Dictionary<string, (GameObject, Image)>();
         private List<Image> _levelButtonImgs = new List<Image>();
         private List<Image> _monsterSubTabImgs = new List<Image>();
+        private SkillTuningResetController _resetController;
 
         public void Initialize(
             PlayerView playerView,
@@ -132,19 +133,24 @@ namespace HappyShoot.View.UI
             _spamBtnText = utils.spamTxt;
 
             _levelButtonImgs = SkillTuningUiBuilder.CreateLevelSelectors(_contentBox.transform, SetSkillLevel);
-            _monsterSubTabImers = SkillTuningUiBuilder.CreateMonsterSubTabs(_contentBox.transform, SelectMonsterSubTab);
+            _monsterSubTabImgs = SkillTuningUiBuilder.CreateMonsterSubTabs(_contentBox.transform, SelectMonsterSubTab);
             SetMonsterSubTabsVisible(false);
 
             _slidersContainer = SkillTuningUiBuilder.CreateSlidersScrollView(_contentBox.transform);
             CreateBottomActionButtons();
         }
 
-        private List<Image> _monsterSubTabImers = new List<Image>();
+        public void SetupResetController(SandboxResetContext ctx)
+        {
+            if (_resetController == null)
+                _resetController = gameObject.AddComponent<SkillTuningResetController>();
+            _resetController.Initialize(ctx, _statusNoticeText);
+        }
 
         private void SetMonsterSubTabsVisible(bool visible)
         {
-            for (int i = 0; i < _monsterSubTabImers.Count; i++)
-                if (_monsterSubTabImers[i] != null) _monsterSubTabImers[i].gameObject.SetActive(visible);
+            for (int i = 0; i < _monsterSubTabImgs.Count; i++)
+                if (_monsterSubTabImgs[i] != null) _monsterSubTabImgs[i].gameObject.SetActive(visible);
             for (int i = 0; i < _levelButtonImgs.Count; i++)
                 if (_levelButtonImgs[i] != null) _levelButtonImgs[i].gameObject.SetActive(!visible);
         }
@@ -152,8 +158,8 @@ namespace HappyShoot.View.UI
         private void SelectMonsterSubTab(int idx)
         {
             _selectedMonsterIdx = idx;
-            for (int i = 0; i < _monsterSubTabImers.Count; i++)
-                _monsterSubTabImers[i].color = (i == idx) ? new Color(0.8f, 0.3f, 0.2f, 1f) : new Color(0.18f, 0.24f, 0.35f, 1f);
+            for (int i = 0; i < _monsterSubTabImgs.Count; i++)
+                _monsterSubTabImgs[i].color = (i == idx) ? new Color(0.8f, 0.3f, 0.2f, 1f) : new Color(0.18f, 0.24f, 0.35f, 1f);
             RebuildSlidersForSelectedSkill();
         }
 
@@ -172,13 +178,12 @@ namespace HappyShoot.View.UI
 
         private void CreateBottomActionButtons()
         {
-            float botY = 24f;
             var statusGo = new GameObject("StatusNoticeText");
             statusGo.transform.SetParent(_contentBox.transform, false);
             var sRt = statusGo.AddComponent<RectTransform>();
             sRt.anchorMin = sRt.anchorMax = sRt.pivot = new Vector2(0.5f, 0f);
-            sRt.anchoredPosition = new Vector2(0f, botY + 44f);
-            sRt.sizeDelta = new Vector2(460f, 28f);
+            sRt.anchoredPosition = new Vector2(0f, 80f);
+            sRt.sizeDelta = new Vector2(460f, 24f);
 
             _statusNoticeText = statusGo.AddComponent<Text>();
             _statusNoticeText.font = FontHelper.GetKoreanFont();
@@ -187,8 +192,13 @@ namespace HappyShoot.View.UI
             _statusNoticeText.color = new Color(0.6f, 0.85f, 1f, 0.9f);
             _statusNoticeText.text = "💡 스킬/경험치/치명타/몬스터 스탯을 실시간 조절하고 파일에 저장할 수 있습니다.";
 
-            CreateActionButton("Btn_SaveToFile", -115f, botY, new Color(0.18f, 0.65f, 0.35f, 1f), "💾 파일에 반영 (Save Config)", OnSaveClicked);
-            CreateActionButton("Btn_ResetDefaults", 115f, botY, new Color(0.65f, 0.25f, 0.20f, 1f), "🔄 기본값 복원 (Restore)", OnResetClicked);
+            CreateActionButton("Btn_SaveToFile", -115f, 44f, new Color(0.18f, 0.65f, 0.35f, 1f), "💾 파일에 반영 (Save Config)", OnSaveClicked);
+            CreateActionButton("Btn_ResetDefaults", 115f, 44f, new Color(0.65f, 0.25f, 0.20f, 1f), "🔄 밸런스 복원 (Restore Config)", OnResetClicked);
+
+            if (_resetController == null)
+                _resetController = gameObject.AddComponent<SkillTuningResetController>();
+            _resetController.Initialize(new SandboxResetContext { PlayerView = _playerView }, _statusNoticeText);
+            _resetController.BuildResetButton(_contentBox.transform, 10f);
         }
 
         private void CreateActionButton(string name, float x, float y, Color col, string label, UnityEngine.Events.UnityAction onClick)
@@ -198,7 +208,7 @@ namespace HappyShoot.View.UI
             var rt = go.AddComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
             rt.anchoredPosition = new Vector2(x, y);
-            rt.sizeDelta = new Vector2(220f, 36f);
+            rt.sizeDelta = new Vector2(220f, 30f);
 
             var img = go.AddComponent<Image>();
             img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -207,53 +217,29 @@ namespace HappyShoot.View.UI
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(onClick);
-            SkillTuningSliderFactory.CreateText(go.transform, "Txt", label, 13, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
+            SkillTuningSliderFactory.CreateText(go.transform, "Txt", label, 12, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
         }
 
         private void SelectCategory(string catId)
         {
             _selectedCategory = catId;
-
-            // 1. Update Category Tab Buttons
             foreach (var kvp in _categoryTabImgs)
-            {
                 kvp.Value.color = (kvp.Key == catId) ? new Color(0.18f, 0.55f, 0.85f, 1f) : new Color(0.12f, 0.16f, 0.22f, 0.95f);
-            }
 
-            // 2. Show only skills belonging to this category
             string firstSkillId = null;
+            bool currentInCat = false;
             foreach (var def in SkillTuningUiBuilder.AllSkillDefinitions)
             {
                 if (_skillTabButtons.TryGetValue(def.id, out var tuple))
                 {
                     bool isMatch = (def.cat == catId);
                     tuple.go.SetActive(isMatch);
-                    if (isMatch && firstSkillId == null)
-                    {
-                        firstSkillId = def.id;
-                    }
+                    if (isMatch && firstSkillId == null) firstSkillId = def.id;
+                    if (def.id == _selectedSkillId && isMatch) currentInCat = true;
                 }
             }
 
-            // 3. Select first skill if current skill doesn't belong to new category
-            bool currentInCat = false;
-            foreach (var def in SkillTuningUiBuilder.AllSkillDefinitions)
-            {
-                if (def.id == _selectedSkillId && def.cat == catId)
-                {
-                    currentInCat = true;
-                    break;
-                }
-            }
-
-            if (!currentInCat && firstSkillId != null)
-            {
-                SelectSkill(firstSkillId);
-            }
-            else
-            {
-                SelectSkill(_selectedSkillId);
-            }
+            SelectSkill((!currentInCat && firstSkillId != null) ? firstSkillId : _selectedSkillId);
         }
 
         private void SelectSkill(string skillId)

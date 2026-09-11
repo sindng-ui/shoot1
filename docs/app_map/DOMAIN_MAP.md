@@ -108,7 +108,7 @@
 | `SkillTreeNodeDef.cs` | `SkillTreeNodeDef`, `NodeEffectType` | GoldCost 필드(150G~1,500G) 및 18개 마법사 성좌 노드 불변 데이터 모델 |
 | `SkillTreeSaveData.cs` | `SkillTreeSaveData`, `SerializableDict` | 성좌 스킬 트리 세이브 데이터 (클리어 횟수, 골드, 루비/에메랄드/아메시스트 지갑) |
 | `PlayerProgressionFlags.cs` | `PlayerProgressionFlags` | 0-GC 전투 시스템 참조용 속성 특화 효과 플래그 구조체 |
-| `SkillTreeManager.cs` | `SkillTreeManager`, `ISkillTreeStorage` | 골드(Gold) 기반 노드 해금 및 50% 골드 환불 각성 리셋 매니저 |
+| `SkillTreeManager.cs` | `SkillTreeManager`, `ISkillTreeStorage` | 골드(Gold) 기반 노드 해금 및 50% 골드 환불 각성 리셋, 진행도 선택 초기화(`ResetProgression`: 재화·동료·성장 0 리셋) 매니저 |
 | `SkillTreeRegistry.cs` | `SkillTreeRegistry` | 마법사 Only 전용 18개 노드 단독 등록 및 골드 비용 밸런싱 |
 | `SkillTreeApplier.cs` | `SkillTreeApplier` | 해금된 성좌 노드를 CharacterStats 및 PlayerProgressionFlags로 변환 |
 
@@ -117,7 +117,7 @@
 ### 6. Meta Shop & Systems
 | 파일명 | 주요 클래스 | 설명 |
 | :--- | :--- | :--- |
-| `MetaShopManager.cs` | `MetaShopManager` | (구 시스템 호환) 8종 영구 강화 구매 및 100% 무료 환불 관리자 |
+| `MetaShopManager.cs` | `MetaShopManager` | (구 시스템 호환) 8종 영구 강화 구매, 100% 무료 환불 및 진행도 초기화(`ResetProgression`) 관리자 |
 | `MetaUpgradeDefinition.cs` | `MetaUpgradeDefinition`, `MetaUpgradeSaveData` | 8종 영구 강화 항목 정의 및 세이브 데이터 모델 |
 | `MetaUpgradeApplier.cs` | `MetaUpgradeApplier` | 세이브 데이터를 읽어 플레이어 시작 스탯에 영구 증강 적용 |
 | `SpatialGrid2D.cs` | `SpatialGrid2D<T>` | 2D 공간 분할 해시 그리드 (대규모 몬스터/보석/투사체 0-GC 고속 충돌 쿼리) |

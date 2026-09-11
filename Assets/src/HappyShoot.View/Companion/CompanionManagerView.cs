@@ -153,6 +153,24 @@ namespace HappyShoot.View.Companion
             OnCompanionsChanged?.Invoke();
         }
 
+        /// <summary>
+        /// Resets all companions: deactivates and destroys companion views immediately.
+        /// </summary>
+        public void ResetCompanions()
+        {
+            if (_warriorView != null)
+            {
+                Destroy(_warriorView.gameObject);
+                _warriorView = null;
+            }
+            if (_rangerView != null)
+            {
+                Destroy(_rangerView.gameObject);
+                _rangerView = null;
+            }
+            OnCompanionsChanged?.Invoke();
+        }
+
         private CompanionView CreateCompanion(CompanionType type)
         {
             var go = new GameObject($"Companion_{type}");

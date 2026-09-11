@@ -393,6 +393,15 @@ namespace HappyShoot.View.Bootstrap
             var skillTuningGo = new GameObject("SkillTuningUI");
             var skillTuningView = skillTuningGo.AddComponent<SkillTuningUiView>();
             skillTuningView.Initialize(playerView, rewardManager, spawnerView, levelSystem, gemManagerView.DomainManager);
+            skillTuningView.SetupResetController(new HappyShoot.View.UI.SandboxResetContext
+            {
+                PlayerView = playerView,
+                SkillTreeManager = skillTreeManager,
+                CompanionManager = companionManager,
+                RuneManager = runeManager,
+                ForgeStorage = forgeStorage,
+                GameSession = _gameSession
+            });
             skillTuningView.Hide();
 
             // 8. Wizard-Only Main Menu (Game Start & Magic Forge entry)

@@ -258,6 +258,25 @@ namespace HappyShoot.Domain.Progression
         public BranchType GetAwakenedBranch(CharacterClassType classType) =>
             _saveData.GetAwakenedBranch(classType);
 
+        /// <summary>
+        /// Resets all permanent progression: zero gold and gems, zero clear count (locking companions),
+        /// clear all skill tree nodes, and reset all awakened class branches.
+        /// Automatically saves to persistent storage and triggers OnTreeStateChanged.
+        /// </summary>
+        public void ResetProgression()
+        {
+            _saveData.RubyCount = 0;
+            _saveData.EmeraldCount = 0;
+            _saveData.AmethystCount = 0;
+            _saveData.GoldCount = 0;
+            _saveData.ClearCount = 0;
+            _saveData.NodeLevels.Clear();
+            _saveData.WarriorBranch = 0;
+            _saveData.RangerBranch = 0;
+            _saveData.WizardBranch = 0;
+            Save();
+        }
+
         public void Save()
         {
             _storage.Save(_saveData);

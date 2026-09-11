@@ -103,5 +103,16 @@ namespace HappyShoot.Domain.Meta
             _storage.Save(_saveData);
             OnShopStateChanged?.Invoke();
         }
+
+        /// <summary>
+        /// Completely resets meta shop progression: zero gold and clear all upgrade levels.
+        /// </summary>
+        public void ResetProgression()
+        {
+            _saveData.TotalGold = 0;
+            _saveData.UpgradeLevels.Clear();
+            _storage.Save(_saveData);
+            OnShopStateChanged?.Invoke();
+        }
     }
 }
