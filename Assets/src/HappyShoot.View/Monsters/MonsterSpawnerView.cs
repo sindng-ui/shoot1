@@ -244,7 +244,7 @@ namespace HappyShoot.View.Monsters
 
                         if (m.Type == MonsterType.DarkKnight)
                         {
-                            float dkProjSpeed = monsterCfg != null ? monsterCfg.DarkKnight.ProjectileSpeed : 3.5f;
+                            float dkProjSpeed = monsterCfg != null ? monsterCfg.DarkKnight.ProjectileSpeed : 4.4f;
                             float dkProjDmg = monsterCfg != null ? monsterCfg.DarkKnight.ProjectileDamage : 20.0f;
                             _enemyProjManager.SpawnDarkSlashProjectile(
                                 new Vector2(m.Position.X, m.Position.Y), dir,

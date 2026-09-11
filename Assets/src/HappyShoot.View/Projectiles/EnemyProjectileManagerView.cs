@@ -67,9 +67,9 @@ namespace HappyShoot.View.Projectiles
             SpawnGeneric(spawnPos, direction, speed, damage, 4.0f, 0.18f, ProjectileType.Bone, _boneSprite, Vector3.one * 0.75f);
         }
 
-        public void SpawnDarkSlashProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.5f, float damage = 20f)
+        public void SpawnDarkSlashProjectile(Vector2 spawnPos, Vector2 direction, float speed = 4.4f, float damage = 20f)
         {
-            SpawnGeneric(spawnPos, direction, speed, damage, 4.5f, 0.32f, ProjectileType.DarkSlash, _darkSlashSprite, Vector3.one * 1.35f);
+            SpawnGeneric(spawnPos, direction, speed, damage, 3.8f, 0.15f, ProjectileType.DarkSlash, _darkSlashSprite, Vector3.one * 0.70f);
         }
 
         public void SpawnSoulOrbProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.2f, float damage = 28f)

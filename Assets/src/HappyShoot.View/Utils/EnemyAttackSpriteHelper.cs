@@ -24,10 +24,10 @@ namespace HappyShoot.View.Utils
             Color[] pixels = new Color[width * height];
             for (int i = 0; i < pixels.Length; i++) pixels[i] = Color.clear;
 
-            Color darkCore = new Color(0.95f, 0.70f, 1.00f, 0.98f); // Bright violet-white core
-            Color purpleBody = new Color(0.68f, 0.20f, 0.95f, 0.92f); // Deep neon purple
-            Color darkEdge = new Color(0.30f, 0.05f, 0.50f, 0.90f); // Dark void rim
-            Color glowAura = new Color(0.85f, 0.35f, 1.00f, 0.45f); // Soft outer glow
+            Color darkCore = new Color(1.00f, 0.85f, 1.00f, 0.95f); // Crisp violet-white sharp edge
+            Color purpleBody = new Color(0.70f, 0.25f, 0.95f, 0.75f); // Sleek translucent neon purple
+            Color darkEdge = new Color(0.35f, 0.05f, 0.55f, 0.60f); // Soft dark void rim
+            Color glowAura = new Color(0.80f, 0.30f, 1.00f, 0.20f); // Light ethereal glow (minimal occlusion)
 
             int cx = width / 2;
             int cy = height / 2;
@@ -39,17 +39,18 @@ namespace HappyShoot.View.Utils
                     float nx = (x - cx) / (float)(width * 0.5f); // -1 to 1
                     float ny = (y - cy) / (float)(height * 0.5f); // -1 to 1
 
-                    // Crescent curve equation: x > ny^2
-                    float curve = ny * ny * 0.85f;
+                    // Slim crescent curve equation
+                    float curve = ny * ny * 0.92f;
                     float distFromCurve = (nx - curve);
 
-                    if (distFromCurve >= -0.2f && distFromCurve <= 0.85f && Mathf.Abs(ny) <= 0.92f)
+                    // Sharper, thinner blade profile
+                    if (distFromCurve >= 0.0f && distFromCurve <= 0.48f && Mathf.Abs(ny) <= 0.90f)
                     {
-                        if (distFromCurve >= 0.15f && distFromCurve <= 0.45f && Mathf.Abs(ny) <= 0.6f)
+                        if (distFromCurve >= 0.12f && distFromCurve <= 0.30f && Mathf.Abs(ny) <= 0.55f)
                         {
                             pixels[y * width + x] = darkCore;
                         }
-                        else if (distFromCurve >= 0.0f && distFromCurve <= 0.65f)
+                        else if (distFromCurve >= 0.04f && distFromCurve <= 0.42f)
                         {
                             pixels[y * width + x] = purpleBody;
                         }
@@ -58,7 +59,7 @@ namespace HappyShoot.View.Utils
                             pixels[y * width + x] = darkEdge;
                         }
                     }
-                    else if (distFromCurve >= -0.35f && distFromCurve <= 0.95f && Mathf.Abs(ny) <= 0.98f)
+                    else if (distFromCurve >= -0.15f && distFromCurve <= 0.65f && Mathf.Abs(ny) <= 0.96f)
                     {
                         pixels[y * width + x] = glowAura;
                     }
@@ -67,7 +68,7 @@ namespace HappyShoot.View.Utils
 
             tex.SetPixels(pixels);
             tex.Apply();
-            _darkSlashSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 16);
+            _darkSlashSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 20);
             return _darkSlashSprite;
         }
 

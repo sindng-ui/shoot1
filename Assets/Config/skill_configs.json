@@ -245,7 +245,7 @@
             "ExpValue": 14,
             "GoldValue": 18,
             "VisualScale": 0.7499999403953552,
-            "ProjectileSpeed": 3.5,
+            "ProjectileSpeed": 4.4,
             "ProjectileDamage": 20.0
         },
         "Boss": {
