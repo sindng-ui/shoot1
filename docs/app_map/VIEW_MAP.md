@@ -201,7 +201,7 @@
 | `UnstableVoidCrystalView.cs` | `UnstableVoidCrystalView` | 💥 차원 불안정 폭발 수정: 타격 시 반경 6m 내 모든 적을 일망타진하는 연쇄 폭발 기믹 |
 | `SpeedBoostRingView.cs` | `SpeedBoostRingView` | ⚡ 피버 초가속 링: 통과 시 3.5초간 이동속도 1.7배 상승 + 적 100뎀 로드킬 충격파 버프 |
 | `DimensionalVoidCoreView.cs` | `DimensionalVoidCoreView` | 🔮 300m 도달 시 출현하는 거대 차원 핵 보스 뷰: 도망치지 않는 고정형 아레나 보스, 도메인 MonsterEntity 연동으로 모든 스킬/동료 자동 타겟팅 피격, 머리 위 전용 체력바, 근접 전투 피해, 보석/골드 대폭발 격파 연출 |
-| `PlayerInputHandler.cs` | `PlayerInputHandler` | 🕹️ 횡스크롤 점프(W/Up/Dpad Up 속도 9.0f, 중력 -26f, 바닥 착지) & 수평 순간이동 대시(Space) 지원 & 발판 중심 안전 리스폰 좌표 등록 & `IsInputLocked`(포탈 흡수/연출 중 입력 차단) 지원 |
+| `PlayerInputHandler.cs` | `PlayerInputHandler` | 🕹️ 횡스크롤 점프(Space/W/Up/Dpad Up 속도 12.0f, 중력 -28f, 바닥 착지) & 탑다운 대시(Space) 지원 & 발판 중심 안전 리스폰 좌표 등록 & `IsInputLocked` & `TryJump()` 지원 |
 | `CompanionView.cs` | `CompanionView` | 👥 횡스크롤 모드 진입 시 마법사 단독 질주를 위해 자동 은닉, 일반 탑다운 복귀 시 정상 복구 |
 
 ---
@@ -213,7 +213,7 @@
 - [PlayerDashController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashController.cs): 플레이어 대시 물리(Ease-Out 감속 곡선), 쿨타임 제어, 고스트 트레일 잔상 스폰 전담 컨트롤러
 - [PlayerDashGhostTrail.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashGhostTrail.cs): 대시 이동 시 생성되는 반투명 고스트 트레일 잔상 페이드아웃 뷰 컴포넌트
 - [PlayerDashChargeIndicatorView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashChargeIndicatorView.cs): 캐릭터 머리 위 대시 충전 점(살짝 푸른빛 하얀 점 1~3개) 부유 인디케이터
-- [MobileDashTouchZoneView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/MobileDashTouchZoneView.cs): 모바일 화면 우측 45% 전역 터치/탭 시 대시 발동 터치존
+- [MobileDashTouchZoneView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/MobileDashTouchZoneView.cs): 모바일 화면 우측 45% 전역 터치존: 탑다운 모드에서는 대시(Dash), 횡스크롤 모드에서는 점프(Jump)로 동적 전환 트리거
 
 ---
 

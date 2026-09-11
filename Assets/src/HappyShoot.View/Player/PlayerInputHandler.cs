@@ -96,15 +96,13 @@ namespace HappyShoot.View.Player
                     return;
                 }
 
-                bool jumpPressed = (keyboard != null && (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame))
-                    || (gamepad != null && gamepad.dpad.up.wasPressedThisFrame)
-                    || (_touchJoystick != null && _touchJoystick.InputVector.y > 0.65f && _isGrounded);
+                bool jumpPressed = (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame))
+                    || (gamepad != null && (gamepad.dpad.up.wasPressedThisFrame || gamepad.buttonSouth.wasPressedThisFrame))
+                    || (_touchJoystick != null && _touchJoystick.InputVector.y > 0.65f);
 
-                if (jumpPressed && _isGrounded)
+                if (jumpPressed)
                 {
-                    _jumpVelocity = JumpSpeed;
-                    _isGrounded = false;
-                    _playerView.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.WindGlaiveHit));
+                    TryJump();
                 }
 
                 if (!_isGrounded)
@@ -153,9 +151,11 @@ namespace HappyShoot.View.Player
                 }
             }
 
-            // 5. Spacebar / Gamepad Dash Trigger (Horizontal flash-step in side-scroller)
-            bool dashTriggered = (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
-                || (gamepad != null && (gamepad.buttonSouth.wasPressedThisFrame || gamepad.rightTrigger.wasPressedThisFrame));
+            // 5. Spacebar / Gamepad Dash Trigger
+            // Note: In Side-Scroll mode, Space is dedicated to Jump. Spacebar dash is top-down only.
+            bool dashTriggered = (!IsSideScrollMode && keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+                || (!IsSideScrollMode && gamepad != null && gamepad.buttonSouth.wasPressedThisFrame)
+                || (gamepad != null && gamepad.rightTrigger.wasPressedThisFrame);
 
             if (dashTriggered && _dashController != null)
             {
@@ -188,6 +188,25 @@ namespace HappyShoot.View.Player
                 _playerView.Entity.SetPosition(new Vector2D(_playerView.Entity.Position.X, currentY));
                 _playerView.transform.position = new Vector3((float)_playerView.Entity.Position.X, currentY, 0f);
             }
+        }
+
+        /// <summary>
+        /// Attempts to execute a jump in side-scroll mode.
+        /// Callable by Keyboard (Space/W/Up), Gamepad, or MobileDashTouchZoneView (right screen tap).
+        /// </summary>
+        public bool TryJump()
+        {
+            if (!IsSideScrollMode || !_isGrounded)
+                return false;
+
+            var platformMgr = SideScroll.SideScrollPlatformManager.Instance;
+            if (platformMgr != null && platformMgr.IsFalling)
+                return false;
+
+            _jumpVelocity = JumpSpeed;
+            _isGrounded = false;
+            _playerView?.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.WindGlaiveHit));
+            return true;
         }
 
         /// <summary>

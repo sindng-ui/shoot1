@@ -15,11 +15,13 @@ namespace HappyShoot.View.UI
     {
         private PlayerDashController _dashController;
         private TouchJoystickView _touchJoystick;
+        private PlayerInputHandler _inputHandler;
 
-        public void Initialize(PlayerDashController dashController, TouchJoystickView touchJoystick)
+        public void Initialize(PlayerDashController dashController, TouchJoystickView touchJoystick, PlayerInputHandler inputHandler = null)
         {
             _dashController = dashController;
             _touchJoystick = touchJoystick;
+            _inputHandler = inputHandler ?? dashController?.GetComponent<PlayerInputHandler>();
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -32,7 +34,15 @@ namespace HappyShoot.View.UI
                     return;
             }
 
-            TriggerMobileDash();
+            // In Side-Scroll mode, right touch zone triggers Jump; in standard Top-Down mode, it triggers Dash
+            if (_inputHandler != null && _inputHandler.IsSideScrollMode)
+            {
+                _inputHandler.TryJump();
+            }
+            else
+            {
+                TriggerMobileDash();
+            }
         }
 
         private void TriggerMobileDash()
