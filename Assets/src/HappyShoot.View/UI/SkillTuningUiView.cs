@@ -85,8 +85,8 @@ namespace HappyShoot.View.UI
             rootRt.anchorMin = new Vector2(0f, 0.5f);
             rootRt.anchorMax = new Vector2(0f, 0.5f);
             rootRt.pivot = new Vector2(0f, 0.5f);
-            rootRt.anchoredPosition = new Vector2(16f, -35f);
-            rootRt.sizeDelta = new Vector2(500f, 780f);
+            rootRt.anchoredPosition = new Vector2(16f, -22f);
+            rootRt.sizeDelta = new Vector2(500f, 720f);
 
             // 2. Collapse Tab
             var tabGo = new GameObject("TuningCollapseTab");

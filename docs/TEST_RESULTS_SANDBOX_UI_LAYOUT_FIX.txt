@@ -1,0 +1,42 @@
+=================================================
+  HappyShoot Sandbox UI Layout Verification Result
+  Date: 2026-09-12
+  Target: Combat Sandbox (SkillTuningUiView) Bottom Overflow Fix
+=================================================
+
+[Overview]
+- Issue: In-game Sandbox UI (`[전투 & 밸런스 샌드박스]`) bottom boundary and Reset button cut off by screen bottom.
+- Root Cause:
+  - Canvas height: 810px (Y range: -405 to +405)
+  - Previous sizeDelta: (500f, 780f), anchoredPosition: (16f, -35f)
+  - Panel bottom was at -35 - 390 = -425px (20px below screen bottom edge -405px).
+- Resolution:
+  - sizeDelta.y: 780f -> 720f
+  - anchoredPosition.y: -35f -> -22f
+
+-------------------------------------------------
+[Geometry & Screen Boundary Verification]
+-------------------------------------------------
+- Screen Canvas Vertical Coordinates: [-405px, +405px]
+- Top Resource Capsule Bottom: +347px
+- Panel Top: -22 + 360 = +338px (9px margin below resource capsule, no overlap)
+- Panel Bottom: -22 - 360 = -382px (23px margin above screen bottom -405px)
+- Reset Progress Button:
+  - anchoredPosition.y = 10px, height = 32px
+  - Screen Coordinates: [-372px, -340px]
+  - Margin to screen bottom: 33px (completely visible, no clipping)
+- Save / Restore Buttons:
+  - anchoredPosition.y = 44px, height = 30px
+  - Screen Coordinates: [-338px, -308px] (completely visible)
+- Notice Text:
+  - anchoredPosition.y = 80px, height = 24px
+  - Screen Coordinates: [-302px, -278px] (completely visible)
+- Sliders ScrollView:
+  - offsetMin.y = 105px, offsetMax.y = -228px
+  - Viewport Height: 720 - 228 - 105 = 387px (smooth scrolling maintained)
+
+-------------------------------------------------
+[Architecture & Line Limit Compliance]
+-------------------------------------------------
+[PASS] SkillTuningUiView.cs: 472 lines (< 500 lines, < 700 lines strictly maintained)
+[PASS] Zero regression / zero side effects to tuning sliders, callbacks, or collapse toggle.
