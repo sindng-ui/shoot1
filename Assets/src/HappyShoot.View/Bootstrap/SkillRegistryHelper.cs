@@ -69,10 +69,13 @@ namespace HappyShoot.View.Bootstrap
                 },
                 new[] { CharacterClassType.Wizard });
 
-            rewardManager.RegisterSkill("frost_nova", "서리 폭발", "플레이어 주변 360도로 얼어붙는 한기 파동을 방출하여 모든 적을 얼리고 감속시키는 빙결 마법",
+            // Disabled for now: Frost Nova (preserved for future use)
+            // rewardManager.RegisterSkill("frost_nova", "서리 폭발", ...);
+
+            rewardManager.RegisterSkill("blizzard", "블리자드", "지정 위치에 혹한의 눈보라를 소환하여 지속 범위 피해를 입히고 이동속도를 60% 감속 (처치 시 얼음 파편 비산)",
                 () => {
                     var cfg = SkillConfigRepository.Instance.GetConfig();
-                    return new CompositeSkill("frost_nova", "서리 폭발", new CooldownTrigger(cfg.FrostNova.Cooldown), new ClosestEnemyTargeter(), new FrostNovaEffect(cfg.FrostNova.Damage, cfg.FrostNova.Radius, cfg.FrostNova.ChillDuration), range: cfg.FrostNova.Radius);
+                    return new CompositeSkill("blizzard", "블리자드", new CooldownTrigger(cfg.Blizzard.Cooldown), new ClosestEnemyTargeter(), new BlizzardEffect(cfg.Blizzard.Damage, cfg.Blizzard.Radius, cfg.Blizzard.Duration, cfg.Blizzard.TickInterval, cfg.Blizzard.SlowFactor, cfg.Blizzard.ChillDuration), range: 8.0f);
                 },
                 new[] { CharacterClassType.Wizard });
 
@@ -218,7 +221,7 @@ namespace HappyShoot.View.Bootstrap
                 }));
 
             evolutionManager.RegisterRecipe(new SkillEvolutionRecipe(
-                "frost_nova", "passive_heart", "blizzard_nova", "블리자드 노바",
+                "blizzard", "passive_heart", "blizzard_nova", "블리자드 노바",
                 () => {
                     var cfg = SkillConfigRepository.Instance.GetConfig();
                     return new CompositeSkill("blizzard_nova", "블리자드 노바", new CooldownTrigger(cfg.BlizzardNova.Cooldown), new ClosestEnemyTargeter(), new BlizzardNovaEffect(cfg.BlizzardNova.Damage, cfg.BlizzardNova.Radius, cfg.BlizzardNova.ShardCount), range: cfg.BlizzardNova.Radius);

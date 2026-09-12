@@ -1,0 +1,97 @@
+================================================================================
+TEST RESULTS: Blizzard Skill & Asset Integration Verification
+Date: 2026-09-12
+Author: Antigravity
+================================================================================
+
+1. Feature Overview
+--------------------------------------------------------------------------------
+- Skill: Blizzard (🌨️ 블리자드)
+- Class: Wizard (마법사)
+- Type: Active Area-of-Effect (AoE) Skill
+- Mechanic:
+  * Targets closest enemy or cursor location within range (or caster fallback).
+  * Creates an icy magical storm with rotating glowing rune decal on ground,
+    dense swirling vortex of frost mist, and periodic plunging sharp icicles.
+  * Ticks periodic Ice damage every 0.35s and applies Chill (60% slow) for 3.0s.
+  * When chilled enemies die from the storm or any subsequent damage,
+    they trigger MonsterShatteredEvent and burst into 8 spinning ice shards.
+- Replacement:
+  * Frost Nova disabled from level-up rewards and starting skill selector.
+  * Blizzard added as Wizard starting skill option and level-up pool choice.
+  * Blizzard Nova evolution routed from Blizzard + Heart.
+
+2. Assets Integrated
+--------------------------------------------------------------------------------
+- Assets location: Assets/Resources/skills/Blizzard/
+  * icon_blizzard_ready.png (Skill icon & Reward icon)
+  * blizzard_rune_circle_ready.png (Ground summon decal rune, 1024x1024 RGBA)
+  * blizzard_vortex_ready.png (Swirling icy storm vortex, 1024x1024 RGBA)
+  * blizzard_icicle_ready.png (Plunging sharp icicles, 1024x1024 RGBA)
+- Precision Matting:
+  * Removed neutral gray checkerboard patterns (sat <= 18, maxC <= 140) embedded in raw AI PNGs.
+  * Applied circular radial falloff (fadeR ~ maxR) to eliminate rectangular bounding box artifacts.
+  * Updated Sprite PPU to 1024f (1.0 unit native width) for exact 1:1 world radius scaling.
+  * Prioritized disk byte loading with BlizzardSpriteHelper.ClearCache() for instant updates.
+- Procedural pixel-art fallback implemented in BlizzardSpriteHelper.cs.
+
+3. Code Architecture & Rules Compliance
+--------------------------------------------------------------------------------
+- 500-Line Limit Compliance:
+  * BlizzardEffect.cs: 100 lines (Domain effect, scaling logic)
+  * BlizzardManagerView.cs: 330 lines (Visual presentation & 0-alloc pooling)
+  * BlizzardSpriteHelper.cs: 264 lines (Asset loading & procedural fallbacks)
+  * SkillTuningWizardConfigurator.cs: 91 lines (Wizard tuning rows modularized)
+  * SkillTuningRowConfigurator.cs: 456 lines (Maintained < 500 lines)
+  * GameBootstrap.cs: 475 lines (Maintained < 500 lines)
+  * DevSkillSelectorUiView.cs: 404 lines (Maintained < 500 lines)
+  * WizardSkillsTests.cs: 311 lines (Domain unit tests)
+- Performance / Zero Allocation:
+  * Pre-allocated zone pool (MaxZones = 6, 6 icicles each = 36 total).
+  * Pre-allocated query buffer (32 slots) for spatial/monster queries.
+  * No expensive blur or heavy post-processing effects.
+
+4. Test & Verification Results
+--------------------------------------------------------------------------------
+- Unit Tests (WizardSkillsTests.cs):
+  * Blizzard_FiresBlizzardExecutedEvent_WithTargetPositionAndScaling: PASSED
+  * Blizzard_FiresBlizzardExecutedEvent_AtCasterPosition_WhenNoTargetGiven: PASSED
+  * Blizzard_LevelsUp_IncreasesDamageAndRadius: PASSED
+  * Wizard_CanStartWithBlizzard_WhenSelected: PASSED
+- Unity Compilation & Hot-Reload:
+  * Asset Pipeline Refresh: 0.002s
+  * Editor.log CS Errors: 0 errors
+  * Status: Clean compilation, Zero regressions.
+
+5. Sandbox & UI Integration
+--------------------------------------------------------------------------------
+- Sandbox Tuning UI ([전투 & 밸런스 샌드박스]):
+  * Base Damage per tick (5 ~ 150)
+  * Radius (1.5 ~ 8.0)
+  * Duration (1.0s ~ 10.0s)
+  * Tick Interval (0.10s ~ 1.0s)
+  * Slow Factor (0.10 ~ 0.80)
+  * Chill Duration (1.0s ~ 8.0s)
+  * Cooldown (0.5s ~ 6.0s)
+  * Camera Shake Scale (0% ~ 100%)
+- Live Applier & Memory Cache:
+  * Restores Blizzard parameters upon level-up/preset switch.
+  * Real-time slider update supported.
+- Dev Skill Cheat Menu:
+  * Added "🌨️ 블리자드 [마법사]" button for instant equipping/leveling in sandbox.
+
+6. Visual-Hitbox Alignment & Elliptical Damage Check (Fix for Over-Reach Issue)
+--------------------------------------------------------------------------------
+- Symptom:
+  * In 2.5D tilted perspective, Blizzard Rune Circle & Vortex are displayed as an ellipse (Y: 0.64x).
+  * However, ApplyBlizzardTick previously queried monsters purely using circle radius R, causing monsters outside the visual ellipse (especially above/below) to take damage.
+- Fix:
+  * Spatial query keeps broadphase circular bounding box query for performance.
+  * In narrowphase loop, added 2.5D normalized ellipse distance test:
+    (dx / rx)^2 + (dy / ry)^2 <= 1.0f, where rx = zone.Radius, ry = zone.Radius * 0.64f.
+  * Monsters outside the visible glowing rune magic circle no longer receive damage or chill.
+
+================================================================================
+SUMMARY: ALL TESTS PASSED SUCCESSFULLY! (VISUAL & HITBOX 100% SYNCHRONIZED)
+================================================================================
+

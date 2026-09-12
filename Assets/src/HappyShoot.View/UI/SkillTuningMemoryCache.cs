@@ -141,6 +141,17 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
+                case "blizzard":
+                    if (skill.Effect is BlizzardEffect bz)
+                    {
+                        if (mem.Damage.HasValue) bz.BaseDamage = mem.Damage.Value;
+                        if (mem.Radius.HasValue) bz.Radius = mem.Radius.Value;
+                        if (mem.Duration.HasValue) bz.Duration = mem.Duration.Value;
+                        if (mem.ExtraParam1.HasValue) bz.TickInterval = mem.ExtraParam1.Value;
+                        if (mem.ExtraParam2.HasValue) bz.SlowFactor = mem.ExtraParam2.Value;
+                    }
+                    break;
+
                 case "chain_lightning":
                     if (skill.Effect is ChainLightningEffect cl)
                     {

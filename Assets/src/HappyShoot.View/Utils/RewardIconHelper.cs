@@ -33,6 +33,13 @@ namespace HappyShoot.View.Utils
             }
 
             // Wizard Magic Skills & Specific Passives
+            if (rewardId == "blizzard")
+            {
+                var icon = BlizzardSpriteHelper.GetOrCreateBlizzardIcon(size);
+                _iconCache[rewardId] = icon;
+                return icon;
+            }
+
             if (rewardId == "fireball" || rewardId == "frost_nova" || rewardId == "chain_lightning" || rewardId == "blizzard_nova" || rewardId == "gigastorm_lightning" || rewardId == "passive_ignition" || rewardId == "passive_overcharge")
             {
                 var magicIcon = WizardSpriteHelper.GetOrCreateMagicIcon(rewardId, size);

@@ -98,7 +98,17 @@ namespace HappyShoot.Domain.Entities
                         pickupRadius: 3.0f
                     );
 
-                    if (startSkillId == "frost_nova")
+                    if (startSkillId == "blizzard")
+                    {
+                        startingSkill = new CompositeSkill(
+                            "blizzard", "블리자드",
+                            new CooldownTrigger(3.0f),
+                            new ClosestEnemyTargeter(),
+                            new Skills.Effects.BlizzardEffect(baseDamage: 18f, radius: 3.2f, duration: 3.0f, tickInterval: 0.30f, slowFactor: 0.40f, chillDuration: 2.5f),
+                            range: 8.0f
+                        );
+                    }
+                    else if (startSkillId == "frost_nova")
                     {
                         startingSkill = new CompositeSkill(
                             "frost_nova", "서리 폭발",

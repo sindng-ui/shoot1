@@ -169,4 +169,29 @@ namespace HappyShoot.Domain.Events
             MaxPierces = maxPierces;
         }
     }
+
+    /// <summary>
+    /// Event triggered when Wizard casts Blizzard at a target ground position.
+    /// </summary>
+    public readonly struct BlizzardExecutedEvent : IDomainEvent
+    {
+        public readonly Vector2D CenterPosition;
+        public readonly float Radius;
+        public readonly float Duration;
+        public readonly float TickInterval;
+        public readonly float DamagePerTick;
+        public readonly float SlowFactor;
+        public readonly float ChillDuration;
+
+        public BlizzardExecutedEvent(Vector2D centerPosition, float radius, float duration, float tickInterval, float damagePerTick, float slowFactor = 0.40f, float chillDuration = 2.5f)
+        {
+            CenterPosition = centerPosition;
+            Radius = radius;
+            Duration = duration;
+            TickInterval = tickInterval;
+            DamagePerTick = damagePerTick;
+            SlowFactor = slowFactor;
+            ChillDuration = chillDuration;
+        }
+    }
 }

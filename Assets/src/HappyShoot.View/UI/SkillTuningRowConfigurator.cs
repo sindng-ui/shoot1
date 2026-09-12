@@ -246,51 +246,12 @@ namespace HappyShoot.View.UI
                     break;
 
                 case "fireball":
-                    if (skill.Effect is FireballEffect fb)
-                    {
-                        AddRow("🔥 공격력 (Damage)", fb.BaseDamage, 10f, 300f, 5f, v => { fb.BaseDamage = v; mem.Damage = v; });
-                        AddRow("📏 폭발 반경 (Radius)", fb.Radius, 1.0f, 6.0f, 0.2f, v => { fb.Radius = v; mem.Radius = v; });
-                        AddRow("🚀 투사체 속도 (Speed)", fb.Speed, 5.0f, 30.0f, 1f, v => { fb.Speed = v; mem.Speed = v; });
-                        AddRow("🔢 화염구 수 (Count)", fb.FireballCount, 1f, 5f, 1f, v => { fb.FireballCount = (int)v; mem.Count = (int)v; }, isInt: true);
-                    }
-                    if (cdTrigger != null) AddRow("⏱️ 쿨다운 (Cooldown)", cdTrigger.Cooldown, 0.2f, 4.0f, 0.1f, v => { cdTrigger.Cooldown = isInfiniteSpam ? 0.06f : v; mem.Cooldown = v; });
-                    if (config?.Fireball != null)
-                    {
-                        AddRow("📐 투사체 크기 (Scale %: 10~200%)", config.Fireball.ProjectileScale * 100f, 10f, 200f, 5f, v => config.Fireball.ProjectileScale = v / 100f, isInt: true);
-                        SkillTuningMagicHitEffectConfigurator.ConfigureFireballHitRows(config, AddRow);
-                        AddRow("📳 카메라 셰이크 (%: 0~100%)", config.Fireball.CameraShakeScale, 0f, 100f, 5f, v => config.Fireball.CameraShakeScale = v, isInt: true);
-                    }
-                    break;
-
                 case "frost_nova":
-                    if (skill.Effect is FrostNovaEffect fn)
-                    {
-                        AddRow("❄️ 공격력 (Damage)", fn.BaseDamage, 10f, 300f, 5f, v => { fn.BaseDamage = v; mem.Damage = v; });
-                        AddRow("📏 냉기 반경 (Radius)", fn.Radius, 1.5f, 9.0f, 0.3f, v => { fn.Radius = v; mem.Radius = v; });
-                        AddRow("⏳ 오한 시간 (ChillDuration)", fn.ChillDuration, 1.0f, 10.0f, 0.5f, v => { fn.ChillDuration = v; mem.Duration = v; });
-                    }
-                    if (cdTrigger != null) AddRow("⏱️ 쿨다운 (Cooldown)", cdTrigger.Cooldown, 0.2f, 4.0f, 0.1f, v => { cdTrigger.Cooldown = isInfiniteSpam ? 0.06f : v; mem.Cooldown = v; });
-                    if (config?.FrostNova != null)
-                    {
-                        SkillTuningMagicHitEffectConfigurator.ConfigureFrostNovaHitRows(config, AddRow);
-                        AddRow("📳 카메라 셰이크 (%: 0~100%)", config.FrostNova.CameraShakeScale, 0f, 100f, 5f, v => config.FrostNova.CameraShakeScale = v, isInt: true);
-                    }
+                case "blizzard":
+                case "chain_lightning":
+                    SkillTuningWizardConfigurator.ConfigureRows(skillId, skill, config, mem, cdTrigger, isInfiniteSpam, AddRow);
                     break;
 
-                case "chain_lightning":
-                    if (skill.Effect is ChainLightningEffect cl)
-                    {
-                        AddRow("⚡ 공격력 (Damage)", cl.BaseDamage, 10f, 300f, 5f, v => { cl.BaseDamage = v; mem.Damage = v; });
-                        AddRow("🔢 연쇄 횟수 (ChainCount)", cl.ChainCount, 1f, 16f, 1f, v => { cl.ChainCount = (int)v; mem.Count = (int)v; }, isInt: true);
-                        AddRow("📏 점프 거리 (JumpRadius)", cl.JumpRadius, 2.0f, 10.0f, 0.5f, v => { cl.JumpRadius = v; mem.Radius = v; });
-                    }
-                    if (cdTrigger != null) AddRow("⏱️ 쿨다운 (Cooldown)", cdTrigger.Cooldown, 0.2f, 4.0f, 0.1f, v => { cdTrigger.Cooldown = isInfiniteSpam ? 0.06f : v; mem.Cooldown = v; });
-                    if (config?.ChainLightning != null)
-                    {
-                        SkillTuningMagicHitEffectConfigurator.ConfigureChainLightningHitRows(config, AddRow);
-                        AddRow("📳 카메라 셰이크 (%: 0~100%)", config.ChainLightning.CameraShakeScale, 0f, 100f, 5f, v => config.ChainLightning.CameraShakeScale = v, isInt: true);
-                    }
-                    break;
 
                 case "orbital":
                     if (skill.Effect is OrbitingBladesEffect orb)

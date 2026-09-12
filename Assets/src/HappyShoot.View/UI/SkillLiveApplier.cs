@@ -97,6 +97,18 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdFn) cdFn.Cooldown = cooldown(config.FrostNova.Cooldown);
                     break;
+                case "blizzard":
+                    if (skill.Effect is BlizzardEffect bz)
+                    {
+                        bz.BaseDamage = config.Blizzard.Damage;
+                        bz.Radius = config.Blizzard.Radius;
+                        bz.Duration = config.Blizzard.Duration;
+                        bz.TickInterval = config.Blizzard.TickInterval;
+                        bz.SlowFactor = config.Blizzard.SlowFactor;
+                        bz.ChillDuration = config.Blizzard.ChillDuration;
+                    }
+                    if (skill.Trigger is CooldownTrigger cdBz) cdBz.Cooldown = cooldown(config.Blizzard.Cooldown);
+                    break;
                 case "chain_lightning":
                     if (skill.Effect is ChainLightningEffect cl)
                     {

@@ -153,7 +153,8 @@ namespace HappyShoot.View.UI
             AddSkillButton("arrow_rain", "🌧️ 화살 비 [궁수]", ref currentY);
             // Wizard
             AddSkillButton("fireball", "🔥 화염구 [마법사]", ref currentY);
-            AddSkillButton("frost_nova", "❄️ 프로스트 노바 [마법사]", ref currentY);
+            AddSkillButton("blizzard", "🌨️ 블리자드 [마법사]", ref currentY);
+            AddSkillButton("frost_nova", "❄️ 프로스트 노바 [마법사(비활성)]", ref currentY);
             AddSkillButton("chain_lightning", "⚡ 체인 라이트닝 [마법사]", ref currentY);
             // Shared
             AddSkillButton("orbital", "⚔️ 오비탈 블레이드 [공용]", ref currentY);

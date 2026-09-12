@@ -182,6 +182,10 @@ namespace HappyShoot.View.Bootstrap
             var fireballSkillView = fireballSkillGo.AddComponent<Projectiles.FireballSkillManagerView>();
             fireballSkillView.Initialize(playerView.EventBus, spawnerView, playerView);
 
+            var blizzardSkillGo = new GameObject("BlizzardManager");
+            var blizzardSkillView = blizzardSkillGo.AddComponent<Projectiles.BlizzardManagerView>();
+            blizzardSkillView.Initialize(playerView.EventBus, spawnerView, playerView);
+
             var meteorStrikeGo = new GameObject("MeteorStrikeManager");
             var meteorStrikeView = meteorStrikeGo.AddComponent<Projectiles.MeteorStrikeManagerView>();
             meteorStrikeView.Initialize(playerView.EventBus, spawnerView, playerView);

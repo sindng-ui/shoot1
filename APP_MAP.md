@@ -35,6 +35,7 @@ graph TD
         GB --> PJV[ProjectileManagerView]
         GB --> MSMV[MagicSkillManagerView]
         GB --> MSV[MeteorStrikeManagerView]
+        GB --> BZM[BlizzardManagerView (Decal, Vortex, Icicles)]
         GB --> GV[GemManagerView]
         GV --> VOV[VacuumOrbView (Screen Magnet Orb)]
         VOV --> VOSF[VacuumOrbSpriteFactory (Procedural Visuals)]

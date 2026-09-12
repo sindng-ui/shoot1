@@ -93,6 +93,7 @@ namespace HappyShoot.View.Cameras
                 // 3. Wizard
                 case "fireball": return cfg.Fireball?.CameraShakeScale ?? 0f;
                 case "frost_nova": return cfg.FrostNova?.CameraShakeScale ?? 0f;
+                case "blizzard": return cfg.Blizzard?.CameraShakeScale ?? 0f;
                 case "chain_lightning": return cfg.ChainLightning?.CameraShakeScale ?? 0f;
 
                 // 4. Shared

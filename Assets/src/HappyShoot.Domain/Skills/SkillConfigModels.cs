@@ -36,6 +36,7 @@ namespace HappyShoot.Domain.Skills
         public FireballConfig Fireball = new FireballConfig();
         public FrostNovaConfig FrostNova = new FrostNovaConfig();
         public ChainLightningConfig ChainLightning = new ChainLightningConfig();
+        public BlizzardConfig Blizzard = new BlizzardConfig();
 
         // 4. Shared
         public OrbitalConfig Orbital = new OrbitalConfig();
@@ -206,6 +207,20 @@ namespace HappyShoot.Domain.Skills
         public float Cooldown = 1.8f;
         public float HitEffectOpacity = 0.95f;
         public float HitEffectDuration = 0.40f;
+        public float CameraShakeScale = 0f;
+        public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
+    }
+
+    [Serializable]
+    public class BlizzardConfig
+    {
+        public float Damage = 18f;
+        public float Radius = 3.2f;
+        public float Duration = 3.0f;
+        public float TickInterval = 0.30f;
+        public float SlowFactor = 0.40f;
+        public float ChillDuration = 2.5f;
+        public float Cooldown = 3.0f;
         public float CameraShakeScale = 0f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }

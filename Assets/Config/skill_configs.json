@@ -73,6 +73,16 @@
         "HitEffectDuration": 0.5046875476837158,
         "CameraShakeScale": 49.0
     },
+    "Blizzard": {
+        "Damage": 18.0,
+        "Radius": 3.200000047683716,
+        "Duration": 3.0,
+        "TickInterval": 0.30000001192092898,
+        "SlowFactor": 0.4000000059604645,
+        "ChillDuration": 2.5,
+        "Cooldown": 3.0,
+        "CameraShakeScale": 0.0
+    },
     "Orbital": {
         "Damage": 25.0,
         "Radius": 2.0,
@@ -245,7 +255,7 @@
             "ExpValue": 14,
             "GoldValue": 18,
             "VisualScale": 0.7499999403953552,
-            "ProjectileSpeed": 4.4,
+            "ProjectileSpeed": 4.400000095367432,
             "ProjectileDamage": 20.0
         },
         "Boss": {
@@ -1050,6 +1060,71 @@
             "Duration": 6.023066997528076,
             "ExtraParam1": -1.0,
             "ExtraParam2": 0.0,
+            "HasCustomValues": true
+        },
+        {
+            "SkillId": "blizzard",
+            "Level": 1,
+            "Damage": 12.0,
+            "Radius": -1.0,
+            "Cooldown": 4.0,
+            "Speed": -1.0,
+            "Count": -1,
+            "Duration": 2.0,
+            "ExtraParam1": 0.40000003576278689,
+            "ExtraParam2": -1.0,
+            "HasCustomValues": true
+        },
+        {
+            "SkillId": "blizzard",
+            "Level": 2,
+            "Damage": 16.0,
+            "Radius": -1.0,
+            "Cooldown": 4.0,
+            "Speed": -1.0,
+            "Count": -1,
+            "Duration": 2.200000047683716,
+            "ExtraParam1": 0.4000000059604645,
+            "ExtraParam2": -1.0,
+            "HasCustomValues": true
+        },
+        {
+            "SkillId": "blizzard",
+            "Level": 5,
+            "Damage": 28.0,
+            "Radius": -1.0,
+            "Cooldown": 4.0,
+            "Speed": -1.0,
+            "Count": -1,
+            "Duration": 2.799999952316284,
+            "ExtraParam1": 0.4000000059604645,
+            "ExtraParam2": -1.0,
+            "HasCustomValues": true
+        },
+        {
+            "SkillId": "blizzard",
+            "Level": 3,
+            "Damage": 20.0,
+            "Radius": -1.0,
+            "Cooldown": 4.0,
+            "Speed": -1.0,
+            "Count": -1,
+            "Duration": 2.4000000953674318,
+            "ExtraParam1": 0.4000000059604645,
+            "ExtraParam2": -1.0,
+            "HasCustomValues": true
+        },
+        {
+            "SkillId": "blizzard",
+            "Level": 4,
+            "Damage": 24.0,
+            "Radius": -1.0,
+            "Cooldown": 4.0,
+            "Speed": -1.0,
+            "Count": -1,
+            "Duration": 2.5999999046325685,
+            "ExtraParam1": 0.4000000059604645,
+            "ExtraParam2": -1.0,
             "HasCustomValues": true
         }
     ],

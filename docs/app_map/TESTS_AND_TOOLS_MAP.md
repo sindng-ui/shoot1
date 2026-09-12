@@ -25,7 +25,7 @@
 | `RuneSystemTests.cs` | `RuneManager`, `CompositeSkill` | 12종 룬 등록, 지갑 보석 차감 해금, 레벨업 강화 수치 스케일링, 스킬 슬롯 장착/해제, CompositeSkill 실시간 룬 주입 및 쿨다운 단축/무료시전 검증 (5개 테스트) |
 | `WizardStaffPlacementTests.cs`| `WizardWeaponPlacementHelper` | 마법사 8방향+정면/후면 지팡이 오른손 1:1 스냅, 각도, flipX, 소팅오더, 캐스팅 펄스 고도화 및 중심 고정 검증 (11개 테스트) |
 | `WarriorSkillsTests.cs` | 전사 스킬군 | 지면 강타 도메인 반경 검증, 휠윈드 360도 전방위 4방향 타격, 휠윈드 레벨업 대미지/반경 스케일링, 블러드 이터 150도 전방 부채꼴 적중 및 라이프스틸 회복 |
-| `WizardSkillsTests.cs` | 마법사 스킬군 | 화염구 스플래시 판정 및 데미지, 서리 폭발 360도 전방위 적 피격, 연쇄 번개 4회 전이 타격, 마법사 팩토리 스탯, 타 클래스 스킬 배제 |
+| `WizardSkillsTests.cs` | 마법사 스킬군 | 화염구 스플래시 판정 및 데미지, 서리 폭발 360도 전방위 적 피격, 연쇄 번개 4회 전이 타격, 블리자드 타겟팅 소환/시전자 fallback/레벨업 스케일링/마법사 시작 스킬 선택 검증, 마법사 팩토리 스탯, 타 클래스 스킬 배제 |
 | `GreatswordSlashTests.cs` | `GreatswordSlashEffect` | 전방 150도 궤적 적 피격, 궤적 반대편 적 무피격, 사거리 밖 적 무피격, `PlayerSlashExecutedEvent` 및 사운드 이벤트 발행 |
 | `OrbitingBladesTests.cs` | `OrbitingBladesEffect` | 오비탈 궤도 위치 계산 및 회전 충돌 다중 타격 |
 | `SkillEvolutionTests.cs` | `SkillEvolutionManager` | 9대 진화 레시피 합성, 진화 카드 우선순위 추천, 궁극기 진화 후 기본 스킬 선택지 완전 제외 |

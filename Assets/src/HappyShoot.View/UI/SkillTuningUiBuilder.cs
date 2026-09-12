@@ -78,7 +78,7 @@ namespace HappyShoot.View.UI
 
             // 3. Wizard
             ("fireball", "화염구", "wizard", false),
-            ("frost_nova", "서리 폭발", "wizard", false),
+            ("blizzard", "블리자드", "wizard", false),
             ("chain_lightning", "연쇄 번개", "wizard", false),
             ("meteor_strike", "☄️ 인페르노 화염구", "wizard", true),
             ("blizzard_nova", "❄️ 블리자드 노바", "wizard", true),

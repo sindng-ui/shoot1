@@ -240,5 +240,76 @@ namespace HappyShoot.Domain.Tests.Skills
             Assert.That(m1.IsChilled, Is.True);
             Assert.That(m2.IsChilled, Is.True);
         }
+
+        [Test]
+        public void Blizzard_FiresBlizzardExecutedEvent_WithTargetPositionAndScaling()
+        {
+            var blizzard = new BlizzardEffect(baseDamage: 18f, radius: 3.5f, duration: 4.0f, tickInterval: 0.35f, slowFactor: 0.60f, chillDuration: 3.0f);
+
+            bool received = false;
+            BlizzardExecutedEvent receivedEvent = default;
+            _eventBus.Subscribe<BlizzardExecutedEvent>(e =>
+            {
+                received = true;
+                receivedEvent = e;
+            });
+
+            var targetPos = new Vector2D(4f, -2f);
+            blizzard.ApplyEffect(_context, new List<Vector2D> { targetPos });
+
+            Assert.That(received, Is.True);
+            Assert.That(receivedEvent.CenterPosition.X, Is.EqualTo(4f));
+            Assert.That(receivedEvent.CenterPosition.Y, Is.EqualTo(-2f));
+            Assert.That(receivedEvent.Radius, Is.EqualTo(3.5f));
+            Assert.That(receivedEvent.Duration, Is.EqualTo(4.0f));
+            Assert.That(receivedEvent.TickInterval, Is.EqualTo(0.35f));
+            Assert.That(receivedEvent.DamagePerTick, Is.EqualTo(18f));
+            Assert.That(receivedEvent.SlowFactor, Is.EqualTo(0.60f));
+            Assert.That(receivedEvent.ChillDuration, Is.EqualTo(3.0f));
+        }
+
+        [Test]
+        public void Blizzard_FiresBlizzardExecutedEvent_ForwardCaster_WhenNoTargetGiven()
+        {
+            var blizzard = new BlizzardEffect(baseDamage: 20f, radius: 4.0f);
+
+            bool received = false;
+            BlizzardExecutedEvent receivedEvent = default;
+            _eventBus.Subscribe<BlizzardExecutedEvent>(e =>
+            {
+                received = true;
+                receivedEvent = e;
+            });
+
+            blizzard.ApplyEffect(_context, null);
+
+            Assert.That(received, Is.True);
+            // Default aim fallback: CasterPosition + Vector2D.Right * 4.0f
+            Assert.That(receivedEvent.CenterPosition.X, Is.EqualTo(_context.CasterPosition.X + 4.0f));
+            Assert.That(receivedEvent.CenterPosition.Y, Is.EqualTo(_context.CasterPosition.Y));
+        }
+
+        [Test]
+        public void Blizzard_LevelsUp_IncreasesDamageAndRadius()
+        {
+            var blizzard = new BlizzardEffect(baseDamage: 18f, radius: 3.5f, duration: 4.0f);
+            var initialDamage = blizzard.BaseDamage;
+            var initialRadius = blizzard.Radius;
+
+            blizzard.OnLevelUp(2);
+
+            Assert.That(blizzard.BaseDamage, Is.GreaterThan(initialDamage));
+            Assert.That(blizzard.Radius, Is.GreaterThan(initialRadius));
+        }
+
+        [Test]
+        public void Wizard_CanStartWithBlizzard_WhenSelected()
+        {
+            var player = PlayerClassFactory.CreatePlayer(1, CharacterClassType.Wizard, Vector2D.Zero, _eventBus, startSkillId: "blizzard");
+
+            Assert.That(player.ClassType, Is.EqualTo(CharacterClassType.Wizard));
+            Assert.That(player.Skills.Count, Is.EqualTo(1));
+            Assert.That(player.Skills[0].Id, Is.EqualTo("blizzard"));
+        }
     }
 }
