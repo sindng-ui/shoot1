@@ -17,6 +17,8 @@ namespace HappyShoot.View.Projectiles
     /// </summary>
     public class BlizzardManagerView : MonoBehaviour
     {
+        public static BlizzardManagerView Instance { get; private set; }
+
         private class FallingIcicle
         {
             public Transform Transform;
@@ -39,6 +41,7 @@ namespace HappyShoot.View.Projectiles
             public float DamagePerTick;
             public float SlowFactor;
             public float ChillDuration;
+            public bool EnableVortex;
             public bool IsActive;
 
             public Transform RootTransform;
@@ -64,6 +67,7 @@ namespace HappyShoot.View.Projectiles
 
         public void Initialize(EventBus eventBus, MonsterSpawnerView spawnerView = null, Player.PlayerView playerView = null)
         {
+            Instance = this;
             _eventBus = eventBus;
             _spawnerView = spawnerView;
             _playerView = playerView;
@@ -78,9 +82,26 @@ namespace HappyShoot.View.Projectiles
 
         private void OnDestroy()
         {
+            if (Instance == this) Instance = null;
+
             if (_eventBus != null)
             {
                 _eventBus.Unsubscribe<BlizzardExecutedEvent>(OnBlizzardExecuted);
+            }
+        }
+
+        /// <summary>
+        /// Real-time live toggle for Blizzard vortex visual effect across active and pooled zones.
+        /// </summary>
+        public void SetVortexEnabled(bool enabled)
+        {
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                _zones[i].EnableVortex = enabled;
+                if (_zones[i].VortexPivot != null)
+                {
+                    _zones[i].VortexPivot.gameObject.SetActive(enabled && _zones[i].IsActive);
+                }
             }
         }
 
@@ -180,6 +201,7 @@ namespace HappyShoot.View.Projectiles
             targetZone.DamagePerTick = e.DamagePerTick;
             targetZone.SlowFactor = e.SlowFactor;
             targetZone.ChillDuration = e.ChillDuration;
+            targetZone.EnableVortex = e.EnableVortex;
             targetZone.IsActive = true;
 
             targetZone.RootTransform.position = targetZone.Center;
@@ -195,9 +217,13 @@ namespace HappyShoot.View.Projectiles
             }
             if (targetZone.VortexPivot != null)
             {
-                targetZone.VortexPivot.localScale = new Vector3(scaleDiameter * 1.15f, scaleDiameter * 1.15f * 0.64f, 1f);
-                targetZone.VortexTransform.localScale = Vector3.one;
-                targetZone.VortexTransform.localRotation = Quaternion.identity;
+                targetZone.VortexPivot.gameObject.SetActive(e.EnableVortex);
+                if (e.EnableVortex)
+                {
+                    targetZone.VortexPivot.localScale = new Vector3(scaleDiameter * 1.15f, scaleDiameter * 1.15f * 0.64f, 1f);
+                    targetZone.VortexTransform.localScale = Vector3.one;
+                    targetZone.VortexTransform.localRotation = Quaternion.identity;
+                }
             }
 
             // Initialize Falling Icicles
@@ -242,39 +268,34 @@ namespace HappyShoot.View.Projectiles
                 // 1. Visual Rotations & Pulsing
                 // Child transforms rotate freely while parent pivots maintain the fixed ground ellipse perspective!
                 zone.RuneCircleTransform.Rotate(0f, 0f, 25f * dt);
-                zone.VortexTransform.Rotate(0f, 0f, -100f * dt);
-
                 float pulse = 1f + 0.035f * Mathf.Sin(zone.Elapsed * 5f);
                 if (zone.RuneCirclePivot != null)
                 {
                     zone.RuneCirclePivot.localScale = new Vector3(zone.Radius * 2.0f * pulse, zone.Radius * 2.0f * 0.64f * pulse, 1f);
                 }
-                if (zone.VortexPivot != null)
+
+                // Swirling vortex visual calculations are skipped entirely if vortex is disabled for performance!
+                if (zone.EnableVortex)
                 {
-                    zone.VortexPivot.localScale = new Vector3(zone.Radius * 2.30f * pulse, zone.Radius * 2.30f * 0.64f * pulse, 1f);
+                    zone.VortexTransform.Rotate(0f, 0f, -100f * dt);
+                    if (zone.VortexPivot != null)
+                    {
+                        zone.VortexPivot.localScale = new Vector3(zone.Radius * 2.30f * pulse, zone.Radius * 2.30f * 0.64f * pulse, 1f);
+                    }
                 }
 
                 // Fade out near end of duration
                 float remaining = zone.Duration - zone.Elapsed;
-                if (remaining < 0.5f)
-                {
-                    float alpha = Mathf.Clamp01(remaining / 0.5f);
-                    Color rc = zone.RuneCircleRenderer.color;
-                    rc.a = 0.75f * alpha;
-                    zone.RuneCircleRenderer.color = rc;
+                float alpha = remaining < 0.5f ? Mathf.Clamp01(remaining / 0.5f) : 1.0f;
 
+                Color rc = zone.RuneCircleRenderer.color;
+                rc.a = 0.75f * alpha;
+                zone.RuneCircleRenderer.color = rc;
+
+                if (zone.EnableVortex && zone.VortexRenderer != null)
+                {
                     Color vc = zone.VortexRenderer.color;
                     vc.a = 0.80f * alpha;
-                    zone.VortexRenderer.color = vc;
-                }
-                else
-                {
-                    Color rc = zone.RuneCircleRenderer.color;
-                    rc.a = 0.75f;
-                    zone.RuneCircleRenderer.color = rc;
-
-                    Color vc = zone.VortexRenderer.color;
-                    vc.a = 0.80f;
                     zone.VortexRenderer.color = vc;
                 }
 

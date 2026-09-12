@@ -67,6 +67,16 @@ namespace HappyShoot.View.UI
                     if (cdTrigger != null) addRow("⏱️ 쿨다운 (Cooldown)", cdTrigger.Cooldown, 0.5f, 6.0f, 0.2f, v => { cdTrigger.Cooldown = isInfiniteSpam ? 0.06f : v; mem.Cooldown = v; }, false);
                     if (config?.Blizzard != null)
                     {
+                        addRow("🌪️ 볼텍스 효과 (Vortex: 0=Off, 1=On)", config.Blizzard.EnableVortex ? 1f : 0f, 0f, 1f, 1f, v =>
+                        {
+                            bool enabled = v >= 0.5f;
+                            config.Blizzard.EnableVortex = enabled;
+                            if (skill.Effect is BlizzardEffect bzEffect)
+                            {
+                                bzEffect.EnableVortex = enabled;
+                            }
+                            Projectiles.BlizzardManagerView.Instance?.SetVortexEnabled(enabled);
+                        }, true);
                         addRow("📳 카메라 셰이크 (%: 0~100%)", config.Blizzard.CameraShakeScale, 0f, 100f, 5f, v => config.Blizzard.CameraShakeScale = v, true);
                     }
                     break;

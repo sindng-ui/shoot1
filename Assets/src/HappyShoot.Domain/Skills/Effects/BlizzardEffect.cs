@@ -19,6 +19,7 @@ namespace HappyShoot.Domain.Skills.Effects
         public float TickInterval { get; set; }
         public float SlowFactor { get; set; }
         public float ChillDuration { get; set; }
+        public bool EnableVortex { get; set; } = true;
 
         private readonly float _initialDamage;
         private readonly float _initialRadius;
@@ -33,7 +34,8 @@ namespace HappyShoot.Domain.Skills.Effects
             float duration = 3.0f,
             float tickInterval = 0.30f,
             float slowFactor = 0.40f,
-            float chillDuration = 2.5f)
+            float chillDuration = 2.5f,
+            bool enableVortex = true)
         {
             BaseDamage = baseDamage;
             Radius = radius;
@@ -41,6 +43,7 @@ namespace HappyShoot.Domain.Skills.Effects
             TickInterval = tickInterval;
             SlowFactor = slowFactor;
             ChillDuration = chillDuration;
+            EnableVortex = enableVortex;
 
             _initialDamage = baseDamage;
             _initialRadius = radius;
@@ -94,7 +97,8 @@ namespace HappyShoot.Domain.Skills.Effects
                 TickInterval,
                 effectiveDamage,
                 SlowFactor,
-                ChillDuration));
+                ChillDuration,
+                EnableVortex));
         }
     }
 }

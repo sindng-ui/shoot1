@@ -222,6 +222,7 @@ namespace HappyShoot.Domain.Skills
         public float ChillDuration = 2.5f;
         public float Cooldown = 3.0f;
         public float CameraShakeScale = 0f;
+        public bool EnableVortex = true;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 

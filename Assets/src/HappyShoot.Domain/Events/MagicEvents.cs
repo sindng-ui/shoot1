@@ -182,8 +182,9 @@ namespace HappyShoot.Domain.Events
         public readonly float DamagePerTick;
         public readonly float SlowFactor;
         public readonly float ChillDuration;
+        public readonly bool EnableVortex;
 
-        public BlizzardExecutedEvent(Vector2D centerPosition, float radius, float duration, float tickInterval, float damagePerTick, float slowFactor = 0.40f, float chillDuration = 2.5f)
+        public BlizzardExecutedEvent(Vector2D centerPosition, float radius, float duration, float tickInterval, float damagePerTick, float slowFactor = 0.40f, float chillDuration = 2.5f, bool enableVortex = true)
         {
             CenterPosition = centerPosition;
             Radius = radius;
@@ -192,6 +193,7 @@ namespace HappyShoot.Domain.Events
             DamagePerTick = damagePerTick;
             SlowFactor = slowFactor;
             ChillDuration = chillDuration;
+            EnableVortex = enableVortex;
         }
     }
 }

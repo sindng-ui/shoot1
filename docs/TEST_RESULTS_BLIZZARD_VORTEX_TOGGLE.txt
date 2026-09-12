@@ -1,0 +1,76 @@
+================================================================================
+TEST RESULTS: Blizzard Skill Vortex On/Off Toggle & Persistence Verification
+Date: 2026-09-12
+Author: Antigravity
+================================================================================
+
+1. Feature Overview
+--------------------------------------------------------------------------------
+- Skill: Blizzard (🌨️ 블리자드)
+- Option: Vortex Visual On/Off Toggle (🌪️ 볼텍스 효과: 0=Off, 1=On)
+- Target Behavior:
+  * On (Default: 1): Displays rotating ground frost rune circle decal, swirling
+    icy mist vortex, and plunging sharp icicles.
+  * Off (0): Disables swirling mist vortex entirely. ONLY displays rotating
+    ground frost rune circle decal and plunging sharp icicles.
+  * Real-time Response: Live toggle applies instantly to active storm zones in the field.
+  * Persistence: Saved to JSON config via [💾 세팅 저장] and restored upon game reload.
+
+2. Code Architecture & Implementations
+--------------------------------------------------------------------------------
+- Domain Layer:
+  * SkillConfigModels.cs: Added `public bool EnableVortex = true;` to BlizzardConfig.
+  * MagicEvents.cs: Added `EnableVortex` boolean to BlizzardExecutedEvent (default: true).
+  * BlizzardEffect.cs: Added `EnableVortex` property and forwarded flag in ApplyEffect.
+- Presentation & UI Layer:
+  * BlizzardManagerView.cs:
+    - Added `Instance` singleton accessor and `SetVortexEnabled(bool)` method.
+    - Updated `OnBlizzardExecuted` to set VortexPivot active state based on flag.
+    - Optimized `Update()` loop: skips transform rotation, scaling, and color lerping
+      when EnableVortex is false, eliminating redundant CPU calculations and draw overhead.
+  * SkillTuningWizardConfigurator.cs:
+    - Added `🌪️ 볼텍스 효과 (Vortex: 0=Off, 1=On)` slider row with live callback.
+  * SkillLiveApplier.cs:
+    - Updated `ApplyLive` to synchronize `bz.EnableVortex` and call `SetVortexEnabled`.
+    - Added missing `case "blizzard":` in `PullSkillStatsToConfig` to guarantee full
+      parameter synchronization (Damage, Radius, Duration, TickInterval, SlowFactor,
+      ChillDuration, EnableVortex, Cooldown) into config upon saving.
+  * SkillRegistryHelper.cs:
+    - Bound `cfg.Blizzard.EnableVortex` to initial skill factory registration.
+
+3. Strict Rules & Line Limits Compliance
+--------------------------------------------------------------------------------
+- All modified files maintained well under 500 lines (Limit: 700 lines):
+  * SkillConfigModels.cs: 449 lines (< 500)
+  * SkillTuningWizardConfigurator.cs: 102 lines (< 500)
+  * BlizzardManagerView.cs: 385 lines (< 500)
+  * BlizzardEffect.cs: 104 lines (< 500)
+  * MagicEvents.cs: 200 lines (< 500)
+  * SkillLiveApplier.cs: 487 lines (< 500)
+  * SkillRegistryHelper.cs: 243 lines (< 500)
+  * WizardSkillsTests.cs: 334 lines (< 500)
+- Zero GC Allocation:
+  * 0-allocation pooling maintained across pre-warmed zones and icicle instances.
+  * No boxing/unboxing in update loops.
+  * Fast bypass branch for visual rotation calculations when vortex is disabled.
+
+4. Test Suite Verification (WizardSkillsTests.cs)
+--------------------------------------------------------------------------------
+- Blizzard_FiresBlizzardExecutedEvent_WithTargetPositionAndScaling: PASSED
+  * Verifies event carries default EnableVortex == true.
+- Blizzard_VortexToggle_PassesEnableVortexFlagToEvent: PASSED (NEW)
+  * Verifies constructor initialization with enableVortex == false propagates to event.
+  * Verifies property mutation (EnableVortex = true) updates subsequent events.
+- Blizzard_FiresBlizzardExecutedEvent_ForwardCaster_WhenNoTargetGiven: PASSED
+- Blizzard_LevelsUp_IncreasesDamageAndRadius: PASSED
+- Wizard_CanStartWithBlizzard_WhenSelected: PASSED
+
+5. Summary & Verification Status
+--------------------------------------------------------------------------------
+- All functional requirements met:
+  1. Sandbox UI Blizzard skill Vortex On/Off option added: [COMPLETE]
+  2. Off setting displays only rune ground decal and falling icicles: [COMPLETE]
+  3. Real-time active zone toggle without delay: [COMPLETE]
+  4. Persistent saving and auto-loading through SkillConfigData JSON: [COMPLETE]
+  5. Documentation & APP_MAP updated: [COMPLETE]
+================================================================================

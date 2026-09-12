@@ -106,7 +106,9 @@ namespace HappyShoot.View.UI
                         bz.TickInterval = config.Blizzard.TickInterval;
                         bz.SlowFactor = config.Blizzard.SlowFactor;
                         bz.ChillDuration = config.Blizzard.ChillDuration;
+                        bz.EnableVortex = config.Blizzard.EnableVortex;
                     }
+                    Projectiles.BlizzardManagerView.Instance?.SetVortexEnabled(config.Blizzard.EnableVortex);
                     if (skill.Trigger is CooldownTrigger cdBz) cdBz.Cooldown = cooldown(config.Blizzard.Cooldown);
                     break;
                 case "chain_lightning":
@@ -306,6 +308,19 @@ namespace HappyShoot.View.UI
                         config.FrostNova.ChillDuration = fn.ChillDuration;
                     }
                     if (skill.Trigger is CooldownTrigger cdFn) config.FrostNova.Cooldown = cdFn.Cooldown;
+                    break;
+                case "blizzard":
+                    if (skill.Effect is BlizzardEffect bzPull)
+                    {
+                        config.Blizzard.Damage = bzPull.BaseDamage;
+                        config.Blizzard.Radius = bzPull.Radius;
+                        config.Blizzard.Duration = bzPull.Duration;
+                        config.Blizzard.TickInterval = bzPull.TickInterval;
+                        config.Blizzard.SlowFactor = bzPull.SlowFactor;
+                        config.Blizzard.ChillDuration = bzPull.ChillDuration;
+                        config.Blizzard.EnableVortex = bzPull.EnableVortex;
+                    }
+                    if (skill.Trigger is CooldownTrigger cdBzPull) config.Blizzard.Cooldown = cdBzPull.Cooldown;
                     break;
                 case "chain_lightning":
                     if (skill.Effect is ChainLightningEffect cl)

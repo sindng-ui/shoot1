@@ -75,7 +75,7 @@ namespace HappyShoot.View.Bootstrap
             rewardManager.RegisterSkill("blizzard", "블리자드", "지정 위치에 혹한의 눈보라를 소환하여 지속 범위 피해를 입히고 이동속도를 60% 감속 (처치 시 얼음 파편 비산)",
                 () => {
                     var cfg = SkillConfigRepository.Instance.GetConfig();
-                    return new CompositeSkill("blizzard", "블리자드", new CooldownTrigger(cfg.Blizzard.Cooldown), new ClosestEnemyTargeter(), new BlizzardEffect(cfg.Blizzard.Damage, cfg.Blizzard.Radius, cfg.Blizzard.Duration, cfg.Blizzard.TickInterval, cfg.Blizzard.SlowFactor, cfg.Blizzard.ChillDuration), range: 8.0f);
+                    return new CompositeSkill("blizzard", "블리자드", new CooldownTrigger(cfg.Blizzard.Cooldown), new ClosestEnemyTargeter(), new BlizzardEffect(cfg.Blizzard.Damage, cfg.Blizzard.Radius, cfg.Blizzard.Duration, cfg.Blizzard.TickInterval, cfg.Blizzard.SlowFactor, cfg.Blizzard.ChillDuration, cfg.Blizzard.EnableVortex), range: 8.0f);
                 },
                 new[] { CharacterClassType.Wizard });
 

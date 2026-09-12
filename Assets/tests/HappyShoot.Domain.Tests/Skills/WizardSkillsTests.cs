@@ -266,6 +266,24 @@ namespace HappyShoot.Domain.Tests.Skills
             Assert.That(receivedEvent.DamagePerTick, Is.EqualTo(18f));
             Assert.That(receivedEvent.SlowFactor, Is.EqualTo(0.60f));
             Assert.That(receivedEvent.ChillDuration, Is.EqualTo(3.0f));
+            Assert.That(receivedEvent.EnableVortex, Is.True);
+        }
+
+        [Test]
+        public void Blizzard_VortexToggle_PassesEnableVortexFlagToEvent()
+        {
+            // Test 1: Constructor with enableVortex = false
+            var blizzardOff = new BlizzardEffect(baseDamage: 20f, radius: 3.0f, enableVortex: false);
+            BlizzardExecutedEvent eventOff = default;
+            _eventBus.Subscribe<BlizzardExecutedEvent>(e => eventOff = e);
+
+            blizzardOff.ApplyEffect(_context, null);
+            Assert.That(eventOff.EnableVortex, Is.False);
+
+            // Test 2: Toggle property to true
+            blizzardOff.EnableVortex = true;
+            blizzardOff.ApplyEffect(_context, null);
+            Assert.That(eventOff.EnableVortex, Is.True);
         }
 
         [Test]
