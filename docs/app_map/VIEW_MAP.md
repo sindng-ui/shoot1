@@ -24,7 +24,7 @@
 ### 1. Bootstrap & Lifecycle
 | 파일명 | 주요 컴포넌트 | 설명 |
 | :--- | :--- | :--- |
-| `GameBootstrap.cs` | `GameBootstrap` | 마스터 부트스트랩. 마법사 Only 모드 단일 진입점, 카메라, 사운드, 메테오, 보석 스킬트리, AI 동료 매니저, 마법 대장간 룬 주입 및 UI 라이프사이클 총괄 |
+| `GameBootstrap.cs` | `GameBootstrap` | 마스터 부트스트랩. 마법사 Only 모드 단일 진입점, 카메라, 사운드, 메테오, 보석 스킬트리, AI 동료 매니저, 마법 대장간 룬 주입, 게임 시작 시 영구 저장된 `SkillConfigData`(`SkillLiveApplier.ApplyLive`: 볼텍스 On/Off, 장판 투명도 등) 100% 실시간 주입 및 UI 라이프사이클 총괄 |
 
 ---
 
@@ -81,7 +81,7 @@
 | | `CriticalHitVfxManagerView.cs`| `CriticalHitVfxManagerView` | 황금빛 십자 섬광 + 8방향 스타버스트 크리티컬 스파크 VFX 및 역경직 트리거 |
 | | `HitStopManager.cs` | `HitStopManager` | 0-Allocation Update 루프 타이머 기반 초경량 타격 역경직 매니저 (찰진 20% 슬로우모션 및 자석 오브 습득 시 0.1초 Dramatic Freeze 지원) |
 | **Wizard Spells**| `FireballSkillManagerView.cs` | `FireballSkillManagerView` | [마법사] 초고속 혜성 화염구 비행 & 불씨 잔상, 128x128 다단 플라즈마 화염 폭발, 방사형 불티 비산 |
-| | `BlizzardManagerView.cs` | `BlizzardManagerView` | [마법사 신규] 🌨️ 블리자드 프레젠테이션 매니저: 쿼터뷰 탑다운 원근감(Y 0.64x 타원 피벗) 바닥 빙결 룬 데칼(`blizzard_rune_circle_ready.png`), 광역 소용돌이 한기 보텍스(`blizzard_icicle_ready.png`, On/Off 실시간 토글 지원 및 Off 시 Update 연산 스킵 최적화), 하늘에서 지면 타원으로 곤두박질치는 날카로운 얼음 고드름(`blizzard_vortex_ready.png`), 2.5D 정규화 타원 거리 판정(비주얼 마법진 외곽 몬스터 오피격 완전 차단), 0.35s 주기 냉기 틱 피해 & 60% 슬로우 오한 부여, 오한 사망 시 빙결 파쇄 연계 (0-할당 풀링) |
+| | `BlizzardManagerView.cs` | `BlizzardManagerView` | [마법사 신규] 🌨️ 블리자드 프레젠테이션 매니저: 쿼터뷰 탑다운 원근감(Y 0.64x 타원 피벗) 바닥 빙결 룬 데칼(`blizzard_rune_circle_ready.png`, 기본 투명도 35% 소프트 에테르 프로스트 완화, 0.25s 페이드인 & 0.5s 페이드아웃, 샌드박스 10~100% 투명도 실시간 튜닝), 광역 소용돌이 한기 보텍스(`blizzard_icicle_ready.png`, On/Off 실시간 토글 지원 및 Off 시 Update 연산 스킵 최적화), 하늘에서 지면 타원으로 곤두박질치는 날카로운 얼음 고드름(`blizzard_vortex_ready.png`), 2.5D 정규화 타원 거리 판정(비주얼 마법진 외곽 몬스터 오피격 완전 차단), 0.35s 주기 냉기 틱 피해 & 60% 슬로우 오한 부여, 오한 사망 시 빙결 파쇄 연계 (0-할당 풀링) |
 | | `BlizzardSpriteHelper.cs` | `BlizzardSpriteHelper` | 🌨️ 블리자드 룬 서클/보텍스/고드름/스킬 아이콘 고화질 PNG 투명 로더, 무채색 체커보드 완전 박멸, 보텍스/고드름 역할 정상화 및 절차적 픽셀아트 안전 Fallback |
 | | `MagicSkillManagerView.cs` | `MagicSkillManagerView` | [마법사] 신규 고화질 얼음 가시 링(frost_ring) 연동, 회전 없는 방사형 가시 찌르기(Punchy Radial Thorn Thrust) 팽창 & 빙결 섬광, 고전압 플라즈마 연쇄번개 빔 초고속(0.030s) 4방향 플립 & 단선 없는 매끄러운 20% 오버랩 연결, 솔리드 불투명 빙하 샤드(90.6% 솔리드) & 고휘도 2연속 전기 스파크(0.22s) 버스트 풀링 |
 | | `MeteorStrikeManagerView.cs` | `MeteorStrikeManagerView` | [마법사 궁극기] 메테오 스트라이크: 마법진, 운석 화염 꼬리, 황금-주황 충격파 링, 12개 마그마 파편 비산 |
@@ -162,7 +162,7 @@
 | `SkillTuningUiView.cs` | `SkillTuningUiView` | 🧪 전투 & 밸런스 샌드박스: 실시간 10종 스킬 + 9종 진화 + 9종 패시브 + 경험치/레벨업 + 몬스터 스탯 + 치명타 + AI 동료 8종 조절 및 JSON 영구 저장 |
 | `SkillTuningUiBuilder.cs` | `SkillTuningUiBuilder` | 샌드박스 UI 빌더: 6대 대분류 카테고리 탭(전사/궁수/마법사/패시브/공통/시스템) 및 동료 튜닝 연동 |
 | `SkillTuningRowConfigurator.cs` | `SkillTuningRowConfigurator` | 🎛️ 스킬별 샌드박스 슬라이더 행 생성 총괄: 마법사 스킬을 위저드 컨피규레이터로 분리 위임하여 500줄 엄격 준수 |
-| `SkillTuningWizardConfigurator.cs` | `SkillTuningWizardConfigurator` | 🧙‍♂️ 마법사 스킬 4종(화염구, 블리자드, 프로스트 노바, 체인 라이트닝) 전담 슬라이더 구성기: 블리자드 틱 데미지/반경/지속시간/틱주기/감속강도/오한유지/볼텍스 On-Off(`🌪️ 볼텍스 효과: 0=Off, 1=On`) 실시간 튜닝 |
+| `SkillTuningWizardConfigurator.cs` | `SkillTuningWizardConfigurator` | 🧙‍♂️ 마법사 스킬 4종(화염구, 블리자드, 프로스트 노바, 체인 라이트닝) 전담 슬라이더 구성기: 블리자드 틱 데미지/반경/지속시간/틱주기/감속강도/오한유지/볼텍스 On-Off/장판 투명도(`🎨 장판 투명도: 10~100%`) 실시간 튜닝 & 영구 저장 |
 | `SkillTuningMagicHitEffectConfigurator.cs`| `SkillTuningMagicHitEffectConfigurator`| 💥 마법 3종 피격 이펙트 튜닝: 화염구 폭발 투명도(10~100%)·시간(0.1~1.0s), 서리폭발 링 투명도(10~100%)·시간(0.1~1.0s), 연쇄번개 스파크 투명도(10~100%)·시간(0.05~0.8s) 실시간 슬라이더 & JSON 영구 저장 |
 | `SkillTuningCompanionConfigurator.cs`| `SkillTuningCompanionConfigurator`| 👥 AI 동료 8종 슬라이더(최종 공격력, 패시브 보정, 주변 반경, 안착거리, 이속배율, 전사/궁수 사거리, 경호 타겟팅) 생성 헬퍼 |
 | `SkillTuningCharacterScaleConfigurator.cs`| `SkillTuningCharacterScaleConfigurator`| 🧍 캐릭터 외형 크기 튜닝: 전사/궁수/마법사 3대 영웅 외형 및 무기/그림자 크기(0.8x~2.2x) 실시간 뷰 & 동료 동기화 슬라이더 |

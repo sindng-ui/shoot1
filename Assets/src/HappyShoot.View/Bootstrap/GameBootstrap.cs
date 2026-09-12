@@ -429,8 +429,10 @@ namespace HappyShoot.View.Bootstrap
                 // Re-apply wizard skill tree progression stats and elemental flags
                 playerView.Entity.Stats = HappyShoot.Domain.Progression.SkillTreeApplier.ApplyStats(playerView.Entity.Stats, skillTreeManager, CharacterClassType.Wizard);
                 playerView.Entity.ProgressionFlags = HappyShoot.Domain.Progression.SkillTreeApplier.BuildFlags(skillTreeManager, CharacterClassType.Wizard);
+                var config = SkillConfigRepository.Instance.GetConfig();
                 foreach (var s in playerView.Entity.Skills)
                 {
+                    SkillLiveApplier.ApplyLive(playerView.Entity, s.Id, config, false);
                     SkillConfigRepository.Instance.ApplyConfigToSkillLevel(s, s.Level);
                     SkillRegistryHelper.ApplyRuneToSkill(s, runeManager);
                 }

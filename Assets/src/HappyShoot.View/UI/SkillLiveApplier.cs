@@ -109,6 +109,7 @@ namespace HappyShoot.View.UI
                         bz.EnableVortex = config.Blizzard.EnableVortex;
                     }
                     Projectiles.BlizzardManagerView.Instance?.SetVortexEnabled(config.Blizzard.EnableVortex);
+                    Projectiles.BlizzardManagerView.Instance?.SetDecalOpacity(config.Blizzard.DecalOpacity);
                     if (skill.Trigger is CooldownTrigger cdBz) cdBz.Cooldown = cooldown(config.Blizzard.Cooldown);
                     break;
                 case "chain_lightning":

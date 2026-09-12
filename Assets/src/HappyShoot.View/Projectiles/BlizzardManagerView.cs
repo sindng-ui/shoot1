@@ -41,6 +41,7 @@ namespace HappyShoot.View.Projectiles
             public float DamagePerTick;
             public float SlowFactor;
             public float ChillDuration;
+            public float DecalOpacity;
             public bool EnableVortex;
             public bool IsActive;
 
@@ -77,7 +78,18 @@ namespace HappyShoot.View.Projectiles
                 _eventBus.Subscribe<BlizzardExecutedEvent>(OnBlizzardExecuted);
             }
 
+            var cfg = Config.SkillConfigRepository.Instance?.GetConfig()?.Blizzard;
+            if (cfg != null)
+            {
+                _currentDecalOpacity = cfg.DecalOpacity;
+            }
+
             PrewarmPool();
+
+            if (cfg != null)
+            {
+                SetVortexEnabled(cfg.EnableVortex);
+            }
         }
 
         private void OnDestroy()
@@ -87,6 +99,20 @@ namespace HappyShoot.View.Projectiles
             if (_eventBus != null)
             {
                 _eventBus.Unsubscribe<BlizzardExecutedEvent>(OnBlizzardExecuted);
+            }
+        }
+
+        private float _currentDecalOpacity = 0.35f;
+
+        /// <summary>
+        /// Real-time live adjustment for Blizzard ground rune circle decal opacity (0.05~1.0).
+        /// </summary>
+        public void SetDecalOpacity(float opacity)
+        {
+            _currentDecalOpacity = Mathf.Clamp(opacity, 0.05f, 1.0f);
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                _zones[i].DecalOpacity = _currentDecalOpacity;
             }
         }
 
@@ -127,7 +153,7 @@ namespace HappyShoot.View.Projectiles
                 runeGo.transform.SetParent(runePivotGo.transform, false);
                 var runeSr = runeGo.AddComponent<SpriteRenderer>();
                 runeSr.sprite = runeSprite;
-                runeSr.color = new Color(0.40f, 0.88f, 1.0f, 0.80f);
+                runeSr.color = new Color(0.55f, 0.82f, 0.95f, 0.35f);
                 runeSr.sortingOrder = 2; // Ground Decal
 
                 // 2. Swirling Frost Vortex (with Top-Down Ellipse Perspective Pivot)
@@ -201,6 +227,7 @@ namespace HappyShoot.View.Projectiles
             targetZone.DamagePerTick = e.DamagePerTick;
             targetZone.SlowFactor = e.SlowFactor;
             targetZone.ChillDuration = e.ChillDuration;
+            targetZone.DecalOpacity = _currentDecalOpacity;
             targetZone.EnableVortex = e.EnableVortex;
             targetZone.IsActive = true;
 
@@ -284,18 +311,20 @@ namespace HappyShoot.View.Projectiles
                     }
                 }
 
-                // Fade out near end of duration
+                // Fade in smoothly over 0.25s and fade out near end of duration (0.5s)
                 float remaining = zone.Duration - zone.Elapsed;
-                float alpha = remaining < 0.5f ? Mathf.Clamp01(remaining / 0.5f) : 1.0f;
+                float fadeIn = Mathf.Clamp01(zone.Elapsed / 0.25f);
+                float fadeOut = remaining < 0.5f ? Mathf.Clamp01(remaining / 0.5f) : 1.0f;
+                float alphaMultiplier = fadeIn * fadeOut;
 
                 Color rc = zone.RuneCircleRenderer.color;
-                rc.a = 0.75f * alpha;
+                rc.a = zone.DecalOpacity * alphaMultiplier;
                 zone.RuneCircleRenderer.color = rc;
 
                 if (zone.EnableVortex && zone.VortexRenderer != null)
                 {
                     Color vc = zone.VortexRenderer.color;
-                    vc.a = 0.80f * alpha;
+                    vc.a = 0.70f * alphaMultiplier;
                     zone.VortexRenderer.color = vc;
                 }
 

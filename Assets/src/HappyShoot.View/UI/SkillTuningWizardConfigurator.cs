@@ -77,6 +77,11 @@ namespace HappyShoot.View.UI
                             }
                             Projectiles.BlizzardManagerView.Instance?.SetVortexEnabled(enabled);
                         }, true);
+                        addRow("🎨 장판 투명도 (Decal Opacity %: 10~100%)", config.Blizzard.DecalOpacity * 100f, 10f, 100f, 5f, v =>
+                        {
+                            config.Blizzard.DecalOpacity = v / 100f;
+                            Projectiles.BlizzardManagerView.Instance?.SetDecalOpacity(config.Blizzard.DecalOpacity);
+                        }, true);
                         addRow("📳 카메라 셰이크 (%: 0~100%)", config.Blizzard.CameraShakeScale, 0f, 100f, 5f, v => config.Blizzard.CameraShakeScale = v, true);
                     }
                     break;

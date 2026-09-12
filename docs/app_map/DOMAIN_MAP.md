@@ -64,7 +64,7 @@
 | 카테고리 | 파일명 | 클래스 / 인터페이스 | 설명 |
 | :--- | :--- | :--- | :--- |
 | **System** | `CompositeSkill.cs` | `CompositeSkill` | 룬 모디파이어(`RuneModifiers`)와 연동된 스킬 조합 엔진 (쿨다운, 공격력, 관통, 크리티컬) |
-| | `SkillConfigModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig` (`EnableVortex` On/Off 영구 저장), `FrostNovaConfig`, `ChainLightningConfig`, `UiScaleConfig` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (공격력, 반경, 쿨다운, 지속시간, 틱주기, 감속강도, 볼텍스 On/Off, 투사체 크기/속도, 피격 이펙트 투명도/지속시간, UI/폰트 상세 크기 `UiScaleConfig`) |
+| | `SkillConfigModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig` (`EnableVortex` On/Off, `DecalOpacity` 장판 투명도 10~100% 영구 저장), `FrostNovaConfig`, `ChainLightningConfig`, `UiScaleConfig` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (공격력, 반경, 쿨다운, 지속시간, 틱주기, 감속강도, 볼텍스 On/Off, 장판 투명도, 투사체 크기/속도, 피격 이펙트 투명도/지속시간, UI/폰트 상세 크기 `UiScaleConfig`) |
 | | `SkillRewardManager.cs` | `SkillRewardManager`, `SkillRewardOption`, `PassiveDefinition` | 클래스별 3종 무기, 공통 오비탈, 9종 패시브, 진화 스킬 3지선다 롤링 및 추천 엔진 |
 | | `SkillEvolutionManager.cs` | `SkillEvolutionManager` | Lv.5 무기 + 필수 패시브 결합 시 진화 조건 검증 및 스킬 교체 |
 | | `SkillEvolutionRecipe.cs` | `SkillEvolutionRecipe` | 9대 스킬 진화 레시피 불변 정의 (`blizzard_nova` = `blizzard` + `passive_heart`) |

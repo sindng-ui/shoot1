@@ -74,14 +74,16 @@
         "CameraShakeScale": 49.0
     },
     "Blizzard": {
-        "Damage": 18.0,
+        "Damage": 12.0,
         "Radius": 3.200000047683716,
-        "Duration": 3.0,
-        "TickInterval": 0.30000001192092898,
+        "Duration": 2.0,
+        "TickInterval": 0.40000003576278689,
         "SlowFactor": 0.4000000059604645,
         "ChillDuration": 2.5,
-        "Cooldown": 3.0,
-        "CameraShakeScale": 0.0
+        "Cooldown": 4.0,
+        "CameraShakeScale": 0.0,
+        "EnableVortex": false,
+        "DecalOpacity": 0.4000000059604645
     },
     "Orbital": {
         "Damage": 25.0,
@@ -1093,7 +1095,7 @@
             "Level": 5,
             "Damage": 28.0,
             "Radius": -1.0,
-            "Cooldown": 4.0,
+            "Cooldown": 6.0,
             "Speed": -1.0,
             "Count": -1,
             "Duration": 2.799999952316284,
