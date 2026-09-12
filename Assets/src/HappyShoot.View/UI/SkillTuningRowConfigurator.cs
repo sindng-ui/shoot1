@@ -393,6 +393,59 @@ namespace HappyShoot.View.UI
                     if (config?.BlizzardNova != null)
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.BlizzardNova.CameraShakeScale, 0f, 100f, 5f, v => config.BlizzardNova.CameraShakeScale = v, isInt: true);
                     break;
+
+                case "glacial_cataclysm":
+                    if (skill.Effect is GlacialCataclysmEffect gc)
+                    {
+                        AddRow("🌨️ 틱 공격력 (Damage/Tick)", gc.BaseDamage, 5f, 200f, 5f, v => { gc.BaseDamage = v; mem.Damage = v; });
+                        AddRow("📏 폭풍 반경 (Radius)", gc.Radius, 2.0f, 12.0f, 0.5f, v => { gc.Radius = v; mem.Radius = v; });
+                        AddRow("⏳ 지속 시간 (Duration: s)", gc.Duration, 1.5f, 10.0f, 0.5f, v => { gc.Duration = v; mem.Duration = v; });
+                        AddRow("⏱️ 타격 주기 (TickInterval: s)", gc.TickInterval, 0.08f, 0.60f, 0.02f, v => { gc.TickInterval = v; mem.ExtraParam1 = v; });
+                        AddRow("🌀 중력 흡인력 (Pull Force: 0~10)", gc.PullForce, 0f, 10f, 0.5f, v => {
+                            gc.PullForce = v;
+                            if (config?.GlacialCataclysm != null) config.GlacialCataclysm.PullForce = v;
+                            Projectiles.GlacialCataclysmManagerView.Instance?.SetPullForce(v);
+                        });
+                        AddRow("🗡️ 거대 빙하창 공격력 (Giant Spike Damage)", gc.GiantSpikeDamage, 20f, 500f, 10f, v => {
+                            gc.GiantSpikeDamage = v;
+                            if (config?.GlacialCataclysm != null) config.GlacialCataclysm.GiantSpikeDamage = v;
+                        });
+                        AddRow("⏱️ 빙하창 주기 (Spike Interval: s)", gc.GiantSpikeInterval, 0.5f, 3.0f, 0.1f, v => {
+                            gc.GiantSpikeInterval = v;
+                            if (config?.GlacialCataclysm != null) config.GlacialCataclysm.GiantSpikeInterval = v;
+                        });
+                        AddRow("💥 만년빙 파쇄 폭발력 (Shatter Damage)", gc.ShatterDamage, 30f, 600f, 10f, v => {
+                            gc.ShatterDamage = v;
+                            if (config?.GlacialCataclysm != null) config.GlacialCataclysm.ShatterDamage = v;
+                        });
+                        AddRow("🧊 감속 강도 (SlowFactor: 0~0.8)", gc.SlowFactor, 0.10f, 0.80f, 0.05f, v => { gc.SlowFactor = v; mem.ExtraParam2 = v; });
+                    }
+                    if (cdTrigger != null)
+                        AddRow("⏱️ 쿨다운 (Cooldown)", cdTrigger.Cooldown, 0.5f, 8.0f, 0.2f, v => { cdTrigger.Cooldown = isInfiniteSpam ? 0.06f : v; mem.Cooldown = v; });
+                    if (config?.GlacialCataclysm != null)
+                    {
+                        AddRow("🌪️ 볼텍스 효과 (Vortex: 0=Off, 1=On)", config.GlacialCataclysm.EnableVortex ? 1f : 0f, 0f, 1f, 1f, v =>
+                        {
+                            bool enabled = v >= 0.5f;
+                            config.GlacialCataclysm.EnableVortex = enabled;
+                            if (skill.Effect is GlacialCataclysmEffect gcEffect) gcEffect.EnableVortex = enabled;
+                            Projectiles.GlacialCataclysmManagerView.Instance?.SetVortexEnabled(enabled);
+                        }, isInt: true);
+                        AddRow("💥 대빙하기 파쇄 폭발 (Shatter: 0=Off, 1=On)", config.GlacialCataclysm.EnableShatter ? 1f : 0f, 0f, 1f, 1f, v =>
+                        {
+                            bool enabled = v >= 0.5f;
+                            config.GlacialCataclysm.EnableShatter = enabled;
+                            if (skill.Effect is GlacialCataclysmEffect gcEffect) gcEffect.EnableShatter = enabled;
+                            Projectiles.GlacialCataclysmManagerView.Instance?.SetShatterEnabled(enabled);
+                        }, isInt: true);
+                        AddRow("🎨 장판 투명도 (Decal Opacity %: 10~100%)", config.GlacialCataclysm.DecalOpacity * 100f, 10f, 100f, 5f, v =>
+                        {
+                            config.GlacialCataclysm.DecalOpacity = v / 100f;
+                            Projectiles.GlacialCataclysmManagerView.Instance?.SetDecalOpacity(config.GlacialCataclysm.DecalOpacity);
+                        }, isInt: true);
+                        AddRow("📳 카메라 셰이크 (%: 0~100%)", config.GlacialCataclysm.CameraShakeScale, 0f, 100f, 5f, v => config.GlacialCataclysm.CameraShakeScale = v, isInt: true);
+                    }
+                    break;
             }
         }
 

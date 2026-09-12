@@ -221,10 +221,26 @@ namespace HappyShoot.View.Bootstrap
                 }));
 
             evolutionManager.RegisterRecipe(new SkillEvolutionRecipe(
-                "blizzard", "passive_heart", "blizzard_nova", "블리자드 노바",
+                "blizzard", "passive_heart", "glacial_cataclysm", "글레이셜 카타클리즘",
                 () => {
                     var cfg = SkillConfigRepository.Instance.GetConfig();
-                    return new CompositeSkill("blizzard_nova", "블리자드 노바", new CooldownTrigger(cfg.BlizzardNova.Cooldown), new ClosestEnemyTargeter(), new BlizzardNovaEffect(cfg.BlizzardNova.Damage, cfg.BlizzardNova.Radius, cfg.BlizzardNova.ShardCount), range: cfg.BlizzardNova.Radius);
+                    return new CompositeSkill(
+                        "glacial_cataclysm", "글레이셜 카타클리즘",
+                        new CooldownTrigger(cfg.GlacialCataclysm.Cooldown),
+                        new ClosestEnemyTargeter(),
+                        new GlacialCataclysmEffect(
+                            cfg.GlacialCataclysm.Damage,
+                            cfg.GlacialCataclysm.Radius,
+                            cfg.GlacialCataclysm.Duration,
+                            cfg.GlacialCataclysm.TickInterval,
+                            cfg.GlacialCataclysm.SlowFactor,
+                            cfg.GlacialCataclysm.ChillDuration,
+                            cfg.GlacialCataclysm.PullForce,
+                            cfg.GlacialCataclysm.GiantSpikeDamage,
+                            cfg.GlacialCataclysm.GiantSpikeInterval,
+                            cfg.GlacialCataclysm.ShatterDamage,
+                            cfg.GlacialCataclysm.EnableVortex),
+                        range: cfg.GlacialCataclysm.Radius);
                 }));
         }
 

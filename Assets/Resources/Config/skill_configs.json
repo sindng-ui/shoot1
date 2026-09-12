@@ -167,6 +167,23 @@
         "Cooldown": 1.7999999523162842,
         "CameraShakeScale": 16.0
     },
+    "GlacialCataclysm": {
+        "Damage": 35.0,
+        "Radius": 5.0,
+        "Duration": 3.0,
+        "TickInterval": 0.4000000059604645,
+        "Cooldown": 6.0,
+        "SlowFactor": 0.3499999940395355,
+        "ChillDuration": 3.0,
+        "PullForce": 3.5,
+        "GiantSpikeDamage": 100.0,
+        "GiantSpikeInterval": 1.4000000953674317,
+        "ShatterDamage": 180.0,
+        "DecalOpacity": 0.3499999940395355,
+        "EnableVortex": true,
+        "EnableShatter": false,
+        "CameraShakeScale": 20.0
+    },
     "Passives": {
         "FangAttackPowerPercent": 10.0,
         "FeatherMoveSpeed": 0.10000000894069672,
@@ -1125,6 +1142,19 @@
             "Speed": -1.0,
             "Count": -1,
             "Duration": 2.5999999046325685,
+            "ExtraParam1": 0.4000000059604645,
+            "ExtraParam2": -1.0,
+            "HasCustomValues": true
+        },
+        {
+            "SkillId": "glacial_cataclysm",
+            "Level": 1,
+            "Damage": -1.0,
+            "Radius": 5.0,
+            "Cooldown": 6.0,
+            "Speed": -1.0,
+            "Count": -1,
+            "Duration": 3.0,
             "ExtraParam1": 0.4000000059604645,
             "ExtraParam2": -1.0,
             "HasCustomValues": true

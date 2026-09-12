@@ -8,6 +8,7 @@ using HappyShoot.Domain.Session;
 using HappyShoot.View.Companion;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
+using HappyShoot.View.SideScroll;
 
 namespace HappyShoot.View.UI
 {
@@ -43,73 +44,79 @@ namespace HappyShoot.View.UI
             DevCheatContext ctx,
             Func<Transform, string, string, int, TextAnchor, Vector2, Vector2, Vector2, Vector2, Vector2, Color, Text> createTextFunc)
         {
-            // Header Title
-            createTextFunc(contentBox.transform, "Title", "🛠️ 개발자 치트 & 스킬 콘솔", 14, TextAnchor.MiddleCenter,
+            // Header Title (Mobile Enlarge: 16pt)
+            createTextFunc(contentBox.transform, "Title", "🛠️ 개발자 치트 & 스킬 콘솔", 16, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, currentY), new Vector2(340f, 22f), new Color(0.3f, 1f, 0.5f));
-            currentY -= 28f;
+                new Vector2(0f, currentY), new Vector2(360f, 24f), new Color(0.3f, 1f, 0.5f));
+            currentY -= 32f;
 
-            // Row 1: GodMode & FullHeal
-            CreateSmallButton(contentBox.transform, "BtnGod", "🛡️ 무적 모드: OFF", new Vector2(-85f, currentY), new Vector2(160f, 26f),
+            // Row 1: GodMode & FullHeal (Height: 30f, Width: 174f)
+            CreateSmallButton(contentBox.transform, "BtnGod", "🛡️ 무적 모드: OFF", new Vector2(-90f, currentY), new Vector2(174f, 30f),
                 new Color(0.3f, 0.3f, 0.35f, 1f), () => ToggleGodMode(ctx.PlayerView), out _godModeBtnText);
-            CreateSmallButton(contentBox.transform, "BtnHeal", "💖 체력 풀회복", new Vector2(85f, currentY), new Vector2(160f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnHeal", "💖 체력 풀회복", new Vector2(90f, currentY), new Vector2(174f, 30f),
                 new Color(0.2f, 0.6f, 0.3f, 1f), () => HealFull(ctx.PlayerView), out _);
-            currentY -= 30f;
+            currentY -= 35f;
 
             // Row 2: LevelUp & KillAll
-            CreateSmallButton(contentBox.transform, "BtnLevelUp", "🌟 레벨 +1", new Vector2(-85f, currentY), new Vector2(160f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnLevelUp", "🌟 레벨 +1", new Vector2(-90f, currentY), new Vector2(174f, 30f),
                 new Color(0.6f, 0.4f, 0.15f, 1f), () => ctx.LevelSystem?.AddExp(ctx.LevelSystem.RequiredExp), out _);
-            CreateSmallButton(contentBox.transform, "BtnKillAll", "💀 몬스터 전멸", new Vector2(85f, currentY), new Vector2(160f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnKillAll", "💀 몬스터 전멸", new Vector2(90f, currentY), new Vector2(174f, 30f),
                 new Color(0.7f, 0.2f, 0.2f, 1f), () => KillAllMonsters(ctx.SpawnerView), out _);
-            currentY -= 30f;
+            currentY -= 35f;
 
             // Row 3: Speed & Gold
-            CreateSmallButton(contentBox.transform, "BtnSpeed", "⏩ 속도: 1x", new Vector2(-85f, currentY), new Vector2(160f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnSpeed", "⏩ 속도: 1x", new Vector2(-90f, currentY), new Vector2(174f, 30f),
                 new Color(0.3f, 0.3f, 0.6f, 1f), ToggleTimeScale, out _timeScaleBtnText);
-            CreateSmallButton(contentBox.transform, "BtnGold", "💰 골드 +1000", new Vector2(85f, currentY), new Vector2(160f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnGold", "💰 골드 +1000", new Vector2(90f, currentY), new Vector2(174f, 30f),
                 new Color(0.75f, 0.65f, 0.1f, 1f), () => ctx.GameSession?.AddGold(1000), out _);
-            currentY -= 30f;
+            currentY -= 35f;
 
             // Row 4: 💎 Gem Cheats (+10 for each gem)
-            CreateSmallButton(contentBox.transform, "BtnRuby", "🔴 루비 +10", new Vector2(-112f, currentY), new Vector2(106f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnRuby", "🔴 루비 +10", new Vector2(-118f, currentY), new Vector2(114f, 30f),
                 new Color(0.75f, 0.20f, 0.20f, 1f), () => AddGems(ctx.SkillTreeManager, GemType.Ruby, 10), out _);
-            CreateSmallButton(contentBox.transform, "BtnEmerald", "🟢 에메랄드 +10", new Vector2(0f, currentY), new Vector2(106f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnEmerald", "🟢 에메랄드 +10", new Vector2(0f, currentY), new Vector2(114f, 30f),
                 new Color(0.18f, 0.65f, 0.30f, 1f), () => AddGems(ctx.SkillTreeManager, GemType.Emerald, 10), out _);
-            CreateSmallButton(contentBox.transform, "BtnAmethyst", "🟣 아메시스트 +10", new Vector2(112f, currentY), new Vector2(106f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnAmethyst", "🟣 아메시스트 +10", new Vector2(118f, currentY), new Vector2(114f, 30f),
                 new Color(0.60f, 0.25f, 0.75f, 1f), () => AddGems(ctx.SkillTreeManager, GemType.Amethyst, 10), out _);
-            currentY -= 30f;
+            currentY -= 35f;
 
             // Row 5: 💎 All Gems +50 (Bulk cheat for forge test)
-            CreateSmallButton(contentBox.transform, "BtnAllGems", "💎 보석 전체 +50 (대장간 테스트)", new Vector2(0f, currentY), new Vector2(330f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnAllGems", "💎 보석 전체 +50 (대장간 테스트)", new Vector2(0f, currentY), new Vector2(355f, 30f),
                 new Color(0.25f, 0.50f, 0.85f, 1f), () => AddAllGems(ctx.SkillTreeManager, 50), out _);
-            currentY -= 30f;
+            currentY -= 35f;
 
             // Row 6: Phase Jump Buttons
-            CreateSmallButton(contentBox.transform, "BtnP1", "1️⃣ Phase 1", new Vector2(-112f, currentY), new Vector2(106f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnP1", "1️⃣ Phase 1", new Vector2(-118f, currentY), new Vector2(114f, 30f),
                 new Color(0.20f, 0.45f, 0.70f, 1f), () => ctx.SpawnerView?.JumpToPhase(1), out _);
-            CreateSmallButton(contentBox.transform, "BtnP2", "2️⃣ Phase 2", new Vector2(0f, currentY), new Vector2(106f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnP2", "2️⃣ Phase 2", new Vector2(0f, currentY), new Vector2(114f, 30f),
                 new Color(0.65f, 0.35f, 0.15f, 1f), () => ctx.SpawnerView?.JumpToPhase(2), out _);
-            CreateSmallButton(contentBox.transform, "BtnP3", "3️⃣ Phase 3", new Vector2(112f, currentY), new Vector2(106f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnP3", "3️⃣ Phase 3", new Vector2(118f, currentY), new Vector2(114f, 30f),
                 new Color(0.55f, 0.15f, 0.65f, 1f), () => ctx.SpawnerView?.JumpToPhase(3), out _);
-            currentY -= 30f;
+            currentY -= 35f;
 
             // Row 7: Companion Cheat Toggle Buttons
-            CreateSmallButton(contentBox.transform, "BtnWarComp", "🛡️ 전사 동료: OFF", new Vector2(-85f, currentY), new Vector2(160f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnWarComp", "🛡️ 전사 동료: OFF", new Vector2(-90f, currentY), new Vector2(174f, 30f),
                 new Color(0.7f, 0.3f, 0.2f, 1f), () => ToggleWarriorComp(ctx.CompanionManager), out _warriorCompBtnText);
-            CreateSmallButton(contentBox.transform, "BtnRngComp", "🏹 궁수 동료: OFF", new Vector2(85f, currentY), new Vector2(160f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnRngComp", "🏹 궁수 동료: OFF", new Vector2(90f, currentY), new Vector2(174f, 30f),
                 new Color(0.2f, 0.6f, 0.4f, 1f), () => ToggleRangerComp(ctx.CompanionManager), out _rangerCompBtnText);
-            currentY -= 30f;
+            currentY -= 35f;
 
             // Row 8: Dimension Portal & Side-Scroll Instant Trigger
-            CreateSmallButton(contentBox.transform, "BtnPortal", "🌀 차원 포탈 소환", new Vector2(-85f, currentY), new Vector2(160f, 26f),
+            CreateSmallButton(contentBox.transform, "BtnPortal", "🌀 차원 포탈 소환", new Vector2(-90f, currentY), new Vector2(174f, 30f),
                 new Color(0.5f, 0.2f, 0.8f, 1f), () =>
                 {
                     Vector3 spawnPos = ctx.PlayerView != null ? ctx.PlayerView.transform.position + new Vector3(2.5f, 0f, 0f) : Vector3.zero;
                     ctx.SpawnerView?.SpawnDimensionPortal(spawnPos);
                 }, out _);
-            CreateSmallButton(contentBox.transform, "BtnSideScroll", "🚀 횡스크롤 즉시 진입", new Vector2(85f, currentY), new Vector2(160f, 26f),
-                new Color(0.2f, 0.7f, 0.85f, 1f), () => SideScroll.SideScrollModeController.Instance?.EnterSideScrollMode(), out _);
-            currentY -= 32f;
+            CreateSmallButton(contentBox.transform, "BtnSideScroll", "🚀 횡스크롤 즉시 진입", new Vector2(90f, currentY), new Vector2(174f, 30f),
+                new Color(0.15f, 0.6f, 0.75f, 1f), () =>
+                {
+                    if (ctx.SpawnerView != null)
+                        ctx.SpawnerView.TriggerSideScrollMode();
+                    else
+                        SideScrollModeController.Instance?.EnterSideScrollMode();
+                }, out _);
+            currentY -= 35f;
         }
 
         public static void UpdateCompanionButtons(CompanionManagerView companionManager)
@@ -215,7 +222,7 @@ namespace HappyShoot.View.UI
             textComp = txtGo.AddComponent<Text>();
             textComp.text = text;
             textComp.font = Utils.FontHelper.GetKoreanFont();
-            textComp.fontSize = 11;
+            textComp.fontSize = 13;
             textComp.fontStyle = FontStyle.Bold;
             textComp.alignment = TextAnchor.MiddleCenter;
             textComp.color = Color.white;

@@ -15,7 +15,7 @@ namespace HappyShoot.View.Utils
         {
             string[] allIds = { "slash", "whirlwind", "ground_stomp", "blood_eater", "tempest_whirlwind", "earthshaker",
                                 "bow", "arrow_rain", "glaive", "storm_bow", "phantom_glaive", "stellar_rain",
-                                "fireball", "frost_nova", "chain_lightning", "meteor_strike", "blizzard_nova", "gigastorm_lightning",
+                                "fireball", "frost_nova", "chain_lightning", "meteor_strike", "blizzard_nova", "glacial_cataclysm", "gigastorm_lightning",
                                 "orbital", "passive_fang", "passive_feather", "passive_rune", "passive_armor", "passive_ring", "passive_heart", "passive_crit", "passive_ignition", "passive_overcharge" };
             for (int i = 0; i < allIds.Length; i++)
             {
@@ -33,7 +33,7 @@ namespace HappyShoot.View.Utils
             }
 
             // Wizard Magic Skills & Specific Passives
-            if (rewardId == "blizzard")
+            if (rewardId == "blizzard" || rewardId == "glacial_cataclysm")
             {
                 var icon = BlizzardSpriteHelper.GetOrCreateBlizzardIcon(size);
                 _iconCache[rewardId] = icon;

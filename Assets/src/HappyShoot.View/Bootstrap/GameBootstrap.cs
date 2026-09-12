@@ -186,6 +186,10 @@ namespace HappyShoot.View.Bootstrap
             var blizzardSkillView = blizzardSkillGo.AddComponent<Projectiles.BlizzardManagerView>();
             blizzardSkillView.Initialize(playerView.EventBus, spawnerView, playerView);
 
+            var glacialCataclysmGo = new GameObject("GlacialCataclysmManager");
+            var glacialCataclysmView = glacialCataclysmGo.AddComponent<Projectiles.GlacialCataclysmManagerView>();
+            glacialCataclysmView.Initialize(playerView.EventBus, spawnerView, playerView);
+
             var meteorStrikeGo = new GameObject("MeteorStrikeManager");
             var meteorStrikeView = meteorStrikeGo.AddComponent<Projectiles.MeteorStrikeManagerView>();
             meteorStrikeView.Initialize(playerView.EventBus, spawnerView, playerView);

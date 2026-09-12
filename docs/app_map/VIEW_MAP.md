@@ -82,6 +82,8 @@
 | | `HitStopManager.cs` | `HitStopManager` | 0-Allocation Update 루프 타이머 기반 초경량 타격 역경직 매니저 (찰진 20% 슬로우모션 및 자석 오브 습득 시 0.1초 Dramatic Freeze 지원) |
 | **Wizard Spells**| `FireballSkillManagerView.cs` | `FireballSkillManagerView` | [마법사] 초고속 혜성 화염구 비행 & 불씨 잔상, 128x128 다단 플라즈마 화염 폭발, 방사형 불티 비산 |
 | | `BlizzardManagerView.cs` | `BlizzardManagerView` | [마법사 신규] 🌨️ 블리자드 프레젠테이션 매니저: 쿼터뷰 탑다운 원근감(Y 0.64x 타원 피벗) 바닥 빙결 룬 데칼(`blizzard_rune_circle_ready.png`, 기본 투명도 35% 소프트 에테르 프로스트 완화, 0.25s 페이드인 & 0.5s 페이드아웃, 샌드박스 10~100% 투명도 실시간 튜닝), 광역 소용돌이 한기 보텍스(`blizzard_icicle_ready.png`, On/Off 실시간 토글 지원 및 Off 시 Update 연산 스킵 최적화), 하늘에서 지면 타원으로 곤두박질치는 날카로운 얼음 고드름(`blizzard_vortex_ready.png`), 2.5D 정규화 타원 거리 판정(비주얼 마법진 외곽 몬스터 오피격 완전 차단), 0.35s 주기 냉기 틱 피해 & 60% 슬로우 오한 부여, 오한 사망 시 빙결 파쇄 연계 (0-할당 풀링) |
+| | `GlacialCataclysmManagerView.cs` | `GlacialCataclysmManagerView` | [마법사 궁극 진화 3] ❄️ 글레이셜 카타클리즘 프레젠테이션 매니저: 반경 6m 대형 프로스트 룬 서클 마법진, 중력 볼텍스 몬스터 흡인(Gravity Pull), 1.2s 주기 거대 만년설 빙하창(Giant Spike) 낙하 굉음 및 1.5s 100% 완전 동결, 5.0s 만료 시 광역 대빙하기 파쇄 폭발(Cataclysm Shatter: 샌드박스 On/Off 옵션, 기본값 Off), 샌드박스 14종 세부 튜닝 실시간 핫리로드 연동 (0-할당 풀링) |
+| | `GlacialCataclysmShatterFxView.cs` | `GlacialCataclysmShatterFxView` | [마법사 궁극 진화 3 VFX] 💥 대빙하기 파쇄 폭발 전용 연출 뷰: 중앙 청백색 만년빙 코어 플래시, 반경 1.35x 급속 팽창 아이스 노바 충격파 링, 360도 16방향 초고속(14~22m/s) 비산 회전 얼음 파편 무할당 풀링 (기본 Off / 샌드박스 활성화 시 0.55s 완전 지속 연출) |
 | | `BlizzardSpriteHelper.cs` | `BlizzardSpriteHelper` | 🌨️ 블리자드 룬 서클/보텍스/고드름/스킬 아이콘 고화질 PNG 투명 로더, 무채색 체커보드 완전 박멸, 보텍스/고드름 역할 정상화 및 절차적 픽셀아트 안전 Fallback |
 | | `MagicSkillManagerView.cs` | `MagicSkillManagerView` | [마법사] 신규 고화질 얼음 가시 링(frost_ring) 연동, 회전 없는 방사형 가시 찌르기(Punchy Radial Thorn Thrust) 팽창 & 빙결 섬광, 고전압 플라즈마 연쇄번개 빔 초고속(0.030s) 4방향 플립 & 단선 없는 매끄러운 20% 오버랩 연결, 솔리드 불투명 빙하 샤드(90.6% 솔리드) & 고휘도 2연속 전기 스파크(0.22s) 버스트 풀링 |
 | | `MeteorStrikeManagerView.cs` | `MeteorStrikeManagerView` | [마법사 궁극기] 메테오 스트라이크: 마법진, 운석 화염 꼬리, 황금-주황 충격파 링, 12개 마그마 파편 비산 |
@@ -175,8 +177,8 @@
 | `SkillTuningPersistenceHelper.cs` | `SkillTuningPersistenceHelper` | 샌드박스 튜닝 데이터 저장([파일에 저장]), 리셋([기본값 복원]), 핫리로드 및 자석 오브 드롭률(`VacuumDropChanceDenominator`) 영속화 전담 헬퍼 |
 | `SkillTuningMemoryCache.cs` | `SkillTuningMemoryCache` | L1~L5 레벨 간 이동 시 각 레벨별 커스텀 튜닝 수치를 메모리에 보존/복원하는 세션 캐시 |
 | `SkillConfigRepository.cs` | `SkillConfigRepository` | 📁 샌드박스 설정 파일 멀티 PC/Git 동기화 저장소 (`Assets/Resources/Config/skill_configs.json` 및 `Assets/Config/skill_configs.json` 이중 저장) |
-| `DevSkillSelectorUiView.cs` | `DevSkillSelectorUiView` | 🛠️ 인게임 개발자 콘솔: 모든 액티브/진화/패시브 무기 실시간 레벨링, AI 동료 실시간 소환/해제 |
-| `DevCheatButtonHelper.cs` | `DevCheatButtonHelper` | 💎 개발자 치트 모듈: 보석 3종(+10), 전체보석(+50), 무적, 풀피, 몬스터전멸, 배속, 골드(+1000), 페이즈점프 |
+| `DevSkillSelectorUiView.cs` | `DevSkillSelectorUiView` | 🛠️ 인게임 개발자 콘솔: 마법사 Only 진화 궁극기 4종(인페르노 화염구, 글레이셜 카타클리즘, 블리자드 노바, 기가스톰 체인) 및 액티브/패시브 실시간 레벨링, 모바일 친화적 대형 버튼/볼드 폰트, ScrollRect 터치 스크롤 뷰 지원 |
+| `DevCheatButtonHelper.cs` | `DevCheatButtonHelper` | 💎 개발자 치트 모듈: 모바일 터치 최적화 대형 버튼/헤더 폰트, 보석 3종(+10), 전체보석(+50), 무적, 풀피, 몬스터전멸, 배속, 골드(+1000), 페이즈점프, AI 동료 실시간 소환/해제 |
 
 ---
 

@@ -51,6 +51,7 @@ namespace HappyShoot.Domain.Skills
         public MeteorStrikeConfig MeteorStrike = new MeteorStrikeConfig();
         public GigastormLightningConfig GigastormLightning = new GigastormLightningConfig();
         public BlizzardNovaConfig BlizzardNova = new BlizzardNovaConfig();
+        public GlacialCataclysmConfig GlacialCataclysm = new GlacialCataclysmConfig();
 
         // 6. Passive Skills Tuning (9 Total)
         public PassiveConfigData Passives = new PassiveConfigData();
@@ -358,6 +359,26 @@ namespace HappyShoot.Domain.Skills
         public float Radius = 5.2f;
         public int ShardCount = 8;
         public float Cooldown = 1.8f;
+        public float CameraShakeScale = 0f;
+    }
+
+    [Serializable]
+    public class GlacialCataclysmConfig
+    {
+        public float Damage = 35f;
+        public float Radius = 6.0f;
+        public float Duration = 5.0f;
+        public float TickInterval = 0.20f;
+        public float Cooldown = 3.5f;
+        public float SlowFactor = 0.35f;
+        public float ChillDuration = 3.0f;
+        public float PullForce = 3.5f;
+        public float GiantSpikeDamage = 120f;
+        public float GiantSpikeInterval = 1.2f;
+        public float ShatterDamage = 180f;
+        public float DecalOpacity = 0.35f;
+        public bool EnableVortex = true;
+        public bool EnableShatter = false;
         public float CameraShakeScale = 0f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }

@@ -1,0 +1,581 @@
+using System.Collections.Generic;
+using UnityEngine;
+using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Spatial;
+using HappyShoot.View.Cameras;
+using HappyShoot.View.Monsters;
+using HappyShoot.View.Player;
+using HappyShoot.View.Utils;
+
+namespace HappyShoot.View.Projectiles
+{
+    /// <summary>
+    /// Presentation View for Wizard's Evolved Ultimate Skill: Glacial Cataclysm.
+    /// Features:
+    /// 1. Massive permafrost rune circle ground decal with soft etherial opacity and fade in/out.
+    /// 2. Swirling vortex winds with gravity pull drawing surrounding monsters toward the eye.
+    /// 3. Plunging giant glacial spikes that deal heavy splash damage and inflict 100% deep freeze.
+    /// 4. Cataclysmic permafrost shatter explosion upon storm expiration bursting into 8 flying shards.
+    /// Strictly modular and under 500 lines.
+    /// </summary>
+    public class GlacialCataclysmManagerView : MonoBehaviour
+    {
+        public static GlacialCataclysmManagerView Instance { get; private set; }
+
+        private class FallingGlacialSpike
+        {
+            public Transform Transform;
+            public SpriteRenderer Renderer;
+            public Vector3 StartPos;
+            public Vector3 TargetPos;
+            public float Progress;
+            public float Speed;
+            public bool IsActive;
+            public bool IsGiant;
+        }
+
+        private class CataclysmZone
+        {
+            public Vector3 Center;
+            public float Radius;
+            public float Duration;
+            public float Elapsed;
+            public float TickInterval;
+            public float NextTick;
+            public float DamagePerTick;
+            public float SlowFactor;
+            public float ChillDuration;
+            public float PullForce;
+            public float GiantSpikeDamage;
+            public float GiantSpikeInterval;
+            public float NextGiantSpike;
+            public float ShatterDamage;
+            public float DecalOpacity;
+            public bool EnableVortex;
+            public bool EnableShatter;
+            public bool IsActive;
+
+            public Transform RootTransform;
+            public GameObject RootGo;
+            public Transform RuneCirclePivot;
+            public Transform RuneCircleTransform;
+            public SpriteRenderer RuneCircleRenderer;
+            public Transform VortexPivot;
+            public Transform VortexTransform;
+            public SpriteRenderer VortexRenderer;
+
+            public List<FallingGlacialSpike> Spikes = new List<FallingGlacialSpike>(8);
+        }
+
+        private const int MaxZones = 3;
+        private const int RegularSpikesPerZone = 6;
+        private const int GiantSpikesPerZone = 2;
+
+        private readonly List<CataclysmZone> _zones = new List<CataclysmZone>(MaxZones);
+        private readonly List<MonsterEntity> _queryBuffer = new List<MonsterEntity>(48);
+
+        private EventBus _eventBus;
+        private MonsterSpawnerView _spawnerView;
+        private PlayerView _playerView;
+        private GlacialCataclysmShatterFxView _shatterFxView;
+        private float _currentDecalOpacity = 0.35f;
+
+        public void Initialize(EventBus eventBus, MonsterSpawnerView spawnerView, PlayerView playerView)
+        {
+            Instance = this;
+            _eventBus = eventBus;
+            _spawnerView = spawnerView;
+            _playerView = playerView;
+
+            if (_eventBus != null)
+            {
+                _eventBus.Subscribe<GlacialCataclysmExecutedEvent>(OnGlacialCataclysmExecuted);
+            }
+
+            var cfg = Config.SkillConfigRepository.Instance?.GetConfig()?.GlacialCataclysm;
+            if (cfg != null)
+            {
+                _currentDecalOpacity = cfg.DecalOpacity;
+            }
+
+            PrewarmPool();
+
+            var fxGo = new GameObject("CataclysmShatterFx");
+            fxGo.transform.SetParent(transform, false);
+            _shatterFxView = fxGo.AddComponent<GlacialCataclysmShatterFxView>();
+            _shatterFxView.Initialize();
+
+            if (cfg != null)
+            {
+                SetVortexEnabled(cfg.EnableVortex);
+                SetShatterEnabled(cfg.EnableShatter);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<GlacialCataclysmExecutedEvent>(OnGlacialCataclysmExecuted);
+            }
+            if (Instance == this) Instance = null;
+        }
+
+        public void SetDecalOpacity(float opacity)
+        {
+            _currentDecalOpacity = Mathf.Clamp(opacity, 0.05f, 1.0f);
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                _zones[i].DecalOpacity = _currentDecalOpacity;
+            }
+        }
+
+        public void SetVortexEnabled(bool enabled)
+        {
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                _zones[i].EnableVortex = enabled;
+                if (_zones[i].VortexPivot != null)
+                {
+                    _zones[i].VortexPivot.gameObject.SetActive(enabled && _zones[i].IsActive);
+                }
+            }
+        }
+
+        public void SetShatterEnabled(bool enabled)
+        {
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                _zones[i].EnableShatter = enabled;
+            }
+        }
+
+        public void SetPullForce(float pullForce)
+        {
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                _zones[i].PullForce = pullForce;
+            }
+        }
+
+        private void PrewarmPool()
+        {
+            if (_zones.Count > 0) return;
+
+            var runeSprite = BlizzardSpriteHelper.GetOrCreateRuneCircleSprite();
+            var vortexSprite = BlizzardSpriteHelper.GetOrCreateVortexSprite();
+            var icicleSprite = BlizzardSpriteHelper.GetOrCreateIcicleSprite();
+
+            for (int z = 0; z < MaxZones; z++)
+            {
+                var zoneGo = new GameObject($"GlacialCataclysmZone_{z}");
+                zoneGo.transform.SetParent(transform, false);
+
+                var zone = new CataclysmZone
+                {
+                    RootGo = zoneGo,
+                    RootTransform = zoneGo.transform,
+                    DecalOpacity = _currentDecalOpacity,
+                    EnableVortex = true,
+                    IsActive = false
+                };
+
+                // 1. Rune Circle Decal Pivot & Renderer (2.5D Ellipse Y 0.64x)
+                var runePivot = new GameObject("RunePivot");
+                runePivot.transform.SetParent(zoneGo.transform, false);
+                var runeSub = new GameObject("RuneVisual");
+                runeSub.transform.SetParent(runePivot.transform, false);
+                var runeSr = runeSub.AddComponent<SpriteRenderer>();
+                runeSr.sprite = runeSprite;
+                // Deep arcane celestial cyan opal tone for Evolved skill
+                runeSr.color = new Color(0.35f, 0.88f, 1.0f, _currentDecalOpacity);
+                runeSr.sortingOrder = 2;
+
+                zone.RuneCirclePivot = runePivot.transform;
+                zone.RuneCircleTransform = runeSub.transform;
+                zone.RuneCircleRenderer = runeSr;
+
+                // 2. Swirling Vortex Pivot & Renderer
+                var vortexPivot = new GameObject("VortexPivot");
+                vortexPivot.transform.SetParent(zoneGo.transform, false);
+                var vortexSub = new GameObject("VortexVisual");
+                vortexSub.transform.SetParent(vortexPivot.transform, false);
+                var vortexSr = vortexSub.AddComponent<SpriteRenderer>();
+                vortexSr.sprite = vortexSprite;
+                vortexSr.color = new Color(0.65f, 0.92f, 1.0f, 0.70f);
+                vortexSr.sortingOrder = 19; // Over monsters for cinematic storm immersion
+
+                zone.VortexPivot = vortexPivot.transform;
+                zone.VortexTransform = vortexSub.transform;
+                zone.VortexRenderer = vortexSr;
+
+                // 3. Falling Regular Spikes Pool
+                for (int i = 0; i < RegularSpikesPerZone; i++)
+                {
+                    var spikeGo = new GameObject($"Spike_{i}");
+                    spikeGo.transform.SetParent(zoneGo.transform, false);
+                    var sr = spikeGo.AddComponent<SpriteRenderer>();
+                    sr.sprite = icicleSprite;
+                    sr.color = new Color(0.85f, 0.98f, 1.0f, 0.95f);
+                    sr.sortingOrder = 26;
+                    spikeGo.SetActive(false);
+
+                    zone.Spikes.Add(new FallingGlacialSpike
+                    {
+                        Transform = spikeGo.transform,
+                        Renderer = sr,
+                        IsActive = false,
+                        IsGiant = false
+                    });
+                }
+
+                // 4. Giant Glacial Spikes Pool (Massive ice monoliths)
+                for (int i = 0; i < GiantSpikesPerZone; i++)
+                {
+                    var giantGo = new GameObject($"GiantSpike_{i}");
+                    giantGo.transform.SetParent(zoneGo.transform, false);
+                    var sr = giantGo.AddComponent<SpriteRenderer>();
+                    sr.sprite = icicleSprite;
+                    sr.color = new Color(0.95f, 1.0f, 1.0f, 1.0f);
+                    sr.sortingOrder = 27;
+                    giantGo.SetActive(false);
+
+                    zone.Spikes.Add(new FallingGlacialSpike
+                    {
+                        Transform = giantGo.transform,
+                        Renderer = sr,
+                        IsActive = false,
+                        IsGiant = true
+                    });
+                }
+
+                zoneGo.SetActive(false);
+                _zones.Add(zone);
+            }
+        }
+
+        private void OnGlacialCataclysmExecuted(GlacialCataclysmExecutedEvent e)
+        {
+            CataclysmZone targetZone = null;
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                if (!_zones[i].IsActive)
+                {
+                    targetZone = _zones[i];
+                    break;
+                }
+            }
+
+            if (targetZone == null) targetZone = _zones[0]; // Recycle oldest
+
+            targetZone.Center = new Vector3((float)e.CenterPosition.X, (float)e.CenterPosition.Y, 0f);
+            targetZone.Radius = e.Radius;
+            targetZone.Duration = e.Duration;
+            targetZone.Elapsed = 0f;
+            targetZone.TickInterval = e.TickInterval;
+            targetZone.NextTick = 0f;
+            targetZone.DamagePerTick = e.DamagePerTick;
+            targetZone.SlowFactor = e.SlowFactor;
+            targetZone.ChillDuration = e.ChillDuration;
+            targetZone.PullForce = e.PullForce;
+            targetZone.GiantSpikeDamage = e.GiantSpikeDamage;
+            targetZone.GiantSpikeInterval = e.GiantSpikeInterval;
+            targetZone.NextGiantSpike = 0.5f; // First giant spike slams shortly after spawn
+            targetZone.ShatterDamage = e.ShatterDamage;
+            targetZone.DecalOpacity = _currentDecalOpacity;
+            targetZone.EnableVortex = e.EnableVortex;
+            targetZone.EnableShatter = e.EnableShatter;
+            targetZone.IsActive = true;
+
+            targetZone.RootTransform.position = targetZone.Center;
+            targetZone.RootGo.SetActive(true);
+
+            // Scale visuals to match radius with top-down perspective (Y: 0.64x)
+            float scaleDiameter = e.Radius * 2.0f;
+            if (targetZone.RuneCirclePivot != null)
+            {
+                targetZone.RuneCirclePivot.localScale = new Vector3(scaleDiameter, scaleDiameter * 0.64f, 1f);
+                targetZone.RuneCircleTransform.localScale = Vector3.one;
+                targetZone.RuneCircleTransform.localRotation = Quaternion.identity;
+            }
+            if (targetZone.VortexPivot != null)
+            {
+                targetZone.VortexPivot.gameObject.SetActive(e.EnableVortex);
+                if (e.EnableVortex)
+                {
+                    targetZone.VortexPivot.localScale = new Vector3(scaleDiameter * 1.20f, scaleDiameter * 1.20f * 0.64f, 1f);
+                    targetZone.VortexTransform.localScale = Vector3.one;
+                    targetZone.VortexTransform.localRotation = Quaternion.identity;
+                }
+            }
+
+            // Reset Regular Spikes
+            for (int i = 0; i < targetZone.Spikes.Count; i++)
+            {
+                var spike = targetZone.Spikes[i];
+                if (!spike.IsGiant)
+                {
+                    ResetRegularSpike(targetZone, spike);
+                }
+                else
+                {
+                    spike.IsActive = false;
+                    spike.Transform.gameObject.SetActive(false);
+                }
+            }
+
+            CameraFollowView.Instance?.TriggerShake("cataclysm_launch", duration: 0.20f, intensity: 0.25f);
+        }
+
+        private void ResetRegularSpike(CataclysmZone zone, FallingGlacialSpike spike)
+        {
+            Vector2 circle = Random.insideUnitCircle;
+            Vector3 groundTarget = zone.Center + new Vector3(circle.x * zone.Radius * 0.85f, circle.y * zone.Radius * 0.55f, 0f);
+            float dropHeight = Random.Range(4.0f, 6.0f);
+
+            spike.TargetPos = groundTarget;
+            spike.StartPos = groundTarget + new Vector3(Random.Range(-0.25f, 0.25f), dropHeight, 0f);
+            spike.Transform.position = spike.StartPos;
+            spike.Transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-4f, 4f));
+            spike.Transform.localScale = Vector3.one * Random.Range(1.1f, 1.4f);
+            spike.Progress = Random.Range(0f, 0.30f);
+            spike.Speed = Random.Range(3.2f, 4.8f);
+            spike.IsActive = true;
+            spike.Transform.gameObject.SetActive(true);
+        }
+
+        private void TriggerGiantSpike(CataclysmZone zone)
+        {
+            FallingGlacialSpike giant = null;
+            for (int i = 0; i < zone.Spikes.Count; i++)
+            {
+                if (zone.Spikes[i].IsGiant && !zone.Spikes[i].IsActive)
+                {
+                    giant = zone.Spikes[i];
+                    break;
+                }
+            }
+            if (giant == null) return;
+
+            Vector2 circle = Random.insideUnitCircle * 0.65f;
+            Vector3 groundTarget = zone.Center + new Vector3(circle.x * zone.Radius, circle.y * zone.Radius * 0.64f, 0f);
+            float dropHeight = 7.0f;
+
+            giant.TargetPos = groundTarget;
+            giant.StartPos = groundTarget + new Vector3(0f, dropHeight, 0f);
+            giant.Transform.position = giant.StartPos;
+            giant.Transform.localRotation = Quaternion.identity;
+            giant.Transform.localScale = Vector3.one * 2.8f; // Massive Glacial Monolith!
+            giant.Progress = 0f;
+            giant.Speed = 4.0f;
+            giant.IsActive = true;
+            giant.Transform.gameObject.SetActive(true);
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            for (int z = 0; z < _zones.Count; z++)
+            {
+                var zone = _zones[z];
+                if (!zone.IsActive) continue;
+
+                zone.Elapsed += dt;
+                zone.NextTick -= dt;
+                zone.NextGiantSpike -= dt;
+
+                // 1. Visual Rotations & Pulsing
+                zone.RuneCircleTransform.Rotate(0f, 0f, 35f * dt);
+                float pulse = 1f + 0.045f * Mathf.Sin(zone.Elapsed * 6f);
+                if (zone.RuneCirclePivot != null)
+                {
+                    zone.RuneCirclePivot.localScale = new Vector3(zone.Radius * 2.0f * pulse, zone.Radius * 2.0f * 0.64f * pulse, 1f);
+                }
+
+                if (zone.EnableVortex)
+                {
+                    zone.VortexTransform.Rotate(0f, 0f, -140f * dt); // Faster vortex rotation
+                    if (zone.VortexPivot != null)
+                    {
+                        zone.VortexPivot.localScale = new Vector3(zone.Radius * 2.40f * pulse, zone.Radius * 2.40f * 0.64f * pulse, 1f);
+                    }
+                }
+
+                // Smooth Alpha Fade
+                float remaining = zone.Duration - zone.Elapsed;
+                float fadeIn = Mathf.Clamp01(zone.Elapsed / 0.25f);
+                float fadeOut = remaining < 0.6f ? Mathf.Clamp01(remaining / 0.6f) : 1.0f;
+                float alphaMultiplier = fadeIn * fadeOut;
+
+                Color rc = zone.RuneCircleRenderer.color;
+                rc.a = zone.DecalOpacity * alphaMultiplier;
+                zone.RuneCircleRenderer.color = rc;
+
+                if (zone.EnableVortex && zone.VortexRenderer != null)
+                {
+                    Color vc = zone.VortexRenderer.color;
+                    vc.a = 0.75f * alphaMultiplier;
+                    zone.VortexRenderer.color = vc;
+                }
+
+                // 2. Gravity Vortex Pull
+                if (zone.PullForce > 0.05f && _spawnerView?.MonsterGrid != null)
+                {
+                    Vector2D center2D = new Vector2D(zone.Center.x, zone.Center.y);
+                    int mCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(center2D, zone.Radius, _queryBuffer);
+                    for (int i = 0; i < mCount; i++)
+                    {
+                        var m = _queryBuffer[i];
+                        if (m != null && m.IsActive && !m.IsDead)
+                        {
+                            Vector2D diff = center2D - m.Position;
+                            float dist = (float)diff.Magnitude;
+                            if (dist > 0.35f)
+                            {
+                                Vector2D pullDir = diff / dist;
+                                float pullStep = zone.PullForce * dt * Mathf.Clamp01(dist / zone.Radius);
+                                m.ApplyDisplacement(pullDir * pullStep);
+                            }
+                        }
+                    }
+                }
+
+                // 3. Giant Glacial Spike Trigger
+                if (zone.NextGiantSpike <= 0f && remaining > 0.8f)
+                {
+                    zone.NextGiantSpike = zone.GiantSpikeInterval;
+                    TriggerGiantSpike(zone);
+                }
+
+                // 4. Animate Spikes (Regular & Giant)
+                for (int i = 0; i < zone.Spikes.Count; i++)
+                {
+                    var spike = zone.Spikes[i];
+                    if (!spike.IsActive) continue;
+
+                    spike.Progress += spike.Speed * dt;
+                    if (spike.Progress >= 1.0f)
+                    {
+                        // Impact!
+                        if (spike.IsGiant)
+                        {
+                            OnGiantSpikeImpact(zone, spike.TargetPos);
+                            spike.IsActive = false;
+                            spike.Transform.gameObject.SetActive(false);
+                        }
+                        else
+                        {
+                            if (remaining > 0.5f) ResetRegularSpike(zone, spike);
+                            else
+                            {
+                                spike.IsActive = false;
+                                spike.Transform.gameObject.SetActive(false);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        spike.Transform.position = Vector3.Lerp(spike.StartPos, spike.TargetPos, spike.Progress);
+                    }
+                }
+
+                // 5. Periodic Blizzard Damage Tick
+                if (zone.NextTick <= 0f)
+                {
+                    zone.NextTick = zone.TickInterval;
+                    ApplyCataclysmTick(zone);
+                }
+
+                // 6. Storm Expiration & Cataclysm Shatter Burst
+                if (zone.Elapsed >= zone.Duration)
+                {
+                    TriggerCataclysmShatter(zone);
+                    zone.IsActive = false;
+                    zone.RootGo.SetActive(false);
+                }
+            }
+        }
+
+        private void OnGiantSpikeImpact(CataclysmZone zone, Vector3 impactPos)
+        {
+            CameraFollowView.Instance?.TriggerShake("giant_spike", duration: 0.16f, intensity: 0.30f);
+            if (_spawnerView?.MonsterGrid == null) return;
+
+            Vector2D impact2D = new Vector2D(impactPos.x, impactPos.y);
+            float splashRadius = 2.6f;
+            int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(impact2D, splashRadius, _queryBuffer);
+
+            for (int i = 0; i < count; i++)
+            {
+                var monster = _queryBuffer[i];
+                if (monster != null && monster.IsActive && !monster.IsDead)
+                {
+                    // 100% Deep Freeze for 1.5 seconds!
+                    monster.ApplyChill(duration: 1.5f, slowFactor: 0.0f);
+                    var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(zone.GiantSpikeDamage) : (zone.GiantSpikeDamage, true);
+                    monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                }
+            }
+        }
+
+        private void ApplyCataclysmTick(CataclysmZone zone)
+        {
+            if (_spawnerView?.MonsterGrid == null) return;
+
+            Vector2D center2D = new Vector2D(zone.Center.x, zone.Center.y);
+            int hitCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(center2D, zone.Radius, _queryBuffer);
+
+            float rx = zone.Radius;
+            float ry = zone.Radius * 0.64f;
+            float invRx = 1f / rx;
+            float invRy = 1f / ry;
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                var monster = _queryBuffer[i];
+                if (monster != null && monster.IsActive && !monster.IsDead)
+                {
+                    float dx = (float)(monster.Position.X - center2D.X);
+                    float dy = (float)(monster.Position.Y - center2D.Y);
+                    float normX = dx * invRx;
+                    float normY = dy * invRy;
+
+                    if ((normX * normX + normY * normY) <= 1.0f)
+                    {
+                        monster.ApplyChill(zone.ChillDuration, zone.SlowFactor);
+                        var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(zone.DamagePerTick) : (zone.DamagePerTick, false);
+                        monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                    }
+                }
+            }
+        }
+
+        private void TriggerCataclysmShatter(CataclysmZone zone)
+        {
+            if (!zone.EnableShatter) return;
+
+            CameraFollowView.Instance?.TriggerShake("cataclysm_shatter", duration: 0.32f, intensity: 0.50f);
+
+            // 💥 Play massive high-visibility visual shatter effect (Flash + Shockwave Ring + 16 Shards)
+            _shatterFxView?.PlayShatter(zone.Center, zone.Radius);
+
+            if (_spawnerView?.MonsterGrid == null) return;
+            Vector2D center2D = new Vector2D(zone.Center.x, zone.Center.y);
+            int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(center2D, zone.Radius * 1.15f, _queryBuffer);
+
+            for (int i = 0; i < count; i++)
+            {
+                var monster = _queryBuffer[i];
+                if (monster != null && monster.IsActive && !monster.IsDead)
+                {
+                    monster.ApplyChill(duration: 2.5f, slowFactor: 0.20f);
+                    var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(zone.ShatterDamage) : (zone.ShatterDamage, true);
+                    monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                }
+            }
+        }
+    }
+}

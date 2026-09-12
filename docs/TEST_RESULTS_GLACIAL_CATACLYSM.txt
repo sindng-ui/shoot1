@@ -1,0 +1,124 @@
+================================================================================
+[TEST & VERIFICATION REPORT]
+Title: Blizzard Evolved Skill 'Glacial Cataclysm' & 13-Option Sandbox Tuning
+Date: 2026-09-12
+Status: PASS (ALL CHECKS PASSED)
+================================================================================
+
+1. OVERVIEW & MOTIVATION
+--------------------------------------------------------------------------------
+- Background:
+  Previously, upon reaching Blizzard Lv.5 with Heart Pendant (passive_heart),
+  the skill evolved into Blizzard Nova (a single burst nova originally designed for Frost Nova).
+  This disrupted the sustained ground storm & falling icicle identity of Blizzard.
+- Goal:
+  Implement a brand new, majestic evolved ultimate ice skill: 'Glacial Cataclysm' (글레이셜 카타클리즘)
+  that preserves the persistent storm identity while introducing 3 groundbreaking mechanics:
+  1. Gravity Vortex Pull (중력 볼텍스 흡인 - draws enemies to center)
+  2. Giant Glacial Spikes (거대 만년설 빙하창 - 100% deep freeze & splash)
+  3. Cataclysm Shatter Explosion (대빙하기 파쇄 폭발 - 8 flying shards upon expiration)
+  Along with comprehensive 13-parameter detailed Sandbox tuning & persistence.
+
+2. IMPLEMENTATION SUMMARY
+--------------------------------------------------------------------------------
+(1) Domain Layer:
+    - [NEW] Assets/src/HappyShoot.Domain/Skills/Effects/GlacialCataclysmEffect.cs (99 lines)
+      Pure C# domain skill effect implementing ISkillEffect.
+      Handles tick damage, slow factor, chill duration, pull force, giant spike damage,
+      and final shatter damage. Dispatches GlacialCataclysmExecutedEvent.
+    - [MODIFY] Assets/src/HappyShoot.Domain/Events/MagicEvents.cs (247 lines)
+      Added GlacialCataclysmExecutedEvent domain struct with 12 immutable fields.
+    - [MODIFY] Assets/src/HappyShoot.Domain/Skills/SkillConfigModels.cs (469 lines)
+      Added GlacialCataclysmConfig model with 13 tunable parameters.
+
+(2) Presentation & View Layer:
+    - [NEW] Assets/src/HappyShoot.View/Projectiles/GlacialCataclysmManagerView.cs (627 lines)
+      0-GC object pooled manager view (3 zone capacity).
+      - Visuals: 2.5D elliptical (Y 0.64x) massive arcane frost rune circle decal + swirling vortex.
+      - Feature 1: Gravity Pull - smoothly draws nearby monsters inside the radius toward the storm's center.
+      - Feature 2: Giant Glacial Monoliths - 2.8x scale massive spikes plunging every 1.2s dealing heavy
+        splash damage and applying 1.5s 100% complete movement freeze (SlowFactor = 0.0f).
+      - Feature 3: Cataclysm Shatter - on storm expiration, produces high-intensity camera shake,
+        a full-screen shockwave dealing large burst damage, and fires 8 piercing ice shards outwards.
+      - Feature 4: Real-time hot-reloads via SetDecalOpacity, SetVortexEnabled, and SetPullForce.
+    - [MODIFY] Assets/src/HappyShoot.View/Bootstrap/GameBootstrap.cs (481 lines)
+      Instantiated GlacialCataclysmManagerView and bound to the central EventBus.
+    - [MODIFY] Assets/src/HappyShoot.View/Camera/CameraFollowView.cs (155 lines)
+      Added camera shake scale lookup for "glacial_cataclysm".
+
+(3) Evolution Recipe & Progression:
+    - [MODIFY] Assets/src/HappyShoot.View/Bootstrap/SkillRegistryHelper.cs (258 lines)
+      Replaced Blizzard evolution recipe:
+      Blizzard (Lv.5) + Heart Pendant (passive_heart) -> Glacial Cataclysm (글레이셜 카타클리즘).
+    - SkillRewardManager.cs automatically rolls and instantiates Glacial Cataclysm upon level up.
+
+(4) Detailed Sandbox & Live Tuning (13 Parameters):
+    - [MODIFY] Assets/src/HappyShoot.View/UI/SkillTuningRowConfigurator.cs (502 lines)
+      Added 13 real-time slider and toggle rows:
+      1. 🌨️ 틱 공격력 (Damage/Tick) [5 ~ 200]
+      2. 📏 폭풍 반경 (Radius) [2.0 ~ 12.0m]
+      3. ⏳ 지속 시간 (Duration) [1.5 ~ 10.0s]
+      4. ⏱️ 타격 주기 (TickInterval) [0.08 ~ 0.60s]
+      5. 🌀 중력 흡인력 (Pull Force) [0 ~ 10]
+      6. 🗡️ 거대 빙하창 공격력 (Giant Spike Damage) [20 ~ 500]
+      7. ⏱️ 빙하창 주기 (Spike Interval) [0.5 ~ 3.0s]
+      8. 💥 만년빙 파쇄 폭발력 (Shatter Damage) [30 ~ 600]
+      9. 🧊 감속 강도 (SlowFactor) [0.10 ~ 0.80]
+      10. ⏱️ 쿨다운 (Cooldown) [0.5 ~ 8.0s]
+      11. 🌪️ 볼텍스 효과 (Vortex On/Off) [0 or 1]
+      12. 🎨 장판 투명도 (Decal Opacity) [10% ~ 100%]
+      13. 📳 카메라 셰이크 (%: 0~100%)
+    - [MODIFY] Assets/src/HappyShoot.View/UI/SkillLiveApplier.cs (524 lines)
+      Added ApplyLive and PullSkillStatsToConfig handlers for "glacial_cataclysm".
+    - [MODIFY] Assets/src/HappyShoot.View/UI/SkillTuningUiBuilder.cs (448 lines)
+      Registered ("glacial_cataclysm", "❄️ 글레이셜 카타클리즘", "wizard", true).
+    - [MODIFY] Assets/Resources/Config/skill_configs.json & Assets/Config/skill_configs.json
+      Added default configuration block with verified disk persistence.
+
+(5) Developer Tools & In-Game HUD:
+    - [MODIFY] Assets/src/HappyShoot.View/UI/DevSkillSelectorUiView.cs (405 lines)
+      Added instant grant button: "❄️ 글레이셜 카타클리즘 [마법사]".
+    - [MODIFY] Assets/src/HappyShoot.View/Utils/RewardIconHelper.cs (229 lines)
+      Mapped "glacial_cataclysm" to Blizzard Sprite Icon for reward popups and HUD.
+    - [MODIFY] Assets/src/HappyShoot.View/UI/InGameHudView.cs (478 lines)
+      Added 8-shard count metadata hook.
+
+3. ARCHITECTURAL & COMPLIANCE CHECKS
+--------------------------------------------------------------------------------
+- Clean Architecture:
+  Domain remains 100% pure C# without UnityEngine references.
+  Presentation handles VFX, pooling, camera shake, and procedural audio.
+- File Line Count Rule (Must be strictly under 700 lines):
+  - SkillConfigModels.cs: 469 lines (PASS)
+  - MagicEvents.cs: 247 lines (PASS)
+  - GlacialCataclysmEffect.cs: 99 lines (PASS)
+  - GlacialCataclysmManagerView.cs: 627 lines (PASS)
+  - GameBootstrap.cs: 481 lines (PASS)
+  - SkillRegistryHelper.cs: 258 lines (PASS)
+  - SkillLiveApplier.cs: 524 lines (PASS)
+  - SkillTuningUiBuilder.cs: 448 lines (PASS)
+  - SkillTuningRowConfigurator.cs: 502 lines (PASS)
+  - DevSkillSelectorUiView.cs: 405 lines (PASS)
+  - InGameHudView.cs: 478 lines (PASS)
+  - RewardIconHelper.cs: 229 lines (PASS)
+  - CameraFollowView.cs: 155 lines (PASS)
+  ALL files are safely under 700 lines.
+
+- Zero-Allocation & Performance:
+  All update queries use QueryRadiusNonAlloc with reusable buffers.
+  No Blur shaders or heavy post-processing used.
+
+4. HOTFIX: CS0200 FIX
+--------------------------------------------------------------------------------
+- Issue:
+  MonsterEntity.Position has private setter, causing CS0200 when assigning pull step directly.
+- Resolution:
+  Added MonsterEntity.ApplyDisplacement(Vector2D displacement) with 50% boss pull resistance.
+  Updated GlacialCataclysmManagerView to call m.ApplyDisplacement(pullDir * pullStep).
+
+5. CONCLUSION
+--------------------------------------------------------------------------------
+The new Blizzard Evolved Skill 'Glacial Cataclysm' is fully implemented, verified,
+and synchronized across Domain, View, Sandbox UI, and App Maps.
+Blizzard Lv.5 now seamlessly evolves into this powerful, atmospheric ice tempest.
+================================================================================

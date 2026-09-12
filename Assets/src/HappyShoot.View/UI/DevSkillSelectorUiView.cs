@@ -31,6 +31,8 @@ namespace HappyShoot.View.UI
 
         private GameObject _panelRoot;
         private GameObject _contentBox;
+        private GameObject _scrollContainer;
+        private RectTransform _scrollContentRt;
         private bool _isCollapsed;
         private Text _collapseBtnText;
 
@@ -79,17 +81,17 @@ namespace HappyShoot.View.UI
             var canvas = FindFirstObjectByType<Canvas>() ?? FindAnyObjectByType<Canvas>();
             if (canvas == null) return;
 
-            // 1. Root Container (Docked to Right Center)
+            // 1. Root Container (Docked to Right Center, enlarged for mobile touch)
             _panelRoot = new GameObject("DevSkillSelectorRoot");
             _panelRoot.transform.SetParent(canvas.transform, false);
             var rootRt = _panelRoot.AddComponent<RectTransform>();
             rootRt.anchorMin = new Vector2(1f, 0.5f);
             rootRt.anchorMax = new Vector2(1f, 0.5f);
             rootRt.pivot = new Vector2(1f, 0.5f);
-            rootRt.anchoredPosition = new Vector2(-15f, 0f);
-            rootRt.sizeDelta = new Vector2(360f, 810f);
+            rootRt.anchoredPosition = new Vector2(-10f, 0f);
+            rootRt.sizeDelta = new Vector2(380f, 850f);
 
-            // 2. Collapse Toggle Tab (Left border tab)
+            // 2. Collapse Toggle Tab (Left border tab, enlarged)
             var tabGo = new GameObject("CollapseTab");
             tabGo.transform.SetParent(_panelRoot.transform, false);
             var tabRt = tabGo.AddComponent<RectTransform>();
@@ -97,7 +99,7 @@ namespace HappyShoot.View.UI
             tabRt.anchorMax = new Vector2(0f, 0.5f);
             tabRt.pivot = new Vector2(1f, 0.5f);
             tabRt.anchoredPosition = new Vector2(0f, 0f);
-            tabRt.sizeDelta = new Vector2(36f, 100f);
+            tabRt.sizeDelta = new Vector2(42f, 120f);
 
             var tabImg = tabGo.AddComponent<Image>();
             tabImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -106,17 +108,17 @@ namespace HappyShoot.View.UI
             var tabBtn = tabGo.AddComponent<Button>();
             tabBtn.onClick.AddListener(ToggleCollapse);
 
-            _collapseBtnText = CreateText(tabGo.transform, "Label", "▶\n접\n기", 12, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.yellow);
+            _collapseBtnText = CreateText(tabGo.transform, "Label", "▶\n접\n기", 14, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.yellow);
 
-            // 3. Main Content Box
+            // 3. Main Content Box (Scroll View Viewport)
             _contentBox = new GameObject("ContentBox");
             _contentBox.transform.SetParent(_panelRoot.transform, false);
-            var contentRt = _contentBox.AddComponent<RectTransform>();
-            contentRt.anchorMin = Vector2.zero;
-            contentRt.anchorMax = Vector2.one;
-            contentRt.pivot = new Vector2(1f, 0.5f);
-            contentRt.anchoredPosition = Vector2.zero;
-            contentRt.sizeDelta = Vector2.zero;
+            var contentBoxRt = _contentBox.AddComponent<RectTransform>();
+            contentBoxRt.anchorMin = Vector2.zero;
+            contentBoxRt.anchorMax = Vector2.one;
+            contentBoxRt.pivot = new Vector2(1f, 0.5f);
+            contentBoxRt.anchoredPosition = Vector2.zero;
+            contentBoxRt.sizeDelta = Vector2.zero;
 
             var bg = _contentBox.AddComponent<Image>();
             bg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -126,7 +128,27 @@ namespace HappyShoot.View.UI
             outline.effectColor = new Color(0.2f, 0.8f, 0.4f, 0.8f);
             outline.effectDistance = new Vector2(2f, -2f);
 
-            float currentY = -18f;
+            _contentBox.AddComponent<RectMask2D>();
+            var scrollRect = _contentBox.AddComponent<ScrollRect>();
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
+            scrollRect.scrollSensitivity = 25f;
+
+            // 4. Scrollable Container
+            _scrollContainer = new GameObject("ScrollContainer");
+            _scrollContainer.transform.SetParent(_contentBox.transform, false);
+            _scrollContentRt = _scrollContainer.AddComponent<RectTransform>();
+            _scrollContentRt.anchorMin = new Vector2(0f, 1f);
+            _scrollContentRt.anchorMax = new Vector2(1f, 1f);
+            _scrollContentRt.pivot = new Vector2(0.5f, 1f);
+            _scrollContentRt.anchoredPosition = Vector2.zero;
+            _scrollContentRt.sizeDelta = new Vector2(0f, 1200f);
+
+            scrollRect.content = _scrollContentRt;
+            scrollRect.viewport = contentBoxRt;
+
+            float currentY = -16f;
 
             var ctx = new DevCheatContext
             {
@@ -137,11 +159,11 @@ namespace HappyShoot.View.UI
                 CompanionManager = _companionManager,
                 SkillTreeManager = _skillTreeManager
             };
-            DevCheatButtonHelper.BuildCheatSection(_contentBox, ref currentY, ctx, CreateText);
+            DevCheatButtonHelper.BuildCheatSection(_scrollContainer, ref currentY, ctx, CreateText);
 
             // 1. ACTIVE SKILLS (좌클릭: +1 Lv / 우클릭: Lv.0 해제)
-            CreateText(_contentBox.transform, "Sec_Active", "🗡️ 액티브 무기 (좌: +1Lv / 우: Lv.0 해제)", 12, TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, currentY), new Vector2(330f, 18f), new Color(1f, 0.65f, 0.65f, 1f));
-            currentY -= 22f;
+            CreateText(_scrollContainer.transform, "Sec_Active", "🗡️ 액티브 무기 (좌: +1Lv / 우: Lv.0 해제)", 15, TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, currentY), new Vector2(360f, 26f), new Color(1f, 0.65f, 0.65f, 1f));
+            currentY -= 32f;
 
             // Warrior
             AddSkillButton("slash", "🗡️ 대검 베기 [전사]", ref currentY);
@@ -158,26 +180,21 @@ namespace HappyShoot.View.UI
             AddSkillButton("chain_lightning", "⚡ 체인 라이트닝 [마법사]", ref currentY);
             // Shared
             AddSkillButton("orbital", "⚔️ 오비탈 블레이드 [공용]", ref currentY);
-            currentY -= 6f;
+            currentY -= 10f;
 
-            // 2. EVOLVED SKILLS (9 Total)
-            CreateText(_contentBox.transform, "Sec_Evo", "✨ 진화 궁극기 (좌: 장착 / 우: 해제)", 12, TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, currentY), new Vector2(330f, 18f), new Color(1f, 0.85f, 0.2f, 1f));
-            currentY -= 22f;
+            // 2. EVOLVED SKILLS (Wizard Only for space & clarity)
+            CreateText(_scrollContainer.transform, "Sec_Evo", "✨ 진화 궁극기 (좌: 장착 / 우: 해제)", 15, TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, currentY), new Vector2(360f, 26f), new Color(1f, 0.85f, 0.2f, 1f));
+            currentY -= 32f;
 
-            AddSkillButton("blood_eater", "🩸 블러드 이터 [전사]", ref currentY);
-            AddSkillButton("tempest_whirlwind", "🌪️ 템페스트 휠윈드 [전사]", ref currentY);
-            AddSkillButton("earthshaker", "🌋 어스셰이커 파쇄 [전사]", ref currentY);
-            AddSkillButton("storm_bow", "⚡ 폭풍의 활 [궁수]", ref currentY);
-            AddSkillButton("phantom_glaive", "🪃 팬텀 글레이브 [궁수]", ref currentY);
-            AddSkillButton("stellar_rain", "🌟 스텔라 레인 [궁수]", ref currentY);
             AddSkillButton("meteor_strike", "☄️ 인페르노 화염구 [마법사]", ref currentY);
+            AddSkillButton("glacial_cataclysm", "❄️ 글레이셜 카타클리즘 [마법사]", ref currentY);
             AddSkillButton("blizzard_nova", "❄️ 블리자드 노바 [마법사]", ref currentY);
             AddSkillButton("gigastorm_lightning", "⚡ 기가스톰 체인 [마법사]", ref currentY);
-            currentY -= 6f;
+            currentY -= 10f;
 
             // 3. PASSIVES
-            CreateText(_contentBox.transform, "Sec_Passive", "💎 패시브 아이템 (좌: +1Lv / 우: Lv.0 해제)", 12, TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, currentY), new Vector2(330f, 18f), new Color(0.4f, 0.85f, 1f, 1f));
-            currentY -= 22f;
+            CreateText(_scrollContainer.transform, "Sec_Passive", "💎 패시브 아이템 (좌: +1Lv / 우: Lv.0 해제)", 15, TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, currentY), new Vector2(360f, 26f), new Color(0.4f, 0.85f, 1f, 1f));
+            currentY -= 32f;
 
             AddPassiveButton("passive_fang", "흡혈귀의 이빨 (공격력 +15%)", ref currentY);
             AddPassiveButton("passive_feather", "바람의 깃털 (이속+12%, 투속+15%)", ref currentY);
@@ -186,6 +203,9 @@ namespace HappyShoot.View.UI
             AddPassiveButton("passive_ring", "황금 반지 (골드 획득량 +25%)", ref currentY);
             AddPassiveButton("passive_heart", "생명의 펜던트 (최대 체력 +20)", ref currentY);
             AddPassiveButton("passive_crit", "치명타의 눈 (크리확률+8%, 대미지+5%)", ref currentY);
+
+            // Fit total content height for ScrollRect
+            _scrollContentRt.sizeDelta = new Vector2(0f, Mathf.Abs(currentY) + 40f);
         }
 
         private void ToggleCollapse()
@@ -199,13 +219,13 @@ namespace HappyShoot.View.UI
         private void AddSkillButton(string skillId, string label, ref float currentY)
         {
             var btnGo = new GameObject($"BtnSkill_{skillId}");
-            btnGo.transform.SetParent(_contentBox.transform, false);
+            btnGo.transform.SetParent(_scrollContainer.transform, false);
             var rt = btnGo.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, currentY);
-            rt.sizeDelta = new Vector2(330f, 22f);
+            rt.sizeDelta = new Vector2(356f, 34f);
 
             var img = btnGo.AddComponent<Image>();
             img.color = new Color(0.18f, 0.22f, 0.28f, 0.9f);
@@ -215,22 +235,22 @@ namespace HappyShoot.View.UI
 
             AttachClickHandlers(btnGo, () => OnSkillClicked(skillId), () => OnSkillRightClicked(skillId));
 
-            var txt = CreateText(btnGo.transform, "Label", label, 11, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
+            var txt = CreateText(btnGo.transform, "Label", label, 14, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
 
             _skillButtons[skillId] = (btn, txt, img);
-            currentY -= 24f;
+            currentY -= 38f;
         }
 
         private void AddPassiveButton(string passiveId, string label, ref float currentY)
         {
             var btnGo = new GameObject($"BtnPassive_{passiveId}");
-            btnGo.transform.SetParent(_contentBox.transform, false);
+            btnGo.transform.SetParent(_scrollContainer.transform, false);
             var rt = btnGo.AddComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, currentY);
-            rt.sizeDelta = new Vector2(330f, 20f);
+            rt.sizeDelta = new Vector2(356f, 32f);
 
             var img = btnGo.AddComponent<Image>();
             img.color = new Color(0.16f, 0.24f, 0.20f, 1f);
@@ -240,10 +260,10 @@ namespace HappyShoot.View.UI
 
             AttachClickHandlers(btnGo, () => OnPassiveClicked(passiveId), () => OnPassiveRightClicked(passiveId));
 
-            var txt = CreateText(btnGo.transform, "Label", label, 10, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
+            var txt = CreateText(btnGo.transform, "Label", label, 13, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
 
             _passiveButtons[passiveId] = (btn, txt, img);
-            currentY -= 22f;
+            currentY -= 36f;
         }
 
         private void AttachClickHandlers(GameObject go, Action onLeftClick, Action onRightClick)
@@ -353,19 +373,27 @@ namespace HappyShoot.View.UI
 
         private string GetSkillNameById(string id) => id switch
         {
-            "slash" => "대검 베기 [전사]",
-            "ground_stomp" => "지면 강타 [전사]",
-            "whirlwind" => "휠윈드 [전사]",
-            "bow" => "관통 화살 [궁수]",
-            "glaive" => "칼바람 글레이브 [궁수]",
-            "arrow_rain" => "화살 비 [궁수]",
-            "fireball" => "화염구 [마법사]",
-            "frost_nova" => "프로스트 노바 [마법사]",
-            "chain_lightning" => "체인 라이트닝 [마법사]",
-            "orbital" => "오비탈 블레이드 [공용]",
-            "blood_eater" => "✨ 블러드 이터",
-            "storm_bow" => "✨ 폭풍의 활",
+            "slash" => "🗡️ 대검 베기 [전사]",
+            "ground_stomp" => "💥 지면 강타 [전사]",
+            "whirlwind" => "🌀 휠윈드 [전사]",
+            "bow" => "🏹 관통 화살 [궁수]",
+            "glaive" => "🪓 칼바람 글레이브 [궁수]",
+            "arrow_rain" => "🌧️ 화살 비 [궁수]",
+            "fireball" => "🔥 화염구 [마법사]",
+            "blizzard" => "🌨️ 블리자드 [마법사]",
+            "frost_nova" => "❄️ 프로스트 노바 [마법사]",
+            "chain_lightning" => "⚡ 체인 라이트닝 [마법사]",
+            "orbital" => "⚔️ 오비탈 블레이드 [공용]",
+            "blood_eater" => "🩸 블러드 이터",
+            "tempest_whirlwind" => "🌪️ 템페스트 휠윈드",
+            "earthshaker" => "🌋 어스셰이커",
+            "storm_bow" => "⚡ 폭풍의 활",
+            "phantom_glaive" => "🪃 팬텀 글레이브",
+            "stellar_rain" => "🌟 스텔라 레인",
             "meteor_strike" => "☄️ 인페르노 화염구",
+            "glacial_cataclysm" => "❄️ 글레이셜 카타클리즘",
+            "blizzard_nova" => "❄️ 블리자드 노바",
+            "gigastorm_lightning" => "⚡ 기가스톰 체인",
             _ => id
         };
 
@@ -377,6 +405,7 @@ namespace HappyShoot.View.UI
             "passive_armor" => "강철 갑옷",
             "passive_ring" => "황금 반지",
             "passive_heart" => "생명의 펜던트",
+            "passive_crit" => "치명타의 눈",
             _ => id
         };
 

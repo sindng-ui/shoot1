@@ -354,6 +354,7 @@ namespace HappyShoot.View.UI
                 if (comp.Effect is Domain.Skills.Effects.ChainLightningEffect cl) return cl.ChainCount;
                 if (comp.Effect is Domain.Skills.Effects.GigastormLightningEffect gsl) return gsl.ChainCount;
                 if (comp.Effect is Domain.Skills.Effects.BlizzardNovaEffect bn) return bn.ShardCount;
+                if (comp.Effect is Domain.Skills.Effects.GlacialCataclysmEffect gc) return 8;
                 if (comp.Effect is Domain.Skills.Effects.TempestWhirlwindEffect tw) return tw.SlashWaveCount;
             }
             return 0;

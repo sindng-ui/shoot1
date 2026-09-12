@@ -28,7 +28,7 @@
 | **Factory** | `PlayerClassFactory.cs` | `PlayerClassFactory`, `CharacterClassType` | 마법사 생성 시 `startSkillId`(화염구/블리자드/연쇄번개)에 따른 시작 스킬 분기 및 영웅별 기본 크리율(전사/마법사 10%, 궁수 20%) 설정 |
 | **Companions** | `CompanionEntity.cs` | `CompanionEntity`, `CompanionType` | AI 동료 순수 도메인 엔티티. 마법사 성장 동기화, 클래스 고유 스킬 풀(전사 3종, 궁수 3종), 패시브 1/3 효과 적용, 샌드박스 연동 최종 1/3 데미지 산출 |
 | | `CompanionSkillInstance.cs` | `CompanionSkillInstance` | 컴패니언 개별 스킬 인스턴스 (Lv.1~5 레벨 및 독립 쿨다운 타이머 관리) |
-| **Monsters** | `MonsterEntity.cs` | `MonsterEntity` | 몬스터 순수 도메인 엔티티. 이동 AI, 피격(`TakeDamage`), 상태이상(오한, 화상, 감전) 타이머, 횡스크롤 차원 모드 전용 수평 전진 및 파동 비행(`IsSideScrollMode`, `SideScrollBaseY`, `SideScrollWaveAmplitude`) 지원 |
+| **Monsters** | `MonsterEntity.cs` | `MonsterEntity` | 몬스터 순수 도메인 엔티티. 이동 AI, 피격(`TakeDamage`), 상태이상(오한, 화상, 감전) 타이머, 외부 중력 인력 및 강제 변위(`ApplyDisplacement`, 보스 50% 저항), 횡스크롤 차원 모드 전용 수평 전진 및 파동 비행(`IsSideScrollMode`, `SideScrollBaseY`, `SideScrollWaveAmplitude`) 지원 |
 | | `MonsterType.cs` | `MonsterType`, `MonsterDefinition` | 7종 일반 몬스터(Slime, Bat, Skeleton, Golem, FireImp, ToxicSpider, DarkKnight) + 4종 Phase 3 몬스터(망령, 사령술사, 어보미네이션, 사신) + 3대 보스(골렘 킹, 대악마, 사령왕 리치) 정의 |
 | | `MonsterSpawner.cs` | `MonsterSpawner` | 도메인 몬스터 스포너. 1,280 오브젝트 풀링 및 SpatialGrid2D 공간분할 쿼리 |
 | **Gems** | `GemStoneEntity.cs` | `GemStoneEntity` | 보석 3종(루비/에메랄드/아메시스트) 필드 드랍 엔티티 (0-GC 풀링, 자석 흡수) |
@@ -47,7 +47,7 @@
 | `CompanionEvents.cs` | `CompanionRewardSyncEvent` | 마법사 보상(액티브 획득, 레벨업, 패시브) 선택 시 동료 성장 실시간 동기화 |
 | `GemStoneEvents.cs` | `GemStoneDroppedEvent`, `GemStoneCollectedEvent` | 보석 3종 필드 드랍 및 자석 수집 알림 도메인 이벤트 |
 | `AudioEvents.cs` | `PlaySoundEvent`, `PlayBgmEvent`, `StopBgmEvent`, `SoundEffectType` | 16종 SFX 및 BGM 재생 요청 도메인 이벤트 |
-| `MagicEvents.cs` | `FrostNovaExecutedEvent`, `BlizzardExecutedEvent` (`EnableVortex` 플래그 지원), `ChainLightningExecutedEvent`, `FireballExplodedEvent`, `MeteorStrikeExecutedEvent`, `MonsterShatteredEvent` | 마법사 마법 발동(블리자드 눈보라 볼텍스 On/Off/서리폭발/연쇄번개/화염구/메테오) 및 폭발/빙결 파쇄 도메인 이벤트 집합 |
+| `MagicEvents.cs` | `FrostNovaExecutedEvent`, `BlizzardExecutedEvent` (`EnableVortex` 플래그 지원), `GlacialCataclysmExecutedEvent` (중력 흡인/거대 빙하창/파쇄 폭발), `ChainLightningExecutedEvent`, `FireballExplodedEvent`, `MeteorStrikeExecutedEvent`, `MonsterShatteredEvent` | 마법사 마법 발동(블리자드/글레이셜 카타클리즘 대빙하기 폭풍/서리폭발/연쇄번개/화염구/메테오) 및 폭발/빙결 파쇄 도메인 이벤트 집합 |
 | `PlayerEvents.cs` | `PlayerDamagedEvent`, `PlayerMovedEvent`, `PlayerSlashExecutedEvent` | 플레이어 이동, 피격 및 칼 휘두르기 궤적/각도/사거리 실행 이벤트 |
 | `MonsterEvents.cs` | `MonsterDamagedEvent`, `DamageType` (Default, Arrow, WindGlaive, StellarRain, Fireball, BurnDot, ShockDot, Ice, Lightning), `MonsterSpawnedEvent`, `MonsterDiedEvent` | 몬스터 피격/스폰/사망 이벤트 및 속성별 대미지 타입 열거형 |
 | `DamageTextEntity.cs` | `DamageTextEntity` | Pure C# 부유 대미지 숫자 엔티티 (데미지 수치, 크리티컬 여부, DamageType 속성, 수명, 알파 페이드) |
@@ -64,10 +64,10 @@
 | 카테고리 | 파일명 | 클래스 / 인터페이스 | 설명 |
 | :--- | :--- | :--- | :--- |
 | **System** | `CompositeSkill.cs` | `CompositeSkill` | 룬 모디파이어(`RuneModifiers`)와 연동된 스킬 조합 엔진 (쿨다운, 공격력, 관통, 크리티컬) |
-| | `SkillConfigModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig` (`EnableVortex` On/Off, `DecalOpacity` 장판 투명도 10~100% 영구 저장), `FrostNovaConfig`, `ChainLightningConfig`, `UiScaleConfig` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (공격력, 반경, 쿨다운, 지속시간, 틱주기, 감속강도, 볼텍스 On/Off, 장판 투명도, 투사체 크기/속도, 피격 이펙트 투명도/지속시간, UI/폰트 상세 크기 `UiScaleConfig`) |
+| | `SkillConfigModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig` (`EnableVortex`, `DecalOpacity`), `GlacialCataclysmConfig` (13종 세부 튜닝: 중력흡인력/빙하창대미지/주기/파쇄대미지/장판투명도/볼텍스 등), `UiScaleConfig` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (공격력, 반경, 쿨다운, 지속시간, 틱주기, 감속강도, 볼텍스 On/Off, 장판 투명도, 투사체 크기/속도, 피격 이펙트 투명도/지속시간, UI/폰트 상세 크기 `UiScaleConfig`) |
 | | `SkillRewardManager.cs` | `SkillRewardManager`, `SkillRewardOption`, `PassiveDefinition` | 클래스별 3종 무기, 공통 오비탈, 9종 패시브, 진화 스킬 3지선다 롤링 및 추천 엔진 |
 | | `SkillEvolutionManager.cs` | `SkillEvolutionManager` | Lv.5 무기 + 필수 패시브 결합 시 진화 조건 검증 및 스킬 교체 |
-| | `SkillEvolutionRecipe.cs` | `SkillEvolutionRecipe` | 9대 스킬 진화 레시피 불변 정의 (`blizzard_nova` = `blizzard` + `passive_heart`) |
+| | `SkillEvolutionRecipe.cs` | `SkillEvolutionRecipe` | 9대 스킬 진화 레시피 불변 정의 (`glacial_cataclysm` = `blizzard` + `passive_heart`) |
 | | `SkillRegistryHelper.cs` | `SkillRegistryHelper` | 스킬, 패시브, 9대 진화 레시피 등록 전담 모듈 (프로스트 노바 보상풀 비활성화, 블리자드 대체 등록) |
 | **Wizard** | `FireballEffect.cs` | `FireballEffect` | [마법사] 초고속 혜성 화염구 투사체 발사 및 착탄 순간 1회 단일 폭발 + 대미지 동기화 |
 | | `BlizzardEffect.cs` | `BlizzardEffect` | [마법사 신규] 타겟 위치 범위 지속 눈보라 소환, 0.35초 주기 냉기 틱 피해 + 60% 슬로우(오한 3.0s 부여), 볼텍스 효과 On/Off (`EnableVortex`), 오한 사망 시 얼음 파편 파쇄 |
@@ -75,7 +75,8 @@
 | | `ChainLightningEffect.cs`| `ChainLightningEffect` | [마법사] 4마리 적 순차 연쇄 전이 전기 타격 및 감전 DoT |
 | | `MeteorStrikeEffect.cs` | `MeteorStrikeEffect` | [마법사 궁극기] 초광역 메테오 낙하 (공격력 220, 반경 7.5m, 7초 화상 DoT) |
 | | `GigastormLightningEffect.cs` | `GigastormLightningEffect` | [마법사 진화 2] 연쇄번개 + 과전류의 핵 $\rightarrow$ 10마리 순차 전이 + 35% 플라즈마 방전 폭발 + 100% 감전 |
-| | `BlizzardNovaEffect.cs` | `BlizzardNovaEffect` | [마법사 진화 3] 블리자드 + 생명의 펜던트 $\rightarrow$ 2중 팽창 서리 파동 + 8방향 고드름 파편 |
+| | `GlacialCataclysmEffect.cs` | `GlacialCataclysmEffect` | [마법사 진화 3 신규] 블리자드 + 생명의 펜던트 $\rightarrow$ 영구동토 절대영도 폭풍(반경 6m), 중력 볼텍스 몬스터 흡인(Gravity Pull), 1.2초 주기 거대 빙하창 폭격(100% 완전 동결), 5.0초 종료 시 대빙하기 파쇄 폭발(Cataclysm Shatter) 및 8방향 얼음 파편 비산 |
+| | `BlizzardNovaEffect.cs` | `BlizzardNovaEffect` | [마법사(보존용)] 2중 팽창 서리 파동 + 8방향 고드름 파편 |
 | **Warrior** | `GreatswordSlashEffect.cs` | `GreatswordSlashEffect` | [전사] 전방 30°~360° 부채꼴 궤적 판정 및 크리티컬 대미지 롤링 연동 |
 | | `WhirlwindEffect.cs` | `WhirlwindEffect` | [전사] 360도 전방위 회전 검기 연속 크리티컬 롤링 연동 |
 | | `GroundStompEffect.cs` | `GroundStompEffect` | [전사] 디아블로4 야만용사 [지각변동(Upheaval)] 스타일 방향성 연쇄 지진 충격파 |

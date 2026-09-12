@@ -109,6 +109,7 @@ namespace HappyShoot.View.Cameras
                 case "meteor_strike": return cfg.MeteorStrike?.CameraShakeScale ?? 0f;
                 case "gigastorm_lightning": return cfg.GigastormLightning?.CameraShakeScale ?? 0f;
                 case "blizzard_nova": return cfg.BlizzardNova?.CameraShakeScale ?? 0f;
+                case "glacial_cataclysm": return cfg.GlacialCataclysm?.CameraShakeScale ?? 0f;
 
                 default: return 100f;
             }

@@ -196,4 +196,55 @@ namespace HappyShoot.Domain.Events
             EnableVortex = enableVortex;
         }
     }
+
+    /// <summary>
+    /// Event triggered when Wizard casts the evolved ultimate skill Glacial Cataclysm.
+    /// Spawns a massive permafrost vortex with gravity pull, giant glacial spike bombardments, and final shatter explosion.
+    /// </summary>
+    public readonly struct GlacialCataclysmExecutedEvent : IDomainEvent
+    {
+        public readonly Vector2D CenterPosition;
+        public readonly float Radius;
+        public readonly float Duration;
+        public readonly float TickInterval;
+        public readonly float DamagePerTick;
+        public readonly float SlowFactor;
+        public readonly float ChillDuration;
+        public readonly float PullForce;
+        public readonly float GiantSpikeDamage;
+        public readonly float GiantSpikeInterval;
+        public readonly float ShatterDamage;
+        public readonly bool EnableVortex;
+        public readonly bool EnableShatter;
+
+        public GlacialCataclysmExecutedEvent(
+            Vector2D centerPosition,
+            float radius,
+            float duration,
+            float tickInterval,
+            float damagePerTick,
+            float slowFactor = 0.35f,
+            float chillDuration = 3.0f,
+            float pullForce = 3.5f,
+            float giantSpikeDamage = 120f,
+            float giantSpikeInterval = 1.2f,
+            float shatterDamage = 180f,
+            bool enableVortex = true,
+            bool enableShatter = false)
+        {
+            CenterPosition = centerPosition;
+            Radius = radius;
+            Duration = duration;
+            TickInterval = tickInterval;
+            DamagePerTick = damagePerTick;
+            SlowFactor = slowFactor;
+            ChillDuration = chillDuration;
+            PullForce = pullForce;
+            GiantSpikeDamage = giantSpikeDamage;
+            GiantSpikeInterval = giantSpikeInterval;
+            ShatterDamage = shatterDamage;
+            EnableVortex = enableVortex;
+            EnableShatter = enableShatter;
+        }
+    }
 }

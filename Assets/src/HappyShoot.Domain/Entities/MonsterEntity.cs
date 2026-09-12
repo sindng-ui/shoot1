@@ -170,6 +170,17 @@ namespace HappyShoot.Domain.Entities
         public float ContactAttackInterval { get; set; } = 0.5f;
 
         /// <summary>
+        /// Applies an external displacement or gravity pull vector to the monster's position.
+        /// Boss monsters have 50% resistance against external pull/displacement.
+        /// </summary>
+        public void ApplyDisplacement(Vector2D displacement)
+        {
+            if (!IsActive || IsDead) return;
+            float resistance = IsBoss ? 0.50f : 1.0f;
+            Position += displacement * resistance;
+        }
+
+        /// <summary>
         /// Applies Chill (Slow) debuff to the monster.
         /// </summary>
         public void ApplyChill(float duration, float slowFactor = 0.40f)

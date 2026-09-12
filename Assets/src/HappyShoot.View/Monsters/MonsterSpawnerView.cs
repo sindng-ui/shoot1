@@ -473,6 +473,11 @@ namespace HappyShoot.View.Monsters
             portal.Initialize(_playerView, () => SideScroll.SideScrollModeController.Instance?.EnterSideScrollMode());
         }
 
+        public void TriggerSideScrollMode()
+        {
+            SideScroll.SideScrollModeController.Instance?.EnterSideScrollMode();
+        }
+
         /// <summary>
         /// Creates (or recycles) a MonsterView for a domain entity spawned externally (e.g. SideScrollMonsterSpawner).
         /// The view is immediately positioned at the entity's current position and activated.

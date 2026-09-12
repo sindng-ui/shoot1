@@ -223,6 +223,28 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdBn) cdBn.Cooldown = cooldown(config.BlizzardNova.Cooldown);
                     break;
+                case "glacial_cataclysm":
+                    if (skill.Effect is GlacialCataclysmEffect gc)
+                    {
+                        gc.BaseDamage = config.GlacialCataclysm.Damage;
+                        gc.Radius = config.GlacialCataclysm.Radius;
+                        gc.Duration = config.GlacialCataclysm.Duration;
+                        gc.TickInterval = config.GlacialCataclysm.TickInterval;
+                        gc.SlowFactor = config.GlacialCataclysm.SlowFactor;
+                        gc.ChillDuration = config.GlacialCataclysm.ChillDuration;
+                        gc.PullForce = config.GlacialCataclysm.PullForce;
+                        gc.GiantSpikeDamage = config.GlacialCataclysm.GiantSpikeDamage;
+                        gc.GiantSpikeInterval = config.GlacialCataclysm.GiantSpikeInterval;
+                        gc.ShatterDamage = config.GlacialCataclysm.ShatterDamage;
+                        gc.EnableVortex = config.GlacialCataclysm.EnableVortex;
+                        gc.EnableShatter = config.GlacialCataclysm.EnableShatter;
+                    }
+                    Projectiles.GlacialCataclysmManagerView.Instance?.SetVortexEnabled(config.GlacialCataclysm.EnableVortex);
+                    Projectiles.GlacialCataclysmManagerView.Instance?.SetShatterEnabled(config.GlacialCataclysm.EnableShatter);
+                    Projectiles.GlacialCataclysmManagerView.Instance?.SetDecalOpacity(config.GlacialCataclysm.DecalOpacity);
+                    Projectiles.GlacialCataclysmManagerView.Instance?.SetPullForce(config.GlacialCataclysm.PullForce);
+                    if (skill.Trigger is CooldownTrigger cdGc) cdGc.Cooldown = cooldown(config.GlacialCataclysm.Cooldown);
+                    break;
             }
         }
 
@@ -433,6 +455,24 @@ namespace HappyShoot.View.UI
                         config.BlizzardNova.ShardCount = bn.ShardCount;
                     }
                     if (skill.Trigger is CooldownTrigger cdBnPull) config.BlizzardNova.Cooldown = cdBnPull.Cooldown;
+                    break;
+                case "glacial_cataclysm":
+                    if (skill.Effect is GlacialCataclysmEffect gcPull)
+                    {
+                        config.GlacialCataclysm.Damage = gcPull.BaseDamage;
+                        config.GlacialCataclysm.Radius = gcPull.Radius;
+                        config.GlacialCataclysm.Duration = gcPull.Duration;
+                        config.GlacialCataclysm.TickInterval = gcPull.TickInterval;
+                        config.GlacialCataclysm.SlowFactor = gcPull.SlowFactor;
+                        config.GlacialCataclysm.ChillDuration = gcPull.ChillDuration;
+                        config.GlacialCataclysm.PullForce = gcPull.PullForce;
+                        config.GlacialCataclysm.GiantSpikeDamage = gcPull.GiantSpikeDamage;
+                        config.GlacialCataclysm.GiantSpikeInterval = gcPull.GiantSpikeInterval;
+                        config.GlacialCataclysm.ShatterDamage = gcPull.ShatterDamage;
+                        config.GlacialCataclysm.EnableVortex = gcPull.EnableVortex;
+                        config.GlacialCataclysm.EnableShatter = gcPull.EnableShatter;
+                    }
+                    if (skill.Trigger is CooldownTrigger cdGcPull) config.GlacialCataclysm.Cooldown = cdGcPull.Cooldown;
                     break;
             }
         }

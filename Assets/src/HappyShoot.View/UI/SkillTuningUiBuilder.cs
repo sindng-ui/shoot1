@@ -82,6 +82,7 @@ namespace HappyShoot.View.UI
             ("chain_lightning", "연쇄 번개", "wizard", false),
             ("meteor_strike", "☄️ 인페르노 화염구", "wizard", true),
             ("blizzard_nova", "❄️ 블리자드 노바", "wizard", true),
+            ("glacial_cataclysm", "❄️ 글레이셜 카타클리즘", "wizard", true),
             ("gigastorm_lightning", "⚡ 기가스톰 체인", "wizard", true),
 
             // 4. Passives (9 Total)
