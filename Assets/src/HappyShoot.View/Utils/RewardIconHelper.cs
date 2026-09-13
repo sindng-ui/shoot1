@@ -11,6 +11,11 @@ namespace HappyShoot.View.Utils
     {
         private static readonly Dictionary<string, Sprite> _iconCache = new Dictionary<string, Sprite>(32);
 
+        public static void ClearCache()
+        {
+            _iconCache.Clear();
+        }
+
         public static void PreloadIcons()
         {
             string[] allIds = { "slash", "whirlwind", "ground_stomp", "blood_eater", "tempest_whirlwind", "earthshaker",

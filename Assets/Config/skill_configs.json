@@ -184,6 +184,73 @@
         "EnableShatter": false,
         "CameraShakeScale": 20.0
     },
+    "WizardStaffOffsets": {
+        "East": {
+            "OffsetX": 0.05000000074505806,
+            "OffsetY": -0.12999999523162843,
+            "RotationZ": -39.0,
+            "SortingOrder": 17,
+            "Scale": 1.25,
+            "FlipX": false
+        },
+        "SouthEast": {
+            "OffsetX": 0.5899999737739563,
+            "OffsetY": -0.10999999940395355,
+            "RotationZ": -11.0,
+            "SortingOrder": 17,
+            "Scale": 1.25,
+            "FlipX": false
+        },
+        "South": {
+            "OffsetX": 0.550000011920929,
+            "OffsetY": -0.07999999821186066,
+            "RotationZ": 0.0,
+            "SortingOrder": 17,
+            "Scale": 1.25,
+            "FlipX": false
+        },
+        "SouthWest": {
+            "OffsetX": 0.3199999928474426,
+            "OffsetY": -0.17000000178813935,
+            "RotationZ": -12.0,
+            "SortingOrder": 17,
+            "Scale": 1.25,
+            "FlipX": true
+        },
+        "West": {
+            "OffsetX": 0.0,
+            "OffsetY": -0.12999999523162843,
+            "RotationZ": 58.0,
+            "SortingOrder": 17,
+            "Scale": 1.25,
+            "FlipX": true
+        },
+        "NorthWest": {
+            "OffsetX": -0.46000000834465029,
+            "OffsetY": -0.14000000059604646,
+            "RotationZ": 22.0,
+            "SortingOrder": 15,
+            "Scale": 1.25,
+            "FlipX": true
+        },
+        "North": {
+            "OffsetX": -0.5899999737739563,
+            "OffsetY": -0.10000000149011612,
+            "RotationZ": 8.0,
+            "SortingOrder": 15,
+            "Scale": 1.25,
+            "FlipX": false
+        },
+        "NorthEast": {
+            "OffsetX": 0.46000000834465029,
+            "OffsetY": -0.10999999940395355,
+            "RotationZ": -21.0,
+            "SortingOrder": 15,
+            "Scale": 1.25,
+            "FlipX": false
+        },
+        "IsCustom": true
+    },
     "Passives": {
         "FangAttackPowerPercent": 10.0,
         "FeatherMoveSpeed": 0.10000000894069672,
@@ -191,7 +258,7 @@
         "RuneCooldownReductionPercent": 5.0,
         "RuneAreaMultiplierPercent": 8.0,
         "ArmorAmount": 5.0,
-        "RingPickupRadius": 0.5999997854232788,
+        "RingPickupRadius": 0.5,
         "HeartMaxHp": 30.0,
         "HeartHpRegen": 1.5,
         "IgnitionAttackPowerPercent": 10.0,
@@ -204,8 +271,8 @@
         "BaseRequiredExp": 4,
         "ExpGrowthFactor": 0.4518083333969116,
         "EnableLevelExpScaling": true,
-        "MobScalingRatio": 0.029999999329447748,
-        "MobHpScalingRatio": 0.029999999329447748,
+        "MobScalingRatio": 0.019999999552965165,
+        "MobHpScalingRatio": 0.019999999552965165,
         "MobHpMaxCapMultiplier": 5.0,
         "MaxMonsterCapLimit": 1200,
         "EnableHitStop": true,
@@ -244,7 +311,7 @@
             "ProjectileDamage": 9.0
         },
         "Golem": {
-            "MaxHealth": 160.0,
+            "MaxHealth": 170.0,
             "MoveSpeed": 1.2000000476837159,
             "ContactDamage": 22.0,
             "ExpValue": 4,
@@ -253,14 +320,14 @@
         },
         "FireImp": {
             "MaxHealth": 150.0,
-            "MoveSpeed": 3.260967493057251,
+            "MoveSpeed": 2.700000286102295,
             "ContactDamage": 18.0,
             "ExpValue": 5,
             "GoldValue": 6,
             "VisualScale": 0.949999988079071
         },
         "ToxicSpider": {
-            "MaxHealth": 280.0,
+            "MaxHealth": 130.0,
             "MoveSpeed": 2.200000047683716,
             "ContactDamage": 20.0,
             "ExpValue": 8,
@@ -268,7 +335,7 @@
             "VisualScale": 0.49999988079071047
         },
         "DarkKnight": {
-            "MaxHealth": 600.0,
+            "MaxHealth": 145.0,
             "MoveSpeed": 1.5,
             "ContactDamage": 35.0,
             "ExpValue": 14,
@@ -278,17 +345,51 @@
             "ProjectileDamage": 20.0
         },
         "Boss": {
-            "MaxHealth": 800.0,
-            "MoveSpeed": 2.200000047683716,
-            "ContactDamage": 40.0,
-            "ExpValue": 30,
+            "MaxHealth": 1000.0,
+            "MoveSpeed": 2.3999998569488527,
+            "ContactDamage": 45.0,
+            "ExpValue": 40,
             "GoldValue": 100,
             "VisualScale": 0.7499999403953552,
             "LaserInterval": 8.0,
             "LaserDamage": 30.0,
             "HazardInterval": 6.5,
-            "HazardDamage": 18.0,
-            "HazardRadius": 2.799999952316284
+            "HazardDamage": 30.0,
+            "HazardRadius": 2.999999761581421
+        },
+        "Boss2": {
+            "MaxHealth": 3500.0,
+            "MoveSpeed": 2.4000000953674318,
+            "ContactDamage": 50.0,
+            "ExpValue": 200,
+            "GoldValue": 800,
+            "VisualScale": 1.0,
+            "LaserInterval": 6.5,
+            "LaserDamage": 40.0,
+            "HazardInterval": 5.0,
+            "HazardDamage": 30.0,
+            "HazardRadius": 3.5
+        },
+        "Boss3": {
+            "MaxHealth": 10000.0,
+            "MoveSpeed": 2.4000000953674318,
+            "ContactDamage": 80.0,
+            "ExpValue": 800,
+            "GoldValue": 2000,
+            "VisualScale": 1.0,
+            "LaserInterval": 5.0,
+            "LaserDamage": 60.0,
+            "HazardInterval": 4.0,
+            "HazardDamage": 45.0,
+            "HazardRadius": 4.0
+        },
+        "VoidCore": {
+            "MaxHealth": 3000.0,
+            "MoveSpeed": 0.0,
+            "ContactDamage": 15.0,
+            "ExpValue": 50,
+            "GoldValue": 200,
+            "VisualScale": 1.0
         }
     },
     "CritStat": {

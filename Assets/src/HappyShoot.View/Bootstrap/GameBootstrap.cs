@@ -386,10 +386,39 @@ namespace HappyShoot.View.Bootstrap
             var companionManager = companionGo.AddComponent<CompanionManagerView>();
             companionManager.Initialize(playerView, spawnerView, projManagerView, playerView.EventBus, skillTreeManager);
 
+            // 6.8.1 Companion Tactics HUD Toggle Button (Assault vs DefendCore & 'T' Key)
+            if (hudCanvas != null)
+            {
+                var tacticsBtnGo = new GameObject("CompanionTacticsButton");
+                var tacticsBtnView = tacticsBtnGo.AddComponent<UI.CompanionTacticsButtonView>();
+                tacticsBtnView.Initialize(hudCanvas, companionManager, playerView.EventBus, spawnerView);
+            }
+
             // 6.9. Side-Scrolling Dimension Mode Controller
             var sideScrollGo = new GameObject("SideScrollModeController");
             var sideScrollCtrl = sideScrollGo.AddComponent<SideScroll.SideScrollModeController>();
             sideScrollCtrl.Initialize(playerView, companionManager, spawnerView, victoryView, camFollow, _gameSession, gemManagerView.DomainManager);
+
+            // 6.10. Act 2: Bastion Defense Controller & Arcane Core Warning Vignette
+            var bastionGo = new GameObject("BastionDefenseController");
+            var bastionCtrl = bastionGo.AddComponent<Bastion.BastionDefenseController>();
+            bastionCtrl.Initialize(playerView, spawnerView, enemyProjManagerView, victoryView, gameOverView, _gameSession, playerView.EventBus);
+
+            if (hudCanvas != null)
+            {
+                var coreVignetteGo = new GameObject("ArcaneCoreWarningVignetteUI", typeof(RectTransform));
+                var coreVignetteView = coreVignetteGo.AddComponent<Bastion.ArcaneCoreWarningVignetteView>();
+                coreVignetteView.Initialize(playerView.EventBus, hudCanvas.transform);
+            }
+
+            // 6.11. Act 2 Step 5: Rail Shooter Escape Controller & Carriage HUD
+            var carriageProgressBarGo = new GameObject("CarriageEscapeProgressBarUI", typeof(RectTransform));
+            var carriageProgressBarView = carriageProgressBarGo.AddComponent<Bastion.CarriageEscapeProgressBarView>();
+            carriageProgressBarView.Initialize(playerView.EventBus, hudCanvas != null ? hudCanvas.transform : null);
+
+            var railShooterGo = new GameObject("RailShooterEscapeController");
+            var railShooterCtrl = railShooterGo.AddComponent<Bastion.RailShooterEscapeController>();
+            railShooterCtrl.Initialize(playerView, companionManager, spawnerView, enemyProjManagerView, victoryView, gameOverView, carriageProgressBarView, playerView.EventBus);
 
             // 7. Developer Skill Selector & Cheat Console UI
             var devConsoleGo = new GameObject("DevSkillSelectorUI");

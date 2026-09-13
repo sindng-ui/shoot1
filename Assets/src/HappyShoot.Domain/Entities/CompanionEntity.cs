@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.Domain.Events;
 
 namespace HappyShoot.Domain.Entities
 {
@@ -27,7 +28,9 @@ namespace HappyShoot.Domain.Entities
         public CompanionType Type { get; }
         public PlayerEntity Owner { get; }
         public Vector2D Position { get; set; }
+        public CompanionTacticsMode TacticsMode { get; private set; } = CompanionTacticsMode.Assault;
 
+        private readonly EventBus _eventBus;
         private readonly List<CompanionSkillInstance> _skills = new List<CompanionSkillInstance>();
         public IReadOnlyList<CompanionSkillInstance> Skills => _skills;
 
@@ -35,15 +38,30 @@ namespace HappyShoot.Domain.Entities
         public static readonly string[] WarriorSkillPool = { "slash", "ground_stomp", "whirlwind" };
         public static readonly string[] RangerSkillPool = { "bow", "glaive", "arrow_rain" };
 
-        public CompanionEntity(CompanionType type, PlayerEntity owner, Vector2D startPos)
+        public CompanionEntity(CompanionType type, PlayerEntity owner, Vector2D startPos, EventBus eventBus = null)
         {
             Type = type;
             Owner = owner ?? throw new ArgumentNullException(nameof(owner));
             Position = startPos;
+            _eventBus = eventBus;
 
             // Initialize default starting skill (Level 1)
             string startingSkillId = (type == CompanionType.Warrior) ? "slash" : "bow";
             _skills.Add(new CompanionSkillInstance(startingSkillId, 1));
+        }
+
+        public void SetTacticsMode(CompanionTacticsMode mode)
+        {
+            if (TacticsMode == mode) return;
+            TacticsMode = mode;
+            _eventBus?.Publish(new HappyShoot.Domain.Events.CompanionTacticsChangedEvent(mode));
+        }
+
+        public void ToggleTacticsMode()
+        {
+            SetTacticsMode(TacticsMode == CompanionTacticsMode.Assault
+                ? CompanionTacticsMode.DefendCore
+                : CompanionTacticsMode.Assault);
         }
 
         public void Update(float deltaTime)

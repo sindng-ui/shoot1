@@ -15,7 +15,26 @@ namespace HappyShoot.Domain.Entities
         Abomination = 10,// Phase 3 wave 3: flesh colossus (colossal HP & high damage)
         Reaper = 11,     // Phase 3 wave 4: scythe reaper (high speed dash & lethal damage)
         Boss3 = 12,      // Final Boss: Arch-Lich King
-        Boss2 = 13       // Phase 2 Boss: Venom Queen Arachne
+        Boss2 = 13,      // Phase 2 Boss: Venom Queen Arachne
+        // Act 2: Bastion Siege Monsters
+        BatteringRamGolem = 14, // Massive siege golem, marches directly to the Core
+        BomberGoblin = 15,      // Fast suicide bomber goblin, primes and explodes at Core
+        IroncladPhalanx = 16,   // Heavy armored shieldbearer, guards frontal 160° from projectiles
+        BoneMortar = 17,        // Long-range skeletal artillery, bombards Core from afar
+        // Act 2: Boss Balthazar & Rail Shooter Escape
+        BossDreadJuggernaut = 18,  // Phase 1: Colossal dread siege tank targeting the Core
+        BossBerserkBalthazar = 19, // Phase 2: Dual-axe berserk iron warlord
+        PursuitGargoyle = 20       // Step 5: Fast aerial predator pursuing the Dimensional Carriage
+    }
+
+    /// <summary>
+    /// Target preference for monster AI in Act 2 Bastion defense.
+    /// </summary>
+    public enum MonsterTargetType
+    {
+        Player = 0,        // Prioritizes attacking the player
+        Core = 1,          // Ignores player and rushes the Arcane Core
+        HybridClosest = 2  // Targets whichever is closer (Player or Core)
     }
 
     /// <summary>
@@ -34,6 +53,7 @@ namespace HappyShoot.Domain.Entities
         public bool IsRanged { get; }
         public float PreferredDistance { get; }
         public float AttackInterval { get; }
+        public MonsterTargetType DefaultTargetType { get; }
 
         public MonsterDefinition(
             MonsterType type,
@@ -46,7 +66,8 @@ namespace HappyShoot.Domain.Entities
             int goldValue,
             bool isRanged = false,
             float preferredDistance = 0f,
-            float attackInterval = 1.5f)
+            float attackInterval = 1.5f,
+            MonsterTargetType defaultTargetType = MonsterTargetType.Player)
         {
             Type = type;
             Name = name;
@@ -59,6 +80,7 @@ namespace HappyShoot.Domain.Entities
             IsRanged = isRanged;
             PreferredDistance = preferredDistance;
             AttackInterval = attackInterval;
+            DefaultTargetType = defaultTargetType;
         }
 
         public static MonsterDefinition Slime => new MonsterDefinition(
@@ -101,6 +123,32 @@ namespace HappyShoot.Domain.Entities
         public static MonsterDefinition Reaper => new MonsterDefinition(
             MonsterType.Reaper, "Reaper", baseMaxHealth: 950f, baseMoveSpeed: 3.8f, baseDamage: 60f, radius: 0.55f, expValue: 45, goldValue: 55);
 
+        // Act 2 Bastion Siege Monsters
+        public static MonsterDefinition BatteringRamGolem => new MonsterDefinition(
+            MonsterType.BatteringRamGolem, "Battering Ram Golem", baseMaxHealth: 3500f, baseMoveSpeed: 1.1f, baseDamage: 50f, radius: 0.85f, expValue: 60, goldValue: 80, defaultTargetType: MonsterTargetType.Core);
+
+        public static MonsterDefinition BomberGoblin => new MonsterDefinition(
+            MonsterType.BomberGoblin, "Bomber Goblin", baseMaxHealth: 450f, baseMoveSpeed: 4.0f, baseDamage: 0f, radius: 0.45f, expValue: 20, goldValue: 30, defaultTargetType: MonsterTargetType.Core);
+
+        public static MonsterDefinition IroncladPhalanx => new MonsterDefinition(
+            MonsterType.IroncladPhalanx, "Ironclad Phalanx", baseMaxHealth: 1800f, baseMoveSpeed: 1.6f, baseDamage: 25f, radius: 0.65f, expValue: 40, goldValue: 50, defaultTargetType: MonsterTargetType.HybridClosest);
+
+        public static MonsterDefinition BoneMortar => new MonsterDefinition(
+            MonsterType.BoneMortar, "Bone Mortar", baseMaxHealth: 800f, baseMoveSpeed: 0.9f, baseDamage: 35f, radius: 0.50f, expValue: 35, goldValue: 45, isRanged: true, preferredDistance: 10.0f, attackInterval: 3.5f, defaultTargetType: MonsterTargetType.Core);
+
+        // Act 2 Boss Balthazar
+        public static MonsterDefinition BossDreadJuggernaut => new MonsterDefinition(
+            MonsterType.BossDreadJuggernaut, "Dread Juggernaut", baseMaxHealth: 65000f, baseMoveSpeed: 1.4f, baseDamage: 55f, radius: 1.6f, expValue: 1500, goldValue: 5000, isRanged: true, preferredDistance: 6.0f, attackInterval: 2.5f, defaultTargetType: MonsterTargetType.Core);
+
+        public static MonsterDefinition BossBerserkBalthazar => new MonsterDefinition(
+            MonsterType.BossBerserkBalthazar, "Iron Warlord Balthazar", baseMaxHealth: 40000f, baseMoveSpeed: 3.8f, baseDamage: 70f, radius: 1.1f, expValue: 2500, goldValue: 10000, isRanged: false, preferredDistance: 0f, attackInterval: 0.8f, defaultTargetType: MonsterTargetType.HybridClosest);
+
+        // Act 2 Step 5 Rail Shooter Pursuit Monster
+        public static MonsterDefinition PursuitGargoyle => new MonsterDefinition(
+            MonsterType.PursuitGargoyle, "Pursuit Gargoyle", baseMaxHealth: 450f, baseMoveSpeed: 5.0f, baseDamage: 25f, radius: 0.45f, expValue: 25, goldValue: 35, defaultTargetType: MonsterTargetType.HybridClosest);
+
+        public static MonsterDefinition GetDefinition(MonsterType type) => FromConfig(type, null);
+
         public static MonsterDefinition CreateBoss(string name, float hp, float speed, float damage, int exp, int gold)
         {
             return new MonsterDefinition(MonsterType.Boss, name, hp, speed, damage, radius: 1.0f, exp, gold, isRanged: false, preferredDistance: 0f, attackInterval: 1.2f);
@@ -108,12 +156,12 @@ namespace HappyShoot.Domain.Entities
 
         public static MonsterDefinition CreateBoss3(string name, float hp, float speed, float damage, int exp, int gold)
         {
-            return new MonsterDefinition(MonsterType.Boss3, name, hp, speed, damage, radius: 1.2f, exp, gold, isRanged: true, preferredDistance: 4.5f, attackInterval: 1.0f);
+            return new MonsterDefinition(MonsterType.Boss3, name, hp, speed, damage, radius: 1.25f, exp, gold, isRanged: true, preferredDistance: 5.5f, attackInterval: 1.8f);
         }
 
         public static MonsterDefinition CreateBoss2(string name, float hp, float speed, float damage, int exp, int gold)
         {
-            return new MonsterDefinition(MonsterType.Boss2, name, hp, speed, damage, radius: 1.1f, exp, gold, isRanged: true, preferredDistance: 3.5f, attackInterval: 1.0f);
+            return new MonsterDefinition(MonsterType.Boss2, name, hp, speed, damage, radius: 1.1f, exp, gold, isRanged: false, preferredDistance: 0f, attackInterval: 1.0f);
         }
 
         public static MonsterDefinition FromConfig(MonsterType type, MonsterTuningConfigData cfg)
@@ -122,16 +170,26 @@ namespace HappyShoot.Domain.Entities
             {
                 switch (type)
                 {
-                    case MonsterType.Bat: return Bat;
-                    case MonsterType.Skeleton: return Skeleton;
-                    case MonsterType.Golem: return Golem;
-                    case MonsterType.FireImp: return FireImp;
-                    case MonsterType.ToxicSpider: return ToxicSpider;
-                    case MonsterType.DarkKnight: return DarkKnight;
+                    case MonsterType.Boss: return CreateBoss("Goblin King", 1200f, 2.0f, 25f, 40, 100);
+                    case MonsterType.Boss2: return CreateBoss2("Dragon Fiend", 7500f, 2.6f, 50f, 200, 800);
+                    case MonsterType.Boss3: return CreateBoss3("Arch-Lich Malakar", 45000f, 2.8f, 80f, 800, 3000);
+                    case MonsterType.BossDreadJuggernaut: return BossDreadJuggernaut;
+                    case MonsterType.BossBerserkBalthazar: return BossBerserkBalthazar;
+                    case MonsterType.Bat: return new MonsterDefinition(MonsterType.Bat, "Bat", 15f, 3.2f, 8f, 0.3f, 1, 1);
+                    case MonsterType.Skeleton: return new MonsterDefinition(MonsterType.Skeleton, "Skeleton", 35f, 1.4f, 12f, 0.45f, 2, 2, isRanged: true, preferredDistance: 4.5f, attackInterval: 2.0f);
+                    case MonsterType.Golem: return new MonsterDefinition(MonsterType.Golem, "Golem", 120f, 0.9f, 20f, 0.7f, 5, 5);
+                    case MonsterType.FireImp: return new MonsterDefinition(MonsterType.FireImp, "Fire Imp", 50f, 2.4f, 15f, 0.38f, 3, 3);
+                    case MonsterType.ToxicSpider: return new MonsterDefinition(MonsterType.ToxicSpider, "Toxic Spider", 90f, 1.8f, 18f, 0.52f, 4, 4);
+                    case MonsterType.DarkKnight: return new MonsterDefinition(MonsterType.DarkKnight, "Dark Knight", 220f, 1.2f, 30f, 0.75f, 8, 8, isRanged: true, preferredDistance: 4.8f, attackInterval: 2.5f);
                     case MonsterType.Wraith: return Wraith;
                     case MonsterType.Necromancer: return Necromancer;
                     case MonsterType.Abomination: return Abomination;
                     case MonsterType.Reaper: return Reaper;
+                    case MonsterType.BatteringRamGolem: return BatteringRamGolem;
+                    case MonsterType.BomberGoblin: return BomberGoblin;
+                    case MonsterType.IroncladPhalanx: return IroncladPhalanx;
+                    case MonsterType.BoneMortar: return BoneMortar;
+                    case MonsterType.PursuitGargoyle: return PursuitGargoyle;
                     default: return Slime;
                 }
             }
@@ -152,6 +210,22 @@ namespace HappyShoot.Domain.Entities
                     return new MonsterDefinition(MonsterType.DarkKnight, "Dark Knight", cfg.DarkKnight.MaxHealth, cfg.DarkKnight.MoveSpeed, cfg.DarkKnight.ContactDamage, 0.75f, cfg.DarkKnight.ExpValue, cfg.DarkKnight.GoldValue, isRanged: true, preferredDistance: 4.8f, attackInterval: 2.5f);
                 case MonsterType.Boss:
                     return CreateBoss("Goblin King", cfg.Boss.MaxHealth, cfg.Boss.MoveSpeed, cfg.Boss.ContactDamage, cfg.Boss.ExpValue, cfg.Boss.GoldValue);
+                case MonsterType.Boss2:
+                    return CreateBoss2("Dragon Fiend", cfg.Boss2 != null ? cfg.Boss2.MaxHealth : 7500f, cfg.Boss2 != null ? cfg.Boss2.MoveSpeed : 2.6f, cfg.Boss2 != null ? cfg.Boss2.ContactDamage : 50f, cfg.Boss2 != null ? cfg.Boss2.ExpValue : 200, cfg.Boss2 != null ? cfg.Boss2.GoldValue : 800);
+                case MonsterType.Boss3:
+                    return CreateBoss3("Arch-Lich Malakar", cfg.Boss3 != null ? cfg.Boss3.MaxHealth : 45000f, cfg.Boss3 != null ? cfg.Boss3.MoveSpeed : 2.8f, cfg.Boss3 != null ? cfg.Boss3.ContactDamage : 80f, cfg.Boss3 != null ? cfg.Boss3.ExpValue : 800, cfg.Boss3 != null ? cfg.Boss3.GoldValue : 3000);
+                case MonsterType.BossDreadJuggernaut:
+                    return BossDreadJuggernaut;
+                case MonsterType.BossBerserkBalthazar:
+                    return BossBerserkBalthazar;
+                case MonsterType.BatteringRamGolem:
+                    return BatteringRamGolem;
+                case MonsterType.BomberGoblin:
+                    return BomberGoblin;
+                case MonsterType.IroncladPhalanx:
+                    return IroncladPhalanx;
+                case MonsterType.BoneMortar:
+                    return BoneMortar;
                 case MonsterType.Slime:
                 default:
                     return new MonsterDefinition(MonsterType.Slime, "Slime", cfg.Slime.MaxHealth, cfg.Slime.MoveSpeed, cfg.Slime.ContactDamage, 0.4f, cfg.Slime.ExpValue, cfg.Slime.GoldValue);

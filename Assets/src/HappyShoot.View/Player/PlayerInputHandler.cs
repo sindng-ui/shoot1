@@ -24,6 +24,21 @@ namespace HappyShoot.View.Player
         private const float JumpSpeed = 12.0f;
         private const float Gravity = -28f;
 
+        // Action input suppression (e.g. popup closed with Space/Enter)
+        private static int _suppressActionUntilFrame = -1;
+        private static float _suppressActionUntilTime = -1f;
+        private bool _wasPausedLastFrame = false;
+
+        /// <summary>
+        /// Suppresses trigger actions (Dash, Jump) for a short duration/frames.
+        /// Useful when closing full-screen popups (e.g. Treasure Chest) with Space/Gamepad South so the input isn't consumed by in-game actions.
+        /// </summary>
+        public static void SuppressActionInputs(float durationSeconds = 0.15f)
+        {
+            _suppressActionUntilFrame = Time.frameCount + 2;
+            _suppressActionUntilTime = Time.unscaledTime + durationSeconds;
+        }
+
         private void Awake()
         {
             _playerView = GetComponent<PlayerView>();
@@ -48,6 +63,20 @@ namespace HappyShoot.View.Player
         {
             if (IsInputLocked || _playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead)
                 return;
+
+            // 0. Game Paused Guard (Menus, Popups, Time.timeScale == 0)
+            if (Time.timeScale <= 0.0001f)
+            {
+                _wasPausedLastFrame = true;
+                return;
+            }
+
+            bool justUnpaused = _wasPausedLastFrame;
+            _wasPausedLastFrame = false;
+
+            bool isActionSuppressed = justUnpaused
+                || Time.frameCount <= _suppressActionUntilFrame
+                || Time.unscaledTime < _suppressActionUntilTime;
 
             float horizontal = 0f;
             float vertical = 0f;
@@ -96,9 +125,11 @@ namespace HappyShoot.View.Player
                     return;
                 }
 
-                bool jumpPressed = (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame))
+                bool jumpPressed = !isActionSuppressed && (
+                    (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame))
                     || (gamepad != null && (gamepad.dpad.up.wasPressedThisFrame || gamepad.buttonSouth.wasPressedThisFrame))
-                    || (_touchJoystick != null && _touchJoystick.InputVector.y > 0.65f);
+                    || (_touchJoystick != null && _touchJoystick.InputVector.y > 0.65f)
+                );
 
                 if (jumpPressed)
                 {
@@ -153,9 +184,11 @@ namespace HappyShoot.View.Player
 
             // 5. Spacebar / Gamepad Dash Trigger
             // Note: In Side-Scroll mode, Space is dedicated to Jump. Spacebar dash is top-down only.
-            bool dashTriggered = (!IsSideScrollMode && keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
+            bool dashTriggered = !isActionSuppressed && (
+                (!IsSideScrollMode && keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
                 || (!IsSideScrollMode && gamepad != null && gamepad.buttonSouth.wasPressedThisFrame)
-                || (gamepad != null && gamepad.rightTrigger.wasPressedThisFrame);
+                || (gamepad != null && gamepad.rightTrigger.wasPressedThisFrame)
+            );
 
             if (dashTriggered && _dashController != null)
             {

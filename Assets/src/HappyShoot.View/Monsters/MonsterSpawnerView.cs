@@ -51,6 +51,13 @@ namespace HappyShoot.View.Monsters
         public MonsterSpawner DomainSpawner => _domainSpawner;
         public SpatialGrid2D<MonsterEntity> MonsterGrid => _monsterGrid;
         public bool IsSpawningSuppressed { get; set; } = false;
+        public ArcaneCoreEntity ActiveCore => _domainSpawner?.ActiveCore;
+
+        public void SetActiveCore(ArcaneCoreEntity core)
+        {
+            if (_domainSpawner != null) _domainSpawner.ActiveCore = core;
+            _enemyProjManager?.SetActiveCore(core);
+        }
 
         public void SetEnemyProjectileManager(EnemyProjectileManagerView mgr) => _enemyProjManager = mgr;
         public void SetLevelSystem(HappyShoot.Domain.Leveling.LevelSystem levelSystem) => _levelSystem = levelSystem;
@@ -242,7 +249,23 @@ namespace HappyShoot.View.Monsters
                         float dist = Mathf.Sqrt(dx * dx + dy * dy);
                         Vector2 dir = dist > 0.001f ? new Vector2(dx / dist, dy / dist) : Vector2.left;
 
-                        if (m.Type == MonsterType.DarkKnight)
+                        if (m.Type == MonsterType.BoneMortar)
+                        {
+                            Vector2 targetPos = new Vector2(playerPos.X, playerPos.Y);
+                            if (ActiveCore != null && ActiveCore.IsActive && !ActiveCore.IsDead)
+                            {
+                                targetPos = new Vector2(ActiveCore.Position.X, ActiveCore.Position.Y);
+                            }
+                            float mortDx = targetPos.x - m.Position.X;
+                            float mortDy = targetPos.y - m.Position.Y;
+                            float mortDist = Mathf.Sqrt(mortDx * mortDx + mortDy * mortDy);
+                            Vector2 mortDir = mortDist > 0.001f ? new Vector2(mortDx / mortDist, mortDy / mortDist) : Vector2.left;
+
+                            _enemyProjManager.SpawnMortarShellProjectile(
+                                new Vector2(m.Position.X, m.Position.Y), mortDir,
+                                speed: 3.2f, damage: m.ContactDamage * 1.5f);
+                        }
+                        else if (m.Type == MonsterType.DarkKnight)
                         {
                             float dkProjSpeed = monsterCfg != null ? monsterCfg.DarkKnight.ProjectileSpeed : 4.4f;
                             float dkProjDmg = monsterCfg != null ? monsterCfg.DarkKnight.ProjectileDamage : 20.0f;
@@ -309,8 +332,14 @@ namespace HappyShoot.View.Monsters
             else if (_phaseCtrl.CurrentPhase == WavePhaseController.Phase.Boss2Spawned && !_spawnedBoss2)
             {
                 _spawnedBoss2 = true;
+                float hp = (monsterCfg != null && monsterCfg.Boss2 != null ? monsterCfg.Boss2.MaxHealth : 7500f) * hpScale;
+                float spd = monsterCfg != null && monsterCfg.Boss2 != null ? monsterCfg.Boss2.MoveSpeed : 2.6f;
+                float dmg = monsterCfg != null && monsterCfg.Boss2 != null ? monsterCfg.Boss2.ContactDamage : 50f;
+                int exp = monsterCfg != null && monsterCfg.Boss2 != null ? monsterCfg.Boss2.ExpValue : 200;
+                int gold = monsterCfg != null && monsterCfg.Boss2 != null ? monsterCfg.Boss2.GoldValue : 800;
+
                 var boss = _domainSpawner.SpawnBoss(playerPos, "Dragon Fiend",
-                    hp: 7500f * hpScale, speed: 2.6f, damage: 50f, exp: 200, gold: 800, type: MonsterType.Boss2);
+                    hp: hp, speed: spd, damage: dmg, exp: exp, gold: gold, type: MonsterType.Boss2);
                 GetOrCreateView(boss);
                 _activeBoss = boss;
                 _laserManager.SetActiveBoss(boss);
@@ -320,9 +349,14 @@ namespace HappyShoot.View.Monsters
             else if (_phaseCtrl.CurrentPhase == WavePhaseController.Phase.Boss3Spawned && !_spawnedBoss3)
             {
                 _spawnedBoss3 = true;
-                // Arch-Lich Malakar: Menacing Final Boss! 45,000 HP, 2.8 Speed, 80 Damage!
+                float hp = (monsterCfg != null && monsterCfg.Boss3 != null ? monsterCfg.Boss3.MaxHealth : 45000f) * hpScale;
+                float spd = monsterCfg != null && monsterCfg.Boss3 != null ? monsterCfg.Boss3.MoveSpeed : 2.8f;
+                float dmg = monsterCfg != null && monsterCfg.Boss3 != null ? monsterCfg.Boss3.ContactDamage : 80f;
+                int exp = monsterCfg != null && monsterCfg.Boss3 != null ? monsterCfg.Boss3.ExpValue : 800;
+                int gold = monsterCfg != null && monsterCfg.Boss3 != null ? monsterCfg.Boss3.GoldValue : 3000;
+
                 var boss = _domainSpawner.SpawnBoss(playerPos, "Arch-Lich Malakar",
-                    hp: 45000f * hpScale, speed: 2.8f, damage: 80f, exp: 800, gold: 3000, type: MonsterType.Boss3);
+                    hp: hp, speed: spd, damage: dmg, exp: exp, gold: gold, type: MonsterType.Boss3);
                 GetOrCreateView(boss);
                 _activeBoss = boss;
                 _laserManager.SetActiveBoss(boss);
@@ -486,6 +520,18 @@ namespace HappyShoot.View.Monsters
         {
             if (entity == null) return;
             GetOrCreateView(entity);
+        }
+
+        /// <summary>
+        /// Spawns an Act 2 Siege Monster by type at the specified position and binds its view.
+        /// </summary>
+        public MonsterEntity SpawnSiegeMonster(MonsterType type, Vector2D pos)
+        {
+            if (_domainSpawner == null) return null;
+            var def = MonsterDefinition.GetDefinition(type);
+            var monster = _domainSpawner.SpawnByDefinition(def, pos);
+            EnsureViewForEntity(monster);
+            return monster;
         }
     }
 }

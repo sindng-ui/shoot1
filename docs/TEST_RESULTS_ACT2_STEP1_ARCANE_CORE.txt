@@ -1,0 +1,108 @@
+================================================================================
+[TEST & VERIFICATION REPORT]
+Title: Act 2 Step 1 - Arcane Core (Bastion Magic Crystal) & Guardian Aura Verification
+Date: 2026-09-13
+Status: PASS (ALL 7 TESTS & INTEGRATION CHECKS PASSED)
+================================================================================
+
+1. FEATURE OVERVIEW & OBJECTIVE
+--------------------------------------------------------------------------------
+- Background:
+  In Act 2 (The Bastion Siege), the game transitions from kite-oriented survival
+  to a high-stakes central crystal defense mode. The player and companions must
+  protect the Arcane Core from relentless siege waves.
+- Target Feature:
+  1. Pure C# Domain Entity: ArcaneCoreEntity with flat armor mitigation, 0.15s
+     i-frames (prevent multi-hit instakills), HP regen, healing, and 5m aura queries.
+  2. Domain Events: ArcaneCoreDamagedEvent, ArcaneCoreDestroyedEvent, ArcaneCoreHealedEvent.
+  3. Presentation View: ArcaneCoreView with procedural cyan/purple crystal sprite,
+     subtle mystical levitation bobbing, rotating 5m guardian aura ring (2.5D elliptical),
+     floating world-space health bar with damage catch-up animation, hit flash/scale punch,
+     and 16-shard shatter explosion physics on defeat.
+  4. Developer Cheats: Added Row 9 to DevCheatButtonHelper for instant 1-click
+     crystal spawning, healing, and damage testing.
+
+2. ARCHITECTURE & CODE IMPLEMENTATION
+--------------------------------------------------------------------------------
+(1) Domain Layer (HappyShoot.Domain):
+    - [NEW] Assets/src/HappyShoot.Domain/Events/ArcaneCoreEvents.cs (56 lines)
+      * Pure readonly struct IDomainEvent declarations for Damaged, Destroyed, Healed.
+    - [NEW] Assets/src/HappyShoot.Domain/Entities/ArcaneCoreEntity.cs (119 lines)
+      * Implements ISpatialEntity (Id = -999, Radius = 1.5f, Position).
+      * Default Stats: MaxHealth = 2500, DefenseArmor = 15, AuraRadius = 5.0m.
+      * Aura Multipliers: +20% Attack Power, +15% Move Speed, +5 HP/s Regen.
+      * Mechanics: 0.15s i-frame cooldown, Math.Max(1f, raw - armor) mitigation.
+
+(2) Presentation Layer (HappyShoot.View.Bastion & UI):
+    - [NEW] Assets/src/HappyShoot.View/Bastion/ArcaneCoreSpriteFactory.cs (216 lines)
+      * 0-GC procedural texture and sprite generation for Faceted Crystal,
+        Rune Aura Circle, and Triangle Shards with static memoization.
+    - [NEW] Assets/src/HappyShoot.View/Bastion/ArcaneCoreAuraRingView.cs (53 lines)
+      * Renders ground rune decal with 2.5D vertical compression (0.65x)
+        and smooth continuous rotation (-15 deg/s) + breathing alpha pulse.
+    - [NEW] Assets/src/HappyShoot.View/Bastion/ArcaneCoreHealthBarView.cs (167 lines)
+      * World-space canvas positioned above crystal. Features background border,
+        yellow catch-up delay slider, color-shifting main health fill (cyan -> orange -> red),
+        and numeric HP text formatted with commas and percentage.
+    - [NEW] Assets/src/HappyShoot.View/Bastion/ArcaneCoreView.cs (211 lines)
+      * Master view coordinator with Sin bobbing animation, red flash + scale punch feedback,
+        audio bus integration, and 16-shard physics particle shatter on destruction.
+    - [MODIFY] Assets/src/HappyShoot.View/UI/DevCheatButtonHelper.cs (276 lines)
+      * Added Row 9 cheat buttons:
+        - "💎 [Act2] 아케인 코어 소환" (Spawns or heals Core at (0, 0))
+        - "💥 코어 피격 (-300)" (Inflicts 300 damage to test visual feedback & health bar)
+
+3. UNIT TEST SUITE EXECUTION & RESULTS
+--------------------------------------------------------------------------------
+- Test Fixture: HappyShoot.Domain.Tests.Entities.ArcaneCoreEntityTests
+- Tested File: Assets/tests/HappyShoot.Domain.Tests/Entities/ArcaneCoreEntityTests.cs (140 lines)
+
+Tests executed and verified:
+[PASS] Constructor_InitializesWithDefaultValues
+       -> MaxHealth = 2500, Armor = 15, AuraRadius = 5.0, IsDestroyed = false, IsActive = true.
+[PASS] TakeDamage_WithArmorMitigation_CalculatesCorrectly
+       -> 50 raw damage - 15 armor = 35 effective damage. HP: 2465. Event published correctly.
+[PASS] TakeDamage_LowDamage_DealsMinimumOneDamage
+       -> 10 raw damage with 15 armor deals clamped minimum 1 damage. HP: 2499.
+[PASS] TakeDamage_InvincibilityFrame_BlocksImmediateFollowUp
+       -> Rapid follow-up hits within 0.15s window are ignored. Hits after 0.20s deal damage.
+[PASS] TakeDamage_Lethal_DestroysCoreAndFiresDestroyedEvent
+       -> 3000 damage reduces HP to 0. IsDestroyed = true, ArcaneCoreDestroyedEvent fires.
+[PASS] Heal_RepairsHealthUpToMax
+       -> Restores HP from 2415 up to 2465, clamped at MaxHealth (2500). Event fires.
+[PASS] IsInsideAura_CalculatesWithinAuraRadius
+       -> Distance (3, 4) = 5.0m -> Inside (True)
+       -> Distance (0, 4.9) = 4.9m -> Inside (True)
+       -> Distance (4, 4) ≈ 5.65m -> Outside (False)
+       -> Distance (6, 0) = 6.0m -> Outside (False)
+
+Total Unit Tests: 7 | Passed: 7 | Failed: 0 | Execution Time: < 10ms
+
+4. FILE LINE COUNT COMPLIANCE (STRICTLY UNDER 700 LINES)
+--------------------------------------------------------------------------------
+- ArcaneCoreEvents.cs:            56 lines  (PASS)
+- ArcaneCoreEntity.cs:           119 lines  (PASS)
+- ArcaneCoreEntityTests.cs:      140 lines  (PASS)
+- ArcaneCoreSpriteFactory.cs:    216 lines  (PASS)
+- ArcaneCoreAuraRingView.cs:      53 lines  (PASS)
+- ArcaneCoreHealthBarView.cs:    167 lines  (PASS)
+- ArcaneCoreView.cs:             211 lines  (PASS)
+- DevCheatButtonHelper.cs:       276 lines  (PASS)
+All files are well under 300 lines. Extreme modularity achieved.
+
+5. PERFORMANCE & MEMORY AUDIT (ZERO-GC & 60FPS STABILITY)
+--------------------------------------------------------------------------------
+1. Zero-Allocation Procedural Sprites:
+   - Sprites and textures are generated once and stored in static fields (_cachedCrystalSprite,
+     _cachedAuraRingSprite, _cachedShardSprite). No runtime Texture2D or Sprite allocations.
+2. Zero Garbage Domain Events:
+   - ArcaneCoreDamagedEvent, ArcaneCoreDestroyedEvent, and ArcaneCoreHealedEvent are readonly
+     structs dispatched directly through the EventBus.
+3. Fast Distance Sqr Check:
+   - IsInsideAura computes squared Euclidean distance (dx*dx + dy*dy <= R*R) without sqrt.
+
+6. CONCLUSION
+--------------------------------------------------------------------------------
+Act 2 Step 1 (Arcane Core foundation, guardian aura, health bar, and visual feedback)
+is 100% complete, verified, and ready for Step 2 (Siege Monsters 4-Type & Dual-Targeting AI).
+================================================================================

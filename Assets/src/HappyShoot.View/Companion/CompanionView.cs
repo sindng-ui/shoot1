@@ -42,6 +42,8 @@ namespace HappyShoot.View.Companion
         private bool _isRegrouping = false;
         private Vector3 _regroupTarget;
         private float _charScaleMultiplier = 1.0f;
+        private CompanionSpeechBubbleView _speechBubble;
+        private CompanionTacticsMode _lastTacticsMode = CompanionTacticsMode.Assault;
 
         public void Initialize(
             CompanionEntity entity,
@@ -106,6 +108,11 @@ namespace HappyShoot.View.Companion
                 _slashEffect.Initialize(_weaponPivotGo, _weaponSr, _bodySr);
             }
 
+            // 5. Overhead Tactical Speech Bubble
+            var bubbleGo = new GameObject("SpeechBubble");
+            _speechBubble = bubbleGo.AddComponent<CompanionSpeechBubbleView>();
+            _speechBubble.Initialize(transform);
+
             _lastPos = transform.position;
             RefreshCharacterScaleFromConfig();
         }
@@ -139,11 +146,34 @@ namespace HappyShoot.View.Companion
                 Entity.PassiveScale = compCfg.PassiveScale;
             }
 
+            // Check tactical stance mode change and trigger dynamic overhead speech
+            if (Entity.TacticsMode != _lastTacticsMode)
+            {
+                _lastTacticsMode = Entity.TacticsMode;
+                TriggerTacticsSpeech(_lastTacticsMode);
+            }
+
             Entity.Update(dt);
 
             UpdateCombat(dt, compCfg);
             UpdatePositionAndAnimation(dt, compCfg);
             _slashEffect?.UpdateSlash(dt);
+        }
+
+        private void TriggerTacticsSpeech(CompanionTacticsMode mode)
+        {
+            if (_speechBubble == null) return;
+
+            if (mode == CompanionTacticsMode.DefendCore)
+            {
+                string msg = (Entity.Type == CompanionType.Warrior) ? "코어는 내가 지킨다!" : "코어 접근자부터 저격!";
+                _speechBubble.ShowMessage(msg, new Color(0.35f, 0.90f, 1.0f));
+            }
+            else
+            {
+                string msg = (Entity.Type == CompanionType.Warrior) ? "적들을 쓸어버린다!" : "자유 사격 개시!";
+                _speechBubble.ShowMessage(msg, new Color(1.0f, 0.65f, 0.25f));
+            }
         }
 
         public bool IsSideScrollMode { get; set; }
@@ -204,12 +234,33 @@ namespace HappyShoot.View.Companion
                 return;
             }
 
-            float distToPlayer = Vector3.Distance(playerPos, transform.position);
+            var activeCore = _spawnerView != null ? _spawnerView.ActiveCore : null;
+            bool isDefendingCore = (Entity.TacticsMode == CompanionTacticsMode.DefendCore) &&
+                                   (activeCore != null && activeCore.IsActive && !activeCore.IsDead);
+
+            Vector3 anchorPos;
+            Vector2 formation;
+
+            if (isDefendingCore)
+            {
+                anchorPos = new Vector3((float)activeCore.Position.X, (float)activeCore.Position.Y, 0f);
+                // Warrior guards front-right of the core; Ranger provides sniper overwatch from upper-left
+                formation = (Entity.Type == CompanionType.Warrior)
+                    ? new Vector2(1.8f, -0.4f)
+                    : new Vector2(-2.2f, 1.0f);
+            }
+            else
+            {
+                anchorPos = playerPos;
+                formation = _formationOffset;
+            }
+
+            float distToAnchor = Vector3.Distance(anchorPos, transform.position);
 
             // 1. 긴급 워프 (너무 멀리 화면 밖으로 벗어난 경우에만)
-            if (distToPlayer > 16f)
+            if (distToAnchor > 18f)
             {
-                transform.position = playerPos + (Vector3)_formationOffset;
+                transform.position = anchorPos + (Vector3)formation;
                 _lastPos = transform.position;
                 _isRegrouping = false;
                 return;
@@ -221,13 +272,13 @@ namespace HappyShoot.View.Companion
             float regroupRadius = compCfg != null ? compCfg.RegroupRadius : 5.0f;
             float arrivalDist = compCfg != null ? compCfg.RegroupArrivalDistance : 2.6f;
 
-            // 2. 마법사 재합류(Regroup) 상태 판정
-            if (!_isRegrouping && distToPlayer > regroupRadius)
+            // 2. 재합류(Regroup) 상태 판정
+            if (!_isRegrouping && distToAnchor > regroupRadius)
             {
                 _isRegrouping = true;
-                _regroupTarget = playerPos + (Vector3)_formationOffset;
+                _regroupTarget = anchorPos + (Vector3)formation;
             }
-            else if (_isRegrouping && distToPlayer < arrivalDist)
+            else if (_isRegrouping && distToAnchor < arrivalDist)
             {
                 _isRegrouping = false;
             }
@@ -237,8 +288,7 @@ namespace HappyShoot.View.Companion
 
             if (_isRegrouping)
             {
-                // [마법사가 멀리 갔을 때만 마법사 근처로 걸어감 (이동속도는 마법사와 100% 동일)]
-                _regroupTarget = playerPos + (Vector3)_formationOffset;
+                _regroupTarget = anchorPos + (Vector3)formation;
                 moveTargetPos = _regroupTarget;
                 shouldMove = true;
             }
@@ -442,21 +492,40 @@ namespace HappyShoot.View.Companion
             var activeList = _spawnerView.DomainSpawner?.ActiveMonsters;
             if (activeList == null || activeList.Count == 0) return null;
 
+            var activeCore = _spawnerView.ActiveCore;
+            bool isDefendingCore = (Entity.TacticsMode == CompanionTacticsMode.DefendCore) &&
+                                   (activeCore != null && activeCore.IsActive && !activeCore.IsDead);
+
             MonsterEntity closest = null;
-            float minSqrDist = float.MaxValue;
+            float minScore = float.MaxValue;
             Vector2D myPos = Entity.Position;
             Vector2D wizardPos = (_playerView != null && _playerView.Entity != null) ? _playerView.Entity.Position : myPos;
-            Vector2D evalPos = prioritizeProtectWizard ? wizardPos : myPos;
+            Vector2D centerPos = isDefendingCore ? activeCore.Position : (prioritizeProtectWizard ? wizardPos : myPos);
             float maxRangeSqr = maxRange * maxRange;
 
             for (int i = 0; i < activeList.Count; i++)
             {
                 var m = activeList[i];
                 if (m == null || m.IsDead) continue;
-                float sqrDist = (m.Position - myPos).SqrMagnitude;
-                if (sqrDist < minSqrDist)
+
+                float distToMeSqr = (float)(m.Position - myPos).SqrMagnitude;
+                if (distToMeSqr > maxRangeSqr) continue;
+
+                float distToCenter = (float)(m.Position - centerPos).Magnitude;
+                float score = distToCenter;
+
+                if (isDefendingCore)
                 {
-                    minSqrDist = sqrDist;
+                    // Siege monsters threatening the core get massive targeting priority
+                    if (m.Type == MonsterType.BomberGoblin) score -= 4.0f;
+                    else if (m.Type == MonsterType.BatteringRamGolem) score -= 3.5f;
+                    else if (m.Type == MonsterType.BoneMortar) score -= 2.5f;
+                    else if (m.Type == MonsterType.IroncladPhalanx) score -= 2.0f;
+                }
+
+                if (score < minScore)
+                {
+                    minScore = score;
                     closest = m;
                 }
             }

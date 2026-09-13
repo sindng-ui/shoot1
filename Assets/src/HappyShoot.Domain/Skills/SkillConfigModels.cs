@@ -52,6 +52,7 @@ namespace HappyShoot.Domain.Skills
         public GigastormLightningConfig GigastormLightning = new GigastormLightningConfig();
         public BlizzardNovaConfig BlizzardNova = new BlizzardNovaConfig();
         public GlacialCataclysmConfig GlacialCataclysm = new GlacialCataclysmConfig();
+        public WizardStaffOffsetsConfig WizardStaffOffsets = new WizardStaffOffsetsConfig();
 
         // 6. Passive Skills Tuning (9 Total)
         public PassiveConfigData Passives = new PassiveConfigData();
@@ -377,10 +378,63 @@ namespace HappyShoot.Domain.Skills
         public float GiantSpikeInterval = 1.2f;
         public float ShatterDamage = 180f;
         public float DecalOpacity = 0.35f;
-        public bool EnableVortex = true;
+        public bool EnableVortex = false;
         public bool EnableShatter = false;
         public float CameraShakeScale = 0f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
+    }
+
+    [Serializable]
+    public class WizardStaffDirectionOffset
+    {
+        public float OffsetX = 0.26f;
+        public float OffsetY = -0.16f;
+        public float RotationZ = -22f;
+        public int SortingOrder = 17;
+        public float Scale = 1.25f;
+        public bool FlipX = false;
+
+        public WizardStaffDirectionOffset Clone()
+        {
+            return new WizardStaffDirectionOffset
+            {
+                OffsetX = this.OffsetX,
+                OffsetY = this.OffsetY,
+                RotationZ = this.RotationZ,
+                SortingOrder = this.SortingOrder,
+                Scale = this.Scale,
+                FlipX = this.FlipX
+            };
+        }
+    }
+
+    [Serializable]
+    public class WizardStaffOffsetsConfig
+    {
+        // 8 Directions (East: 0°, SouthEast: -45°, South: -90°, SouthWest: -135°, West: 180°, NorthWest: 135°, North: 90°, NorthEast: 45°)
+        public WizardStaffDirectionOffset East = new WizardStaffDirectionOffset { OffsetX = 0.22f, OffsetY = -0.16f, RotationZ = -22f, SortingOrder = 17, Scale = 1.25f, FlipX = false };
+        public WizardStaffDirectionOffset SouthEast = new WizardStaffDirectionOffset { OffsetX = 0.26f, OffsetY = -0.16f, RotationZ = -22f, SortingOrder = 17, Scale = 1.25f, FlipX = false };
+        public WizardStaffDirectionOffset South = new WizardStaffDirectionOffset { OffsetX = 0.28f, OffsetY = -0.16f, RotationZ = -22f, SortingOrder = 17, Scale = 1.25f, FlipX = false };
+        public WizardStaffDirectionOffset SouthWest = new WizardStaffDirectionOffset { OffsetX = -0.26f, OffsetY = -0.16f, RotationZ = 22f, SortingOrder = 17, Scale = 1.25f, FlipX = true };
+        public WizardStaffDirectionOffset West = new WizardStaffDirectionOffset { OffsetX = -0.22f, OffsetY = -0.16f, RotationZ = 22f, SortingOrder = 17, Scale = 1.25f, FlipX = true };
+        public WizardStaffDirectionOffset NorthWest = new WizardStaffDirectionOffset { OffsetX = -0.26f, OffsetY = -0.14f, RotationZ = 22f, SortingOrder = 15, Scale = 1.25f, FlipX = true };
+        public WizardStaffDirectionOffset North = new WizardStaffDirectionOffset { OffsetX = 0.28f, OffsetY = -0.14f, RotationZ = -22f, SortingOrder = 15, Scale = 1.25f, FlipX = false };
+        public WizardStaffDirectionOffset NorthEast = new WizardStaffDirectionOffset { OffsetX = 0.26f, OffsetY = -0.14f, RotationZ = -22f, SortingOrder = 15, Scale = 1.25f, FlipX = false };
+
+        public bool IsCustom = false;
+
+        public WizardStaffDirectionOffset GetOffsetByDirectionIndex(int dirIdx) => dirIdx switch
+        {
+            0 => East,
+            1 => SouthEast,
+            2 => South,
+            3 => SouthWest,
+            4 => West,
+            5 => NorthWest,
+            6 => North,
+            7 => NorthEast,
+            _ => SouthEast
+        };
     }
 
     [Serializable]

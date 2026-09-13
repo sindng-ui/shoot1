@@ -63,6 +63,12 @@ namespace HappyShoot.View.UI
                 SkillTuningUiScaleConfigurator.ConfigureRows(config, container, onRowCreated);
                 return;
             }
+            if (skillId == "wizard_staff_tuning")
+            {
+                var pView = UnityEngine.Object.FindFirstObjectByType<Player.PlayerView>();
+                SkillTuningWizardStaffConfigurator.ConfigureRows(config, container, pView, onRowCreated);
+                return;
+            }
 
             if (skillId == "crit_tuning")
             {
@@ -482,14 +488,46 @@ namespace HappyShoot.View.UI
                     AddRow("🗡️ 암흑 검기 피해량 (Damage)", mConfig.DarkKnight.ProjectileDamage, 5.0f, 100.0f, 1f, v => mConfig.DarkKnight.ProjectileDamage = v);
                     break;
                 case 7:
-                    AddCommonMonsterRows("👹 고블린 킹 (보스)", mConfig.Boss, AddRow);
-                    AddRow("⏱️ 광선 주기 (Laser Interval)", mConfig.Boss.LaserInterval, 3.0f, 20.0f, 1f, v => mConfig.Boss.LaserInterval = v);
-                    AddRow("☄️ 광선 초당 피해 (Laser DPS)", mConfig.Boss.LaserDamage, 5.0f, 100.0f, 5f, v => mConfig.Boss.LaserDamage = v);
-                    AddRow("🌋 장판 공격 주기 (Hazard Interval)", mConfig.Boss.HazardInterval, 3.0f, 20.0f, 0.5f, v => mConfig.Boss.HazardInterval = v);
-                    AddRow("🔥 장판 초당 피해 (Hazard DPS)", mConfig.Boss.HazardDamage, 5.0f, 100.0f, 1f, v => mConfig.Boss.HazardDamage = v);
-                    AddRow("📐 장판 공격 반경 (Hazard Radius)", mConfig.Boss.HazardRadius, 1.5f, 6.0f, 0.1f, v => mConfig.Boss.HazardRadius = v);
+                    AddBossRows("👹 고블린 킹 (보스 1)", mConfig.Boss, AddRow, 20000f);
+                    break;
+                case 8:
+                    AddBossRows("🐉 드래곤 핀드 (보스 2)", mConfig.Boss2, AddRow, 50000f);
+                    break;
+                case 9:
+                    AddBossRows("💀 아크리치 (보스 3)", mConfig.Boss3, AddRow, 200000f);
+                    break;
+                case 10:
+                    if (mConfig.VoidCore != null)
+                    {
+                        AddRow("❤️ 🔮 차원의 핵 최대 체력 (HP)", mConfig.VoidCore.MaxHealth, 100f, 20000f, 50f, v => mConfig.VoidCore.MaxHealth = v, false);
+                        AddRow("💥 🔮 차원의 핵 접촉 피해 (Damage)", mConfig.VoidCore.ContactDamage, 1f, 150f, 1f, v => mConfig.VoidCore.ContactDamage = v, false);
+                        AddRow("💎 🔮 차원의 핵 처치 경험치 (Exp)", mConfig.VoidCore.ExpValue, 1f, 500f, 5f, v => mConfig.VoidCore.ExpValue = (int)v, true);
+                        AddRow("💰 🔮 차원의 핵 처치 골드 (Gold)", mConfig.VoidCore.GoldValue, 1f, 2000f, 10f, v => mConfig.VoidCore.GoldValue = (int)v, true);
+                        AddRow("🔍 🔮 차원의 핵 크기 배율 (Visual Scale)", mConfig.VoidCore.VisualScale, 0.5f, 3.0f, 0.05f, v => mConfig.VoidCore.VisualScale = v, false);
+                    }
                     break;
             }
+        }
+
+        private static void AddBossRows(
+            string prefix,
+            BossStatConfig boss,
+            Action<string, float, float, float, float, Action<float>, bool> AddRow,
+            float maxHpLimit = 50000f)
+        {
+            if (boss == null) return;
+            AddRow($"❤️ {prefix} 최대 체력 (HP)", boss.MaxHealth, 50f, maxHpLimit, 50f, v => boss.MaxHealth = v, false);
+            AddRow($"👟 {prefix} 이동 속도 (Speed)", boss.MoveSpeed, 0.5f, 10.0f, 0.1f, v => boss.MoveSpeed = v, false);
+            AddRow($"💥 {prefix} 접촉 공격력 (Damage)", boss.ContactDamage, 1f, 300f, 1f, v => boss.ContactDamage = v, false);
+            AddRow($"💎 {prefix} 처치 경험치 (Exp)", boss.ExpValue, 1f, 3000f, 5f, v => boss.ExpValue = (int)v, true);
+            AddRow($"💰 {prefix} 처치 골드 (Gold)", boss.GoldValue, 1f, 15000f, 10f, v => boss.GoldValue = (int)v, true);
+            AddRow($"🔍 {prefix} 크기 배율 (Visual Scale)", boss.VisualScale, 0.2f, 3.5f, 0.05f, v => boss.VisualScale = v, false);
+
+            AddRow($"⏱️ {prefix} 광선 주기 (Laser Interval)", boss.LaserInterval, 2.0f, 20.0f, 0.5f, v => boss.LaserInterval = v, false);
+            AddRow($"☄️ {prefix} 광선 초당 피해 (Laser DPS)", boss.LaserDamage, 5.0f, 250.0f, 5f, v => boss.LaserDamage = v, false);
+            AddRow($"🌋 {prefix} 장판 주기 (Hazard Interval)", boss.HazardInterval, 2.0f, 20.0f, 0.5f, v => boss.HazardInterval = v, false);
+            AddRow($"🔥 {prefix} 장판 초당 피해 (Hazard DPS)", boss.HazardDamage, 5.0f, 200.0f, 1f, v => boss.HazardDamage = v, false);
+            AddRow($"📐 {prefix} 장판 반경 (Hazard Radius)", boss.HazardRadius, 1.5f, 8.0f, 0.1f, v => boss.HazardRadius = v, false);
         }
 
         private static void AddCommonMonsterRows(

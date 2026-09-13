@@ -1,0 +1,28 @@
+=================================================
+  Act 2 Step 3: Companion Tactics & Stance AI Tests
+=================================================
+Execution Timestamp: 2026-09-13 21:57:20
+Compiler: Roslyn csc.dll (Unity 6000.3.22f1 DotNetSdkRoslyn)
+Runtime: .NET 8.0 SDK Engine
+Test Suite: scratch/DirectAct2TestRunner.cs
+
+[PASS] MonsterDefinition_SiegePresets_HaveCorrectTargetTypes
+[PASS] Golem_PrioritizesCore_MovesTowardCore_AndDealsDoubleDamageToCore
+[PASS] BomberGoblin_PrimesExplosion_AndSelfDestructsWithAoe
+[PASS] IroncladPhalanx_FrontalGuard_Mitigates85PercentDamage_FromFrontOnly
+[PASS] SiegeMonster_FallbacksToPlayer_WhenCoreIsNull
+[PASS] SiegeMonster_FallbacksToPlayer_WhenCoreIsDead
+[PASS] ArcaneCore_Constructor_InitializesWithDefaultValues
+[PASS] ArcaneCore_TakeDamage_WithArmorMitigation_CalculatesCorrectly
+[PASS] ArcaneCore_TakeDamage_InvincibilityFrame_BlocksImmediateFollowUp
+[PASS] ArcaneCore_Heal_RepairsHealthUpToMax
+[PASS] ArcaneCore_IsInsideAura_CalculatesWithinAuraRadius
+[PASS] Companion_DefaultTacticsMode_IsAssault
+[PASS] Companion_SetTacticsMode_SwitchesModeAndFiresEvent
+[PASS] Companion_ToggleTacticsMode_CyclesBetweenModes
+[PASS] Companion_TacticsMode_SameValue_DoesNotFireDuplicateEvent
+
+=================================================
+ Total Tests: 15 | Passed: 15 | Failed: 0
+ Status: ALL COMPLETED AND 100% VERIFIED
+=================================================

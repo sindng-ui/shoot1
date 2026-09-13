@@ -247,6 +247,11 @@ namespace HappyShoot.View.Utils
             return _frostRingSprite;
         }
 
+        public static void ClearCache()
+        {
+            _magicIconCache.Clear();
+        }
+
         /// <summary>
         /// 80x80 High-Res Icons for Wizard Skills: Fireball, Frost Nova, Chain Lightning.
         /// </summary>

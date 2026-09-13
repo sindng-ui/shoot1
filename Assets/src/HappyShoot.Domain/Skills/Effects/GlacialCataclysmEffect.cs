@@ -23,7 +23,7 @@ namespace HappyShoot.Domain.Skills.Effects
         public float GiantSpikeDamage { get; set; }
         public float GiantSpikeInterval { get; set; }
         public float ShatterDamage { get; set; }
-        public bool EnableVortex { get; set; } = true;
+        public bool EnableVortex { get; set; } = false;
         public bool EnableShatter { get; set; } = false;
 
         public GlacialCataclysmEffect(
@@ -37,7 +37,7 @@ namespace HappyShoot.Domain.Skills.Effects
             float giantSpikeDamage = 120f,
             float giantSpikeInterval = 1.2f,
             float shatterDamage = 180f,
-            bool enableVortex = true,
+            bool enableVortex = false,
             bool enableShatter = false)
         {
             BaseDamage = baseDamage;

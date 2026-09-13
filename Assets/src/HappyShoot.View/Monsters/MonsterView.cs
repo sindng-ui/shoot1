@@ -185,6 +185,69 @@ namespace HappyShoot.View.Monsters
                             _shadowGo.transform.localScale = new Vector3(3.6f, 1.5f, 1f);
                         }
                         break;
+                    case MonsterType.BatteringRamGolem:
+                        _spriteRenderer.sprite = SiegeMonsterSpriteHelper.GetOrCreateBatteringRamGolemSprite();
+                        _baseScale = 2.4f;
+                        if (_shadowGo != null)
+                        {
+                            _shadowGo.transform.localPosition = new Vector3(0f, -0.65f, 0f);
+                            _shadowGo.transform.localScale = new Vector3(2.4f, 1.1f, 1f);
+                        }
+                        break;
+                    case MonsterType.BomberGoblin:
+                        _spriteRenderer.sprite = SiegeMonsterSpriteHelper.GetOrCreateBomberGoblinSprite();
+                        _baseScale = 1.3f;
+                        if (_shadowGo != null)
+                        {
+                            _shadowGo.transform.localPosition = new Vector3(0f, -0.32f, 0f);
+                            _shadowGo.transform.localScale = new Vector3(1.2f, 0.55f, 1f);
+                        }
+                        break;
+                    case MonsterType.IroncladPhalanx:
+                        _spriteRenderer.sprite = SiegeMonsterSpriteHelper.GetOrCreateIroncladPhalanxSprite();
+                        _baseScale = 1.8f;
+                        if (_shadowGo != null)
+                        {
+                            _shadowGo.transform.localPosition = new Vector3(0f, -0.45f, 0f);
+                            _shadowGo.transform.localScale = new Vector3(1.7f, 0.75f, 1f);
+                        }
+                        break;
+                    case MonsterType.BoneMortar:
+                        _spriteRenderer.sprite = SiegeMonsterSpriteHelper.GetOrCreateBoneMortarSprite();
+                        _baseScale = 1.6f;
+                        if (_shadowGo != null)
+                        {
+                            _shadowGo.transform.localPosition = new Vector3(0f, -0.40f, 0f);
+                            _shadowGo.transform.localScale = new Vector3(1.5f, 0.65f, 1f);
+                        }
+                        break;
+                    case MonsterType.BossDreadJuggernaut:
+                        _spriteRenderer.sprite = BalthazarSpriteHelper.GetDreadJuggernautSprite();
+                        _baseScale = 4.0f;
+                        if (_shadowGo != null)
+                        {
+                            _shadowGo.transform.localPosition = new Vector3(0f, -0.95f, 0f);
+                            _shadowGo.transform.localScale = new Vector3(4.2f, 1.8f, 1f);
+                        }
+                        break;
+                    case MonsterType.BossBerserkBalthazar:
+                        _spriteRenderer.sprite = BalthazarSpriteHelper.GetBerserkBalthazarSprite();
+                        _baseScale = 3.2f;
+                        if (_shadowGo != null)
+                        {
+                            _shadowGo.transform.localPosition = new Vector3(0f, -0.75f, 0f);
+                            _shadowGo.transform.localScale = new Vector3(3.2f, 1.4f, 1f);
+                        }
+                        break;
+                    case MonsterType.PursuitGargoyle:
+                        _spriteRenderer.sprite = Utils.Phase3MonsterSpriteHelper.GetOrCreateWraithSprite();
+                        _baseScale = 1.65f;
+                        if (_shadowGo != null)
+                        {
+                            _shadowGo.transform.localPosition = new Vector3(0f, -0.45f, 0f);
+                            _shadowGo.transform.localScale = new Vector3(1.5f, 0.7f, 1f);
+                        }
+                        break;
                     case MonsterType.Slime:
                     default:
                         _spriteRenderer.sprite = SpriteHelper.GetOrCreateSlimeSprite();
@@ -324,7 +387,53 @@ namespace HappyShoot.View.Monsters
                         squashX = -squashY * 0.4f;
                         tiltZ = stomp * 3f;
                         break;
+
+                    case MonsterType.BatteringRamGolem:
+                        // Heavy charge stomp
+                        float ramStep = Mathf.Sin(_animTimer * 0.9f);
+                        tiltZ = ramStep * 3.0f;
+                        squashY = Mathf.Abs(ramStep) * 0.08f;
+                        squashX = -squashY * 0.4f;
+                        break;
+
+                    case MonsterType.BomberGoblin:
+                        // Frantic run & wobble
+                        float bombHop = Mathf.Sin(_animTimer * 2.0f);
+                        tiltZ = bombHop * 7.0f;
+                        squashY = (Mathf.Abs(bombHop) - 0.5f) * 0.15f;
+                        squashX = -squashY * 0.6f;
+                        break;
+
+                    case MonsterType.IroncladPhalanx:
+                        // Rigid steady shield march
+                        float shieldMarch = Mathf.Sin(_animTimer * 0.8f);
+                        tiltZ = shieldMarch * 1.5f;
+                        squashY = Mathf.Abs(shieldMarch) * 0.04f;
+                        squashX = -squashY * 0.3f;
+                        break;
+
+                    case MonsterType.BoneMortar:
+                        // Skeletal trot with cannon recoil
+                        float mortStep = Mathf.Sin(_animTimer * 1.0f);
+                        tiltZ = mortStep * 3.5f;
+                        squashY = Mathf.Abs(mortStep) * 0.05f;
+                        squashX = -squashY * 0.4f;
+                        break;
                 }
+            }
+
+            // Urgent self-destruct warning pulse for Bomber Goblin
+            if (_entity.IsPrimingExplosion)
+            {
+                float primeProgress = 1.0f - Mathf.Clamp01(_entity.ExplosionCountdown / 1.5f);
+                float pulseSpeed = 12f + primeProgress * 16f;
+                float ping = Mathf.PingPong(_animTimer * pulseSpeed, 1f);
+                if (_spriteRenderer != null)
+                {
+                    _spriteRenderer.color = Color.Lerp(new Color(1f, 0.2f, 0.2f, 1f), Color.white, ping);
+                }
+                squashX += primeProgress * 0.35f;
+                squashY += primeProgress * 0.35f;
             }
 
                         float visualScale = GetTuningVisualScale(_entity.Type);
@@ -362,7 +471,11 @@ namespace HappyShoot.View.Monsters
             if (_entity == null) return false;
             return _entity.Type == MonsterType.Skeleton
                 || _entity.Type == MonsterType.Golem
-                || _entity.Type == MonsterType.FireImp;
+                || _entity.Type == MonsterType.FireImp
+                || _entity.Type == MonsterType.BatteringRamGolem
+                || _entity.Type == MonsterType.BomberGoblin
+                || _entity.Type == MonsterType.IroncladPhalanx
+                || _entity.Type == MonsterType.BoneMortar;
         }
 
         private bool _isCritHit = false;

@@ -117,6 +117,111 @@ namespace HappyShoot.View.UI
                         SideScrollModeController.Instance?.EnterSideScrollMode();
                 }, out _);
             currentY -= 35f;
+
+            // Row 9: Act 2 Arcane Core Spawn & Damage Test
+            CreateSmallButton(contentBox.transform, "BtnSpawnCore", "💎 [Act2] 아케인 코어 소환", new Vector2(-90f, currentY), new Vector2(174f, 30f),
+                new Color(0.15f, 0.65f, 0.85f, 1f), () => SpawnOrHealArcaneCore(ctx.PlayerView, ctx.SpawnerView), out _);
+            CreateSmallButton(contentBox.transform, "BtnHurtCore", "💥 코어 피격 (-300)", new Vector2(90f, currentY), new Vector2(174f, 30f),
+                new Color(0.85f, 0.25f, 0.35f, 1f), DamageArcaneCore, out _);
+            currentY -= 35f;
+
+            // Row 10: Act 2 Siege Monsters (Golem & Bomber)
+            CreateSmallButton(contentBox.transform, "BtnSiegeGolem", "🦾 공성 골렘 소환", new Vector2(-90f, currentY), new Vector2(174f, 30f),
+                new Color(0.85f, 0.55f, 0.2f, 1f), () => SpawnSiegeMonster(ctx.SpawnerView, ctx.PlayerView, MonsterType.BatteringRamGolem), out _);
+            CreateSmallButton(contentBox.transform, "BtnBomberGoblin", "💣 자폭 고블린 소환", new Vector2(90f, currentY), new Vector2(174f, 30f),
+                new Color(0.9f, 0.3f, 0.2f, 1f), () => SpawnSiegeMonster(ctx.SpawnerView, ctx.PlayerView, MonsterType.BomberGoblin), out _);
+            currentY -= 35f;
+
+            // Row 11: Act 2 Siege Monsters (Shield & Mortar)
+            CreateSmallButton(contentBox.transform, "BtnIronclad", "🛡️ 철갑 방패병 소환", new Vector2(-90f, currentY), new Vector2(174f, 30f),
+                new Color(0.35f, 0.5f, 0.7f, 1f), () => SpawnSiegeMonster(ctx.SpawnerView, ctx.PlayerView, MonsterType.IroncladPhalanx), out _);
+            CreateSmallButton(contentBox.transform, "BtnMortar", "🎯 해골 박격포병 소환", new Vector2(90f, currentY), new Vector2(174f, 30f),
+                new Color(0.6f, 0.35f, 0.75f, 1f), () => SpawnSiegeMonster(ctx.SpawnerView, ctx.PlayerView, MonsterType.BoneMortar), out _);
+            currentY -= 35f;
+
+            // Row 12: Act 2 Bastion Defense & Boss 1 (Tank)
+            CreateSmallButton(contentBox.transform, "BtnAct2Start", "🏰 [Act2] 요새 수호 시작", new Vector2(-90f, currentY), new Vector2(174f, 30f),
+                new Color(0.1f, 0.75f, 0.6f, 1f), () => Bastion.BastionDefenseController.Instance?.StartBastionDefense(), out _);
+            CreateSmallButton(contentBox.transform, "BtnBossTank", "🚜 [보스1] 공성 전차", new Vector2(90f, currentY), new Vector2(174f, 30f),
+                new Color(0.8f, 0.35f, 0.15f, 1f), () => Bastion.BastionDefenseController.Instance?.SpawnBossPhase1(), out _);
+            currentY -= 35f;
+
+            // Row 13: Act 2 Boss 2 (Berserk Warlord Balthazar)
+            CreateSmallButton(contentBox.transform, "BtnBossBerserk", "🪓 [보스2] 발타자르 본체 소환", new Vector2(0f, currentY), new Vector2(354f, 30f),
+                new Color(0.9f, 0.15f, 0.25f, 1f), () =>
+                {
+                    Vector2 pos = ctx.PlayerView != null
+                        ? new Vector2(ctx.PlayerView.transform.position.x + 5f, ctx.PlayerView.transform.position.y)
+                        : new Vector2(8f, 0f);
+                    Bastion.BastionDefenseController.Instance?.SpawnBossPhase2(pos);
+                }, out _);
+            currentY -= 35f;
+
+            // Row 14: Act 2 Step 5 Dimensional Carriage Rail-Shooter Escape
+            CreateSmallButton(contentBox.transform, "BtnAct2Escape", "🚂 [Act2] 차원 마차 탈출 시작", new Vector2(-90f, currentY), new Vector2(174f, 30f),
+                new Color(0.2f, 0.7f, 0.9f, 1f), () => Bastion.RailShooterEscapeController.Instance?.StartEscape(), out _);
+            CreateSmallButton(contentBox.transform, "BtnCarriageHeal", "🔧 [마차] HP 500 수리", new Vector2(90f, currentY), new Vector2(174f, 30f),
+                new Color(0.25f, 0.8f, 0.4f, 1f), () => Bastion.RailShooterEscapeController.Instance?.ActiveCarriageEntity?.Repair(500f), out _);
+            currentY -= 35f;
+        }
+
+        private static Bastion.ArcaneCoreView _activeCoreView;
+
+        private static void SpawnOrHealArcaneCore(Player.PlayerView playerView, MonsterSpawnerView spawnerView)
+        {
+            if (_activeCoreView != null && _activeCoreView.gameObject != null)
+            {
+                _activeCoreView.Entity?.Heal(500f);
+                Debug.Log("[DevCheat] 💎 Arcane Core already exists! Healed +500 HP!");
+                return;
+            }
+
+            var eventBus = playerView != null ? playerView.EventBus : null;
+            var coreEntity = new HappyShoot.Domain.Entities.ArcaneCoreEntity(
+                startPosition: HappyShoot.Domain.Spatial.Vector2D.Zero,
+                maxHealth: 2500f,
+                defenseArmor: 15f,
+                auraRadius: 5.0f,
+                eventBus: eventBus
+            );
+
+            var coreGo = new GameObject("ArcaneCore");
+            _activeCoreView = coreGo.AddComponent<Bastion.ArcaneCoreView>();
+            _activeCoreView.Initialize(coreEntity, eventBus);
+
+            // Bind core to monster spawner for dual targeting
+            spawnerView?.SetActiveCore(coreEntity);
+
+            Debug.Log("[DevCheat] 💎 [Act 2 Arcane Core] Successfully spawned at (0, 0) and bound to Monster Spawner!");
+        }
+
+        private static void SpawnSiegeMonster(MonsterSpawnerView spawnerView, Player.PlayerView playerView, MonsterType type)
+        {
+            if (spawnerView == null || playerView?.Entity == null) return;
+
+            var playerPos = playerView.Entity.Position;
+            float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            float dist = UnityEngine.Random.Range(4.0f, 6.5f);
+            var spawnPos = new HappyShoot.Domain.Spatial.Vector2D(
+                playerPos.X + Mathf.Cos(angle) * dist,
+                playerPos.Y + Mathf.Sin(angle) * dist
+            );
+
+            var monster = spawnerView.SpawnSiegeMonster(type, spawnPos);
+            Debug.Log($"[DevCheat] ⚔️ Spawned Siege Monster {type} at ({spawnPos.X:F1}, {spawnPos.Y:F1})! Active Monsters: {spawnerView.DomainSpawner?.ActiveCount}");
+        }
+
+        private static void DamageArcaneCore()
+        {
+            if (_activeCoreView != null && _activeCoreView.Entity != null)
+            {
+                _activeCoreView.Entity.TakeDamage(300f);
+                Debug.Log($"[DevCheat] 💥 Damaged Arcane Core for 300! Remaining HP: {_activeCoreView.Entity.CurrentHealth}");
+            }
+            else
+            {
+                Debug.LogWarning("[DevCheat] No active Arcane Core found! Click '[Act2] 아케인 코어 소환' first.");
+            }
         }
 
         public static void UpdateCompanionButtons(CompanionManagerView companionManager)

@@ -37,13 +37,18 @@ namespace HappyShoot.View.Projectiles
 
         private Sprite _boneSprite;
         private Sprite _darkSlashSprite;
+        private Sprite _mortarShellSprite;
         private PlayerView _playerView;
+        private HappyShoot.Domain.Entities.ArcaneCoreEntity _coreEntity;
+
+        public void SetActiveCore(HappyShoot.Domain.Entities.ArcaneCoreEntity core) => _coreEntity = core;
 
         public void Initialize(PlayerView playerView)
         {
             _playerView = playerView;
             _boneSprite = SpriteHelper.GetOrCreateBoneSprite();
             _darkSlashSprite = SpriteHelper.GetOrCreateDarkSlashSprite();
+            _mortarShellSprite = Utils.SiegeMonsterSpriteHelper.GetOrCreateMortarShellSprite();
 
             for (int i = 0; i < PoolCapacity; i++)
             {
@@ -76,6 +81,18 @@ namespace HappyShoot.View.Projectiles
         {
             var sprite = Utils.Phase3MonsterSpriteHelper.GetOrCreateSoulOrbSprite();
             SpawnGeneric(spawnPos, direction, speed, damage, 4.0f, 0.22f, ProjectileType.Bone, sprite, Vector3.one * 1.15f);
+        }
+
+        public void SpawnMortarShellProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.2f, float damage = 25f)
+        {
+            var sprite = _mortarShellSprite ?? Utils.SiegeMonsterSpriteHelper.GetOrCreateMortarShellSprite();
+            SpawnGeneric(spawnPos, direction, speed, damage, 5.0f, 0.35f, ProjectileType.Bone, sprite, Vector3.one * 1.25f);
+        }
+
+        public void SpawnBossFlameProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.5f, float damage = 25f)
+        {
+            var sprite = Utils.Phase3MonsterSpriteHelper.GetOrCreateSoulOrbSprite();
+            SpawnGeneric(spawnPos, direction, speed, damage, 3.2f, 0.28f, ProjectileType.Bone, sprite, Vector3.one * 1.35f);
         }
 
         private void SpawnGeneric(Vector2 spawnPos, Vector2 direction, float speed, float damage, float lifetime, float hitRadiusSqr, ProjectileType type, Sprite sprite, Vector3 scale)
@@ -112,10 +129,12 @@ namespace HappyShoot.View.Projectiles
 
         private void Update()
         {
-            if (_playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead) return;
+            bool hasPlayer = _playerView != null && _playerView.Entity != null && !_playerView.Entity.IsDead;
+            bool hasCore = _coreEntity != null && _coreEntity.IsActive && !_coreEntity.IsDead;
+            if (!hasPlayer && !hasCore) return;
 
-            var playerDomainPos = _playerView.Entity.Position;
-            Vector2 playerPos = new Vector2(playerDomainPos.X, playerDomainPos.Y);
+            Vector2 playerPos = hasPlayer ? new Vector2(_playerView.Entity.Position.X, _playerView.Entity.Position.Y) : Vector2.zero;
+            Vector2 corePos = hasCore ? new Vector2(_coreEntity.Position.X, _coreEntity.Position.Y) : Vector2.zero;
             float dt = Time.deltaTime;
 
             for (int i = 0; i < PoolCapacity; i++)
@@ -134,13 +153,29 @@ namespace HappyShoot.View.Projectiles
                 _projectiles[i].Position = nextPos;
                 _transforms[i].position = nextPos;
 
-                // Collision check against player
-                float dx = nextPos.x - playerPos.x;
-                float dy = nextPos.y - playerPos.y;
-                if (dx * dx + dy * dy <= _projectiles[i].HitRadiusSqr)
+                // Collision check against Arcane Core first if alive
+                if (hasCore)
                 {
-                    _playerView.Entity.TakeDamage(_projectiles[i].Damage);
-                    Despawn(i);
+                    float cdx = nextPos.x - corePos.x;
+                    float cdy = nextPos.y - corePos.y;
+                    if (cdx * cdx + cdy * cdy <= (_projectiles[i].HitRadiusSqr + 0.64f))
+                    {
+                        _coreEntity.TakeDamage(_projectiles[i].Damage);
+                        Despawn(i);
+                        continue;
+                    }
+                }
+
+                // Collision check against player
+                if (hasPlayer)
+                {
+                    float dx = nextPos.x - playerPos.x;
+                    float dy = nextPos.y - playerPos.y;
+                    if (dx * dx + dy * dy <= _projectiles[i].HitRadiusSqr)
+                    {
+                        _playerView.Entity.TakeDamage(_projectiles[i].Damage);
+                        Despawn(i);
+                    }
                 }
             }
         }

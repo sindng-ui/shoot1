@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 95d62d7683ac940449dacff0197479dd
+guid: d7b4c816be8629a4eb170c67362fe28c
 TextureImporter:
   internalIDToNameTable:
   - first:
@@ -60,16 +60,12 @@ TextureImporter:
   textureType: 8
   textureShape: 1
   singleChannelComponent: 0
-  flipbookRows: 1
-  flipbookColumns: 1
-  maxTextureSizeSet: 0
-  compressionQualitySet: 0
-  textureFormatSet: 0
+  flipbook: 0
   ignorePngGamma: 0
-  applyGammaDecoding: 0
-  swizzle: 50462976
   cookieLightType: 0
-  platformSettings:
+  outputFormat: 0
+  alphaSource: 1
+  platforms:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
     maxTextureSize: 2048
@@ -128,7 +124,7 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e2ddce281d74d11f0800000000000000
+      spriteID: 0e7e22112b3225f00800000000000000
       internalID: -1072622171074011858
       vertices: []
       indices: 

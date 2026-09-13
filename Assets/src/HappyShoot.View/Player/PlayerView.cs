@@ -2,8 +2,10 @@ using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Projectiles;
+using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
+using HappyShoot.View.Config;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Player
@@ -291,6 +293,16 @@ namespace HappyShoot.View.Player
                 finalSkillAimDir = Vector2.down;
             }
 
+            // (5) Sandbox / Tuning direction preview override
+            if (_previewDirection.HasValue)
+            {
+                newDir = _previewDirection.Value;
+                if (_previewFacingLeft.HasValue)
+                {
+                    isFacingLeft = _previewFacingLeft.Value;
+                }
+            }
+
             _entity.AimDirection = new Vector2D(finalSkillAimDir.x, finalSkillAimDir.y);
 
             if (_currentViewDir != newDir || _bodySr.sprite == null)
@@ -303,6 +315,19 @@ namespace HappyShoot.View.Player
 
             // Weapon Posture & Class-Specific Animation
             UpdateWeaponAndClassVisuals(dt, finalSkillAimDir, isFacingLeft, newDir);
+        }
+
+        private HeroSpriteHelper.ViewDirection? _previewDirection = null;
+        private bool? _previewFacingLeft = null;
+
+        /// <summary>
+        /// Allows developer sandbox / tuning tools to lock player's view direction for precision weapon positioning.
+        /// Pass null to restore normal dynamic gameplay aiming.
+        /// </summary>
+        public void SetPreviewDirection(HeroSpriteHelper.ViewDirection? dir, bool? facingLeft)
+        {
+            _previewDirection = dir;
+            _previewFacingLeft = facingLeft;
         }
 
         private HeroSpriteHelper.ViewDirection EvaluateViewDirection(float angleDeg)
@@ -347,7 +372,8 @@ namespace HappyShoot.View.Player
                 float castProgress = (_wizardCastPulseTimer > 0f) ? Mathf.Clamp01(1.0f - (_wizardCastPulseTimer / WizardCastPulseDuration)) : 0f;
                 if (_wizardCastPulseTimer > 0f) _wizardCastPulseTimer -= dt;
 
-                var placement = WizardWeaponPlacementHelper.CalculatePlacement(newDir, isFacingLeft, castProgress);
+                var staffOffsets = SkillConfigRepository.Instance?.GetConfig()?.WizardStaffOffsets;
+                var placement = WizardWeaponPlacementHelper.CalculatePlacement(newDir, isFacingLeft, castProgress, staffOffsets);
                 _weaponPivotGo.transform.localPosition = new Vector3(
                     placement.LocalPosition.x * charScale,
                     (placement.LocalPosition.y * charScale) + hop,

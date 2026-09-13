@@ -28,8 +28,24 @@ namespace HappyShoot.View.Companion
 
         public bool IsWarriorActive => _warriorView != null && _warriorView.gameObject.activeSelf;
         public bool IsRangerActive => _rangerView != null && _rangerView.gameObject.activeSelf;
+        public bool HasAnyCompanionActive => IsWarriorActive || IsRangerActive;
+
+        public CompanionView WarriorView => _warriorView;
+        public CompanionView RangerView => _rangerView;
 
         public event Action OnCompanionsChanged;
+
+        public void SetTacticsModeForAll(CompanionTacticsMode mode)
+        {
+            if (IsWarriorActive && _warriorView?.Entity != null)
+            {
+                _warriorView.Entity.SetTacticsMode(mode);
+            }
+            if (IsRangerActive && _rangerView?.Entity != null)
+            {
+                _rangerView.Entity.SetTacticsMode(mode);
+            }
+        }
 
         public void Initialize(
             PlayerView playerView,

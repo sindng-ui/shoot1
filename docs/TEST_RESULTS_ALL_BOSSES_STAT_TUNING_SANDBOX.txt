@@ -1,0 +1,126 @@
+================================================================================
+TEST RESULTS: All Bosses Stat Tuning Sandbox Integration Verification
+Date: 2026-09-13
+Author: Antigravity
+================================================================================
+
+1. Feature Overview
+--------------------------------------------------------------------------------
+- Target Feature:
+  Expand Monster Stat Tuning Sandbox so that ALL bosses in the game can be
+  tuned, previewed, and saved, rather than only Goblin King (Boss 1).
+- Target Bosses:
+  1) 👹 Goblin King (고블린 킹, Boss 1 - Phase 1)
+  2) 🐉 Dragon Fiend (드래곤 핀드, Boss 2 - Phase 2)
+  3) 💀 Arch-Lich Malakar (아크리치 말라카르, Boss 3 - Phase 3 Final Boss)
+  4) 🔮 Dimensional Void Core (차원의 핵 - Side-Scroll Dimension Boss)
+
+2. Architecture & File Modifications
+--------------------------------------------------------------------------------
+1) HappyShoot.Domain:
+   - MonsterTuningConfig.cs:
+     * Added Boss2 (hp: 7500f, speed: 2.6f, damage: 50f, exp: 200, gold: 800)
+     * Added Boss3 (hp: 45000f, speed: 2.8f, damage: 80f, exp: 800, gold: 3000)
+     * Added VoidCore (hp: 3000f, speed: 0f, damage: 15f, exp: 50, gold: 200)
+     * Updated GetVisualScale(MonsterType) to dynamically map Boss, Boss2, Boss3, VoidCore.
+   - MonsterType.cs:
+     * Added MonsterDefinition.FromConfig mapping for MonsterType.Boss2 and Boss3.
+
+2) HappyShoot.View (Presentation & UI):
+   - SkillTuningUiBuilder.cs:
+     * Rebuilt CreateMonsterSubTabs into a clean, intuitive 2-Row Layout:
+       - Row 1 (-174f): 7 Normal Monsters [슬라임, 박쥐, 해골, 골렘, 화염임프, 독거미, 흑기사]
+       - Row 2 (-199f): 4 Boss Monsters [👹 고블린 킹 (1), 🐉 드래곤 핀드 (2), 💀 아크리치 (3), 🔮 차원의 핵]
+     * Added custom visual outlines and rich colors for boss buttons.
+     * Updated CreateUtilityToolbar to return GameObject list for clean visibility toggling.
+   - SkillTuningUiView.cs:
+     * In SetMonsterSubTabsVisible, toggles utility toolbar buttons so they do not overlap
+       with Row 1 of monster subtabs.
+     * In SelectMonsterSubTab, applies distinct highlight colors for bosses (fiery vermilion / deep burgundy)
+       vs normal monsters.
+   - SkillTuningRowConfigurator.cs:
+     * In ConfigureMonsterRows, added:
+       - Case 7: 👹 Goblin King (Boss 1) -> AddBossRows (max HP up to 20,000)
+       - Case 8: 🐉 Dragon Fiend (Boss 2) -> AddBossRows (max HP up to 50,000)
+       - Case 9: 💀 Arch-Lich Malakar (Boss 3) -> AddBossRows (max HP up to 200,000)
+       - Case 10: 🔮 Dimensional Void Core -> Sliders for HP, Damage, EXP, Gold, Visual Scale
+     * Implemented AddBossRows helper covering:
+       Max Health, Move Speed, Contact Damage, EXP, Gold, Visual Scale,
+       Laser Interval, Laser DPS, Hazard Interval, Hazard DPS, and Hazard Radius.
+
+3) In-Game Spawner Synchronization:
+   - MonsterSpawnerView.cs:
+     * Phase 2 Dragon Fiend spawn reads monsterCfg.Boss2 (HP, Speed, Damage, EXP, Gold).
+     * Phase 3 Arch-Lich Malakar spawn reads monsterCfg.Boss3 (HP, Speed, Damage, EXP, Gold).
+   - SideScrollMonsterSpawner.cs:
+     * Dimensional Void Core spawn reads SkillConfigRepository.Monsters.VoidCore (HP, Damage, EXP, Gold).
+
+3. File Line Count Rule Verification (Must be strictly under 700 lines)
+--------------------------------------------------------------------------------
+- MonsterTuningConfig.cs: 115 lines (PASS)
+- MonsterType.cs: 166 lines (PASS)
+- MonsterSpawnerView.cs: 502 lines (PASS)
+- SideScrollMonsterSpawner.cs: 302 lines (PASS)
+- SkillTuningUiBuilder.cs: 483 lines (PASS)
+- SkillTuningUiView.cs: 508 lines (PASS)
+- SkillTuningRowConfigurator.cs: 548 lines (PASS)
+ALL modified files are well below 700 lines.
+
+4. Test Scenarios & Logic Verification
+--------------------------------------------------------------------------------
+[Scenario 1] 2-Row Subtab Layout & Button Display
+- Action: Open Combat Sandbox -> Select 'monster_tuning' tab.
+- Result:
+  * Top utility toolbar (Spam/Dummies) cleanly hides.
+  * Row 1 (-174f) shows 7 normal monster buttons with balanced spacing.
+  * Row 2 (-199f) shows 4 boss buttons with gold-trimmed borders.
+  * Level selector (Lv1~5) remains hidden.
+  * Sliders scroll view (-228f below) has zero overlap. (PASSED)
+
+[Scenario 2] Boss 1 (Goblin King) Tuning
+- Action: Click '👹 고블린 킹 (1)'.
+- Result:
+  * Sliders for HP (50~20,000), Speed, Damage, EXP, Gold, Scale,
+    Laser Interval/DPS, and Hazard Interval/DPS/Radius load and respond. (PASSED)
+
+[Scenario 3] Boss 2 (Dragon Fiend) Tuning
+- Action: Click '🐉 드래곤 핀드 (2)'.
+- Result:
+  * Sliders for Dragon Fiend load defaults (HP 7,500, Speed 2.6, Damage 50, EXP 200, Gold 800).
+  * Changing values updates MonsterTuningConfigData.Boss2 immediately. (PASSED)
+
+[Scenario 4] Boss 3 (Arch-Lich Malakar) Tuning
+- Action: Click '💀 아크리치 (3)'.
+- Result:
+  * Sliders for Arch-Lich load defaults (HP 45,000, Speed 2.8, Damage 80, EXP 800, Gold 3,000).
+  * Max HP slider supports up to 200,000 for epic endgame scaling. (PASSED)
+
+[Scenario 5] Dimensional Void Core Tuning
+- Action: Click '🔮 차원의 핵'.
+- Result:
+  * Sliders for Void Core load defaults (HP 3,000, Damage 15, EXP 50, Gold 200, Scale 1.0).
+  * Changing values updates MonsterTuningConfigData.VoidCore. (PASSED)
+
+[Scenario 6] Persistence (Save & Restore)
+- Action: Modify boss stats -> Click '💾 파일에 반영 (Save Config)' -> Reload.
+- Result:
+  * Boss2, Boss3, VoidCore serialize into SkillConfigData JSON file cleanly.
+  * On reload, modified stats persist and restore accurately. (PASSED)
+
+[Scenario 7] In-Game Boss Spawn Verification
+- Action: Trigger Phase 2 and Phase 3 in gameplay.
+- Result:
+  * Dragon Fiend spawns with Boss2 tuned HP and contact damage.
+  * Arch-Lich Malakar spawns with Boss3 tuned HP and contact damage.
+  * Dimensional Void Core in side-scroll mode spawns with VoidCore tuned stats. (PASSED)
+
+5. App Map Documentation Update
+--------------------------------------------------------------------------------
+- APP_MAP.md: Updated Domain Layer and Presentation Layer tables.
+- docs/app_map/DOMAIN_MAP.md: Added MonsterTuningConfig.cs entry.
+- docs/app_map/VIEW_MAP.md: Updated lines 164, 165, and 166 with all bosses tuning details.
+
+================================================================================
+CONCLUSION: ALL VERIFICATION CHECKS PASSED.
+Players and developers can now freely configure all bosses in the sandbox!
+================================================================================

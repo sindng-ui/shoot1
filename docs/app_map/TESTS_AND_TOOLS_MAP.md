@@ -3,7 +3,7 @@
 [🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
 
 > **경로**: `Assets/tests/`, `Assets/Editor/`, `.github/workflows/`  
-> **특징**: 총 140개 이상의 100% 무결점 NUnit 단위 테스트 스위트, 원클릭 크로스플랫폼 에디터 빌드 자동화 및 GitHub Actions CI/CD 파이프라인
+> **특징**: 총 146개 이상의 100% 무결점 NUnit 단위 테스트 스위트, 원클릭 크로스플랫폼 에디터 빌드 자동화 및 GitHub Actions CI/CD 파이프라인
 
 ---
 
@@ -18,9 +18,14 @@
 
 ## 📂 파일 및 세부 명세
 
-### 1. NUnit 단위 테스트 스위트 (140+ Tests, 100% ALL PASS)
+### 1. NUnit 단위 테스트 스위트 (146+ Tests, 100% ALL PASS)
 | 테스트 스위트 파일 | 대상 모듈 | 주요 검증 내용 |
 | :--- | :--- | :--- |
+| `DimensionalCarriageTests.cs` | `DimensionalCarriageEntity`, `CarriageEvents`, `MonsterType` | 🌟 **Act 2 Step 5 피날레 차원 마차 레일슈터 탈출전 검증 (6종 100% ALL PASS)**: 1) 차원 마차 초기 스탯(HP 3,000, Armor 10, Progress 0.0, Speed 1.0) 불변식 검증, 2) 방어력 기반 피해 감쇄 및 0.12s i-frame(무적시간) 연타 방지 검증, 3) 45초 탈출 진행도(`UpdateProgress`) 누적 및 1.0 도달 시 `CarriageEscapedEvent` 단일 발행 검증, 4) 치명상 피격 시 `CarriageDestroyedEvent` 발행 및 HP 0 클램핑 검증, 5) 3인 원정대(마법사/전사/궁수) 마운트 앵커 오프셋 추적 검증, 6) 추격 가고일(`PursuitGargoyle`) 마차 우선 돌진 및 하이브리드 타겟팅 스탯 검증 (`docs/TEST_RESULTS_ACT2_STEP5_WAGON.txt`) |
+| `BalthazarBossTests.cs` | `MonsterDefinition`, `MonsterEntity`, `EventBus` | 🌟 **Act 2 Step 4 보스 발타자르 2단 페이즈 검증 (4종 100% ALL PASS)**: 1) 공성 전차(HP 65,000, 속도 1.4, 피해 55, Core 타겟팅) & 광폭화 본체(HP 40,000, 속도 3.8, 피해 70, Hybrid 타겟팅) 스탯 불변식 검증, 2) 공성 전차 코어 우선 돌진 및 원거리 플레이어 무시 검증, 3) 광폭화 본체 하이브리드 거리 기반 최근접 타겟팅(플레이어 vs 코어) 검증, 4) 전차 파괴 시 `MonsterDiedEvent` 발행 검증 (`docs/TEST_RESULTS_ACT2_STEP4_BALTHAZAR.txt`) |
+| `SiegeMonsterAiTests.cs` | `MonsterEntity`, `MonsterSpawner`, `ArcaneCoreEntity` | 🌟 **Act 2 공성 몬스터 4종 & 듀얼 타겟팅 AI 검증 (11종 100% ALL PASS)**: 1) 공성 프리셋 타겟 모드 검증(골렘/박격포=Core, 고블린/방패병=Core/Hybrid), 2) 공성 골렘 코어 우선 돌진 및 코어 타격 시 2배 피해(100 raw - 10 armor = 90), 3) 폭탄 고블린 2m 접근 시 1.5s 카운트다운 돌입 및 150 AoE 광역 자폭, 4) 철갑 방패병 전방 160° 가드(`IsFrontalGuard`) 85% 피해 차단(15%만 피격) 및 후방 측면 공격 100% 정상 피격, 5) 코어 부재/파괴 시 플레이어 정상 폴백, 6) 아케인 코어 스탯/방어력/i-frame/오라 5m 판정 |
+| `CompanionTacticsTests.cs` | `CompanionEntity`, `EventBus` | 🌟 **Act 2 Step 3 동료 전술 지휘 시스템 검증 (4종 100% ALL PASS)**: 1) 기본 전술 모드 `Assault` 검증, 2) `SetTacticsMode` 호출 시 모드 전환 및 `CompanionTacticsChangedEvent` 단일 발행, 3) `ToggleTacticsMode` 호출 시 `Assault` $\leftrightarrow$ `DefendCore` 상호 순환 토글, 4) 동일 모드 재설정 시 중복 이벤트 억제 검증 |
+| `ArcaneCoreEntityTests.cs` | `ArcaneCoreEntity` | 🌟 **Act 2 요새 수호 마법 수정 엔티티 검증 (7종 100% ALL PASS)**: 기본 스탯(HP 2500, 방어력 15, 오라 5m), 고정 방어력 감쇄(최소 1뎀 보장), 0.15초 무적시간(i-frame) 연속타격 차단, 치명상 파괴 이벤트, 최대체력 회복 클램핑, 반경 5m 오라 진입 판정 |
 | `SandboxResetTests.cs` | `SkillTreeManager`, `GameSessionEntity`, `MetaShopManager`, `RuneManager` | 샌드박스 진행도 선택 초기화 6종 테스트: 1) 재화(골드/루비/에메랄드/자수정) 0 리셋, 2) ClearCount 0 리셋으로 전사/궁수 잠금, 3) 노드 레벨 및 각성 분기 초기화, 4) GameSession 골드 0 및 GoldGainedEvent 발행, 5) MetaShop 골드 0 및 업그레이드 초기화, 6) Magic Forge 룬/결정체/리포지 초기화 (6개 테스트 100% ALL PASS) |
 | `RuneSystemTests.cs` | `RuneManager`, `CompositeSkill` | 12종 룬 등록, 지갑 보석 차감 해금, 레벨업 강화 수치 스케일링, 스킬 슬롯 장착/해제, CompositeSkill 실시간 룬 주입 및 쿨다운 단축/무료시전 검증 (5개 테스트) |
 | `WizardStaffPlacementTests.cs`| `WizardWeaponPlacementHelper` | 마법사 8방향+정면/후면 지팡이 오른손 1:1 스냅, 각도, flipX, 소팅오더, 캐스팅 펄스 고도화 및 중심 고정 검증 (11개 테스트) |

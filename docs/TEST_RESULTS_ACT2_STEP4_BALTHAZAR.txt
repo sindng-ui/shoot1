@@ -1,0 +1,35 @@
+================================================================================
+  Act 2 Step 4: Bastion Defense & Warlord Balthazar 2-Phase Boss Test Results
+  Date: 2026-09-13
+  Status: ALL PASS (19 / 19 Tests Passed)
+================================================================================
+
+[Test Suite: DirectAct2TestRunner]
+1. MonsterDefinition_SiegePresets_HaveCorrectTargetTypes                 [PASS]
+2. Golem_PrioritizesCore_MovesTowardCore_AndDealsDoubleDamageToCore      [PASS]
+3. BomberGoblin_PrimesExplosion_AndSelfDestructsWithAoe                  [PASS]
+4. IroncladPhalanx_FrontalGuard_Mitigates85PercentDamage_FromFrontOnly    [PASS]
+5. SiegeMonster_FallbacksToPlayer_WhenCoreIsNull                         [PASS]
+6. SiegeMonster_FallbacksToPlayer_WhenCoreIsDead                         [PASS]
+7. ArcaneCore_Constructor_InitializesWithDefaultValues                   [PASS]
+8. ArcaneCore_TakeDamage_WithArmorMitigation_CalculatesCorrectly         [PASS]
+9. ArcaneCore_TakeDamage_InvincibilityFrame_BlocksImmediateFollowUp       [PASS]
+10. ArcaneCore_Heal_RepairsHealthUpToMax                                  [PASS]
+11. ArcaneCore_IsInsideAura_CalculatesWithinAuraRadius                   [PASS]
+12. Companion_DefaultTacticsMode_IsAssault                               [PASS]
+13. Companion_SetTacticsMode_SwitchesModeAndFiresEvent                    [PASS]
+14. Companion_ToggleTacticsMode_CyclesBetweenModes                       [PASS]
+15. Companion_TacticsMode_SameValue_DoesNotFireDuplicateEvent            [PASS]
+16. MonsterDefinition_BalthazarBossPresets_ConfiguredCorrectly           [PASS]
+17. BossDreadJuggernaut_AdvancesTowardsArcaneCore_IgnoresDistantPlayer   [PASS]
+18. BossBerserkBalthazar_HybridTargeting_TracksCloserTarget              [PASS]
+19. BossDreadJuggernaut_TakesDamageAndDies_PublishesMonsterDiedEvent     [PASS]
+
+================================================================================
+Summary:
+- Act 2 Step 1 ~ Step 4 Domain and Entity logic verified with zero regressions.
+- View Layer (HappyShoot.View.dll) compiled with 0 errors via Roslyn csc.
+- Dread Juggernaut (Siege Tank) Core targeting & high-durability verified.
+- Iron Warlord Balthazar (Berserk Body) hybrid targeting & extreme agility verified.
+- Seamless 2-phase wreck transition and stage victory sequence wired.
+================================================================================

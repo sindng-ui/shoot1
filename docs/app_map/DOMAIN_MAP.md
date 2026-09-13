@@ -26,11 +26,13 @@
 | **Player** | `PlayerEntity.cs` | `PlayerEntity`, `ISpatialEntity` | 플레이어 순수 도메인 엔티티. 이동, 스탯/패시브 보유, `AttackPowerMultiplier` 배율과 `SkillContext.BaseDamage` 실시간 동기화, 피격 히트박스 반경(0.38f), 크리티컬 롤러(`RollDamage`) 지원 |
 | **Stats** | `CharacterStats.cs` | `CharacterStats` | 기본 크리티컬 확률 10%(0.10f), 치명타 배율(1.5x), 이동속도, 공격력, 방어력, 쿨다운 감소 등 캐릭터 종합 스탯 모델 |
 | **Factory** | `PlayerClassFactory.cs` | `PlayerClassFactory`, `CharacterClassType` | 마법사 생성 시 `startSkillId`(화염구/블리자드/연쇄번개)에 따른 시작 스킬 분기 및 영웅별 기본 크리율(전사/마법사 10%, 궁수 20%) 설정 |
-| **Companions** | `CompanionEntity.cs` | `CompanionEntity`, `CompanionType` | AI 동료 순수 도메인 엔티티. 마법사 성장 동기화, 클래스 고유 스킬 풀(전사 3종, 궁수 3종), 패시브 1/3 효과 적용, 샌드박스 연동 최종 1/3 데미지 산출 |
+| **Companions** | `CompanionEntity.cs` | `CompanionEntity`, `CompanionType` | AI 동료 순수 도메인 엔티티. 마법사 성장 동기화, 클래스 고유 스킬 풀(전사 3종, 궁수 3종), 패시브 1/3 효과 적용, 샌드박스 연동 최종 1/3 데미지 산출, **🌟 Act 2 전술 지휘 모드(`TacticsMode`: Assault vs DefendCore, `SetTacticsMode`, `ToggleTacticsMode`)** |
+| | `CompanionTacticsMode.cs` | `CompanionTacticsMode` | 🌟 **동료 전술 지휘 열거형**: `Assault`(플레이어 호위 및 돌격) vs `DefendCore`(아케인 코어 거점 방어 및 공성몹 요격) |
 | | `CompanionSkillInstance.cs` | `CompanionSkillInstance` | 컴패니언 개별 스킬 인스턴스 (Lv.1~5 레벨 및 독립 쿨다운 타이머 관리) |
-| **Monsters** | `MonsterEntity.cs` | `MonsterEntity` | 몬스터 순수 도메인 엔티티. 이동 AI, 피격(`TakeDamage`), 상태이상(오한, 화상, 감전) 타이머, 외부 중력 인력 및 강제 변위(`ApplyDisplacement`, 보스 50% 저항), 횡스크롤 차원 모드 전용 수평 전진 및 파동 비행(`IsSideScrollMode`, `SideScrollBaseY`, `SideScrollWaveAmplitude`) 지원 |
-| | `MonsterType.cs` | `MonsterType`, `MonsterDefinition` | 7종 일반 몬스터(Slime, Bat, Skeleton, Golem, FireImp, ToxicSpider, DarkKnight) + 4종 Phase 3 몬스터(망령, 사령술사, 어보미네이션, 사신) + 3대 보스(골렘 킹, 대악마, 사령왕 리치) 정의 |
-| | `MonsterSpawner.cs` | `MonsterSpawner` | 도메인 몬스터 스포너. 1,280 오브젝트 풀링 및 SpatialGrid2D 공간분할 쿼리 |
+| **Monsters** | `MonsterEntity.cs` | `MonsterEntity` | 몬스터 순수 도메인 엔티티. 이동 AI, 피격(`TakeDamage`), 상태이상(오한, 화상, 감전) 타이머, 외부 변위(`ApplyDisplacement`, 보스 50% 저항), 순간 좌표 재배치(`SetPosition`, 도약/돌진/소환 착지), 횡스크롤 차원 모드 전용 수평 전진 및 파동 비행, **🌟 Act 2 듀얼 타겟팅 AI (`UpdateAI(player, core, dt)`: 마법사 vs 아케인 코어 타겟팅), 공성 골렘 코어 2배 피해, 폭탄 고블린 1.5초 카운트다운 150 AoE 자폭, 철갑 방패병 전방 160° 가드(`IsFrontalGuard`, 85% 피해 차단)** |
+| | `MonsterType.cs` | `MonsterType`, `MonsterDefinition`, `MonsterTargetType` | 7종 일반 몬스터 + 4종 Phase 3 몬스터 + 3대 보스 + **🌟 Act 2 공성 몬스터 4종(BatteringRamGolem, BomberGoblin, IroncladPhalanx, BoneMortar)** + **🌟 Act 2 보스 발타자르 2단 페이즈(`BossDreadJuggernaut` 18 공성 전차 HP 65k, `BossBerserkBalthazar` 19 광폭화 본체 HP 40k)** 및 타겟팅 열거형 `MonsterTargetType`(Player, Core, HybridClosest) 정의 |
+| | `MonsterTuningConfig.cs` | `MonsterTuningConfigData`, `BossStatConfig` | 일반 몬스터 7종 및 전체 4대 보스(고블린 킹, 드래곤 핀드, 아크리치 말라카르, 차원의 핵) 스탯 및 광선/장판 패턴 튜닝 데이터 정의 |
+| | `MonsterSpawner.cs` | `MonsterSpawner` | 도메인 몬스터 스포너. 1,280 오브젝트 풀링 및 SpatialGrid2D 공간분할 쿼리, **🌟 `ActiveCore` 프로퍼티 및 아케인 코어 듀얼 타겟팅 연동 루프 지원** |
 | **Gems** | `GemStoneEntity.cs` | `GemStoneEntity` | 보석 3종(루비/에메랄드/아메시스트) 필드 드랍 엔티티 (0-GC 풀링, 자석 흡수) |
 | | `VacuumOrbEntity.cs`| `VacuumOrbEntity` | 🌟 200몹 처치 시 드랍되는 진공 자석 구슬 엔티티 (화면 내 경험치/보석 전역 초고속 흡수) |
 | | `GemManager.cs` | `GemManager` | 경험치 보석 + 영구 성장 보석 + 자석 오브 통합 풀링 및 화면 내 전역 진공 흡수 관리자 (일반몹 1% 보석, 1/N 자석 오브 드랍) |
@@ -38,6 +40,8 @@
 | | `ProjectileManager.cs` | `ProjectileManager` | 투사체 생성 및 발사자의 `CritChance`, `CritDamageMultiplier` 주입 관리 |
 | **Chests** | `TreasureChestEntity.cs` | `TreasureChestEntity` | 필드에 스폰된 황금 보물상자 도메인 엔티티 |
 | | `TreasureChestManager.cs`| `TreasureChestManager` | 보물상자 스폰 및 개봉 비즈니스 로직 |
+| **Bastion** | `ArcaneCoreEntity.cs` | `ArcaneCoreEntity` | 🌟 **Act 2 요새 수호 마법 수정 엔티티**: `MaxHealth = 3000f`, `DefenseArmor = 12f`, `AuraRadius = 5.5m`, 0.15초 무적 시간(i-frame)으로 다단히트 즉사 방지, 반경 5.5m 수호 오라 판정(`IsInsideAura`), 아군 버프(공격력 +20%, 이속 +15%, HP 재생 +5) |
+| | `DimensionalCarriageEntity.cs` | `DimensionalCarriageEntity` | 🌟 **Act 2 Step 5 피날레 차원 마차 엔티티**: `MaxHealth = 3000f`, `DefenseArmor = 10f`, 45초 탈출 타임라인(`TargetDuration`, `Progress` 0.0~1.0), 0.12초 i-frame, 3인 원정대 탑승 앵커 오프셋(마법사 중앙, 워리어 후방, 레인저 전방) 연산 |
 
 ---
 
@@ -45,6 +49,8 @@
 | 파일명 | 주요 이벤트 정의 | 설명 |
 | :--- | :--- | :--- |
 | `CompanionEvents.cs` | `CompanionRewardSyncEvent` | 마법사 보상(액티브 획득, 레벨업, 패시브) 선택 시 동료 성장 실시간 동기화 |
+| `CompanionTacticsEvents.cs` | `CompanionTacticsChangedEvent` | 🌟 **동료 전술 전환 알림 이벤트 (Assault vs DefendCore)** |
+| `CarriageEvents.cs` | `CarriageDamagedEvent`, `CarriageDestroyedEvent`, `CarriageProgressUpdatedEvent`, `CarriageEscapedEvent` | 🌟 **Act 2 Step 5 차원 마차 레일슈터 피격/파괴/진행도갱신/탈출완료 도메인 이벤트 집합** |
 | `GemStoneEvents.cs` | `GemStoneDroppedEvent`, `GemStoneCollectedEvent` | 보석 3종 필드 드랍 및 자석 수집 알림 도메인 이벤트 |
 | `AudioEvents.cs` | `PlaySoundEvent`, `PlayBgmEvent`, `StopBgmEvent`, `SoundEffectType` | 16종 SFX 및 BGM 재생 요청 도메인 이벤트 |
 | `MagicEvents.cs` | `FrostNovaExecutedEvent`, `BlizzardExecutedEvent` (`EnableVortex` 플래그 지원), `GlacialCataclysmExecutedEvent` (중력 흡인/거대 빙하창/파쇄 폭발), `ChainLightningExecutedEvent`, `FireballExplodedEvent`, `MeteorStrikeExecutedEvent`, `MonsterShatteredEvent` | 마법사 마법 발동(블리자드/글레이셜 카타클리즘 대빙하기 폭풍/서리폭발/연쇄번개/화염구/메테오) 및 폭발/빙결 파쇄 도메인 이벤트 집합 |
@@ -54,6 +60,7 @@
 | `DamageTextManager.cs` | `DamageTextManager` | 0-Alloc 오브젝트 풀링 기반 부유 대미지 텍스트 스폰, 위치 오프셋, 수명 수명주기 관리자 |
 | `BossEvents.cs` | `BossSpawnedEvent`, `BossHealthUpdatedEvent`, `BossDiedEvent` | 보스 스폰/체력 갱신/처치 이벤트 |
 | `ChestEvents.cs` | `TreasureChestSpawnedEvent`, `TreasureChestOpenedEvent` | 보물상자 스폰 및 보상 지급 이벤트 |
+| `ArcaneCoreEvents.cs` | `ArcaneCoreDamagedEvent`, `ArcaneCoreDestroyedEvent`, `ArcaneCoreHealedEvent` | 🌟 **Act 2 요새 수호 마법 수정 피격/파괴/회복 도메인 이벤트** |
 | `EvolutionEvents.cs`| `SkillEvolvedEvent` | 9대 스킬 진화 발생 알림 이벤트 |
 | `LevelEvents.cs` | `PlayerLevelUpEvent`, `ExpGainedEvent` | 경험치 획득 및 레벨업 이벤트 |
 | `SessionEvents.cs` | `GameStateChangedEvent`, `SurvivalTimeUpdatedEvent`, `KillCountUpdatedEvent`, `GoldGainedEvent` | 게임 상태 및 타이머/통계 이벤트 |
@@ -64,7 +71,7 @@
 | 카테고리 | 파일명 | 클래스 / 인터페이스 | 설명 |
 | :--- | :--- | :--- | :--- |
 | **System** | `CompositeSkill.cs` | `CompositeSkill` | 룬 모디파이어(`RuneModifiers`)와 연동된 스킬 조합 엔진 (쿨다운, 공격력, 관통, 크리티컬) |
-| | `SkillConfigModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig` (`EnableVortex`, `DecalOpacity`), `GlacialCataclysmConfig` (13종 세부 튜닝: 중력흡인력/빙하창대미지/주기/파쇄대미지/장판투명도/볼텍스 등), `UiScaleConfig` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (공격력, 반경, 쿨다운, 지속시간, 틱주기, 감속강도, 볼텍스 On/Off, 장판 투명도, 투사체 크기/속도, 피격 이펙트 투명도/지속시간, UI/폰트 상세 크기 `UiScaleConfig`) |
+| | `SkillConfigModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig` (`EnableVortex`, `DecalOpacity`), `GlacialCataclysmConfig` (14종 세부 튜닝), `UiScaleConfig`, `WizardStaffOffsetsConfig` & `WizardStaffDirectionOffset` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (공격력, 반경, 쿨다운, 지속시간, 틱주기, 감속강도, 볼텍스 On/Off, 장판 투명도, 투사체 크기/속도, 피격 이펙트 투명도/지속시간, UI/폰트 상세 크기 `UiScaleConfig`, **마법사 지팡이 8방향 정밀 위치/회전/크기/반전/소팅오더 튜닝 모델 `WizardStaffOffsetsConfig`**) |
 | | `SkillRewardManager.cs` | `SkillRewardManager`, `SkillRewardOption`, `PassiveDefinition` | 클래스별 3종 무기, 공통 오비탈, 9종 패시브, 진화 스킬 3지선다 롤링 및 추천 엔진 |
 | | `SkillEvolutionManager.cs` | `SkillEvolutionManager` | Lv.5 무기 + 필수 패시브 결합 시 진화 조건 검증 및 스킬 교체 |
 | | `SkillEvolutionRecipe.cs` | `SkillEvolutionRecipe` | 9대 스킬 진화 레시피 불변 정의 (`glacial_cataclysm` = `blizzard` + `passive_heart`) |

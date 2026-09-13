@@ -24,6 +24,7 @@ namespace HappyShoot.View.Chests
 
         private readonly List<GameObject> _spawnedCardObjects = new List<GameObject>(4);
         private EventBus _eventBus;
+        private float _openUnscaledTime = 0f;
 
         public void Initialize(EventBus eventBus)
         {
@@ -54,6 +55,8 @@ namespace HappyShoot.View.Chests
             {
                 _panelRoot.SetActive(true);
             }
+
+            _openUnscaledTime = Time.unscaledTime;
 
             if (_bonusGoldText != null)
             {
@@ -206,11 +209,17 @@ namespace HappyShoot.View.Chests
             }
             HitStopManager.Instance?.CancelHitStop();
             Time.timeScale = 1f;
+
+            // Suppress player action inputs (dash/jump) so spacebar dismiss doesn't trigger in-game dash
+            Player.PlayerInputHandler.SuppressActionInputs(0.15f);
         }
 
         private void Update()
         {
             if (_panelRoot == null || !_panelRoot.activeSelf) return;
+
+            // Minimum debounce of 0.20s so fast Space mashing doesn't skip the popup instantly
+            if (Time.unscaledTime - _openUnscaledTime < 0.20f) return;
 
             bool confirm = false;
             var kb = Keyboard.current;
@@ -222,6 +231,12 @@ namespace HappyShoot.View.Chests
                 {
                     confirm = true;
                 }
+            }
+
+            var gamepad = Gamepad.current;
+            if (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame)
+            {
+                confirm = true;
             }
 
             try

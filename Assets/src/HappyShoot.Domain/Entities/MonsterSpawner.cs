@@ -20,6 +20,7 @@ namespace HappyShoot.Domain.Entities
         public SpatialGrid2D<MonsterEntity> MonsterGrid => _monsterGrid;
         public IReadOnlyList<MonsterEntity> ActiveMonsters => _activeMonsters;
         public int ActiveCount => _activeMonsters.Count;
+        public ArcaneCoreEntity ActiveCore { get; set; }
 
         public MonsterSpawner(SpatialGrid2D<MonsterEntity> grid, EventBus eventBus = null, int initialPoolSize = 64)
         {
@@ -139,6 +140,11 @@ namespace HappyShoot.Domain.Entities
         /// </summary>
         public void Update(PlayerEntity player, float deltaTime)
         {
+            Update(player, ActiveCore, deltaTime);
+        }
+
+        public void Update(PlayerEntity player, ArcaneCoreEntity core, float deltaTime)
+        {
             if (player == null) return;
 
             for (int i = _activeMonsters.Count - 1; i >= 0; i--)
@@ -150,7 +156,7 @@ namespace HappyShoot.Domain.Entities
                     continue;
                 }
 
-                monster.UpdateAI(player, deltaTime);
+                monster.UpdateAI(player, core, deltaTime);
 
                 _monsterGrid.UpdatePosition(monster);
             }

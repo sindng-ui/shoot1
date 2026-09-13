@@ -246,8 +246,14 @@ namespace HappyShoot.View.SideScroll
             // Enables full auto-targeting for player/companion projectiles, orbit blades, lightning, and melee skills!
             if (_mainSpawner?.DomainSpawner != null)
             {
+                var voidCoreCfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters?.VoidCore;
+                float coreHp = voidCoreCfg != null ? voidCoreCfg.MaxHealth : 3000f;
+                float coreDmg = voidCoreCfg != null ? voidCoreCfg.ContactDamage : 15f;
+                int coreExp = voidCoreCfg != null ? voidCoreCfg.ExpValue : 50;
+                int coreGold = voidCoreCfg != null ? voidCoreCfg.GoldValue : 200;
+
                 _activeBossEntity = _mainSpawner.DomainSpawner.SpawnMonster(
-                    "차원의 핵", 3000f, 0f, 15f, 50, 200,
+                    "차원의 핵", coreHp, 0f, coreDmg, coreExp, coreGold,
                     new Vector2D(bossX, coreY),
                     MonsterType.Boss);
 

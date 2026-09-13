@@ -1,0 +1,336 @@
+using UnityEngine;
+using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Events;
+using HappyShoot.View.Player;
+using HappyShoot.View.Projectiles;
+
+namespace HappyShoot.View.Monsters
+{
+    /// <summary>
+    /// Menacing 2-phase boss pattern controller for Act 2 Boss: Iron Warlord Balthazar.
+    /// Phase 1 (Dread Juggernaut): 180° Flamethrower Barrage and Core-Sniping Siege Laser.
+    /// Phase 2 (Berserk Balthazar): Leap Shockwave Earthquake and Berserk Whirlwind Rush.
+    /// Strictly modular and under 400 lines.
+    /// </summary>
+    public class BalthazarBossPatternController : MonoBehaviour
+    {
+        private MonsterEntity _bossEntity;
+        private PlayerView _playerView;
+        private EnemyProjectileManagerView _enemyProjManager;
+        private ArcaneCoreEntity _coreEntity;
+        private EventBus _eventBus;
+
+        public bool IsPhase2 { get; private set; }
+
+        // Phase 1 Timers (Tank)
+        private float _flameThrowerTimer = 3.0f;
+        private const float FlameInterval = 5.5f;
+        private float _siegeLaserTimer = 6.0f;
+        private const float SiegeLaserInterval = 8.5f;
+
+        // Laser state
+        private bool _isChargingLaser = false;
+        private float _laserChargeTimer = 0f;
+        private const float LaserChargeDuration = 2.5f;
+        private LineRenderer _laserLine;
+
+        // Phase 2 Timers (Berserk Warlord)
+        private float _leapTimer = 3.0f;
+        private const float LeapInterval = 5.0f;
+        private float _whirlwindTimer = 7.0f;
+        private const float WhirlwindInterval = 9.0f;
+
+        // Leap state
+        private bool _isLeaping = false;
+        private float _leapProgress = 0f;
+        private Vector3 _leapStartPos;
+        private Vector3 _leapTargetPos;
+
+        public void Initialize(
+            MonsterEntity bossEntity,
+            bool isPhase2,
+            PlayerView playerView,
+            EnemyProjectileManagerView enemyProjManager,
+            ArcaneCoreEntity coreEntity,
+            EventBus eventBus)
+        {
+            _bossEntity = bossEntity;
+            IsPhase2 = isPhase2;
+            _playerView = playerView;
+            _enemyProjManager = enemyProjManager;
+            _coreEntity = coreEntity;
+            _eventBus = eventBus;
+
+            if (!isPhase2)
+            {
+                CreateLaserLine();
+            }
+        }
+
+        private void CreateLaserLine()
+        {
+            var lineGo = new GameObject("SiegeLaserAimLine");
+            lineGo.transform.SetParent(transform, false);
+            _laserLine = lineGo.AddComponent<LineRenderer>();
+            _laserLine.startWidth = 0.12f;
+            _laserLine.endWidth = 0.12f;
+            _laserLine.positionCount = 2;
+            _laserLine.useWorldSpace = true;
+
+            var mat = new Material(Shader.Find("Sprites/Default"));
+            mat.color = new Color(1f, 0.2f, 0.2f, 0.85f);
+            _laserLine.material = mat;
+            _laserLine.startColor = new Color(1f, 0.2f, 0.2f, 0.85f);
+            _laserLine.endColor = new Color(1f, 0.4f, 0.1f, 0.85f);
+            _laserLine.sortingOrder = 300;
+            _laserLine.enabled = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (_laserLine != null)
+            {
+                Destroy(_laserLine.gameObject);
+            }
+        }
+
+        private void Update()
+        {
+            if (_bossEntity == null || !_bossEntity.IsActive || _bossEntity.IsDead)
+            {
+                if (_laserLine != null) _laserLine.enabled = false;
+                return;
+            }
+
+            float dt = Time.deltaTime;
+
+            if (!IsPhase2)
+            {
+                UpdatePhase1Tank(dt);
+            }
+            else
+            {
+                UpdatePhase2Berserk(dt);
+            }
+        }
+
+        private void UpdatePhase1Tank(float dt)
+        {
+            Vector2 bossPos = new Vector2(_bossEntity.Position.X, _bossEntity.Position.Y);
+
+            // 1. Siege Laser Charging & Firing
+            if (_isChargingLaser)
+            {
+                _laserChargeTimer -= dt;
+                Vector2 targetPos = (_coreEntity != null && _coreEntity.IsActive && !_coreEntity.IsDead)
+                    ? new Vector2(_coreEntity.Position.X, _coreEntity.Position.Y)
+                    : (_playerView != null && _playerView.Entity != null ? new Vector2(_playerView.Entity.Position.X, _playerView.Entity.Position.Y) : bossPos + Vector2.left * 10f);
+
+                if (_laserLine != null)
+                {
+                    _laserLine.enabled = true;
+                    _laserLine.SetPosition(0, new Vector3(bossPos.x, bossPos.y, 0f));
+                    _laserLine.SetPosition(1, new Vector3(targetPos.x, targetPos.y, 0f));
+
+                    // Flicker pulse during charging
+                    float alpha = 0.5f + Mathf.PingPong(Time.time * 8f, 0.5f);
+                    Color c = new Color(1f, 0.15f, 0.15f, alpha);
+                    _laserLine.startColor = c;
+                    _laserLine.endColor = c;
+                }
+
+                if (_laserChargeTimer <= 0f)
+                {
+                    FireSiegeLaser(bossPos, targetPos);
+                    _isChargingLaser = false;
+                    if (_laserLine != null) _laserLine.enabled = false;
+                }
+                return;
+            }
+
+            _siegeLaserTimer -= dt;
+            if (_siegeLaserTimer <= 0f)
+            {
+                _siegeLaserTimer = SiegeLaserInterval;
+                _isChargingLaser = true;
+                _laserChargeTimer = LaserChargeDuration;
+                return;
+            }
+
+            // 2. 180° Flamethrower Barrage
+            _flameThrowerTimer -= dt;
+            if (_flameThrowerTimer <= 0f)
+            {
+                _flameThrowerTimer = FlameInterval;
+                SpawnFlamethrowerSweep(bossPos);
+            }
+        }
+
+        private void SpawnFlamethrowerSweep(Vector2 bossPos)
+        {
+            if (_enemyProjManager == null) return;
+
+            Vector2 baseDir = _bossEntity.FacingDirection.X < 0 ? Vector2.left : Vector2.right;
+            float baseAngle = Mathf.Atan2(baseDir.y, baseDir.x) * Mathf.Rad2Deg;
+
+            const int bulletCount = 7;
+            const float spreadArc = 140f;
+            float startAngle = baseAngle - spreadArc * 0.5f;
+            float step = spreadArc / (bulletCount - 1);
+
+            for (int i = 0; i < bulletCount; i++)
+            {
+                float angle = startAngle + step * i;
+                float rad = angle * Mathf.Deg2Rad;
+                Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+                _enemyProjManager.SpawnBossFlameProjectile(bossPos, dir, speed: 4.5f, damage: 28f);
+            }
+
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.Fireball, 0.9f));
+        }
+
+        private void FireSiegeLaser(Vector2 bossPos, Vector2 targetPos)
+        {
+            Vector2 dir = (targetPos - bossPos).normalized;
+            float dist = Vector2.Distance(bossPos, targetPos);
+
+            // Check if player bodyblocks the laser!
+            bool playerBlocked = false;
+            if (_playerView != null && _playerView.Entity != null && !_playerView.Entity.IsDead)
+            {
+                Vector2 playerPos = new Vector2(_playerView.Entity.Position.X, _playerView.Entity.Position.Y);
+                Vector2 toPlayer = playerPos - bossPos;
+                float proj = Vector2.Dot(toPlayer, dir);
+                if (proj > 0f && proj < dist)
+                {
+                    Vector2 closestPt = bossPos + dir * proj;
+                    if (Vector2.Distance(closestPt, playerPos) < 1.0f)
+                    {
+                        playerBlocked = true;
+                        _playerView.Entity.TakeDamage(60f);
+                        _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.PlayerHurt, 1.3f));
+                    }
+                }
+            }
+
+            // Damage Core if not completely blocked
+            if (_coreEntity != null && _coreEntity.IsActive && !_coreEntity.IsDead)
+            {
+                float coreDmg = playerBlocked ? 40f : 150f;
+                _coreEntity.TakeDamage(coreDmg);
+            }
+
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 1.4f));
+        }
+
+        private void UpdatePhase2Berserk(float dt)
+        {
+            Vector2 bossPos = new Vector2(_bossEntity.Position.X, _bossEntity.Position.Y);
+
+            // 1. Leap Earthquake Handling
+            if (_isLeaping)
+            {
+                _leapProgress += dt / 0.85f;
+                if (_leapProgress >= 1.0f)
+                {
+                    // Land with shockwave
+                    _isLeaping = false;
+                    _bossEntity.SetPosition(new HappyShoot.Domain.Spatial.Vector2D(_leapTargetPos.x, _leapTargetPos.y));
+                    transform.position = _leapTargetPos;
+                    TriggerLandingShockwave(_leapTargetPos);
+                }
+                else
+                {
+                    // Parabolic arc jump
+                    float height = Mathf.Sin(_leapProgress * Mathf.PI) * 3.5f;
+                    Vector3 currentGround = Vector3.Lerp(_leapStartPos, _leapTargetPos, _leapProgress);
+                    transform.position = new Vector3(currentGround.x, currentGround.y + height, 0f);
+                }
+                return;
+            }
+
+            _leapTimer -= dt;
+            if (_leapTimer <= 0f)
+            {
+                _leapTimer = LeapInterval;
+                StartLeap(bossPos);
+                return;
+            }
+
+            // 2. Berserk Whirlwind Rush
+            _whirlwindTimer -= dt;
+            if (_whirlwindTimer <= 0f)
+            {
+                _whirlwindTimer = WhirlwindInterval;
+                TriggerBerserkRush();
+            }
+        }
+
+        private void StartLeap(Vector2 bossPos)
+        {
+            _isLeaping = true;
+            _leapProgress = 0f;
+            _leapStartPos = transform.position;
+
+            // Target player or core randomly
+            bool targetCore = (_coreEntity != null && _coreEntity.IsActive && !_coreEntity.IsDead && Random.value > 0.5f);
+            if (targetCore)
+            {
+                _leapTargetPos = new Vector3(_coreEntity.Position.X, _coreEntity.Position.Y, 0f);
+            }
+            else if (_playerView != null && _playerView.Entity != null)
+            {
+                _leapTargetPos = new Vector3(_playerView.Entity.Position.X, _playerView.Entity.Position.Y, 0f);
+            }
+            else
+            {
+                _leapTargetPos = _leapStartPos + Vector3.left * 4f;
+            }
+
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, 1.2f));
+        }
+
+        private void TriggerLandingShockwave(Vector3 landPos)
+        {
+            // Radial shockwave hits player and core in 4.5m radius
+            float radius = 4.5f;
+
+            if (_playerView != null && _playerView.Entity != null)
+            {
+                float dist = Vector3.Distance(landPos, _playerView.transform.position);
+                if (dist <= radius)
+                {
+                    _playerView.Entity.TakeDamage(45f);
+                }
+            }
+
+            if (_coreEntity != null && _coreEntity.IsActive && !_coreEntity.IsDead)
+            {
+                float coreDist = Vector2.Distance(new Vector2(landPos.x, landPos.y), new Vector2(_coreEntity.Position.X, _coreEntity.Position.Y));
+                if (coreDist <= radius)
+                {
+                    _coreEntity.TakeDamage(80f);
+                }
+            }
+
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 1.2f));
+        }
+
+        private void TriggerBerserkRush()
+        {
+            // 8-directional radial axe slashes
+            if (_enemyProjManager == null) return;
+            Vector2 bossPos = new Vector2(_bossEntity.Position.X, _bossEntity.Position.Y);
+
+            const int count = 8;
+            for (int i = 0; i < count; i++)
+            {
+                float rad = (360f / count) * i * Mathf.Deg2Rad;
+                Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+                _enemyProjManager.SpawnDarkSlashProjectile(bossPos, dir, speed: 4.8f, damage: 30f);
+            }
+
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, 1.4f));
+        }
+    }
+}

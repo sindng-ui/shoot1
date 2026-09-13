@@ -5,6 +5,7 @@ using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
 using HappyShoot.View.Monsters;
+using HappyShoot.View.SideScroll;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Projectiles
@@ -18,6 +19,8 @@ namespace HappyShoot.View.Projectiles
     public class BlizzardManagerView : MonoBehaviour
     {
         public static BlizzardManagerView Instance { get; private set; }
+
+        private static bool IsSideScrollMode => SideScrollModeController.Instance != null && SideScrollModeController.Instance.IsActive;
 
         private class FallingIcicle
         {
@@ -235,17 +238,24 @@ namespace HappyShoot.View.Projectiles
             targetZone.RootGo.SetActive(true);
 
             // Scale visuals to match radius with top-down perspective (Y: 0.64x ellipse)
+            // In horizontal side-scrolling mode, hide the ground rune circle decal completely!
+            bool hideDecal = IsSideScrollMode;
             float scaleDiameter = e.Radius * 2.0f;
             if (targetZone.RuneCirclePivot != null)
             {
-                targetZone.RuneCirclePivot.localScale = new Vector3(scaleDiameter, scaleDiameter * 0.64f, 1f);
-                targetZone.RuneCircleTransform.localScale = Vector3.one;
-                targetZone.RuneCircleTransform.localRotation = Quaternion.identity;
+                targetZone.RuneCirclePivot.gameObject.SetActive(!hideDecal);
+                if (!hideDecal)
+                {
+                    targetZone.RuneCirclePivot.localScale = new Vector3(scaleDiameter, scaleDiameter * 0.64f, 1f);
+                    targetZone.RuneCircleTransform.localScale = Vector3.one;
+                    targetZone.RuneCircleTransform.localRotation = Quaternion.identity;
+                }
             }
+            bool showVortex = e.EnableVortex && !IsSideScrollMode;
             if (targetZone.VortexPivot != null)
             {
-                targetZone.VortexPivot.gameObject.SetActive(e.EnableVortex);
-                if (e.EnableVortex)
+                targetZone.VortexPivot.gameObject.SetActive(showVortex);
+                if (showVortex)
                 {
                     targetZone.VortexPivot.localScale = new Vector3(scaleDiameter * 1.15f, scaleDiameter * 1.15f * 0.64f, 1f);
                     targetZone.VortexTransform.localScale = Vector3.one;
@@ -293,16 +303,31 @@ namespace HappyShoot.View.Projectiles
                 zone.NextTick -= dt;
 
                 // 1. Visual Rotations & Pulsing
-                // Child transforms rotate freely while parent pivots maintain the fixed ground ellipse perspective!
-                zone.RuneCircleTransform.Rotate(0f, 0f, 25f * dt);
-                float pulse = 1f + 0.035f * Mathf.Sin(zone.Elapsed * 5f);
-                if (zone.RuneCirclePivot != null)
+                bool hideDecal = IsSideScrollMode;
+                if (zone.RuneCirclePivot != null && zone.RuneCirclePivot.gameObject.activeSelf == hideDecal)
                 {
-                    zone.RuneCirclePivot.localScale = new Vector3(zone.Radius * 2.0f * pulse, zone.Radius * 2.0f * 0.64f * pulse, 1f);
+                    zone.RuneCirclePivot.gameObject.SetActive(!hideDecal);
                 }
 
-                // Swirling vortex visual calculations are skipped entirely if vortex is disabled for performance!
-                if (zone.EnableVortex)
+                float pulse = 1f + 0.035f * Mathf.Sin(zone.Elapsed * 5f);
+                if (!hideDecal)
+                {
+                    // Child transforms rotate freely while parent pivots maintain the fixed ground ellipse perspective!
+                    zone.RuneCircleTransform.Rotate(0f, 0f, 25f * dt);
+                    if (zone.RuneCirclePivot != null)
+                    {
+                        zone.RuneCirclePivot.localScale = new Vector3(zone.Radius * 2.0f * pulse, zone.Radius * 2.0f * 0.64f * pulse, 1f);
+                    }
+                }
+
+                // Swirling vortex visual calculations are skipped entirely if vortex is disabled or in side-scroll mode!
+                bool hideVortex = IsSideScrollMode || !zone.EnableVortex;
+                if (zone.VortexPivot != null && zone.VortexPivot.gameObject.activeSelf == hideVortex)
+                {
+                    zone.VortexPivot.gameObject.SetActive(!hideVortex);
+                }
+
+                if (!hideVortex)
                 {
                     zone.VortexTransform.Rotate(0f, 0f, -100f * dt);
                     if (zone.VortexPivot != null)
@@ -317,11 +342,14 @@ namespace HappyShoot.View.Projectiles
                 float fadeOut = remaining < 0.5f ? Mathf.Clamp01(remaining / 0.5f) : 1.0f;
                 float alphaMultiplier = fadeIn * fadeOut;
 
-                Color rc = zone.RuneCircleRenderer.color;
-                rc.a = zone.DecalOpacity * alphaMultiplier;
-                zone.RuneCircleRenderer.color = rc;
+                if (!hideDecal && zone.RuneCircleRenderer != null)
+                {
+                    Color rc = zone.RuneCircleRenderer.color;
+                    rc.a = zone.DecalOpacity * alphaMultiplier;
+                    zone.RuneCircleRenderer.color = rc;
+                }
 
-                if (zone.EnableVortex && zone.VortexRenderer != null)
+                if (!hideVortex && zone.VortexRenderer != null)
                 {
                     Color vc = zone.VortexRenderer.color;
                     vc.a = 0.70f * alphaMultiplier;
@@ -378,9 +406,9 @@ namespace HappyShoot.View.Projectiles
             // Spatial grid query uses circular bounding radius
             int hitCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(center2D, zone.Radius, _queryBuffer);
 
-            // Elliptical hit test conforming to the 2.5D perspective ground storm (Y: 0.64x)
+            // Elliptical hit test conforming to the perspective (Y: 0.64x in top-down, full circle in side-scroll)
             float rx = zone.Radius;
-            float ry = zone.Radius * 0.64f;
+            float ry = IsSideScrollMode ? zone.Radius : zone.Radius * 0.64f;
             float invRx = 1f / rx;
             float invRy = 1f / ry;
 

@@ -35,13 +35,15 @@
 | | `PlayerHitFeedbackView.cs` | `PlayerHitFeedbackView` | 💥 피격 피드백(Juice): 화이트$\rightarrow$크림슨 레드 2단계 플래시, 스쿼시&바운스 찌그러짐, 펀치 미세 카메라 셰이크, 0-GC 2.5D 도트 피격 스파크 |
 | | `PlayerDamageVignetteView.cs` | `PlayerDamageVignetteView` | 🩸 외곽 피격 비네트 UI: 피격 시 붉은 펄스 페이드아웃, HP 30% 이하 시 심장 박동 경고, Blur 배제 0-GC 절차적 Radial Gradient 1 DrawCall |
 | | `PlayerHealthBarView.cs` | `PlayerHealthBarView` | 머리 위 오버헤드 미니 체력바 (SpriteRenderer 기반 0-할당, sortingOrder 20/21, 샌드박스 크기 조절 연동) |
-| | `PlayerInputHandler.cs` | `PlayerInputHandler` | New Input System 기반 WASD/터치 이동 입력 수신 및 도메인 전달 |
+| | `PlayerInputHandler.cs` | `PlayerInputHandler` | New Input System 기반 WASD/터치 이동 입력 수신 및 도메인 전달, 일시정지(`Time.timeScale=0`) 시 인게임 입력 완전 차단 및 Unpause/팝업 닫힘 시 Spacebar 대시·점프 오발동 방지 액션 억제 시스템(`SuppressActionInputs`) 내장 |
 | | `WizardWeaponPlacementHelper.cs` | `WizardWeaponPlacementHelper` | 🧙‍♂️ 마법사 소매/장갑 기준 정밀 손 좌표(±0.28m, -0.16m), 캐릭터 스케일 배율 연동 손-지팡이 1:1 결합 스냅, 캐스팅 펄스 리프트, flipX 및 소팅오더(등 뒤 15 / 앞손 17) 완전 제어 |
-| **Companions**| | `CompanionView.cs` | `CompanionView` | AI 동료 시각화 및 전투 AI: 캐릭터 스케일(_charScaleMultiplier) 비례 손 위치 및 무기 크기 실시간 동기화, 마법사 하위/몬스터 상위 레이어링(몸체 sortingOrder=12, 무기 11/13), 샌드박스 쿨다운/데미지 실시간 연동, 다중 스킬 순차 발동, 6m 정속 재합류, 젤리 보빙, 횡스크롤 독립 보행 및 동적 발판 높이 추적 |
+| **Companions**| `CompanionView.cs` | `CompanionView` | AI 동료 시각화 및 전투 AI: 캐릭터 스케일(_charScaleMultiplier) 비례 손 위치 및 무기 크기 실시간 동기화, 마법사 하위/몬스터 상위 레이어링(몸체 sortingOrder=12, 무기 11/13), 샌드박스 쿨다운/데미지 실시간 연동, 다중 스킬 순차 발동, 6m 정속 재합류, 젤리 보빙, 횡스크롤 독립 보행 및 동적 발판 높이 추적, **🌟 Act 2 전술 지휘 AI(수호 모드 시 코어 방어 진지 앵커링, 자폭 고블린/공성 골렘 최우선 요격 가중치, 코어 부재 시 자동 돌격 폴백)** |
+| | `CompanionSpeechBubbleView.cs` | `CompanionSpeechBubbleView` | 🌟 **동료 머리 위 전술 말풍선 뷰**: 전술 전환 시 1.8초간 머리 위에 0-GC 절차적 둥근 배경과 함께 역동적 대사("코어는 내가 지킨다!", "자유 사격 개시!" 등) 팝인 펀치 스케일 및 페이드아웃 출력 |
 | | `CompanionSlashEffect.cs` | `CompanionSlashEffect` | ⚔️ 전사 동료 대검 스윙 회전 및 절차적 슬래시 궤적 호(SlashArc) 비주얼 이펙트 전담 컴포넌트 |
 | | `CompanionManagerView.cs` | `CompanionManagerView` | AI 동료 생명주기 관리: CompanionRewardSyncEvent 구독, 마법사 레벨업 시 동료 스킬 해금/레벨업/패시브 자동 동기화, 클리어 회차 기반 스폰 |
 | | `CompanionSkillExecutor.cs` | `CompanionSkillExecutor` | 동료 스킬 실행 및 VFX 전담: 글레이브, 화살비, 지면강타, 휠윈드 전용 비주얼 연동 |
 | | `CompanionSelectPreviewHelper.cs` | `CompanionSelectPreviewHelper` | 메인 메뉴 3인 원정대 프리뷰: 마법사 좌우 호위 전사/궁수 카드 렌더링, 미해금 시 실루엣 + 락 뱃지 |
+| | `CompanionTacticsButtonView.cs` | `CompanionTacticsButtonView` | 🌟 **인게임 HUD 원터치 전술 전환 버튼**: 화면 우측 하단 배치, PC [T] 키 입력 감지, 돌격(오렌지)/수호(사이언) 테마 실시간 전환, 펀치 스케일 애니메이션, 0-GC 원형 절차적 테두리 스프라이트 |
 | **Sprites** | `HeroSpriteHelper.cs` | `HeroSpriteHelper` | 고화질 9방향 스프라이트 우선 로드 및 32x32 치비 3영웅 절차적 픽셀아트 폴백 |
 | | `CustomHeroSpriteLoader.cs` | `CustomHeroSpriteLoader` | 고해상도 커스텀 영웅 스프라이트 4단계 안전 로더 (전사 PPU 520f, 궁수 PPU 400f, 마법사 PPU 450f, `FilterMode.Point`) |
 
@@ -50,10 +52,11 @@
 ### 3. Monsters & Bosses
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Monsters** | `MonsterView.cs` | `MonsterView` | 7종 일반몹 + 2종 보스 고퀄리티 픽셀아트/명암/발광 코어, 2.5D Blob Shadow 타원 그림자, 젤리 물리 모션 |
-| | `MonsterSpawnerView.cs` | `MonsterSpawnerView` | 몬스터 스폰 & 페이즈 관리, 도망 방향 120° 스폰 억제(후방/측면 90% 스폰), 몹 수 완만 스케일링, 경험치 증가분 대비 몹 체력 제곱근 감쇠 공식 및 상한선 클램핑, Phase 점프 |
+| **Monsters** | `MonsterView.cs` | `MonsterView` | 7종 일반몹 + 2종 보스 고퀄리티 픽셀아트/명암/발광 코어, 2.5D Blob Shadow 타원 그림자, 젤리 물리 모션, **🌟 Act 2 공성 몬스터 4종(공성 골렘, 자폭병, 철갑 방패병, 박격포병) 바인딩 및 보폭 모션, 자폭병 폭발 카운트다운(1.5초) 시 팽창 및 맹렬한 적-백 경고 점멸 펄스** |
+| | `MonsterSpawnerView.cs` | `MonsterSpawnerView` | 몬스터 스폰 & 페이즈 관리, 도망 방향 120° 스폰 억제, 몹 수 완만 스케일링, 경험치 증가분 대비 몹 체력 제곱근 감쇠 공식 및 상한선 클램핑, Phase 점프, **🌟 `SetActiveCore(core)` 및 `ActiveCore` 프로퍼티 연동, `SpawnSiegeMonster` 헬퍼, 해골 박격포병 원거리 폭격 연동** |
 | | `MonsterDeathFxManagerView.cs` | `MonsterDeathFxManagerView` | 암석 파편/형광 독즙/화염 불씨/영혼 가루/골드 룬 처치 미니 파티클 무할당 풀링(64개) |
 | | `MonsterSpriteHelper.cs` | `MonsterSpriteHelper` | 7종 일반 몬스터 + 보스 2종 고해상도 셀 셰이딩/글레어/발광 코어/룬 픽셀아트 생성기 |
+| | `SiegeMonsterSpriteHelper.cs`| `SiegeMonsterSpriteHelper` | 🌟 **Act 2 요새 공성 몬스터 전용 절차적 픽셀아트 생성기**: 거대 강철 충각 뿔 골렘(20x20), 다이너마이트 배럴 짊어진 폭탄 고블린(16x16), 거대 타워실드 철갑 방패병(18x18), 해골 구포 박격포병(18x18), 공성 박격포탄(12x12) 0-GC 정적 캐싱 |
 | | `CustomMonsterSpriteLoader.cs` | `CustomMonsterSpriteLoader` | 8종 몬스터(슬라임/박쥐/스켈레톤/임프/거미/다크나이트/골렘/리치왕) 고해상도 커스텀 스프라이트 4단계 안전 로더 (타입별 최적 PPU 600~750f, 피벗 자동 보정, FilterMode.Point, 100% 절차적 Fallback) |
 | **Phases & Bosses** | `WavePhaseController.cs` | `WavePhaseController` | 보스 격퇴 후 웨이브 페이즈 진화 컨트롤러 (Phase1/Phase2Wave1~3/Boss2Spawned/Phase3) |
 | | `WaveTimelineView.cs` | `WaveTimelineView` | 웨이브 진행 타임라인 시각화 |
@@ -61,6 +64,8 @@
 | | `BossHazardZoneManagerView.cs`| `BossHazardZoneManagerView` | 💥 보스 광역 장판 0-할당 풀링: 1.2s 전조 경고 링 $\rightarrow$ 2.0s 마그마 지옥불 장판(직경 5.6m) |
 | | `ArchLichPatternController.cs` | `ArchLichPatternController` | 💀 최종 보스 3(사령왕 리치) 전용 3대 맹공 패턴: 8방향 나선 회전 영혼 탄막, 3연속 쐐기 암흑 참격파, 언데드 군단 소환 |
 | | `Phase3MonsterSpriteHelper.cs` | `Phase3MonsterSpriteHelper` | 망령, 사령술사, 어보미네이션, 사신, 사령왕 리치, 저주 영혼탄 프로시저럴 스프라이트 생성기 |
+| | `BalthazarBossPatternController.cs` | `BalthazarBossPatternController` | 🌟 **Act 2 보스 발타자르 2단 페이즈 패턴 제어기**: Phase 1(공성 전차) 140° 부채꼴 화염방사 탄막, 2.5초 조준 차징 코어 관통 저격 레이저(플레이어 바디블록 피격 분산 시스템) / Phase 2(광폭화 본체) 포물선 도약 4.5m 지진파 충격파, 8방향 참격 휠윈드 초고속 돌진 |
+| | `BalthazarSpriteHelper.cs` | `BalthazarSpriteHelper` | 🌟 **Act 2 보스 발타자르 2단 페이즈 절차적 스프라이트 생성기**: 28x28 거대 공성 전차(궤도, 장갑판, 레이저 포탑) + 24x24 워로드 본체(붉은 뿔투구, 판금 갑옷, 양손 전투도끼) 0-GC 캐싱 |
 
 ---
 
@@ -81,10 +86,10 @@
 | | `CriticalHitVfxManagerView.cs`| `CriticalHitVfxManagerView` | 황금빛 십자 섬광 + 8방향 스타버스트 크리티컬 스파크 VFX 및 역경직 트리거 |
 | | `HitStopManager.cs` | `HitStopManager` | 0-Allocation Update 루프 타이머 기반 초경량 타격 역경직 매니저 (찰진 20% 슬로우모션 및 자석 오브 습득 시 0.1초 Dramatic Freeze 지원) |
 | **Wizard Spells**| `FireballSkillManagerView.cs` | `FireballSkillManagerView` | [마법사] 초고속 혜성 화염구 비행 & 불씨 잔상, 128x128 다단 플라즈마 화염 폭발, 방사형 불티 비산 |
-| | `BlizzardManagerView.cs` | `BlizzardManagerView` | [마법사 신규] 🌨️ 블리자드 프레젠테이션 매니저: 쿼터뷰 탑다운 원근감(Y 0.64x 타원 피벗) 바닥 빙결 룬 데칼(`blizzard_rune_circle_ready.png`, 기본 투명도 35% 소프트 에테르 프로스트 완화, 0.25s 페이드인 & 0.5s 페이드아웃, 샌드박스 10~100% 투명도 실시간 튜닝), 광역 소용돌이 한기 보텍스(`blizzard_icicle_ready.png`, On/Off 실시간 토글 지원 및 Off 시 Update 연산 스킵 최적화), 하늘에서 지면 타원으로 곤두박질치는 날카로운 얼음 고드름(`blizzard_vortex_ready.png`), 2.5D 정규화 타원 거리 판정(비주얼 마법진 외곽 몬스터 오피격 완전 차단), 0.35s 주기 냉기 틱 피해 & 60% 슬로우 오한 부여, 오한 사망 시 빙결 파쇄 연계 (0-할당 풀링) |
-| | `GlacialCataclysmManagerView.cs` | `GlacialCataclysmManagerView` | [마법사 궁극 진화 3] ❄️ 글레이셜 카타클리즘 프레젠테이션 매니저: 반경 6m 대형 프로스트 룬 서클 마법진, 중력 볼텍스 몬스터 흡인(Gravity Pull), 1.2s 주기 거대 만년설 빙하창(Giant Spike) 낙하 굉음 및 1.5s 100% 완전 동결, 5.0s 만료 시 광역 대빙하기 파쇄 폭발(Cataclysm Shatter: 샌드박스 On/Off 옵션, 기본값 Off), 샌드박스 14종 세부 튜닝 실시간 핫리로드 연동 (0-할당 풀링) |
+| | `BlizzardManagerView.cs` | `BlizzardManagerView` | [마법사 신규] 🌨️ 블리자드 프레젠테이션 매니저: 쿼터뷰 탑다운 원근감(Y 0.64x 타원 피벗) 바닥 빙결 룬 데칼(`blizzard_rune_circle_ready.png`, 기본 투명도 35% 소프트 에테르 프로스트 완화, 0.25s 페이드인 & 0.5s 페이드아웃, 샌드박스 10~100% 투명도 실시간 튜닝, **🌟 가로 스크롤 모드 진입 시 탑다운 바닥 장판 데칼 및 볼텍스(Vortex) 완전 자동 숨김, 수직 판정 반경 1.0x 구형 확장**), 광역 소용돌이 한기 보텍스(`blizzard_icicle_ready.png`, On/Off 실시간 토글 지원 및 Off 시 Update 연산 스킵 최적화), 하늘에서 지면 타원으로 곤두박질치는 날카로운 얼음 고드름(`blizzard_vortex_ready.png`), 2.5D 정규화 타원 거리 판정(비주얼 마법진 외곽 몬스터 오피격 완전 차단), 0.35s 주기 냉기 틱 피해 & 60% 슬로우 오한 부여, 오한 사망 시 빙결 파쇄 연계 (0-할당 풀링) |
+| | `GlacialCataclysmManagerView.cs` | `GlacialCataclysmManagerView` | [마법사 궁극 진화 3] ❄️ 글레이셜 카타클리즘 프레젠테이션 매니저: 반경 6m 대형 프로스트 룬 서클 마법진(**🌟 가로 스크롤 모드 진입 시 탑다운 바닥 장판 데칼 및 볼텍스 완전 자동 숨김, 진화 스킬 볼텍스 기본 제거/비활성화, 수직 판정 반경 1.0x 구형 확장, 적 밀집 중심 자동 리센터링 및 거대 빙하창/고드름의 살아있는 적 위치 정조준 스마트 집중 폭격**), 중력 볼텍스 몬스터 흡인(Gravity Pull), 1.2s 주기 거대 만년설 빙하창(Giant Spike) 낙하 굉음 및 1.5s 100% 완전 동결, 5.0s 만료 시 광역 대빙하기 파쇄 폭발(Cataclysm Shatter: 샌드박스 On/Off 옵션, 기본값 Off), 샌드박스 14종 세부 튜닝 실시간 핫리로드 연동 (0-할당 풀링) |
 | | `GlacialCataclysmShatterFxView.cs` | `GlacialCataclysmShatterFxView` | [마법사 궁극 진화 3 VFX] 💥 대빙하기 파쇄 폭발 전용 연출 뷰: 중앙 청백색 만년빙 코어 플래시, 반경 1.35x 급속 팽창 아이스 노바 충격파 링, 360도 16방향 초고속(14~22m/s) 비산 회전 얼음 파편 무할당 풀링 (기본 Off / 샌드박스 활성화 시 0.55s 완전 지속 연출) |
-| | `BlizzardSpriteHelper.cs` | `BlizzardSpriteHelper` | 🌨️ 블리자드 룬 서클/보텍스/고드름/스킬 아이콘 고화질 PNG 투명 로더, 무채색 체커보드 완전 박멸, 보텍스/고드름 역할 정상화 및 절차적 픽셀아트 안전 Fallback |
+| | `BlizzardSpriteHelper.cs` | `BlizzardSpriteHelper` | 🌨️ 블리자드 룬 서클/보텍스/고드름/스킬 아이콘 고화질 PNG 투명 로더, 무채색 체커보드 완전 박멸, **스킬 아이콘 외곽 가짜 체커보드(투명 격자무늬) 완전 제거 및 1024x1024 스퀘어클(Squircle) 라운드 모서리 규격화**, 캐시 리셋(`ClearCache`), 보텍스/고드름 역할 정상화 및 절차적 픽셀아트 안전 Fallback |
 | | `MagicSkillManagerView.cs` | `MagicSkillManagerView` | [마법사] 신규 고화질 얼음 가시 링(frost_ring) 연동, 회전 없는 방사형 가시 찌르기(Punchy Radial Thorn Thrust) 팽창 & 빙결 섬광, 고전압 플라즈마 연쇄번개 빔 초고속(0.030s) 4방향 플립 & 단선 없는 매끄러운 20% 오버랩 연결, 솔리드 불투명 빙하 샤드(90.6% 솔리드) & 고휘도 2연속 전기 스파크(0.22s) 버스트 풀링 |
 | | `MeteorStrikeManagerView.cs` | `MeteorStrikeManagerView` | [마법사 궁극기] 메테오 스트라이크: 마법진, 운석 화염 꼬리, 황금-주황 충격파 링, 12개 마그마 파편 비산 |
 | | `WizardSkillSpriteHelper.cs` | `WizardSkillSpriteHelper` | 화염구 혜성/폭발구/불씨, 32x16 고전압 플라즈마 번개 빔, 16x16 십자 전기 스파크 생성기 |
@@ -97,7 +102,7 @@
 | | `WindGlaiveManagerView.cs` | `WindGlaiveManagerView` | [궁수] 윈드 글레이브 & 팬텀 글레이브 (부채꼴 환영 비산, 왕복 2타 판정, ReturnTarget 동적 바인딩) |
 | | `ArrowRainManagerView.cs` | `ArrowRainManagerView` | [궁수] 화살비 & 스텔라 레인 20~60발 낙하 폭격 및 바닥 원형 인디케이터 페이드아웃 |
 | | `StormBowManagerView.cs` | `StormBowManagerView` | [궁수 진화] 폭풍의 활 초고속 관통 폭풍살 및 충격파 뷰 매니저 |
-| **Enemy & Common**| `EnemyProjectileManagerView.cs`| `EnemyProjectileManagerView`| 해골 뼈 화살 + 흑기사 보라색 암흑 마법 검기 0-할당 풀링 (64개) |
+| **Enemy & Common**| `EnemyProjectileManagerView.cs`| `EnemyProjectileManagerView`| 해골 뼈 화살 + 흑기사 보라색 암흑 마법 검기 + **🌟 Act 2 공성 박격포탄(`SpawnMortarShellProjectile`) 및 아케인 코어 피격 충돌 체크** 0-할당 풀링 (96개) |
 | | `OrbitingBladeView.cs` | `OrbitingBladeView` | 공통 수호의 검 회전 시각화 (칼날 수/반경 실시간 동기화) |
 | | `EnemyAttackSpriteHelper.cs` | `EnemyAttackSpriteHelper` | 보라색 암흑 검기, 보스 전조 경고 링, 보스 마그마 장판 픽셀아트 생성기 |
 | | `SkillSpriteHelper.cs` | `SkillSpriteHelper` | 관통화살, 폭풍화살, 풍인, 스톰블래스트 픽셀아트 생성기 |
@@ -119,7 +124,7 @@
 | **Modals & Popups**| `LevelUpUiView.cs` | `LevelUpUiView` | 대형 카드 & 픽셀아트 아이콘 3지선다 보상 선택 UI: 화면 경계 안전 클램핑(0.85x~1.20x) 기반 UiScale 비례 확대, 최적 카드 규격(280x420)으로 3개 카드가 화면 안에 여유 있게 안착, 숫자키 1, 2, 3 및 마우스 클릭 즉시 선택 |
 | | `TreasureChestView.cs` | `TreasureChestView` | 황금 보물상자 필드 렌더링 및 펄스 반짝임 |
 | | `TreasureChestManagerView.cs`| `TreasureChestManagerView`| 보물상자 매니저 업데이트 및 뷰 풀링 |
-| | `TreasureChestPopupView.cs` | `TreasureChestPopupView` | 보물상자 개봉 시 대형 카드 다이얼로그 (Space/Enter/1/2/3 키보드 수령) |
+| | `TreasureChestPopupView.cs` | `TreasureChestPopupView` | 보물상자 개봉 시 대형 카드 다이얼로그 (Space/Enter/클릭 수령, 오픈 직후 0.2초 키 디바운스 및 닫힘 시 Space 대시 연계 오발동 방지 `PlayerInputHandler.SuppressActionInputs` 연동) |
 | | `EvolutionPopupView.cs` | `EvolutionPopupView` | 스킬 진화 성공 시 상단 등장 축하 배너 팝업 |
 | | `DamageTextView.cs` | `DamageTextManagerView`, `DamageTextView` | 이벤트 기반 무할당 64개 풀링 대미지 텍스트, 크리티컬 대각선 틸트(-12°) 및 1.45x 펀치 바운스 |
 | | `DamageColorPalette.cs` | `DamageColorPalette` | 일반(순백색), 불(화염주황), 얼음(빙결시안), 전기(네온옐로우), 크리티컬(골드) 고대비 색상 정의 |
@@ -161,9 +166,9 @@
 ### 7. Combat Sandbox & Tuning
 | 파일명 | 주요 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- |
-| `SkillTuningUiView.cs` | `SkillTuningUiView` | 🧪 전투 & 밸런스 샌드박스: 실시간 10종 스킬 + 9종 진화 + 9종 패시브 + 경험치/레벨업 + 몬스터 스탯 + 치명타 + AI 동료 8종 조절 및 JSON 영구 저장 |
-| `SkillTuningUiBuilder.cs` | `SkillTuningUiBuilder` | 샌드박스 UI 빌더: 6대 대분류 카테고리 탭(전사/궁수/마법사/패시브/공통/시스템) 및 동료 튜닝 연동 |
-| `SkillTuningRowConfigurator.cs` | `SkillTuningRowConfigurator` | 🎛️ 스킬별 샌드박스 슬라이더 행 생성 총괄: 마법사 스킬을 위저드 컨피규레이터로 분리 위임하여 500줄 엄격 준수 |
+| `SkillTuningUiView.cs` | `SkillTuningUiView` | 🧪 전투 & 밸런스 샌드박스: 실시간 10종 스킬 + 9종 진화 + 9종 패시브 + 경험치/레벨업 + 몬스터 스탯(일반 7종 + 전체 4대 보스) + 치명타 + AI 동료 8종 조절 및 JSON 영구 저장 |
+| `SkillTuningUiBuilder.cs` | `SkillTuningUiBuilder` | 샌드박스 UI 빌더: 6대 대분류 카테고리 탭 및 몬스터 2단 서브탭(1행 일반몹 7종, 2행 4대 보스) 생성, 툴바 가시성 연동 |
+| `SkillTuningRowConfigurator.cs` | `SkillTuningRowConfigurator` | 🎛️ 스킬 및 몬스터/보스별 슬라이더 행 생성 총괄: 일반몹 7종 + 전체 4대 보스(고블린 킹, 드래곤 핀드, 아크리치, 차원의 핵) 공통 스탯 및 광선/장판 패턴 슬라이더 지원 |
 | `SkillTuningWizardConfigurator.cs` | `SkillTuningWizardConfigurator` | 🧙‍♂️ 마법사 스킬 4종(화염구, 블리자드, 프로스트 노바, 체인 라이트닝) 전담 슬라이더 구성기: 블리자드 틱 데미지/반경/지속시간/틱주기/감속강도/오한유지/볼텍스 On-Off/장판 투명도(`🎨 장판 투명도: 10~100%`) 실시간 튜닝 & 영구 저장 |
 | `SkillTuningMagicHitEffectConfigurator.cs`| `SkillTuningMagicHitEffectConfigurator`| 💥 마법 3종 피격 이펙트 튜닝: 화염구 폭발 투명도(10~100%)·시간(0.1~1.0s), 서리폭발 링 투명도(10~100%)·시간(0.1~1.0s), 연쇄번개 스파크 투명도(10~100%)·시간(0.05~0.8s) 실시간 슬라이더 & JSON 영구 저장 |
 | `SkillTuningCompanionConfigurator.cs`| `SkillTuningCompanionConfigurator`| 👥 AI 동료 8종 슬라이더(최종 공격력, 패시브 보정, 주변 반경, 안착거리, 이속배율, 전사/궁수 사거리, 경호 타겟팅) 생성 헬퍼 |
@@ -173,12 +178,13 @@
 | `SkillTuningPassiveConfigurator.cs` | `SkillTuningPassiveConfigurator` | 🧬 9종 패시브 스킬 샌드박스 슬라이더 행 생성 및 실시간 핫리로드 연동 헬퍼 |
 | `SkillTuningResetController.cs` | `SkillTuningResetController` | 🗑️ 샌드박스 진행도 선택 초기화 컨트롤러: 재화(골드/보석 0), 동료(궁수/전사 제거), 영구 성장 스킬(성좌/메타샵 초기화), 마법 대장간(룬/결정체/리포지 초기화) 4대 항목 선택적 리셋 & 2단계 클릭(더블클릭 확인) 안전장치 탑재 |
 | `SkillTuningSliderFactory.cs` | `SkillTuningSliderFactory` | 슬라이더 + [-]/[+] 버튼 + 키보드 숫자 직접 입력창(`InputField`) 완벽 결합 양방향 동기화 팩토리 |
+| `SkillTuningWizardStaffConfigurator.cs` | `SkillTuningWizardStaffConfigurator` | 🪄 **마법사 지팡이 8방향 세부조정 모듈**: 동, 남동, 남, 남서, 서, 북서, 북, 북동 8방향 툴바 + 가로(X)/세로(Y)/각도(Z)/소팅순서/크기비율/스프라이트반전 6종 정밀 슬라이더 + 좌우 반대편 대칭 복사(Mirror) + 현재/전체 리셋 + 실시간 플레이어 시선 프리뷰 고정 연동 |
 | `SkillLiveApplier.cs` | `SkillLiveApplier` | 스킬 수치 실시간 핫리로드 및 플레이어 보유 패시브 레벨 비례 스탯 실시간 동기화 |
 | `SkillTuningPersistenceHelper.cs` | `SkillTuningPersistenceHelper` | 샌드박스 튜닝 데이터 저장([파일에 저장]), 리셋([기본값 복원]), 핫리로드 및 자석 오브 드롭률(`VacuumDropChanceDenominator`) 영속화 전담 헬퍼 |
 | `SkillTuningMemoryCache.cs` | `SkillTuningMemoryCache` | L1~L5 레벨 간 이동 시 각 레벨별 커스텀 튜닝 수치를 메모리에 보존/복원하는 세션 캐시 |
 | `SkillConfigRepository.cs` | `SkillConfigRepository` | 📁 샌드박스 설정 파일 멀티 PC/Git 동기화 저장소 (`Assets/Resources/Config/skill_configs.json` 및 `Assets/Config/skill_configs.json` 이중 저장) |
 | `DevSkillSelectorUiView.cs` | `DevSkillSelectorUiView` | 🛠️ 인게임 개발자 콘솔: 마법사 Only 진화 궁극기 4종(인페르노 화염구, 글레이셜 카타클리즘, 블리자드 노바, 기가스톰 체인) 및 액티브/패시브 실시간 레벨링, 모바일 친화적 대형 버튼/볼드 폰트, ScrollRect 터치 스크롤 뷰 지원 |
-| `DevCheatButtonHelper.cs` | `DevCheatButtonHelper` | 💎 개발자 치트 모듈: 모바일 터치 최적화 대형 버튼/헤더 폰트, 보석 3종(+10), 전체보석(+50), 무적, 풀피, 몬스터전멸, 배속, 골드(+1000), 페이즈점프, AI 동료 실시간 소환/해제 |
+| `DevCheatButtonHelper.cs` | `DevCheatButtonHelper` | 💎 개발자 치트 모듈: 모바일 터치 최적화 대형 버튼/헤더 폰트, 보석 3종(+10), 전체보석(+50), 무적, 풀피, 몬스터전멸, 배속, 골드(+1000), 페이즈점프, AI 동료 실시간 소환/해제, **🌟 Act 2 아케인 코어 소환(스포너 자동 바인딩 & 피격 테스트) + Row 10/11 공성 몬스터 4종(공성 골렘, 자폭 고블린, 철갑 방패병, 해골 박격포병) 원클릭 즉시 소환 버튼 탑재** |
 
 ---
 
@@ -208,7 +214,7 @@
 | `UnstableVoidCrystalView.cs` | `UnstableVoidCrystalView` | 💥 차원 불안정 폭발 수정: 타격 시 반경 6m 내 모든 적을 일망타진하는 연쇄 폭발 기믹 |
 | `SpeedBoostRingView.cs` | `SpeedBoostRingView` | ⚡ 피버 초가속 링: 통과 시 3.5초간 이동속도 1.7배 상승 + 적 100뎀 로드킬 충격파 버프 |
 | `DimensionalVoidCoreView.cs` | `DimensionalVoidCoreView` | 🔮 300m 도달 시 출현하는 거대 차원 핵 보스 뷰: 도망치지 않는 고정형 아레나 보스, 도메인 MonsterEntity 연동으로 모든 스킬/동료 자동 타겟팅 피격, 머리 위 전용 체력바, 근접 전투 피해, 보석/골드 대폭발 격파 연출 |
-| `PlayerInputHandler.cs` | `PlayerInputHandler` | 🕹️ 횡스크롤 점프(Space/W/Up/Dpad Up 속도 12.0f, 중력 -28f, 바닥 착지) & 탑다운 대시(Space) 지원 & 발판 중심 안전 리스폰 좌표 등록 & `IsInputLocked` & `TryJump()` 지원 |
+| `PlayerInputHandler.cs` | `PlayerInputHandler` | 🕹️ 횡스크롤 점프(Space/W/Up/Dpad Up 속도 12.0f, 중력 -28f, 바닥 착지) & 탑다운 대시(Space) 지원 & 발판 중심 안전 리스폰 좌표 등록 & `IsInputLocked` & `TryJump()` & 팝업 닫기/일시정지 직후 오발동 방지 `SuppressActionInputs` 지원 |
 | `CompanionView.cs` | `CompanionView` | 👥 횡스크롤 모드 진입 시 마법사 단독 질주를 위해 자동 은닉, 일반 탑다운 복귀 시 정상 복구 |
 
 ---
@@ -219,12 +225,13 @@
 - [CustomResourceSpriteLoader.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/CustomResourceSpriteLoader.cs): 보석류(루비/에메랄드/자수정), 경험치 구슬(Exp1/Exp2), 황금 코인, 차원 포탈(`Portal/portal.png`), 자석 오브(`VacuumOrb/vacuum_orb.png`) 고화질 스프라이트 로딩 전담 헬퍼
 - [PlayerDashController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashController.cs): 플레이어 대시 물리(Ease-Out 감속 곡선), 쿨타임 제어, 고스트 트레일 잔상 스폰 전담 컨트롤러
 - [PlayerDashGhostTrail.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashGhostTrail.cs): 대시 이동 시 생성되는 반투명 고스트 트레일 잔상 페이드아웃 뷰 컴포넌트
-- [PlayerDashChargeIndicatorView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashChargeIndicatorView.cs): 캐릭터 머리 위 대시 충전 점(살짝 푸른빛 하얀 점 1~3개) 부유 인디케이터
+- [PlayerDashChargeIndicatorView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashChargeIndicatorView.cs): 캐릭터 머리 위 대시 충전 점(살짝 푸른빛 하얀 점 1~3개) 부유 인디케이터 (고깔모자 팁 겹침 방지 최적 Y=1.45m 배치)
 - [MobileDashTouchZoneView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/MobileDashTouchZoneView.cs): 모바일 화면 우측 45% 전역 터치존: 탑다운 모드에서는 대시(Dash), 횡스크롤 모드에서는 점프(Jump)로 동적 전환 트리거
 - [VacuumOrbView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Gems/VacuumOrbView.cs): 몬스터 처치 시 1/N 확률로 드롭되는 영롱한 진공 자석 크리스탈 오브 (압도적 1.8m 스케일, 네온 오라 맥동, 교차 회전 오비탈 링, 십자 스타 플레어, 3색 반짝이 파티클, 2.5D 마법진 및 그림자)
 - [VacuumOrbSpriteFactory.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Gems/VacuumOrbSpriteFactory.cs): 자석 오브용 96x96 절차적 다면체 마법 크리스탈, 오라, 궤도 링, 스타 플레어, 스파클, 바닥 마법진 무할당 메모이제이션 팩토리
 - [VacuumBannerTextView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Gems/VacuumBannerTextView.cs): 자석 오브 습득 시 순간 정지 시간 동안 화면에 팝업되는 눈부신 배너 텍스트 팝업 (펀치 바운스, 헤일로 플레어 후광, 골드/시안 네온 글로우 & 부유 페이드아웃)
 - [SkillTuningMagnetConfigurator.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/SkillTuningMagnetConfigurator.cs): 샌드박스 패널 내 자석 오브 드롭 확률(1/N), 순간 정지 시간(0.00~0.50s), 4대 텍스트 프리셋(VACUUM!, STORM!, ALL!, SURGE!) 선택기, 오브 즉시 스폰 테스트 및 화면 내 보석 전역 진공 흡수 테스트 버튼 생성기
+- [SkillTuningWizardStaffConfigurator.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/SkillTuningWizardStaffConfigurator.cs): 🪄 전투 샌드박스 마법사 지팡이 8방향 정밀 위치/회전/크기/반전/소팅오더 튜닝 전담 컴포넌트 (8방향 퀵 툴바, 6종 정밀 슬라이더, 좌우 대칭 복사, 기본값 복원, 실시간 플레이어 방향 고정 프리뷰)
 
 ---
 
@@ -241,5 +248,21 @@
 - [FallingGemShowerView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/FallingGemShowerView.cs): 차원 질주 중 하늘에서 비처럼 쏟아지는 고화질 황금 코인 소나기 뷰 (접촉 시 회당 +15G 획득).
 - [DimensionalVoidCoreView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/SideScroll/DimensionalVoidCoreView.cs): 300m 도달 시 등장하는 차원의 핵 최종 보스. 고정형 배치로 도망 방지, MonsterEntity 연동으로 플레이어/동료 스킬 자동 타겟팅, 머리 위 전용 체력바, 근접 타격 판정, 파괴 시 최종 승리 트리거.
 - [MonsterTrainingDummyHelper.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Monsters/MonsterTrainingDummyHelper.cs): 테스트/샌드박스용 훈련 허수아비 및 박쥐 스폰 전담 분리 헬퍼.
+
+---
+
+## 🛡️ 10. Act 2 요새 수호 디펜스 시스템 (HappyShoot.View.Bastion)
+
+- [ArcaneCoreView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/ArcaneCoreView.cs): 🌟 **Act 2 마스터 아케인 코어 프레젠테이션 뷰**. 맵 중앙 (0, 0)에 위치하며 부유 보빙 애니메이션, 피격 시 크림슨 플래시 및 1.15x 스케일 펀치 바운스, 파괴 시 16개 크리스탈 파편 물리 파쇄 폭발(Shatter FX) 연출.
+- [ArcaneCoreAuraRingView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/ArcaneCoreAuraRingView.cs): 🌀 **반경 5m 수호 오라 데칼 링 뷰**. 2.5D 타원 압축(Y 0.65x), 초당 -15° 부드러운 연속 회전, 펄스 알파 브리딩, 플레이어 진입 시 시각적 밝기 강조.
+- [ArcaneCoreHealthBarView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/ArcaneCoreHealthBarView.cs): 📊 **수정 머리 위 3D 월드 스페이스 체력바**. 배경 프레임 + 아웃라인, 옐로우 대미지 딜레이 캐치업 슬라이더, 체력 구간별 컬러 시프트(시안 $\rightarrow$ 주황 $\rightarrow$ 레드), 25% 이하 경고 펄스, `💎 3,000 / 3,000 (100%)` 텍스트 표기.
+- [ArcaneCoreSpriteFactory.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/ArcaneCoreSpriteFactory.cs): 💎 **0-GC 절차적 크리스탈 텍스처 팩토리**. 128x192 다이아몬드 면분할 크리스탈, 256x256 룬 오라 서클, 32x32 파편 스프라이트 메모이제이션 캐시 제공.
+- [BastionDefenseController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/BastionDefenseController.cs): 🌟 **Act 2 요새 수호 마스터 컨트롤러**. 0s~150s 3단 공성 웨이브 타임라인 시퀀스 관리(자폭병 러시 ➔ 골렘/방패병 ➔ 박격포 공성 ➔ 150s 전차 출현), 보스 전차 격파 시 잔해에서 본체 탈출 2페이즈 전환 연출, 코어 파괴 시 게임 오버 팝업(`ShowGameOverPopup`), 본체 격파 시 차원 마차 탈출전(`RailShooterEscapeController.StartEscape`)으로 즉시 핸드오프.
+- [ArcaneCoreWarningVignetteView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/ArcaneCoreWarningVignetteView.cs): 🚨 **코어 위기 화면 비네트 경고 뷰**. 코어 체력 30% 이하 시 화면 테두리에 붉은색 사이렌 맥동 펄스 경고(Blur 완전 배제, 0-GC 절차적 방사형 그라디언트 1 DrawCall), 코어 파괴 시 암전 플래시 연출.
+- [DimensionalCarriageView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/DimensionalCarriageView.cs): 🌟 **Act 2 Step 5 차원 마차 프레젠테이션 뷰**. 아케인 크리스탈 섀시 본체, 듀얼 바퀴 초고속 회전 애니메이션(-620°/s), 노면 럼블 바운스 진동, 3인 원정대(마법사 중앙, 워리어 후방, 레인저 전방) 마운트 앵커링 좌표 동기화, 피격 플래시 & 폭발 파괴 연출.
+- [DimensionalCarriageSpriteHelper.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/DimensionalCarriageSpriteHelper.cs): 💎 **0-GC 차원 마차 절차적 스프라이트 생성기**. 32x24 픽셀 섀시 본체(철제 림, 마법 룬 트림, 전면 램프) + 12x12 4-스포크 룬 바퀴 + 수평 초고속 속도선(Speed Lines) 정적 캐싱.
+- [CarriageEscapeProgressBarView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/CarriageEscapeProgressBarView.cs): 📊 **인게임 상단 탈출 진행도 UI**. 0%~100% 게이지 및 미니 마차 아이콘이 차원 포탈 아이콘으로 실시간 전진, 잔여 시간 카운트다운(45.0s), 마차 내구도 HP 실시간 색상 변환(초록 $\rightarrow$ 주황 $\rightarrow$ 빨강) 게이지.
+- [RailShooterEscapeController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Bastion/RailShooterEscapeController.cs): 🚂 **Act 2 Step 5 피날레 레일슈터 탈출 총괄 컨트롤러**. 45초 타임라인 시퀀서(박쥐/가고일 급습 ➔ 원거리 임프/망령 폭격 ➔ 엘리트 가고일 결사 돌진), 12개 수평 스피드선 풀링, 45초 도달 시 포탈 돌입 및 스테이지 승리 팝업(`ShowVictoryPopup`), 마차 파괴 시 게임 오버 팝업 연동.
+
 
 

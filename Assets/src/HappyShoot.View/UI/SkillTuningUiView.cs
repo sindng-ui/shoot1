@@ -44,6 +44,7 @@ namespace HappyShoot.View.UI
         private string _selectedCategory = "warrior";
         private string _selectedSkillId = "slash";
         private int _selectedMonsterIdx = 0;
+        private List<GameObject> _utilityToolbarGos;
         private readonly List<GameObject> _activeSliderRows = new List<GameObject>();
         private readonly Dictionary<string, Image> _categoryTabImgs = new Dictionary<string, Image>();
         private readonly Dictionary<string, (GameObject go, Image img)> _skillTabButtons = new Dictionary<string, (GameObject, Image)>();
@@ -71,7 +72,11 @@ namespace HappyShoot.View.UI
         }
 
         public void Show() => _panelRoot?.SetActive(true);
-        public void Hide() => _panelRoot?.SetActive(false);
+        public void Hide()
+        {
+            _playerView?.SetPreviewDirection(null, null);
+            _panelRoot?.SetActive(false);
+        }
 
         private void BuildUi()
         {
@@ -131,6 +136,7 @@ namespace HappyShoot.View.UI
             var utils = SkillTuningUiBuilder.CreateUtilityToolbar(_contentBox.transform, ToggleInfiniteSpam, ResetDummies, AddBatDummies);
             _spamBtnImg = utils.spamImg;
             _spamBtnText = utils.spamTxt;
+            _utilityToolbarGos = utils.toolbarGos;
 
             _levelButtonImgs = SkillTuningUiBuilder.CreateLevelSelectors(_contentBox.transform, SetSkillLevel);
             _monsterSubTabImgs = SkillTuningUiBuilder.CreateMonsterSubTabs(_contentBox.transform, SelectMonsterSubTab);
@@ -153,13 +159,29 @@ namespace HappyShoot.View.UI
                 if (_monsterSubTabImgs[i] != null) _monsterSubTabImgs[i].gameObject.SetActive(visible);
             for (int i = 0; i < _levelButtonImgs.Count; i++)
                 if (_levelButtonImgs[i] != null) _levelButtonImgs[i].gameObject.SetActive(!visible);
+            if (_utilityToolbarGos != null)
+            {
+                for (int i = 0; i < _utilityToolbarGos.Count; i++)
+                    if (_utilityToolbarGos[i] != null) _utilityToolbarGos[i].SetActive(!visible);
+            }
         }
 
         private void SelectMonsterSubTab(int idx)
         {
             _selectedMonsterIdx = idx;
             for (int i = 0; i < _monsterSubTabImgs.Count; i++)
-                _monsterSubTabImgs[i].color = (i == idx) ? new Color(0.8f, 0.3f, 0.2f, 1f) : new Color(0.18f, 0.24f, 0.35f, 1f);
+            {
+                if (i == idx)
+                {
+                    // Selected: Bosses get fiery vermilion, normal monsters get red-orange
+                    _monsterSubTabImgs[i].color = (i >= 7) ? new Color(0.95f, 0.40f, 0.15f, 1f) : new Color(0.8f, 0.3f, 0.2f, 1f);
+                }
+                else
+                {
+                    // Unselected: Bosses get deep burgundy/wine, normal monsters get slate blue
+                    _monsterSubTabImgs[i].color = (i >= 7) ? new Color(0.30f, 0.15f, 0.22f, 0.95f) : new Color(0.18f, 0.24f, 0.35f, 1f);
+                }
+            }
             RebuildSlidersForSelectedSkill();
         }
 
@@ -270,7 +292,12 @@ namespace HappyShoot.View.UI
 
             SetMonsterSubTabsVisible(false);
 
-            if (skillId == "exp_tuning" || skillId == "crit_tuning" || skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning")
+            if (skillId != "wizard_staff_tuning")
+            {
+                _playerView?.SetPreviewDirection(null, null);
+            }
+
+            if (skillId == "exp_tuning" || skillId == "crit_tuning" || skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning" || skillId == "wizard_staff_tuning")
             {
                 for (int i = 0; i < _levelButtonImgs.Count; i++)
                 {
@@ -467,6 +494,16 @@ namespace HappyShoot.View.UI
             _contentBox.SetActive(!_isCollapsed);
             _collapseBtnText.text = _isCollapsed ? "▶\n펼\n치\n기" : "◀\n접\n기";
             _collapseBtnText.color = _isCollapsed ? Color.green : Color.cyan;
+
+            if (_isCollapsed)
+            {
+                _playerView?.SetPreviewDirection(null, null);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            _playerView?.SetPreviewDirection(null, null);
         }
     }
 }

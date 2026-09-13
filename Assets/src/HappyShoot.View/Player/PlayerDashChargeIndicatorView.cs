@@ -10,7 +10,7 @@ namespace HappyShoot.View.Player
     /// </summary>
     public class PlayerDashChargeIndicatorView : MonoBehaviour
     {
-        [SerializeField] private Vector3 _baseOffset = new Vector3(0f, 1.30f, 0f);
+        [SerializeField] private Vector3 _baseOffset = new Vector3(0f, 1.45f, 0f);
 
         private static Sprite _dotSprite;
         private readonly List<SpriteRenderer> _dots = new List<SpriteRenderer>(3);

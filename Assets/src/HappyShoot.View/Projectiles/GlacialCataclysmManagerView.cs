@@ -6,6 +6,7 @@ using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
+using HappyShoot.View.SideScroll;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Projectiles
@@ -22,6 +23,8 @@ namespace HappyShoot.View.Projectiles
     public class GlacialCataclysmManagerView : MonoBehaviour
     {
         public static GlacialCataclysmManagerView Instance { get; private set; }
+
+        private static bool IsSideScrollMode => SideScrollModeController.Instance != null && SideScrollModeController.Instance.IsActive;
 
         private class FallingGlacialSpike
         {
@@ -74,6 +77,7 @@ namespace HappyShoot.View.Projectiles
 
         private readonly List<CataclysmZone> _zones = new List<CataclysmZone>(MaxZones);
         private readonly List<MonsterEntity> _queryBuffer = new List<MonsterEntity>(48);
+        private readonly List<MonsterEntity> _targetQueryBuffer = new List<MonsterEntity>(48);
 
         private EventBus _eventBus;
         private MonsterSpawnerView _spawnerView;
@@ -177,7 +181,7 @@ namespace HappyShoot.View.Projectiles
                     RootGo = zoneGo,
                     RootTransform = zoneGo.transform,
                     DecalOpacity = _currentDecalOpacity,
-                    EnableVortex = true,
+                    EnableVortex = false,
                     IsActive = false
                 };
 
@@ -269,7 +273,31 @@ namespace HappyShoot.View.Projectiles
 
             if (targetZone == null) targetZone = _zones[0]; // Recycle oldest
 
-            targetZone.Center = new Vector3((float)e.CenterPosition.X, (float)e.CenterPosition.Y, 0f);
+            Vector3 spawnCenter = new Vector3((float)e.CenterPosition.X, (float)e.CenterPosition.Y, 0f);
+            if (IsSideScrollMode && _spawnerView?.MonsterGrid != null)
+            {
+                // In horizontal side-scroll mode, re-center on enemy cluster
+                Vector2D searchOrigin = _playerView != null ? _playerView.Entity.Position : new Vector2D(e.CenterPosition.X, e.CenterPosition.Y);
+                int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(searchOrigin, 12f, _targetQueryBuffer);
+                Vector2D sumPos = Vector2D.Zero;
+                int livingCount = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    var m = _targetQueryBuffer[i];
+                    if (m != null && m.IsActive && !m.IsDead)
+                    {
+                        sumPos += m.Position;
+                        livingCount++;
+                    }
+                }
+                if (livingCount > 0)
+                {
+                    Vector2D avgPos = sumPos * (1.0f / livingCount);
+                    spawnCenter = new Vector3((float)avgPos.X, (float)avgPos.Y, 0f);
+                }
+            }
+
+            targetZone.Center = spawnCenter;
             targetZone.Radius = e.Radius;
             targetZone.Duration = e.Duration;
             targetZone.Elapsed = 0f;
@@ -292,17 +320,24 @@ namespace HappyShoot.View.Projectiles
             targetZone.RootGo.SetActive(true);
 
             // Scale visuals to match radius with top-down perspective (Y: 0.64x)
+            // In horizontal side-scrolling mode, hide the ground rune circle decal completely!
+            bool hideDecal = IsSideScrollMode;
             float scaleDiameter = e.Radius * 2.0f;
             if (targetZone.RuneCirclePivot != null)
             {
-                targetZone.RuneCirclePivot.localScale = new Vector3(scaleDiameter, scaleDiameter * 0.64f, 1f);
-                targetZone.RuneCircleTransform.localScale = Vector3.one;
-                targetZone.RuneCircleTransform.localRotation = Quaternion.identity;
+                targetZone.RuneCirclePivot.gameObject.SetActive(!hideDecal);
+                if (!hideDecal)
+                {
+                    targetZone.RuneCirclePivot.localScale = new Vector3(scaleDiameter, scaleDiameter * 0.64f, 1f);
+                    targetZone.RuneCircleTransform.localScale = Vector3.one;
+                    targetZone.RuneCircleTransform.localRotation = Quaternion.identity;
+                }
             }
+            bool showVortex = e.EnableVortex && !IsSideScrollMode;
             if (targetZone.VortexPivot != null)
             {
-                targetZone.VortexPivot.gameObject.SetActive(e.EnableVortex);
-                if (e.EnableVortex)
+                targetZone.VortexPivot.gameObject.SetActive(showVortex);
+                if (showVortex)
                 {
                     targetZone.VortexPivot.localScale = new Vector3(scaleDiameter * 1.20f, scaleDiameter * 1.20f * 0.64f, 1f);
                     targetZone.VortexTransform.localScale = Vector3.one;
@@ -328,14 +363,57 @@ namespace HappyShoot.View.Projectiles
             CameraFollowView.Instance?.TriggerShake("cataclysm_launch", duration: 0.20f, intensity: 0.25f);
         }
 
+        private Vector3 GetSpikeTargetPosition(CataclysmZone zone, bool isGiant)
+        {
+            if (IsSideScrollMode && _spawnerView?.MonsterGrid != null)
+            {
+                Vector2D center2D = new Vector2D(zone.Center.x, zone.Center.y);
+                float searchRadius = Mathf.Max(zone.Radius * 1.4f, 8.5f);
+                int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(center2D, searchRadius, _targetQueryBuffer);
+                MonsterEntity bestTarget = null;
+                float bestScore = float.MinValue;
+                int livingCount = 0;
+
+                for (int i = 0; i < count; i++)
+                {
+                    var m = _targetQueryBuffer[i];
+                    if (m == null || !m.IsActive || m.IsDead) continue;
+                    _targetQueryBuffer[livingCount++] = m;
+                    if (isGiant)
+                    {
+                        float dist = (float)(m.Position - center2D).Magnitude;
+                        float score = m.MaxHealth * 0.5f - dist * 4f;
+                        if (score > bestScore) { bestScore = score; bestTarget = m; }
+                    }
+                }
+
+                if (!isGiant && livingCount > 0)
+                    bestTarget = _targetQueryBuffer[Random.Range(0, livingCount)];
+
+                if (bestTarget != null)
+                {
+                    float spreadX = isGiant ? Random.Range(-0.20f, 0.20f) : Random.Range(-0.45f, 0.45f);
+                    float spreadY = isGiant ? Random.Range(-0.10f, 0.10f) : Random.Range(-0.25f, 0.25f);
+                    return new Vector3((float)bestTarget.Position.X + spreadX, (float)bestTarget.Position.Y + spreadY, 0f);
+                }
+            }
+
+            if (isGiant)
+            {
+                Vector2 circle = Random.insideUnitCircle * 0.65f;
+                return zone.Center + new Vector3(circle.x * zone.Radius, circle.y * zone.Radius * 0.64f, 0f);
+            }
+            Vector2 c = Random.insideUnitCircle;
+            return zone.Center + new Vector3(c.x * zone.Radius * 0.85f, c.y * zone.Radius * 0.55f, 0f);
+        }
+
         private void ResetRegularSpike(CataclysmZone zone, FallingGlacialSpike spike)
         {
-            Vector2 circle = Random.insideUnitCircle;
-            Vector3 groundTarget = zone.Center + new Vector3(circle.x * zone.Radius * 0.85f, circle.y * zone.Radius * 0.55f, 0f);
-            float dropHeight = Random.Range(4.0f, 6.0f);
+            Vector3 groundTarget = GetSpikeTargetPosition(zone, isGiant: false);
+            float dropHeight = Random.Range(4.5f, 6.5f);
 
             spike.TargetPos = groundTarget;
-            spike.StartPos = groundTarget + new Vector3(Random.Range(-0.25f, 0.25f), dropHeight, 0f);
+            spike.StartPos = groundTarget + new Vector3(Random.Range(-0.15f, 0.15f), dropHeight, 0f);
             spike.Transform.position = spike.StartPos;
             spike.Transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-4f, 4f));
             spike.Transform.localScale = Vector3.one * Random.Range(1.1f, 1.4f);
@@ -358,9 +436,8 @@ namespace HappyShoot.View.Projectiles
             }
             if (giant == null) return;
 
-            Vector2 circle = Random.insideUnitCircle * 0.65f;
-            Vector3 groundTarget = zone.Center + new Vector3(circle.x * zone.Radius, circle.y * zone.Radius * 0.64f, 0f);
-            float dropHeight = 7.0f;
+            Vector3 groundTarget = GetSpikeTargetPosition(zone, isGiant: true);
+            float dropHeight = 7.5f;
 
             giant.TargetPos = groundTarget;
             giant.StartPos = groundTarget + new Vector3(0f, dropHeight, 0f);
@@ -388,14 +465,29 @@ namespace HappyShoot.View.Projectiles
                 zone.NextGiantSpike -= dt;
 
                 // 1. Visual Rotations & Pulsing
-                zone.RuneCircleTransform.Rotate(0f, 0f, 35f * dt);
-                float pulse = 1f + 0.045f * Mathf.Sin(zone.Elapsed * 6f);
-                if (zone.RuneCirclePivot != null)
+                bool hideDecal = IsSideScrollMode;
+                if (zone.RuneCirclePivot != null && zone.RuneCirclePivot.gameObject.activeSelf == hideDecal)
                 {
-                    zone.RuneCirclePivot.localScale = new Vector3(zone.Radius * 2.0f * pulse, zone.Radius * 2.0f * 0.64f * pulse, 1f);
+                    zone.RuneCirclePivot.gameObject.SetActive(!hideDecal);
                 }
 
-                if (zone.EnableVortex)
+                float pulse = 1f + 0.045f * Mathf.Sin(zone.Elapsed * 6f);
+                if (!hideDecal)
+                {
+                    zone.RuneCircleTransform.Rotate(0f, 0f, 35f * dt);
+                    if (zone.RuneCirclePivot != null)
+                    {
+                        zone.RuneCirclePivot.localScale = new Vector3(zone.Radius * 2.0f * pulse, zone.Radius * 2.0f * 0.64f * pulse, 1f);
+                    }
+                }
+
+                bool hideVortex = IsSideScrollMode || !zone.EnableVortex;
+                if (zone.VortexPivot != null && zone.VortexPivot.gameObject.activeSelf == hideVortex)
+                {
+                    zone.VortexPivot.gameObject.SetActive(!hideVortex);
+                }
+
+                if (!hideVortex)
                 {
                     zone.VortexTransform.Rotate(0f, 0f, -140f * dt); // Faster vortex rotation
                     if (zone.VortexPivot != null)
@@ -410,11 +502,14 @@ namespace HappyShoot.View.Projectiles
                 float fadeOut = remaining < 0.6f ? Mathf.Clamp01(remaining / 0.6f) : 1.0f;
                 float alphaMultiplier = fadeIn * fadeOut;
 
-                Color rc = zone.RuneCircleRenderer.color;
-                rc.a = zone.DecalOpacity * alphaMultiplier;
-                zone.RuneCircleRenderer.color = rc;
+                if (!hideDecal && zone.RuneCircleRenderer != null)
+                {
+                    Color rc = zone.RuneCircleRenderer.color;
+                    rc.a = zone.DecalOpacity * alphaMultiplier;
+                    zone.RuneCircleRenderer.color = rc;
+                }
 
-                if (zone.EnableVortex && zone.VortexRenderer != null)
+                if (!hideVortex && zone.VortexRenderer != null)
                 {
                     Color vc = zone.VortexRenderer.color;
                     vc.a = 0.75f * alphaMultiplier;
@@ -529,7 +624,7 @@ namespace HappyShoot.View.Projectiles
             int hitCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(center2D, zone.Radius, _queryBuffer);
 
             float rx = zone.Radius;
-            float ry = zone.Radius * 0.64f;
+            float ry = IsSideScrollMode ? zone.Radius : zone.Radius * 0.64f;
             float invRx = 1f / rx;
             float invRy = 1f / ry;
 
