@@ -12,7 +12,6 @@ namespace HappyShoot.View.Utils
         public static HitStopManager Instance { get; private set; }
 
         private float _remainingHitStopTime = 0f;
-        private float _originalTimeScale = 1.0f;
         private bool _isHitStopping = false;
 
         private float _lastHitStopTime = -1f;
@@ -32,9 +31,10 @@ namespace HappyShoot.View.Utils
 
         private void OnDestroy()
         {
-            if (_isHitStopping && Time.timeScale > 0.001f)
+            if (_isHitStopping)
             {
-                Time.timeScale = _originalTimeScale;
+                _isHitStopping = false;
+                TimeScaleManager.ClearHitStopScale();
             }
             if (Instance == this)
             {
@@ -51,20 +51,18 @@ namespace HappyShoot.View.Utils
         {
             if (!gameObject.activeInHierarchy || duration <= 0f) return;
             // Never trigger hit stop if game is paused (LevelUp / PauseMenu)
-            if (Time.timeScale <= 0.001f) return;
+            if (TimeScaleManager.IsPaused) return;
+
+            // Preserve a stronger/longer active freeze (e.g. TriggerDramaticFreeze)
+            if (_isHitStopping && _remainingHitStopTime > duration) return;
 
             // Debounce to prevent lag from overlapping hit-stops
             if (Time.unscaledTime - _lastHitStopTime < HitStopDebounceCooldown) return;
             _lastHitStopTime = Time.unscaledTime;
 
-            if (!_isHitStopping)
-            {
-                _originalTimeScale = Time.timeScale > 0.001f ? Time.timeScale : 1.0f;
-            }
-
             _remainingHitStopTime = duration;
             _isHitStopping = true;
-            Time.timeScale = slowScale;
+            TimeScaleManager.SetHitStopScale(slowScale);
         }
 
         /// <summary>
@@ -73,26 +71,22 @@ namespace HappyShoot.View.Utils
         public void TriggerDramaticFreeze(float duration = 0.10f, float slowScale = 0.02f)
         {
             if (!gameObject.activeInHierarchy || duration <= 0f) return;
-            if (Time.timeScale <= 0.001f) return;
+            if (TimeScaleManager.IsPaused) return;
 
-            if (!_isHitStopping)
-            {
-                _originalTimeScale = Time.timeScale > 0.001f ? Time.timeScale : 1.0f;
-            }
-
-            _remainingHitStopTime = duration;
+            _remainingHitStopTime = Mathf.Max(_remainingHitStopTime, duration);
             _isHitStopping = true;
-            Time.timeScale = slowScale;
+            TimeScaleManager.SetHitStopScale(slowScale);
         }
 
         /// <summary>
-        /// Immediately cancels any active hit-stop and leaves Time.timeScale untouched.
+        /// Immediately cancels any active hit-stop and restores timescale via TimeScaleManager.
         /// Used by LevelUpUiView and Pause menus.
         /// </summary>
         public void CancelHitStop()
         {
             _remainingHitStopTime = 0f;
             _isHitStopping = false;
+            TimeScaleManager.ClearHitStopScale();
         }
 
         private void Update()
@@ -100,10 +94,11 @@ namespace HappyShoot.View.Utils
             if (!_isHitStopping) return;
 
             // If game got paused externally (LevelUp or Pause Menu), abort hitstop immediately
-            if (Time.timeScale <= 0.001f)
+            if (TimeScaleManager.IsPaused)
             {
                 _remainingHitStopTime = 0f;
                 _isHitStopping = false;
+                TimeScaleManager.ClearHitStopScale();
                 return;
             }
 
@@ -112,7 +107,7 @@ namespace HappyShoot.View.Utils
             {
                 _remainingHitStopTime = 0f;
                 _isHitStopping = false;
-                Time.timeScale = _originalTimeScale;
+                TimeScaleManager.ClearHitStopScale();
             }
         }
     }

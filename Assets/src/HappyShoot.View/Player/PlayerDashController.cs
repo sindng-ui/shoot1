@@ -14,6 +14,7 @@ namespace HappyShoot.View.Player
         public DashConfigData Config { get; set; } = new DashConfigData();
 
         private PlayerView _playerView;
+        private PlayerInputHandler _inputHandler;
         private PlayerDashChargeIndicatorView _indicatorView;
 
         private float _cooldownTimer;
@@ -37,6 +38,7 @@ namespace HappyShoot.View.Player
         public void Initialize(PlayerView playerView, DashConfigData config = null)
         {
             _playerView = playerView;
+            _inputHandler = playerView != null ? playerView.GetComponent<PlayerInputHandler>() : null;
             if (config != null) Config = config;
 
             _currentCharges = MaxCharges;
@@ -81,6 +83,13 @@ namespace HappyShoot.View.Player
             if (!CanDash || _playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead)
                 return false;
 
+            if (Utils.TimeScaleManager.IsPaused || Time.timeScale <= 0.0001f || !_playerView.IsGameStarted)
+                return false;
+
+            if (_inputHandler == null) _inputHandler = _playerView.GetComponent<PlayerInputHandler>();
+            if (_inputHandler != null && _inputHandler.IsInputLocked)
+                return false;
+
             // Determine dash direction
             if (inputDirection.sqrMagnitude > 0.01f)
             {
@@ -106,6 +115,11 @@ namespace HappyShoot.View.Player
             {
                 _cooldownTimer = Config.Cooldown;
             }
+
+            // Grant dash invincibility frames and play dash audio feedback
+            float invincDuration = Config != null ? Config.InvincibleDuration : 0.25f;
+            _playerView.Entity.GrantInvincibility(invincDuration);
+            _playerView.EventBus?.Publish(new HappyShoot.Domain.Events.PlaySoundEvent(HappyShoot.Domain.Events.SoundEffectType.SlashAttack, 0.55f));
 
             SpawnGhostTrail();
             return true;

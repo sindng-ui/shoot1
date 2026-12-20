@@ -66,7 +66,7 @@ namespace HappyShoot.View.Chests
             PopulateRewardCards(rewards);
 
             HitStopManager.Instance?.CancelHitStop();
-            Time.timeScale = 0f;
+            TimeScaleManager.PushPause("chest_popup");
         }
 
         private void PopulateRewardCards(IReadOnlyList<SkillRewardOption> rewards)
@@ -208,7 +208,7 @@ namespace HappyShoot.View.Chests
                 _panelRoot.SetActive(false);
             }
             HitStopManager.Instance?.CancelHitStop();
-            Time.timeScale = 1f;
+            TimeScaleManager.PopPause("chest_popup");
 
             // Suppress player action inputs (dash/jump) so spacebar dismiss doesn't trigger in-game dash
             Player.PlayerInputHandler.SuppressActionInputs(0.15f);

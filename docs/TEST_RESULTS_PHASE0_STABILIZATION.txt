@@ -1,0 +1,38 @@
+================================================================================
+HappyShoot Phase 0 Stabilization & Hygiene Verification Results
+Date: 2026-12-20 | Version: v0.4.0 | Unity: 6000.3.22f1 (Roslyn csc.dll)
+================================================================================
+
+[1] Compilation Checks (0 Errors Required)
+- HappyShoot.Domain.dll ................................. PASS (0 errors)
+- HappyShoot.View.dll (RELEASE: no EDITOR/DEV defines) .. PASS (0 errors)
+- HappyShoot.View.dll (UNITY_EDITOR;DEVELOPMENT_BUILD) .. PASS (0 errors)
+- HappyShoot.Domain.Tests.dll ........................... PASS (0 errors)
+
+[2] Domain Unit Tests (All 40 Test Files, NUnit Runner with [Test] & [TestCase])
+- TOTAL: 192 | PASSED: 187 | FAILED: 5 | SKIPPED: 0
+- Phase 0 New Regression Tests (Phase0StabilizationTests): 6 / 6 PASS
+  1. CompositeSkill_AppliesPlayerCooldownReduction_AndClampsAt75Percent .. PASS
+  2. MonsterDefinition_FromConfig_ReturnsPhase3AndPursuitArchetypes_NotSlime .. PASS
+  3. MonsterEntity_IsBoss_AndSpawnBoss2_AreRecognizedProperly ............. PASS
+  4. PlayerEntity_HitInvincibility_DashInvincibility_AndAuraBuff_WorkCorrectly .. PASS
+  5. CompanionEntity_RebindOwner_UpdatesOwnerAndPublishesTacticsEvent ..... PASS
+  6. DimensionalCarriageEntity_ZeroOrNegativeDamage_DoesNotDealDamageOrEmitEvent .. PASS
+
+- Pre-existing Stale Legacy Test Failures (Unrelated to Phase 0; 0 Regressions):
+  1. PassiveItemsTests.ApplyPassiveFang_IncreasesSlashSkillDamage_OnPlayer (test SetUp hardcodes 1.0 + 0.15*lv vs Warrior 1.1x)
+  2. GreatswordSlashTests.Slash_WithWideArc_Over180Degrees_DamagesEnemiesInExtendedRange (135 deg cos float 1-ULP boundary)
+  3. StatusEffectTests.MeteorStrike_DealsDamage_AndAppliesBurn_AndPublishes_MeteorStrikeExecutedEvent (legacy MeteorStrike rework drift)
+  4. WarriorSkillsTests.BloodEaterEffect_WithCustomArcAngle_DealsDamageToExtendedArc (135 deg cos float 1-ULP boundary)
+  5. WarriorSkillsTests.GroundStompEffect_DealsDamageAndPublishesGroundStompExecutedEvent (legacy Upheaval rework drift)
+
+[3] Asset, Size & Code Hygiene Checks
+- Assets/Resources/ Before: 86 files, 61.70 MB
+- Assets/Resources/ After : 50 files, 27.44 MB (-34.26 MB / -55.5% build bloat removed)
+- Archived to ArtArchive/ : 36 files, 34.26 MB (safe backup, gitignored)
+- Orphan .meta files in Assets/Resources/: 0
+- Max C# file line count (Assets/src): 596 lines (GlacialCataclysmManagerView.cs) -> 0 files over 900 lines
+- Expired docs/*.md moved to docs/history/: 21 files
+- Git untracked bloat: Assets/_Recovery, Assets/_Recovery.meta, scratch/node_modules
+- Boot Audio GC fix: ProceduralAudioHelper.CreateRetroBgmTrack() loop allocations 352,800 -> 0 (~14 MB saved)
+================================================================================

@@ -205,8 +205,7 @@ namespace HappyShoot.View.Projectiles
                 if (dist < beamWidth + playerRadius)
                 {
                     float dmg = DamagePerSec * DamageTickInterval;
-                    _eventBus.Publish(new PlayerDamagedEvent(
-                        entity.Id, dmg, entity.CurrentHealth, entity.Stats.MaxHealth));
+                    entity.TakeDamage(dmg);
                     break; // one beam hit per tick is enough
                 }
             }

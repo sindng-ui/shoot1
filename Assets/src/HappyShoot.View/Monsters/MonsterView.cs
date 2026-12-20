@@ -444,12 +444,12 @@ namespace HappyShoot.View.Monsters
             if (_flashTimer > 0f)
             {
                 _flashTimer -= dt;
-                if (_flashTimer <= 0f && _spriteRenderer != null)
+                if (_flashTimer <= 0f && _spriteRenderer != null && !_entity.IsPrimingExplosion)
                 {
                     UpdateStatusTint();
                 }
             }
-            else
+            else if (!_entity.IsPrimingExplosion)
             {
                 UpdateStatusTint();
             }

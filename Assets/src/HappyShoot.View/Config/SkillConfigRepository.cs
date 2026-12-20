@@ -57,7 +57,8 @@ namespace HappyShoot.View.Config
         {
             try
             {
-                // 1. Primary (Editor / Direct Filesystem): Assets/Resources/Config or Assets/Config (Git Tracked)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                // 1. Editor / Development: Direct project filesystem files first for live tuning
                 string resPath = GetResourcesConfigFilePath();
                 if (File.Exists(resPath))
                 {
@@ -74,22 +75,31 @@ namespace HappyShoot.View.Config
                     if (loaded != null) return loaded;
                 }
 
-                // 2. Secondary (Unity Resources Bundle for Standalone Builds & Other PCs): Resources.Load
-                try
+                // 2. Development persistent override
+                string devPersistentPath = GetPersistentConfigFilePath();
+                if (File.Exists(devPersistentPath))
                 {
-                    var textAsset = Resources.Load<TextAsset>("Config/skill_configs");
-                    if (textAsset != null && !string.IsNullOrEmpty(textAsset.text))
-                    {
-                        var loaded = JsonUtility.FromJson<SkillConfigData>(textAsset.text);
-                        if (loaded != null) return loaded;
-                    }
-                }
-                catch
-                {
-                    // Fallback if Resources.Load is not available in non-Unity test runners
+                    string json = File.ReadAllText(devPersistentPath);
+                    var loaded = JsonUtility.FromJson<SkillConfigData>(json);
+                    if (loaded != null) return loaded;
                 }
 
-                // 3. Tertiary: Fallback to StreamingAssets / PersistentDataPath
+                // 3. Bundled Resources fallback
+                var devTextAsset = TryLoadResourcesConfig();
+                if (devTextAsset != null) return devTextAsset;
+
+                // 4. PlayerPrefs fallback
+                if (PlayerPrefs.HasKey(PrefsKey))
+                {
+                    string json = PlayerPrefs.GetString(PrefsKey);
+                    var loaded = JsonUtility.FromJson<SkillConfigData>(json);
+                    if (loaded != null) return loaded;
+                }
+#else
+                // Release builds: Always prioritize bundled authoritative config over local overrides
+                var bundled = TryLoadResourcesConfig();
+                if (bundled != null) return bundled;
+
                 string persistentPath = GetPersistentConfigFilePath();
                 if (File.Exists(persistentPath))
                 {
@@ -98,13 +108,13 @@ namespace HappyShoot.View.Config
                     if (loaded != null) return loaded;
                 }
 
-                // 4. Quaternary: PlayerPrefs
                 if (PlayerPrefs.HasKey(PrefsKey))
                 {
                     string json = PlayerPrefs.GetString(PrefsKey);
                     var loaded = JsonUtility.FromJson<SkillConfigData>(json);
                     if (loaded != null) return loaded;
                 }
+#endif
             }
             catch (Exception ex)
             {
@@ -112,6 +122,23 @@ namespace HappyShoot.View.Config
             }
 
             return new SkillConfigData();
+        }
+
+        private static SkillConfigData TryLoadResourcesConfig()
+        {
+            try
+            {
+                var textAsset = Resources.Load<TextAsset>("Config/skill_configs");
+                if (textAsset != null && !string.IsNullOrEmpty(textAsset.text))
+                {
+                    return JsonUtility.FromJson<SkillConfigData>(textAsset.text);
+                }
+            }
+            catch
+            {
+                // Fallback if Resources.Load is unavailable in non-Unity test runners
+            }
+            return null;
         }
 
         public bool Save(SkillConfigData data)
@@ -379,13 +406,6 @@ namespace HappyShoot.View.Config
             }
             catch { }
 
-            // Direct fallback to project workspace for Standalone PC builds on dev machine
-            string devProjectCandidate = @"k:\unityprojects\shoot1\shoot1\Assets\Resources\Config\skill_configs.json";
-            if (File.Exists(devProjectCandidate) || Directory.Exists(@"k:\unityprojects\shoot1\shoot1\Assets\Resources\Config"))
-            {
-                return devProjectCandidate;
-            }
-
             string currentDir = Directory.GetCurrentDirectory();
             string candidate = Path.Combine(currentDir, "Assets", "Resources", "Config", "skill_configs.json");
             if (File.Exists(candidate) || Directory.Exists(Path.Combine(currentDir, "Assets")))
@@ -406,12 +426,6 @@ namespace HappyShoot.View.Config
                 }
             }
             catch { }
-
-            string devProjectCandidate = @"k:\unityprojects\shoot1\shoot1\Assets\Config\skill_configs.json";
-            if (File.Exists(devProjectCandidate) || Directory.Exists(@"k:\unityprojects\shoot1\shoot1\Assets\Config"))
-            {
-                return devProjectCandidate;
-            }
 
             string currentDir = Directory.GetCurrentDirectory();
             string candidate = Path.Combine(currentDir, "Assets", "Config", "skill_configs.json");

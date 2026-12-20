@@ -40,8 +40,21 @@ namespace HappyShoot.View.Projectiles
         private Sprite _mortarShellSprite;
         private PlayerView _playerView;
         private HappyShoot.Domain.Entities.ArcaneCoreEntity _coreEntity;
+        private HappyShoot.Domain.Entities.DimensionalCarriageEntity _carriageEntity;
 
         public void SetActiveCore(HappyShoot.Domain.Entities.ArcaneCoreEntity core) => _coreEntity = core;
+        public void SetActiveCarriage(HappyShoot.Domain.Entities.DimensionalCarriageEntity carriage) => _carriageEntity = carriage;
+
+        public void ClearAll()
+        {
+            for (int i = 0; i < PoolCapacity; i++)
+            {
+                if (_projectiles[i].IsActive)
+                {
+                    Despawn(i);
+                }
+            }
+        }
 
         public void Initialize(PlayerView playerView)
         {
@@ -131,10 +144,12 @@ namespace HappyShoot.View.Projectiles
         {
             bool hasPlayer = _playerView != null && _playerView.Entity != null && !_playerView.Entity.IsDead;
             bool hasCore = _coreEntity != null && _coreEntity.IsActive && !_coreEntity.IsDead;
-            if (!hasPlayer && !hasCore) return;
+            bool hasCarriage = _carriageEntity != null && !_carriageEntity.IsDestroyed && !_carriageEntity.IsEscaped;
+            if (!hasPlayer && !hasCore && !hasCarriage) return;
 
             Vector2 playerPos = hasPlayer ? new Vector2(_playerView.Entity.Position.X, _playerView.Entity.Position.Y) : Vector2.zero;
             Vector2 corePos = hasCore ? new Vector2(_coreEntity.Position.X, _coreEntity.Position.Y) : Vector2.zero;
+            Vector2 carriagePos = hasCarriage ? new Vector2(_carriageEntity.Position.X, _carriageEntity.Position.Y) : Vector2.zero;
             float dt = Time.deltaTime;
 
             for (int i = 0; i < PoolCapacity; i++)
@@ -152,6 +167,19 @@ namespace HappyShoot.View.Projectiles
                 Vector2 nextPos = _projectiles[i].Position + _projectiles[i].Velocity * dt;
                 _projectiles[i].Position = nextPos;
                 _transforms[i].position = nextPos;
+
+                // Collision check against Dimensional Carriage during Rail-Shooter escape
+                if (hasCarriage)
+                {
+                    float wdx = nextPos.x - carriagePos.x;
+                    float wdy = nextPos.y - carriagePos.y;
+                    if (wdx * wdx + wdy * wdy <= (_projectiles[i].HitRadiusSqr + 1.82f))
+                    {
+                        _carriageEntity.TakeDamage(_projectiles[i].Damage);
+                        Despawn(i);
+                        continue;
+                    }
+                }
 
                 // Collision check against Arcane Core first if alive
                 if (hasCore)

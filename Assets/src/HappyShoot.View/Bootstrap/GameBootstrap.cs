@@ -306,7 +306,7 @@ namespace HappyShoot.View.Bootstrap
             skillTreeUiView.Initialize(skillTreeManager);
 
             _gameSession = new GameSessionEntity(playerView.EventBus);
-            _gameSession.StartGame();
+            // Session transitions to GameState.Playing inside CharacterSelectUiView start callback (not on Title menu)
 
             var settingsGo = new GameObject("SettingsDialogUI");
             var settingsDialogView = settingsGo.AddComponent<SettingsDialogUiView>();
@@ -397,7 +397,7 @@ namespace HappyShoot.View.Bootstrap
             // 6.9. Side-Scrolling Dimension Mode Controller
             var sideScrollGo = new GameObject("SideScrollModeController");
             var sideScrollCtrl = sideScrollGo.AddComponent<SideScroll.SideScrollModeController>();
-            sideScrollCtrl.Initialize(playerView, companionManager, spawnerView, victoryView, camFollow, _gameSession, gemManagerView.DomainManager);
+            sideScrollCtrl.Initialize(playerView, companionManager, spawnerView, victoryView, camFollow, _gameSession, gemManagerView.DomainManager, gameOverView);
 
             // 6.10. Act 2: Bastion Defense Controller & Arcane Core Warning Vignette
             var bastionGo = new GameObject("BastionDefenseController");
@@ -420,13 +420,14 @@ namespace HappyShoot.View.Bootstrap
             var railShooterCtrl = railShooterGo.AddComponent<Bastion.RailShooterEscapeController>();
             railShooterCtrl.Initialize(playerView, companionManager, spawnerView, enemyProjManagerView, victoryView, gameOverView, carriageProgressBarView, playerView.EventBus);
 
-            // 7. Developer Skill Selector & Cheat Console UI
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // 7. Developer Skill Selector & Cheat Console UI (Editor/Development builds only)
             var devConsoleGo = new GameObject("DevSkillSelectorUI");
             var devConsoleView = devConsoleGo.AddComponent<DevSkillSelectorUiView>();
             devConsoleView.Initialize(playerView, rewardManager, levelSystem, _gameSession, spawnerView, companionManager, skillTreeManager);
             devConsoleView.Hide(); // Hidden until Dev Mode is enabled
 
-            // 7-2. Skill Tuning Sandbox UI
+            // 7-2. Skill Tuning Sandbox UI (Editor/Development builds only)
             var skillTuningGo = new GameObject("SkillTuningUI");
             var skillTuningView = skillTuningGo.AddComponent<SkillTuningUiView>();
             skillTuningView.Initialize(playerView, rewardManager, spawnerView, levelSystem, gemManagerView.DomainManager);
@@ -440,6 +441,7 @@ namespace HappyShoot.View.Bootstrap
                 GameSession = _gameSession
             });
             skillTuningView.Hide();
+#endif
 
             // 8. Wizard-Only Main Menu (Game Start & Magic Forge entry)
             var forgeGo = new GameObject("MagicForgeUI");
@@ -458,10 +460,13 @@ namespace HappyShoot.View.Bootstrap
                 // Always force Wizard class (Wizard-Only mode) with selected starting magic skill
                 _selectedClass = CharacterClassType.Wizard;
                 playerView.SetClassType(CharacterClassType.Wizard, startSkillId);
+                companionManager.RebindOwner(playerView.Entity);
+                _gameSession.StartGame();
 
                 // Re-apply wizard skill tree progression stats and elemental flags
                 playerView.Entity.Stats = HappyShoot.Domain.Progression.SkillTreeApplier.ApplyStats(playerView.Entity.Stats, skillTreeManager, CharacterClassType.Wizard);
                 playerView.Entity.ProgressionFlags = HappyShoot.Domain.Progression.SkillTreeApplier.BuildFlags(skillTreeManager, CharacterClassType.Wizard);
+                hudView.UpdateAllUi(immediate: true);
                 var config = SkillConfigRepository.Instance.GetConfig();
                 foreach (var s in playerView.Entity.Skills)
                 {
@@ -471,12 +476,20 @@ namespace HappyShoot.View.Bootstrap
                 }
                 Debug.Log($"[GameBootstrap] Wizard Ready with Starting Skill '{startSkillId}'! (DevMode: {isDevMode}, SkillTest: {isSkillTestMode}, StartPhase: {startPhase})");
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if (isDevMode)
                 {
                     devConsoleView.Show();
                 }
+#endif
 
-                if (startPhase > 1)
+                if (startPhase == 4)
+                {
+                    Debug.Log("[GameBootstrap] Starting Act 2: Bastion Defense (120s Core Defense) directly!");
+                    bastionCtrl.StartBastionDefense();
+                }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                else if (startPhase > 1)
                 {
                     Debug.Log($"[GameBootstrap] Starting directly in Phase {startPhase} via Dev Mode!");
                     spawnerView.JumpToPhase(startPhase);
@@ -488,6 +501,7 @@ namespace HappyShoot.View.Bootstrap
                     spawnerView.SpawnTrainingDummies(playerView.Entity.Position, 5);
                     skillTuningView.Show();
                 }
+#endif
             });
 
             Debug.Log("[GameBootstrap] Initialization Complete! Press WASD or Arrow Keys to move and survive!");

@@ -56,8 +56,11 @@ namespace HappyShoot.View.Bastion
 
         private void SetupRenderers()
         {
-            // 1. Chassis Body
-            _chassisRenderer = gameObject.AddComponent<SpriteRenderer>();
+            // 1. Chassis Body on a dedicated child object so road-rumble localPosition never overwrites root world position
+            var chassisGo = new GameObject("ChassisVisual");
+            chassisGo.transform.SetParent(transform, false);
+            chassisGo.transform.localPosition = Vector3.zero;
+            _chassisRenderer = chassisGo.AddComponent<SpriteRenderer>();
             _chassisRenderer.sprite = DimensionalCarriageSpriteHelper.GetOrCreateChassisSprite();
             _chassisRenderer.sortingOrder = 10;
             transform.localScale = Vector3.one * 2.2f;

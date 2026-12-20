@@ -1,0 +1,51 @@
+================================================================================
+  HappyShoot - Act 2: Bastion Defense Supernova Rework Unit Test Results
+================================================================================
+Date: 2026-09-13
+Runner: DirectAct2TestRunner.cs (Roslyn CSC + net8.0 direct runner)
+Execution Command: ./scratch/build_and_run_direct_tests.sh
+
+[Test Execution Log]
+=================================================
+  Act 2: Bastion Defense & Companion Tactics     
+=================================================
+   [PASS] MonsterDefinition_SiegePresets_HaveCorrectTargetTypes
+   [PASS] Golem_PrioritizesCore_MovesTowardCore_AndDealsDoubleDamageToCore
+   [PASS] BomberGoblin_PrimesExplosion_AndSelfDestructsWithAoe
+   [PASS] IroncladPhalanx_FrontalGuard_Mitigates85PercentDamage_FromFrontOnly
+   [PASS] SiegeMonster_FallbacksToPlayer_WhenCoreIsNull
+   [PASS] SiegeMonster_FallbacksToPlayer_WhenCoreIsDead
+   [PASS] ArcaneCore_Constructor_InitializesWithDefaultValues
+   [PASS] ArcaneCore_TakeDamage_WithArmorMitigation_CalculatesCorrectly
+   [PASS] ArcaneCore_TakeDamage_InvincibilityFrame_BlocksImmediateFollowUp
+   [PASS] ArcaneCore_Heal_RepairsHealthUpToMax
+   [PASS] ArcaneCore_IsInsideAura_CalculatesWithinAuraRadius
+   [PASS] ArcaneCore_Energy_AccumulatesAndClampsToMax
+   [PASS] ArcaneCore_AddEnergy_FiresEnergyChangedEvent
+   [PASS] ArcaneCore_TryReleaseSupernova_FiresSupernovaEvent_AndResetsEnergy
+   [PASS] ArcaneCore_ForceSupernova_FiresSupernovaEvent_EvenWhenNotFull
+   [PASS] Companion_DefaultTacticsMode_IsAssault
+   [PASS] Companion_SetTacticsMode_SwitchesModeAndFiresEvent
+   [PASS] Companion_ToggleTacticsMode_CyclesBetweenModes
+   [PASS] Companion_TacticsMode_SameValue_DoesNotFireDuplicateEvent
+   [PASS] MonsterDefinition_BalthazarBossPresets_ConfiguredCorrectly
+   [PASS] BossDreadJuggernaut_AdvancesTowardsArcaneCore_IgnoresDistantPlayer
+   [PASS] BossBerserkBalthazar_HybridTargeting_TracksCloserTarget
+   [PASS] BossDreadJuggernaut_TakesDamageAndDies_PublishesMonsterDiedEvent
+   [PASS] Carriage_Constructor_InitializesWithCorrectHpAndArmor
+   [PASS] Carriage_TakeDamage_AppliesArmorMitigationAndFiresEvent
+   [PASS] Carriage_Repair_RestoresHealthUpToMax
+   [PASS] Carriage_Update_AdvancesProgressTowardsCompletion
+   [PASS] Carriage_Escaped_WhenProgressReachesOne
+   [PASS] MonsterDefinition_PursuitGargoyle_ConfiguredCorrectly
+=================================================
+ Total Tests: 29 | Passed: 29 | Failed: 0
+=================================================
+
+[View Layer Roslyn CSC Compilation]
+Command: ./scratch/check_view_compile.sh
+Result:
+Finding all View sources...
+Compiling HappyShoot.View.dll...
+SUCCESS: HappyShoot.View compiled with 0 errors!
+================================================================================

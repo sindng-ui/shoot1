@@ -94,8 +94,15 @@ namespace HappyShoot.View.UI
             ShowGameOverPopup();
         }
 
+        private bool _hasSettled = false;
+
         public void ShowGameOverPopup()
         {
+            if (_hasSettled) return;
+            _hasSettled = true;
+
+            _gameSession?.SetGameOver();
+
             if (_panelRoot != null)
             {
                 _panelRoot.SetActive(true);
@@ -152,13 +159,13 @@ namespace HappyShoot.View.UI
             }
 
             Utils.HitStopManager.Instance?.CancelHitStop();
-            Time.timeScale = 0f;
+            Utils.TimeScaleManager.PushPause("game_over");
         }
 
         public void OnRetryClicked()
         {
             Debug.Log("[GameOverResultUiView] OnRetryClicked! Reloading active scene...");
-            Time.timeScale = 1f;
+            Utils.TimeScaleManager.ResetAll();
 
             try
             {

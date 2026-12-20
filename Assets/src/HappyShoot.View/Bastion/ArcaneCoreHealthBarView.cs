@@ -14,10 +14,13 @@ namespace HappyShoot.View.Bastion
         private Slider _mainSlider;
         private Image _fillImage;
         private Image _catchUpFillImage;
+        private Image _energyFillImage;
         private Text _hpText;
+        private Text _supernovaText;
 
         private float _targetFill = 1.0f;
         private float _currentCatchUpFill = 1.0f;
+        private float _energyFill = 0.0f;
         private float _maxHp = 2500f;
         private float _currentHp = 2500f;
 
@@ -102,6 +105,43 @@ namespace HappyShoot.View.Bastion
             var textOutline = textGo.AddComponent<Outline>();
             textOutline.effectColor = Color.black;
             textOutline.effectDistance = new Vector2(1f, -1f);
+
+            // 5. Supernova Energy Gauge Bar (Bottom of HP bar)
+            var energyBarGo = new GameObject("EnergyBarBg");
+            energyBarGo.transform.SetParent(canvasGo.transform, false);
+            var energyBarRt = energyBarGo.AddComponent<RectTransform>();
+            energyBarRt.anchoredPosition = new Vector2(0f, -22f);
+            energyBarRt.sizeDelta = new Vector2(220f, 10f);
+
+            var energyBgImg = energyBarGo.AddComponent<Image>();
+            energyBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
+            energyBgImg.color = new Color(0.05f, 0.02f, 0.12f, 0.90f);
+
+            var energyFillGo = new GameObject("EnergyFill");
+            energyFillGo.transform.SetParent(energyBarGo.transform, false);
+            var energyFillRt = energyFillGo.AddComponent<RectTransform>();
+            energyFillRt.anchorMin = Vector2.zero;
+            energyFillRt.anchorMax = new Vector2(0f, 1f);
+            energyFillRt.sizeDelta = Vector2.zero;
+
+            _energyFillImage = energyFillGo.AddComponent<Image>();
+            _energyFillImage.sprite = SpriteHelper.GetOrCreateWhiteSprite();
+            _energyFillImage.color = new Color(1.0f, 0.82f, 0.2f, 0.95f);
+
+            // 6. Supernova Ready Alert Text
+            var snTextGo = new GameObject("SupernovaText");
+            snTextGo.transform.SetParent(energyBarGo.transform, false);
+            var snTextRt = snTextGo.AddComponent<RectTransform>();
+            snTextRt.anchorMin = Vector2.zero;
+            snTextRt.anchorMax = Vector2.one;
+            snTextRt.sizeDelta = Vector2.zero;
+
+            _supernovaText = snTextGo.AddComponent<Text>();
+            _supernovaText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _supernovaText.fontSize = 11;
+            _supernovaText.alignment = TextAnchor.MiddleCenter;
+            _supernovaText.color = Color.white;
+            _supernovaText.text = "⚡ ARCANE CHARGING 0%";
         }
 
         public void UpdateHealth(float currentHp, float maxHp)
@@ -132,6 +172,30 @@ namespace HappyShoot.View.Bastion
                 else
                 {
                     _fillImage.color = new Color(1.0f, 0.2f, 0.2f); // Critical Red
+                }
+            }
+        }
+
+        public void UpdateEnergy(float currentEnergy, float maxEnergy)
+        {
+            _energyFill = Mathf.Clamp01(currentEnergy / Mathf.Max(0.001f, maxEnergy));
+            if (_energyFillImage != null)
+            {
+                _energyFillImage.rectTransform.anchorMax = new Vector2(_energyFill, 1f);
+            }
+
+            if (_supernovaText != null)
+            {
+                if (_energyFill >= 1.0f)
+                {
+                    _supernovaText.text = "💥 SUPERNOVA READY! (100%)";
+                    _supernovaText.color = Color.yellow;
+                }
+                else
+                {
+                    int pct = Mathf.RoundToInt(_energyFill * 100f);
+                    _supernovaText.text = $"⚡ ARCANE CHARGING ({pct}%)";
+                    _supernovaText.color = new Color(0.85f, 0.9f, 1f, 0.85f);
                 }
             }
         }

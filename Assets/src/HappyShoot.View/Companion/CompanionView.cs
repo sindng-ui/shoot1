@@ -177,9 +177,12 @@ namespace HappyShoot.View.Companion
         }
 
         public bool IsSideScrollMode { get; set; }
+        public bool IsMountedOnCarriage { get; set; }
 
         private void UpdatePositionAndAnimation(float dt, CompanionTuningConfig compCfg)
         {
+            if (IsMountedOnCarriage) return;
+
             Vector3 playerPos = _playerView.transform.position;
 
             if (IsSideScrollMode)

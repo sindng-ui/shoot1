@@ -61,7 +61,7 @@ namespace HappyShoot.View.Companion
             _textMesh.characterSize = 0.065f;
             _textMesh.color = Color.white;
 
-            var defaultFont = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            var defaultFont = HappyShoot.View.Utils.FontHelper.GetKoreanFont();
             if (defaultFont != null)
             {
                 _textMesh.font = defaultFont;

@@ -44,6 +44,8 @@ namespace HappyShoot.View.Audio
                     return GeneratePunchHit(0.15f);
                 case SoundEffectType.GameOver:
                     return GenerateFanfare(0.8f, new[] { 440f, 415f, 392f, 330f });
+                case SoundEffectType.Victory:
+                    return GenerateFanfare(0.85f, new[] { 523.25f, 659.25f, 783.99f, 1046.50f });
                 case SoundEffectType.GroundStomp:
                     return GenerateGroundStompQuake(0.22f);
                 case SoundEffectType.ArrowHit:
@@ -71,6 +73,7 @@ namespace HappyShoot.View.Audio
 
             // Bass note frequencies (Am - F - C - G chord progression)
             float[] bassNotes = { 110f, 87.31f, 130.81f, 98f };
+            float[] arpMultipliers = { 2f, 2.5f, 3f, 4f }; // Hoisted outside sample loop (eliminates 352,800 array allocations / ~14MB GC)
             float noteDuration = 2.0f; // 2 seconds per bar
 
             for (int i = 0; i < sampleCount; i++)
@@ -87,8 +90,8 @@ namespace HappyShoot.View.Audio
 
                 // Fast arpeggiated lead (16th notes)
                 int arpIndex = (int)(t * 8f) % 4;
-                float[] arpFreqs = { bassFreq * 2f, bassFreq * 2.5f, bassFreq * 3f, bassFreq * 4f };
-                float leadSample = (Mathf.PingPong(t * arpFreqs[arpIndex] * 2f, 1f) - 0.5f) * 0.10f;
+                float arpFreq = bassFreq * arpMultipliers[arpIndex];
+                float leadSample = (Mathf.PingPong(t * arpFreq * 2f, 1f) - 0.5f) * 0.10f;
 
                 samples[i] = Mathf.Clamp(bassSample + leadSample, -1f, 1f);
             }

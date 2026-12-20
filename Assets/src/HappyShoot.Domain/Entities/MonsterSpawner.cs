@@ -127,9 +127,19 @@ namespace HappyShoot.Domain.Entities
         /// </summary>
         public MonsterEntity SpawnBoss(Vector2D playerPosition, string bossName, float hp, float speed, float damage, int exp = 50, int gold = 100, MonsterType type = MonsterType.Boss)
         {
-            var def = type == MonsterType.Boss3
-                ? MonsterDefinition.CreateBoss3(bossName, hp, speed, damage, exp, gold)
-                : MonsterDefinition.CreateBoss(bossName, hp, speed, damage, exp, gold);
+            MonsterDefinition def;
+            switch (type)
+            {
+                case MonsterType.Boss3:
+                    def = MonsterDefinition.CreateBoss3(bossName, hp, speed, damage, exp, gold);
+                    break;
+                case MonsterType.Boss2:
+                    def = MonsterDefinition.CreateBoss2(bossName, hp, speed, damage, exp, gold);
+                    break;
+                default:
+                    def = MonsterDefinition.CreateBoss(bossName, hp, speed, damage, exp, gold);
+                    break;
+            }
             float posX = playerPosition.X + 8.0f;
             float posY = playerPosition.Y + 8.0f;
             return SpawnByDefinition(def, new Vector2D(posX, posY));

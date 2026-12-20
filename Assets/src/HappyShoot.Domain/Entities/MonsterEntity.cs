@@ -17,7 +17,12 @@ namespace HappyShoot.Domain.Entities
         public float Radius { get; set; } = 0.4f;
 
         public bool IsActive { get; private set; }
-        public bool IsBoss => Type == MonsterType.Boss || Type == MonsterType.Boss3;
+        public bool IsBoss =>
+            Type == MonsterType.Boss ||
+            Type == MonsterType.Boss2 ||
+            Type == MonsterType.Boss3 ||
+            Type == MonsterType.BossDreadJuggernaut ||
+            Type == MonsterType.BossBerserkBalthazar;
         public float MaxHealth { get; private set; }
         public float CurrentHealth { get; private set; }
         public float MoveSpeed { get; private set; }

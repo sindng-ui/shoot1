@@ -35,6 +35,9 @@ namespace HappyShoot.View.UI
         private Action _onMagicForgeCallback;
         private SkillTreeManager _skillTreeManager;
         private CanvasScaler _scaler;
+        private Button _skillTreeBtn;
+        private Image _skillTreeBtnImg;
+        private Text _skillTreeBtnText;
 
         public void SetSettingsDialog(SettingsDialogUiView dialog) { _settingsDialog = dialog; }
         public void SetSkillTreeUiView(SkillTreeUiView treeView) { _skillTreeUiView = treeView; }
@@ -79,7 +82,8 @@ namespace HappyShoot.View.UI
             if (_panelRoot != null)
             {
                 _panelRoot.SetActive(true);
-                Time.timeScale = 0f;
+                RefreshSkillTreeButtonState();
+                TimeScaleManager.PushPause("title_menu");
             }
         }
 
@@ -88,7 +92,7 @@ namespace HappyShoot.View.UI
             if (_panelRoot != null)
             {
                 _panelRoot.SetActive(false);
-                Time.timeScale = 1f;
+                TimeScaleManager.PopPause("title_menu");
             }
         }
 
@@ -99,7 +103,18 @@ namespace HappyShoot.View.UI
             HideSelectScreen();
 
             string startSkillId = _startSkillSelector != null ? _startSkillSelector.SelectedSkillId : "fireball";
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             _onSelectedCallback?.Invoke(CharacterClassType.Wizard, _isDevMode, _isSkillTestMode, _startPhase, startSkillId);
+#else
+            int releasePhase = (_startPhase == 4) ? 4 : 1;
+            _onSelectedCallback?.Invoke(CharacterClassType.Wizard, false, false, releasePhase, startSkillId);
+#endif
+        }
+
+        private void StartAct2Game()
+        {
+            _startPhase = 4;
+            StartGame();
         }
 
         private void OpenMagicForge()
@@ -127,13 +142,14 @@ namespace HappyShoot.View.UI
 
         private void ToggleStartPhase()
         {
-            _startPhase = _startPhase switch { 1 => 2, 2 => 3, _ => 1 };
+            _startPhase = _startPhase switch { 1 => 2, 2 => 3, 3 => 4, _ => 1 };
             if (_phaseBtnText != null)
             {
                 _phaseBtnText.text = _startPhase switch
                 {
                     2 => "🚀 시작: Phase 2 (독거미/흑기사)",
                     3 => "🚀 시작: Phase 3 (망령/3보스)",
+                    4 => "🏰 시작: Act 2 (120s 요새 수호)",
                     _ => "🚀 시작: Phase 1 (기본 슬라임)"
                 };
             }
@@ -293,30 +309,41 @@ namespace HappyShoot.View.UI
         // ── Main Action Buttons ──
         private void BuildMainButtons()
         {
-            // ── 🔥 Game Start Button (large, centered below card) ──
-            var startBtnGo = CreateButton(_panelRoot.transform, "BtnGameStart",
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(100f, 155f), new Vector2(340f, 64f),
-                new Color(0.55f, 0.25f, 0.85f, 1f));
-            startBtnGo.GetComponent<Button>().onClick.AddListener(StartGame);
-            CreateText(startBtnGo.transform, "BtnText", "🔥 게임 시작", 24,
-                TextAnchor.MiddleCenter,
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, Color.white);
-
-            // ── ⚒️ Magic Forge Button (left of start) ──
+            // ── ⚒️ Magic Forge Button (left) ──
             var forgeBtnGo = CreateButton(_panelRoot.transform, "BtnMagicForge",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(-200f, 155f), new Vector2(240f, 64f),
+                new Vector2(-280f, 155f), new Vector2(210f, 64f),
                 new Color(0.75f, 0.45f, 0.15f, 1f));
             forgeBtnGo.GetComponent<Button>().onClick.AddListener(OpenMagicForge);
             CreateText(forgeBtnGo.transform, "BtnText", "⚒️ 마법 대장간", 20,
                 TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, Color.white);
+
+            // ── 🔥 Act 1 Game Start Button (center) ──
+            var startBtnGo = CreateButton(_panelRoot.transform, "BtnGameStart",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(-45f, 155f), new Vector2(230f, 64f),
+                new Color(0.55f, 0.25f, 0.85f, 1f));
+            startBtnGo.GetComponent<Button>().onClick.AddListener(StartGame);
+            CreateText(startBtnGo.transform, "BtnText", "🔥 Act 1 모험", 22,
+                TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, Color.white);
+
+            // ── 🏰 Act 2 Bastion Defense Button (right) ──
+            var act2BtnGo = CreateButton(_panelRoot.transform, "BtnAct2Start",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(205f, 155f), new Vector2(240f, 64f),
+                new Color(0.12f, 0.68f, 0.52f, 1f));
+            act2BtnGo.GetComponent<Button>().onClick.AddListener(StartAct2Game);
+            CreateText(act2BtnGo.transform, "BtnText", "🏰 Act 2 요새 수호", 22,
+                TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, Color.white);
         }
 
-        // ── Developer Tools Row ──
+        // ── Bottom Utility Row (Dev tools strictly gated to Editor / Development builds) ──
         private void BuildDevToolsRow()
         {
             float y = 35f;
@@ -324,6 +351,7 @@ namespace HappyShoot.View.UI
             float btnH = 46f;
             float gap = 235f;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Dev Mode Toggle
             var devBtnGo = CreateButton(_panelRoot.transform, "BtnToggleDevMode",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
@@ -357,10 +385,19 @@ namespace HappyShoot.View.UI
                 TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, Color.white);
 
+            float settingsX = gap * 0.5f;
+            float quitX = gap * 1.5f;
+#else
+            _isDevMode = false;
+            _isSkillTestMode = false;
+            float settingsX = -gap * 0.5f;
+            float quitX = gap * 0.5f;
+#endif
+
             // Settings
             var settingsBtnGo = CreateButton(_panelRoot.transform, "BtnOpenSettings",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(gap * 0.5f, y), new Vector2(btnW, btnH),
+                new Vector2(settingsX, y), new Vector2(btnW, btnH),
                 new Color(0.20f, 0.26f, 0.38f, 0.95f));
             settingsBtnGo.GetComponent<Button>().onClick.AddListener(() => _settingsDialog?.Show());
             CreateText(settingsBtnGo.transform, "BtnText", "⚙️ 게임 환경 설정", 14,
@@ -370,7 +407,7 @@ namespace HappyShoot.View.UI
             // Quit
             var quitBtnGo = CreateButton(_panelRoot.transform, "BtnQuitGame",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(gap * 1.5f, y), new Vector2(btnW, btnH),
+                new Vector2(quitX, y), new Vector2(btnW, btnH),
                 new Color(0.45f, 0.16f, 0.20f, 0.95f));
             quitBtnGo.GetComponent<Button>().onClick.AddListener(QuitGame);
             CreateText(quitBtnGo.transform, "BtnText", "🚪 게임 종료", 14,
@@ -378,17 +415,38 @@ namespace HappyShoot.View.UI
                 Vector2.zero, Vector2.zero, Color.white);
         }
 
-        // ── Skill Tree Button (Top Right, Locked) ──
+        // ── Skill Tree Button (Top Right, Unlocks after 1st Clear) ──
         private void BuildSkillTreeButton()
         {
             var treeBtnGo = CreateButton(_panelRoot.transform, "BtnOpenSkillTree",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-40f, -40f), new Vector2(260f, 54f),
                 new Color(0.25f, 0.25f, 0.30f, 0.85f));
-            treeBtnGo.GetComponent<Button>().interactable = false;
-            CreateText(treeBtnGo.transform, "BtnText", "🔒 3보스 클리어 시 영구성장 개방", 15,
+            _skillTreeBtn = treeBtnGo.GetComponent<Button>();
+            _skillTreeBtnImg = treeBtnGo.GetComponent<Image>();
+            _skillTreeBtn.onClick.AddListener(() => _skillTreeUiView?.Show());
+            _skillTreeBtnText = CreateText(treeBtnGo.transform, "BtnText", "🔒 3보스 클리어 시 영구성장 개방", 15,
                 TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(0.75f, 0.75f, 0.75f, 0.9f));
+            RefreshSkillTreeButtonState();
+        }
+
+        private void RefreshSkillTreeButtonState()
+        {
+            if (_skillTreeBtn == null) return;
+            bool isUnlocked = _skillTreeManager != null && _skillTreeManager.ClearCount >= 1;
+            _skillTreeBtn.interactable = isUnlocked;
+            if (_skillTreeBtnImg != null)
+            {
+                _skillTreeBtnImg.color = isUnlocked
+                    ? new Color(0.36f, 0.22f, 0.62f, 0.96f)
+                    : new Color(0.25f, 0.25f, 0.30f, 0.85f);
+            }
+            if (_skillTreeBtnText != null)
+            {
+                _skillTreeBtnText.text = isUnlocked ? "✨ 영구 성장 (성좌 트리)" : "🔒 3보스 클리어 시 영구성장 개방";
+                _skillTreeBtnText.color = isUnlocked ? new Color(1.0f, 0.92f, 0.55f, 1f) : new Color(0.75f, 0.75f, 0.75f, 0.9f);
+            }
         }
 
         // ── Version Label ──

@@ -14,6 +14,8 @@ namespace HappyShoot.View.UI
     /// </summary>
     public class CompanionTacticsButtonView : MonoBehaviour
     {
+        private GameObject _buttonRoot;
+        private RectTransform _buttonRt;
         private Button _button;
         private Image _bgImage;
         private Image _borderImage;
@@ -29,6 +31,7 @@ namespace HappyShoot.View.UI
         private Vector3 _baseScale = Vector3.one;
 
         private static Sprite _circleSprite;
+        private static Sprite _ringSprite;
 
         public void Initialize(
             Canvas parentCanvas,
@@ -55,8 +58,10 @@ namespace HappyShoot.View.UI
         {
             var btnGo = new GameObject("CompanionTacticsButton");
             btnGo.transform.SetParent(canvas.transform, false);
+            _buttonRoot = btnGo;
 
             var rt = btnGo.AddComponent<RectTransform>();
+            _buttonRt = rt;
             // Anchor to Bottom-Right, right above mobile dash or bottom controls
             rt.anchorMin = new Vector2(1f, 0f);
             rt.anchorMax = new Vector2(1f, 0f);
@@ -80,7 +85,7 @@ namespace HappyShoot.View.UI
             borderRt.anchorMax = Vector2.one;
             borderRt.sizeDelta = Vector2.zero;
             _borderImage = borderGo.AddComponent<Image>();
-            _borderImage.sprite = GetOrCreateCircleSprite();
+            _borderImage.sprite = GetOrCreateRingSprite();
             _borderImage.type = Image.Type.Simple;
             _borderImage.color = new Color(1f, 0.5f, 0.2f, 0.9f);
             _borderImage.raycastTarget = false;
@@ -99,7 +104,7 @@ namespace HappyShoot.View.UI
             _modeLabel.fontSize = 20;
             _modeLabel.fontStyle = FontStyle.Bold;
             _modeLabel.color = Color.white;
-            var font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            var font = HappyShoot.View.Utils.FontHelper.GetSystemDefaultFont();
             if (font != null) _modeLabel.font = font;
 
             // 4. Hotkey / Subtitle Label
@@ -127,14 +132,27 @@ namespace HappyShoot.View.UI
 
         private void Update()
         {
-            // PC Shortcut: KeyCode.T
-            if (Input.GetKeyDown(KeyCode.T))
+            // Auto-hide only the visible button root so this controller keeps updating when companions unlock later
+            bool hasCompanions = _companionManager != null && _companionManager.HasAnyCompanionActive;
+            if (_buttonRoot != null && _buttonRoot.activeSelf != hasCompanions)
             {
-                OnButtonClicked();
+                _buttonRoot.SetActive(hasCompanions);
             }
 
-            // Punch scale animation
-            if (_punchTimer > 0f)
+            if (!hasCompanions) return;
+
+            // PC Shortcut: 'T' key via New Input System (blocked while paused)
+            if (!Utils.TimeScaleManager.IsPaused)
+            {
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb != null && kb.tKey.wasPressedThisFrame)
+                {
+                    OnButtonClicked();
+                }
+            }
+
+            // Punch scale animation applied to the visible button RectTransform
+            if (_punchTimer > 0f && _buttonRt != null)
             {
                 _punchTimer -= Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(1f - (_punchTimer / 0.16f));
@@ -142,14 +160,7 @@ namespace HappyShoot.View.UI
                     ? Mathf.Lerp(1.0f, 0.84f, t * 2f)
                     : Mathf.Lerp(0.84f, 1.0f, (t - 0.5f) * 2f);
 
-                transform.localScale = _baseScale * s;
-            }
-
-            // Auto-hide button if no companions are active
-            bool hasCompanions = _companionManager != null && _companionManager.HasAnyCompanionActive;
-            if (gameObject.activeSelf != hasCompanions)
-            {
-                gameObject.SetActive(hasCompanions);
+                _buttonRt.localScale = _baseScale * s;
             }
         }
 
@@ -251,6 +262,46 @@ namespace HappyShoot.View.UI
 
             _circleSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 64);
             return _circleSprite;
+        }
+
+        private static Sprite GetOrCreateRingSprite()
+        {
+            if (_ringSprite != null) return _ringSprite;
+
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Bilinear;
+            var colors = new Color32[size * size];
+
+            float center = size * 0.5f;
+            float radius = center - 1.5f;
+            float innerRadius = radius - 4.0f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - center;
+                    float dy = y - center;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    int idx = y * size + x;
+
+                    if (dist <= radius && dist >= innerRadius)
+                    {
+                        colors[idx] = new Color32(255, 255, 255, 255);
+                    }
+                    else
+                    {
+                        colors[idx] = new Color32(0, 0, 0, 0);
+                    }
+                }
+            }
+
+            tex.SetPixels32(colors);
+            tex.Apply();
+
+            _ringSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 64);
+            return _ringSprite;
         }
     }
 }

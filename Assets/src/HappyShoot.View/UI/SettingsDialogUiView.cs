@@ -44,6 +44,8 @@ namespace HappyShoot.View.UI
         private Text _txtScreenShakeStatus;
         private Text _txtFullscreenStatus;
 
+        public bool IsVisible => _dialogRoot != null && _dialogRoot.activeSelf;
+
         private Action _onCloseCallback;
 
         public void Initialize()

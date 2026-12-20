@@ -18,10 +18,8 @@ namespace HappyShoot.View.Bastion
         private RectTransform _carriageIconRect;
         private Text _progressText;
         private Text _healthText;
-        private Image _healthFillImage;
 
         private float _currentProgress = 0f;
-        private float _totalDuration = 45f;
         private float _currentHp = 3000f;
         private float _maxHp = 3000f;
 

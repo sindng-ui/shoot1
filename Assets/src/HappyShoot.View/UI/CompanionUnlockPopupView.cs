@@ -59,7 +59,7 @@ namespace HappyShoot.View.UI
             // Play triumphant weapon evolution fanfare!
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.0f));
 
-            Time.timeScale = 0f;
+            TimeScaleManager.PushPause("companion_unlock");
         }
 
         private void ConfigureContent(CompanionType type)
@@ -276,6 +276,8 @@ namespace HappyShoot.View.UI
             {
                 _popupRoot.SetActive(false);
             }
+
+            TimeScaleManager.PopPause("companion_unlock");
 
             var cb = _onClosedCallback;
             _onClosedCallback = null;

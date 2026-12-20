@@ -187,6 +187,16 @@ namespace HappyShoot.View.Companion
             OnCompanionsChanged?.Invoke();
         }
 
+        /// <summary>
+        /// Rebinds all active/inactive companions to a new leader PlayerEntity so passive sync never reads a stale entity.
+        /// </summary>
+        public void RebindOwner(PlayerEntity newOwner)
+        {
+            if (newOwner == null) return;
+            _warriorView?.Entity?.RebindOwner(newOwner);
+            _rangerView?.Entity?.RebindOwner(newOwner);
+        }
+
         private CompanionView CreateCompanion(CompanionType type)
         {
             var go = new GameObject($"Companion_{type}");
@@ -196,7 +206,8 @@ namespace HappyShoot.View.Companion
             var entity = new CompanionEntity(
                 type,
                 _playerView?.Entity,
-                new Vector2D(go.transform.position.x, go.transform.position.y));
+                new Vector2D(go.transform.position.x, go.transform.position.y),
+                _eventBus);
 
             var view = go.AddComponent<CompanionView>();
             view.Initialize(entity, _playerView, _spawnerView, _projManager, _eventBus);

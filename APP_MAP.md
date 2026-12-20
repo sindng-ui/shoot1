@@ -25,6 +25,7 @@ graph TD
         SVU --> CUP
         GB --> SV[SoundManagerView & 32-Ch Pool]
         GB --> PAH[ProceduralAudioHelper]
+        GB --> TSM[TimeScaleManager (Pause Stack & HitStop Coordinator)]
         GB --> PV[PlayerView]
         PV --> PHF[PlayerHitFeedbackView]
         PV --> PDC[PlayerDashController & GhostTrail]
@@ -55,7 +56,7 @@ graph TD
         STU --> STPH[SkillTuningPersistenceHelper (Save & Load)]
         STU --> STRC[SkillTuningResetController (Data Reset)]
         GB --> DSU[DevSkillSelectorUiView]
-        GB --> CSU[CharacterSelectUiView]
+        GB --> CSU[CharacterSelectUiView (Act 1 Adventure & Act 2 Bastion Dual Launch Buttons)]
         CSU --> SSS[StartSkillSelectorView]
         CSU --> CSP[CompanionSelectPreviewHelper]
         CSU --> MFV[MagicForgeUiView (Modal)]
@@ -75,15 +76,13 @@ graph TD
         GB --> STV[SkillTreeUiView (360° Arcane Dial)]
         GB --> IGC[InGameGemCounterHudView (Gold & 3-Gems)]
         GB --> TJV[TouchJoystickView (Mobile Floating)]
-        GB --> BDC[BastionDefenseController (Act 2 Timeline, Wave Manager & Boss Phase Transitions)]
-        BDC --> ACV[ArcaneCoreView (Central Bastion Crystal)]
+        GB --> BDC[BastionDefenseController (Act 2 120s Dynamic Timeline, Energy Harvesting & Supernova Transition)]
+        BDC --> ACV[ArcaneCoreView (Central Bastion Crystal, 3 Orbiting Turrets, 10m Supernova Shockwave VFX)]
         ACV --> AARV[ArcaneCoreAuraRingView (5m Rotating Guardian Aura)]
-        ACV --> ACHB[ArcaneCoreHealthBarView (World Floating Canvas & Catch-up Fill)]
+        ACV --> ACHB[ArcaneCoreHealthBarView (HP + Purple Supernova Mana Gauge & 100% Blink Alert)]
         HUD --> ACWV[ArcaneCoreWarningVignetteView (Core HP < 30% Warning Siren 0-GC Radial Glow)]
-        BDC --> BBP[BalthazarBossPatternController (Tank Flamethrower/SiegeLaser & Berserk Leap/Whirlwind)]
-        BBP --> BSH[BalthazarSpriteHelper (Procedural 28x28 Tank & 24x24 Warlord Sprites)]
         GB --> RSEC[RailShooterEscapeController (Moving Rail-Shooter Escape Finale)]
-        BDC -.->|Boss Defeated| RSEC
+        BDC -.->|120s Supernova Wipeout| RSEC
         RSEC --> DCV[DimensionalCarriageView (Animated Wheels, Rumble, Hero Mount)]
         DCV --> DCSH[DimensionalCarriageSpriteHelper (32x24 Chassis, 12x12 Wheels, SpeedLines)]
         HUD --> CEPB[CarriageEscapeProgressBarView (Timeline Progress % & Carriage HP)]
@@ -98,7 +97,7 @@ graph TD
         GSE[GameSessionEntity]
         PE[PlayerEntity & Passives]
         CE[CompanionEntity & CompanionTacticsMode (Assault / DefendCore)]
-        ACE[ArcaneCoreEntity (HP 3000, Armor 12, Aura 5.5m, i-frame 0.15s)]
+        ACE[ArcaneCoreEntity (HP 3000, Armor 12, Aura 5.5m, Supernova Energy Gauge 0~1.0, TryReleaseSupernova, ForceSupernova)]
         DCE[DimensionalCarriageEntity (HP 3000, Armor 10, Progress 45s)]
         ME[MonsterEntity & Status Effects]
         BDEF[MonsterDefinition: Dread Juggernaut, Berserk Balthazar & Pursuit Gargoyle]
@@ -133,10 +132,10 @@ graph TD
 
 | 레이어 | 서브 문서 링크 | 주요 관리 내용 |
 | :--- | :--- | :--- |
-| **🌐 Domain Layer** | [**`docs/app_map/DOMAIN_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/DOMAIN_MAP.md) | • **엔티티 & 스탯**: `PlayerEntity`, `CompanionEntity`, `MonsterEntity`, `ArcaneCoreEntity`, **`DimensionalCarriageEntity` (Act 2 Step 5 차원 마차: HP 3,000, 방어력 10, 45초 탈출 타임라인, 영웅 3인 탑승 앵커 트래킹)**<br>• **공성 몬스터 & 보스 & 추격 괴수**: `MonsterTargetType`, 공성 4종, 보스 발타자르 2단 페이즈(전차 & 본체), **`PursuitGargoyle` 20 (공중 추격 가고일 HP 450, 이속 5.0, 마차 급습 AI)**<br>• **도메인 이벤트**: `EventBus`, `CarriageDamagedEvent`, `CarriageDestroyedEvent`, `CarriageProgressUpdatedEvent`, `CarriageEscapedEvent` 등 |
-| **🎮 Presentation Layer** | [**`docs/app_map/VIEW_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_MAP.md) | • **Act 2 피날레 차원 마차 레일슈터 (Act 2 Step 5)**: **`RailShooterEscapeController` (45초 초고속 탈출전 시퀀서, 편대 급습 ➔ 탄막 폭격 ➔ 엘리트 가고일 돌진 ➔ 차원 포탈 돌입 ➔ 승리 연출)** + **`DimensionalCarriageView` (마차 본체, 듀얼 바퀴 초고속 회전 애니메이션, 도로 럼블 진동, 3인 원정대 탑승 앵커 동기화, 피격 플래시)** + **`DimensionalCarriageSpriteHelper` (32x24 섀시, 12x12 룬 바퀴, 속도선 0-GC 텍스처)** + **`CarriageEscapeProgressBarView` (화면 상단 탈출 진행도 0~100% 바, 미니 마차 아이콘 포탈 이동, 마차 내구도 HP 표기)**<br>• **요새 수호 & 보스전**: `BastionDefenseController` (발타자르 격파 시 마차 탈출전으로 핸드오프), `BalthazarBossPatternController`, `ArcaneCoreWarningVignetteView`, `ArcaneCoreView`, `CompanionTacticsButtonView`, `MonsterView`, `DevCheatButtonHelper` (Row 14 마차 탈출전 시작 & 수리 버튼) |
-| **🗺️ Roadmap & Design** | [**`docs/PLAN_ACT_EXPANSION_ACT1_TO_ACT4.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_ACT_EXPANSION_ACT1_TO_ACT4.md)<br>[**`docs/PLAN_ACT2_BASTION_DEFENSE_DETAILED.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_ACT2_BASTION_DEFENSE_DETAILED.md)<br>[**`docs/PLAN_ACT2_STEP5_WAGON_RAIL_SHOOTER.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_ACT2_STEP5_WAGON_RAIL_SHOOTER.md) | • **Act 1~4 대서사 로드맵 & Act 2 5대 단계 전체 완성**: Step 1(아케인 코어) ➔ Step 2(공성 4종) ➔ Step 3(동료 전술 지휘) ➔ Step 4(보스 발타자르 2단 페이즈) ➔ **Step 5(피날레 차원 마차 레일슈터 탈출전) 전체 100% 구현 완료!** |
-| **🧪 Tests & Pipeline** | [**`docs/app_map/TESTS_AND_TOOLS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/TESTS_AND_TOOLS_MAP.md) | • **단위 테스트**: **`DimensionalCarriageTests` 6종 + `BalthazarBossTests` 4종 + `ArcaneCoreEntityTests` 7종 + `SiegeMonsterAiTests` 4종 + `CompanionTacticsTests` 4종 (총 25종 ALL PASS: `docs/TEST_RESULTS_ACT2_STEP5_WAGON.txt`)**<br>• **빌드/검증 도구**: `scratch/build_and_run_direct_tests.sh` (25개 테스트 검증), `scratch/check_view_compile.sh` (View 레이어 0 컴파일 에러 빌드 검증) |
+| **🌐 Domain Layer** | [**`docs/app_map/DOMAIN_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/DOMAIN_MAP.md) | • **엔티티 & 스탯**: `PlayerEntity`, `CompanionEntity`, `MonsterEntity`, **`ArcaneCoreEntity` (HP 3,000, 방어력 12, 수호 오라 5.5m, 슈퍼노바 에너지 0~1.0, TryReleaseSupernova, ForceSupernova)**, `DimensionalCarriageEntity`<br>• **공성 몬스터 & 보스 & 추격 괴수**: `MonsterTargetType`, 공성 4종, 보스 발타자르 2단 페이즈, `PursuitGargoyle` 20<br>• **도메인 이벤트**: `EventBus`, **`ArcaneCoreEnergyChangedEvent`**, **`ArcaneCoreSupernovaEvent`**, `CarriageDamagedEvent`, `CarriageEscapedEvent` 등 |
+| **🎮 Presentation Layer** | [**`docs/app_map/VIEW_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_MAP.md) | • **요새 수호 개편 (코어 슈퍼노바 & 120s 디펜스)**: **`BastionDefenseController` (120초 다이나믹 공성 웨이브 타임라인, 몬스터 처치 시 코어 마력 충전, 120초 도달 시 전방위 초신성 폭발 ➔ 차원 마차 탈출전 0초 직결)** + **`ArcaneCoreView` (중앙 수정, 3대 부유 마력 수정 공전 및 2.2초 주기 250 전기 피해 자동 지원 사격, 10m 슈퍼노바 충격파 VFX 코루틴 & 카메라 셰이크)** + **`ArcaneCoreHealthBarView` (HP 게이지 하단에 황금빛/보라색 마력 에너지 게이지 바 추가, 100% 충전 시 SUPERNOVA READY 점멸 알림)**<br>• **Act 2 피날레 차원 마차 레일슈터**: `RailShooterEscapeController`, `DimensionalCarriageView`, `CarriageEscapeProgressBarView` |
+| **🗺️ Roadmap & Design** | [**`docs/PLAN_MASTER_UPGRADE_ROADMAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_MASTER_UPGRADE_ROADMAP.md)<br>[**`docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md) | • **PC-First, Mobile-Ready 중장기 업그레이드 로드맵 (Phase 0~5)**: 무료/상용 에셋 팩 도입, 3인 원정대 실시간 리더 스위칭 & 클래스별 성장, **Phase 0 지혈 & 위생 정리 완료 (`v0.4.0`, 만료 계획서 21건 `docs/history/` 이관)** |
+| **🧪 Tests & Pipeline** | [**`docs/app_map/TESTS_AND_TOOLS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/TESTS_AND_TOOLS_MAP.md)<br>[**`docs/TEST_RESULTS_PHASE0_STABILIZATION.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE0_STABILIZATION.txt) | • **단위 테스트**: **`Phase0StabilizationTests` 6종 포함 전체 40개 테스트 파일 192개 케이스 중 187 PASS (신규 6/6 PASS, Phase 0 회귀 0건)**<br>• **컴파일 검증**: `HappyShoot.Domain.dll` + `HappyShoot.View.dll` (Release & Editor/Dev 양쪽 0 에러) |
 
 ---
 

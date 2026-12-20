@@ -53,4 +53,41 @@ namespace HappyShoot.Domain.Events
             MaxHealth = maxHealth;
         }
     }
+
+    /// <summary>
+    /// Event fired when the Arcane Core energy gauge changes (e.g. from killing enemies nearby).
+    /// </summary>
+    public readonly struct ArcaneCoreEnergyChangedEvent : IDomainEvent
+    {
+        public ArcaneCoreEntity Core { get; }
+        public float CurrentEnergy { get; }
+        public float MaxEnergy { get; }
+
+        public ArcaneCoreEnergyChangedEvent(ArcaneCoreEntity core, float currentEnergy, float maxEnergy)
+        {
+            Core = core;
+            CurrentEnergy = currentEnergy;
+            MaxEnergy = maxEnergy;
+        }
+    }
+
+    /// <summary>
+    /// Event fired when the Arcane Core releases a cataclysmic full-screen Supernova blast.
+    /// Deals massive damage and knocks back all nearby enemies.
+    /// </summary>
+    public readonly struct ArcaneCoreSupernovaEvent : IDomainEvent
+    {
+        public ArcaneCoreEntity Core { get; }
+        public HappyShoot.Domain.Spatial.Vector2D Center { get; }
+        public float Radius { get; }
+        public float Damage { get; }
+
+        public ArcaneCoreSupernovaEvent(ArcaneCoreEntity core, HappyShoot.Domain.Spatial.Vector2D center, float radius, float damage)
+        {
+            Core = core;
+            Center = center;
+            Radius = radius;
+            Damage = damage;
+        }
+    }
 }

@@ -91,7 +91,7 @@ namespace HappyShoot.Domain.Skills.Effects
                     if (dist <= 0.25f)
                     {
                         var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                        monster.TakeDamage(hitDmg, isCrit);
+                        monster.TakeDamage(hitDmg, isCrit, DamageType.Default, context.CasterPosition);
                         continue;
                     }
 
@@ -103,7 +103,7 @@ namespace HappyShoot.Domain.Skills.Effects
                     if (dot >= minDot)
                     {
                         var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                        monster.TakeDamage(hitDmg, isCrit);
+                        monster.TakeDamage(hitDmg, isCrit, DamageType.Default, context.CasterPosition);
                     }
                 }
             }

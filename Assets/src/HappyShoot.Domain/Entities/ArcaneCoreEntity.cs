@@ -36,6 +36,11 @@ namespace HappyShoot.Domain.Entities
         public float AuraSpeedBuffMultiplier => 1.15f;   // +15% Movement Speed
         public float AuraHealthRegenPerSecond => 5.0f;   // +5 HP/s Regen
 
+        // Supernova Energy Gauge (0.0f ~ 1.0f)
+        public const float MaxEnergy = 1.0f;
+        public float CoreEnergy { get; private set; }
+        public bool IsSupernovaReady => CoreEnergy >= MaxEnergy;
+
         private readonly EventBus _eventBus;
         private float _invincibilityTimer;
 
@@ -53,6 +58,7 @@ namespace HappyShoot.Domain.Entities
             AuraRadius = auraRadius > 0f ? auraRadius : DefaultAuraRadius;
             _eventBus = eventBus;
             _invincibilityTimer = 0f;
+            CoreEnergy = 0f;
         }
 
         public void SetPosition(Vector2D newPosition)
@@ -115,6 +121,42 @@ namespace HappyShoot.Domain.Entities
             float dy = (float)(targetPosition.Y - Position.Y);
             float distSqr = dx * dx + dy * dy;
             return distSqr <= (AuraRadius * AuraRadius);
+        }
+
+        /// <summary>
+        /// Adds mana energy to the core gauge (e.g. when enemies fall within aura).
+        /// </summary>
+        public void AddEnergy(float amount)
+        {
+            if (IsDestroyed || amount <= 0f) return;
+            float prev = CoreEnergy;
+            CoreEnergy = Math.Min(MaxEnergy, CoreEnergy + amount);
+            if (Math.Abs(CoreEnergy - prev) > 0.001f)
+            {
+                _eventBus?.Publish(new ArcaneCoreEnergyChangedEvent(this, CoreEnergy, MaxEnergy));
+            }
+        }
+
+        /// <summary>
+        /// Discharges the 100% full arcane energy, triggering a cataclysmic Supernova pulse.
+        /// </summary>
+        public bool TryReleaseSupernova(float radius = 10.0f, float damage = 1500f)
+        {
+            if (IsDestroyed || CoreEnergy < MaxEnergy) return false;
+            CoreEnergy = 0f;
+            _eventBus?.Publish(new ArcaneCoreEnergyChangedEvent(this, CoreEnergy, MaxEnergy));
+            _eventBus?.Publish(new ArcaneCoreSupernovaEvent(this, Position, radius, damage));
+            return true;
+        }
+
+        /// <summary>
+        /// Forces an immediate cataclysmic Supernova wipeout (e.g. upon completing the 120s defense).
+        /// </summary>
+        public void ForceSupernova(float radius = 15.0f, float damage = 99999f)
+        {
+            CoreEnergy = 0f;
+            _eventBus?.Publish(new ArcaneCoreEnergyChangedEvent(this, CoreEnergy, MaxEnergy));
+            _eventBus?.Publish(new ArcaneCoreSupernovaEvent(this, Position, radius, damage));
         }
     }
 }

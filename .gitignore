@@ -11,6 +11,11 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 /[Aa]ssets/[Aa]ssetStoreTools*
+/.utmp/
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+/ArtArchive/
+scratch/node_modules/
 
 # =========================================================================
 # Custom Standalone Executable & Build Outputs

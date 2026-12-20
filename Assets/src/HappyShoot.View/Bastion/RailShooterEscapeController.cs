@@ -36,8 +36,8 @@ namespace HappyShoot.View.Bastion
         private EventBus _eventBus;
 
         private float _spawnTimer = 0f;
-        private bool _isPortalSpawned = false;
         private bool _isVictoryTriggered = false;
+        private readonly List<MonsterEntity> _carriageHitBuffer = new List<MonsterEntity>(32);
 
         // Speed line visual FX pool (0-GC procedural horizontal streaks)
         private const int SpeedLineCount = 12;
@@ -76,9 +76,31 @@ namespace HappyShoot.View.Bastion
 
         private void OnDestroy()
         {
+            ReleaseEscapeLocks();
             if (Instance == this) Instance = null;
             _eventBus?.Unsubscribe<CarriageDestroyedEvent>(OnCarriageDestroyed);
             _eventBus?.Unsubscribe<CarriageEscapedEvent>(OnCarriageEscaped);
+        }
+
+        private void SetEscapeLocks(bool locked)
+        {
+            if (_playerView != null)
+            {
+                var inputHandler = _playerView.GetComponent<PlayerInputHandler>();
+                if (inputHandler != null) inputHandler.IsInputLocked = locked;
+            }
+            if (_companionManager != null)
+            {
+                if (_companionManager.WarriorView != null) _companionManager.WarriorView.IsMountedOnCarriage = locked;
+                if (_companionManager.RangerView != null) _companionManager.RangerView.IsMountedOnCarriage = locked;
+            }
+        }
+
+        private void ReleaseEscapeLocks()
+        {
+            SetEscapeLocks(false);
+            _enemyProjManager?.SetActiveCarriage(null);
+            ActiveCarriageView?.DismountHeroes();
         }
 
         private void SetupSpeedLines()
@@ -115,16 +137,20 @@ namespace HappyShoot.View.Bastion
             if (IsEscapeActive) return;
 
             IsEscapeActive = true;
-            _isPortalSpawned = false;
             _isVictoryTriggered = false;
             _spawnTimer = 0f;
 
             Debug.Log("[RailShooterEscapeController] Act 2 Step 5: Dimensional Carriage Escape Started!");
 
+            // 0. Clear lingering enemy projectiles & lock movement so player/companions stay cleanly mounted
+            _enemyProjManager?.ClearAll();
+
             // 1. Spawn Carriage at fixed screen center-left (-2.5, -0.5)
             SpawnCarriage();
 
-            // 2. Mount Player and Companions onto Carriage
+            // 2. Mount Player and Companions onto Carriage and bind carriage hit receiver
+            SetEscapeLocks(true);
+            _enemyProjManager?.SetActiveCarriage(ActiveCarriageEntity);
             ActiveCarriageView?.MountHeroes();
 
             // 3. Show Escape HUD Progress Bar
@@ -165,9 +191,11 @@ namespace HappyShoot.View.Bastion
             // 1. Update High-Speed Lines (streaking leftwards)
             UpdateSpeedLines(dt);
 
-            // 2. Timeline Waves Spawn Management
+            // 2. Timeline Waves Spawn Management & Carriage Contact Collision
             if (ActiveCarriageEntity != null && !ActiveCarriageEntity.IsDestroyed && !ActiveCarriageEntity.IsEscaped)
             {
+                CheckCarriageMonsterCollisions();
+
                 _spawnTimer -= dt;
                 if (_spawnTimer <= 0f)
                 {
@@ -228,6 +256,28 @@ namespace HappyShoot.View.Bastion
             _spawnerView.SpawnSiegeMonster(typeA, new Vector2D(rightX + 1.5f, 0f));
         }
 
+        private void CheckCarriageMonsterCollisions()
+        {
+            if (_spawnerView == null || _spawnerView.MonsterGrid == null || ActiveCarriageEntity == null) return;
+
+            _carriageHitBuffer.Clear();
+            int hitCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(ActiveCarriageEntity.Position, 1.8f, _carriageHitBuffer);
+            for (int i = 0; i < hitCount; i++)
+            {
+                var m = _carriageHitBuffer[i];
+                if (m == null || !m.IsActive || m.IsDead) continue;
+
+                float contactDmg = m.ContactDamage > 0f ? m.ContactDamage : 15f;
+                ActiveCarriageEntity.TakeDamage(contactDmg);
+
+                // Bounce pursuer slightly rightwards so carriage collision feels physical
+                Vector2D away = m.Position - ActiveCarriageEntity.Position;
+                Vector2D pushDir = away.SqrMagnitude > 0.001f ? away.Normalized : Vector2D.Right;
+                m.ApplyDisplacement(pushDir * 1.4f);
+                _spawnerView.MonsterGrid.UpdatePosition(m);
+            }
+        }
+
         private void OnCarriageDamaged(CarriageDamagedEvent evt)
         {
             // Flash or rumble
@@ -236,6 +286,7 @@ namespace HappyShoot.View.Bastion
         private void OnCarriageDestroyed(CarriageDestroyedEvent evt)
         {
             IsEscapeActive = false;
+            ReleaseEscapeLocks();
             _progressBarView?.Hide();
 
             Debug.LogWarning("[RailShooterEscapeController] Carriage Destroyed! Game Over.");
@@ -246,6 +297,9 @@ namespace HappyShoot.View.Bastion
         {
             if (_isVictoryTriggered) return;
             _isVictoryTriggered = true;
+            IsEscapeActive = false;
+            ReleaseEscapeLocks();
+            _progressBarView?.Hide();
 
             Debug.Log("[RailShooterEscapeController] Carriage entered the portal! Act 2 Complete!");
 

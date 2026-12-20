@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.Entities;
@@ -12,17 +13,27 @@ using HappyShoot.View.UI;
 namespace HappyShoot.View.Bastion
 {
     /// <summary>
-    /// Master controller for Act 2: Bastion Defense (Arcane Core Defense & Warlord Balthazar).
-    /// Manages the 3-stage siege wave timeline, core lifecycle, and boss transitions.
-    /// Strictly modular and under 400 lines.
+    /// Master controller for Act 2: Bastion Defense (Arcane Core 120s Siege Defense).
+    /// Manages the 120-second dynamic wave timeline, energy harvesting, core supernova weapon,
+    /// and seamless transition to Act 2 Step 5 (Dimensional Carriage Escape).
+    /// Strictly modular and well under 700 lines.
     /// </summary>
     public class BastionDefenseController : MonoBehaviour
     {
         public static BastionDefenseController Instance { get; private set; }
 
+        public const float TotalDefenseDuration = 120f;
+        public const float Wave1Duration = 40f;
+        public const float Wave2Duration = 80f;
+        public const float Wave3Duration = 110f;
+
         public bool IsAct2Active { get; private set; }
         public ArcaneCoreView ActiveCoreView { get; private set; }
         public ArcaneCoreEntity ActiveCoreEntity => ActiveCoreView != null ? ActiveCoreView.Entity : null;
+
+        public float WaveTimer => _waveTimer;
+        public float RemainingTime => Mathf.Max(0f, TotalDefenseDuration - _waveTimer);
+        public int CurrentSiegeWave => _currentSiegeWave;
 
         private PlayerView _playerView;
         private MonsterSpawnerView _spawnerView;
@@ -35,13 +46,8 @@ namespace HappyShoot.View.Bastion
         private float _waveTimer = 0f;
         private int _currentSiegeWave = 1;
         private float _spawnSubTimer = 0f;
-        private bool _isBoss1Spawned = false;
-        private bool _isBoss2Spawned = false;
+        private bool _isFinalRushTriggered = false;
         private bool _isAct2Cleared = false;
-
-        private MonsterEntity _activeBossTank;
-        private MonsterEntity _activeBossBerserk;
-        private BalthazarBossPatternController _activeBossPattern;
 
         private void Awake()
         {
@@ -84,16 +90,18 @@ namespace HappyShoot.View.Bastion
             _waveTimer = 0f;
             _currentSiegeWave = 1;
             _spawnSubTimer = 0f;
-            _isBoss1Spawned = false;
-            _isBoss2Spawned = false;
+            _isFinalRushTriggered = false;
             _isAct2Cleared = false;
+
+            // 0. Clear lingering Act 1 monsters and bosses
+            _spawnerView?.ClearAllMonstersAndBosses();
 
             // 1. Spawn Arcane Core at (0, 0)
             SpawnArcaneCore();
 
             // 2. Play alert sound
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BossSpawn, 1.2f));
-            Debug.Log("[BastionDefenseController] Act 2: Bastion Defense has started! Defend the Core!");
+            Debug.Log("[BastionDefenseController] Act 2: Bastion Defense (120s Arcane Core Defense) has started!");
         }
 
         public void SpawnArcaneCore()
@@ -104,7 +112,7 @@ namespace HappyShoot.View.Bastion
             coreGo.transform.position = Vector3.zero;
             ActiveCoreView = coreGo.AddComponent<ArcaneCoreView>();
             var coreEntity = new ArcaneCoreEntity(HappyShoot.Domain.Spatial.Vector2D.Zero, maxHealth: 3000f, defenseArmor: 12f, auraRadius: 5.5f, eventBus: _eventBus);
-            ActiveCoreView.Initialize(coreEntity, _eventBus);
+            ActiveCoreView.Initialize(coreEntity, _eventBus, _spawnerView, _playerView);
 
             // Bind to Spawner and Projectile manager
             _spawnerView?.SetActiveCore(ActiveCoreView.Entity);
@@ -119,8 +127,9 @@ namespace HappyShoot.View.Bastion
             _waveTimer += dt;
             _spawnSubTimer -= dt;
 
-            // 1. Wave Phase Progression (0s -> 45s -> 90s -> 150s: Boss)
-            if (_waveTimer < 45f)
+            // 120s dynamic wave timeline:
+            // [Wave 1] 0s ~ 40s: Fast Bomber Goblin 2 + Fire Imp 1 (3.5s interval)
+            if (_waveTimer < Wave1Duration)
             {
                 _currentSiegeWave = 1;
                 if (_spawnSubTimer <= 0f)
@@ -129,7 +138,8 @@ namespace HappyShoot.View.Bastion
                     SpawnSiegeWave1();
                 }
             }
-            else if (_waveTimer < 90f)
+            // [Wave 2] 40s ~ 80s: Battering Ram Golem 1 + Ironclad Phalanx 1 + Bomber Goblin 1 (4.0s interval)
+            else if (_waveTimer < Wave2Duration)
             {
                 _currentSiegeWave = 2;
                 if (_spawnSubTimer <= 0f)
@@ -138,7 +148,8 @@ namespace HappyShoot.View.Bastion
                     SpawnSiegeWave2();
                 }
             }
-            else if (_waveTimer < 150f)
+            // [Wave 3] 80s ~ 110s: Bone Mortar 1 + Ironclad Phalanx 1 + Golem 1 + Bomber Goblin 1 (4.5s interval)
+            else if (_waveTimer < Wave3Duration)
             {
                 _currentSiegeWave = 3;
                 if (_spawnSubTimer <= 0f)
@@ -147,10 +158,74 @@ namespace HappyShoot.View.Bastion
                     SpawnSiegeWave3();
                 }
             }
-            else if (!_isBoss1Spawned && !_isBoss2Spawned)
+            // [Wave 4: Critical 10s Rush] 110s ~ 120s: Bomber Goblin 3 + Golem 1 (1.8s interval)
+            else if (_waveTimer < TotalDefenseDuration)
             {
-                // Wave 4: Boss 1 Dread Juggernaut emerges!
-                SpawnBossPhase1();
+                _currentSiegeWave = 4;
+                if (!_isFinalRushTriggered)
+                {
+                    _isFinalRushTriggered = true;
+                    _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BossSpawn, 1.4f));
+                    Debug.Log("[BastionDefenseController] Final Critical 10 Seconds Rush! Overcharge imminent!");
+                }
+
+                if (_spawnSubTimer <= 0f)
+                {
+                    _spawnSubTimer = 1.8f;
+                    SpawnSiegeFinalRush();
+                }
+            }
+            // 120s Reached -> Core Overcharge Final Supernova & Act 2 Escape transition!
+            else
+            {
+                CompleteBastionDefense();
+            }
+        }
+
+        private void CompleteBastionDefense()
+        {
+            if (_isAct2Cleared) return;
+            _isAct2Cleared = true;
+
+            Debug.Log("[BastionDefenseController] 120s Defense Complete! Arcane Core Unleashes Final Supernova!");
+
+            // 1. Trigger Full Screen Cataclysmic Supernova
+            if (ActiveCoreEntity != null)
+            {
+                ActiveCoreEntity.ForceSupernova(radius: 16.0f, damage: 99999f);
+            }
+
+            // 2. Play Victory / Evolution sound
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.5f));
+
+            // 3. Smooth transition to Step 5: Carriage Escape
+            StartCoroutine(TransitionToEscapeSequence());
+        }
+
+        private IEnumerator TransitionToEscapeSequence()
+        {
+            // Allow 0.8s for the glorious Supernova shockwave VFX to expand and clear all foes
+            yield return new WaitForSeconds(0.8f);
+
+            // Clean up Arcane Core view and detach core references so invisible core is never attacked during escape
+            IsAct2Active = false;
+            _spawnerView?.SetActiveCore(null);
+            _enemyProjManager?.SetActiveCore(null);
+            _playerView?.Entity?.SetAuraBuff(false);
+            if (ActiveCoreView != null)
+            {
+                ActiveCoreView.gameObject.SetActive(false);
+            }
+
+            // Handoff to Act 2 Step 5: Rail Shooter Escape
+            if (RailShooterEscapeController.Instance != null)
+            {
+                Debug.Log("[BastionDefenseController] Starting Act 2 Step 5: Dimensional Carriage Escape!");
+                RailShooterEscapeController.Instance.StartEscape();
+            }
+            else if (_victoryUiView != null)
+            {
+                _victoryUiView.ShowVictoryPopup();
             }
         }
 
@@ -164,7 +239,6 @@ namespace HappyShoot.View.Bastion
         private void SpawnSiegeWave1()
         {
             if (_spawnerView == null) return;
-            // Wave 1: Fast Bomber Goblins + Fire Imps
             _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
             _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
             _spawnerView.SpawnSiegeMonster(MonsterType.FireImp, GetRandomSiegeSpawnPos());
@@ -173,7 +247,6 @@ namespace HappyShoot.View.Bastion
         private void SpawnSiegeWave2()
         {
             if (_spawnerView == null) return;
-            // Wave 2: Battering Ram Golem + Ironclad Phalanx
             _spawnerView.SpawnSiegeMonster(MonsterType.BatteringRamGolem, GetRandomSiegeSpawnPos());
             _spawnerView.SpawnSiegeMonster(MonsterType.IroncladPhalanx, GetRandomSiegeSpawnPos());
             _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
@@ -182,108 +255,51 @@ namespace HappyShoot.View.Bastion
         private void SpawnSiegeWave3()
         {
             if (_spawnerView == null) return;
-            // Wave 3: Bone Mortar + Phalanx + Golem combined rush
             _spawnerView.SpawnSiegeMonster(MonsterType.BoneMortar, GetRandomSiegeSpawnPos());
             _spawnerView.SpawnSiegeMonster(MonsterType.IroncladPhalanx, GetRandomSiegeSpawnPos());
             _spawnerView.SpawnSiegeMonster(MonsterType.BatteringRamGolem, GetRandomSiegeSpawnPos());
             _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
         }
 
-        public void SpawnBossPhase1()
+        private void SpawnSiegeFinalRush()
         {
-            if (_spawnerView == null || _isBoss1Spawned) return;
-            _isBoss1Spawned = true;
-
-            EnsureCoreExists();
-
-            // Spawn Dread Juggernaut at right outer edge (10.5m from core)
-            Vector2 spawnPos = new Vector2(10.5f, 0.5f);
-            var spawnVec = new HappyShoot.Domain.Spatial.Vector2D(spawnPos.x, spawnPos.y);
-            _activeBossTank = _spawnerView.SpawnSiegeMonster(MonsterType.BossDreadJuggernaut, spawnVec);
-
-            // Attach Pattern Controller
-            var tankGo = new GameObject("BossTankPatternController");
-            tankGo.transform.position = new Vector3(spawnPos.x, spawnPos.y, 0f);
-            _activeBossPattern = tankGo.AddComponent<BalthazarBossPatternController>();
-            _activeBossPattern.Initialize(_activeBossTank, false, _playerView, _enemyProjManager, ActiveCoreEntity, _eventBus);
-
-            _eventBus?.Publish(new BossSpawnedEvent(_activeBossTank.Id, "Dread Juggernaut", _activeBossTank.MaxHealth, spawnVec));
-            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BossSpawn, 1.4f));
-            Debug.Log("[BastionDefenseController] Act 2 Boss Phase 1: Dread Juggernaut spawned!");
-        }
-
-        public void SpawnBossPhase2(Vector2 spawnPos)
-        {
-            if (_spawnerView == null || _isBoss2Spawned) return;
-            _isBoss2Spawned = true;
-
-            EnsureCoreExists();
-
-            var spawnVec = new HappyShoot.Domain.Spatial.Vector2D(spawnPos.x, spawnPos.y);
-            _activeBossBerserk = _spawnerView.SpawnSiegeMonster(MonsterType.BossBerserkBalthazar, spawnVec);
-
-            // Attach Pattern Controller
-            var berserkGo = new GameObject("BossBerserkPatternController");
-            berserkGo.transform.position = new Vector3(spawnPos.x, spawnPos.y, 0f);
-            _activeBossPattern = berserkGo.AddComponent<BalthazarBossPatternController>();
-            _activeBossPattern.Initialize(_activeBossBerserk, true, _playerView, _enemyProjManager, ActiveCoreEntity, _eventBus);
-
-            _eventBus?.Publish(new BossSpawnedEvent(_activeBossBerserk.Id, "Iron Warlord Balthazar", _activeBossBerserk.MaxHealth, spawnVec));
-            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BossSpawn, 1.5f));
-            Debug.Log("[BastionDefenseController] Act 2 Boss Phase 2: Berserk Warlord Balthazar spawned!");
-        }
-
-        private void EnsureCoreExists()
-        {
-            if (ActiveCoreView == null)
-            {
-                SpawnArcaneCore();
-            }
+            if (_spawnerView == null) return;
+            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
+            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
+            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
+            _spawnerView.SpawnSiegeMonster(MonsterType.BatteringRamGolem, GetRandomSiegeSpawnPos());
         }
 
         private void OnMonsterDied(MonsterDiedEvent evt)
         {
-            // Check Tank death -> trigger Phase 2
-            if (_activeBossTank != null && evt.MonsterId == _activeBossTank.Id)
-            {
-                Vector2 tankDeathPos = new Vector2(_activeBossTank.Position.X, _activeBossTank.Position.Y);
-                _activeBossTank = null;
-                _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 1.5f));
+            if (!IsAct2Active || _isAct2Cleared) return;
+            if (ActiveCoreEntity == null || ActiveCoreEntity.IsDestroyed) return;
 
-                // Spawn Phase 2 Berserk Balthazar right from the wreckage!
-                SpawnBossPhase2(tankDeathPos);
+            // Mana soul absorption based on distance to core:
+            // Within 6m aura: +8% energy bonus (fast Supernova charge when protecting close)
+            // Outside 6m aura: +3% energy (remote soul absorption)
+            float dx = (float)(evt.Position.X - ActiveCoreEntity.Position.X);
+            float dy = (float)(evt.Position.Y - ActiveCoreEntity.Position.Y);
+            float distSqr = dx * dx + dy * dy;
+
+            if (distSqr <= 36f) // 6.0m^2
+            {
+                ActiveCoreEntity.AddEnergy(0.08f);
             }
-            // Check Berserk death -> Act 2 Finale Rail-Shooter Escape!
-            else if (_activeBossBerserk != null && evt.MonsterId == _activeBossBerserk.Id)
+            else
             {
-                _activeBossBerserk = null;
-                _isAct2Cleared = true;
-                _eventBus?.Publish(new BossDiedEvent(evt.MonsterId, "Iron Warlord Balthazar", evt.Position, 10000));
-                _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.5f));
-
-                Debug.Log("[BastionDefenseController] Balthazar Defeated! Starting Act 2 Step 5: Dimensional Carriage Escape!");
-
-                // Clean up Arcane Core view
-                if (ActiveCoreView != null)
-                {
-                    ActiveCoreView.gameObject.SetActive(false);
-                }
-
-                // Handoff to Act 2 Step 5: Rail Shooter Escape
-                if (RailShooterEscapeController.Instance != null)
-                {
-                    RailShooterEscapeController.Instance.StartEscape();
-                }
-                else if (_victoryUiView != null)
-                {
-                    _victoryUiView.ShowVictoryPopup();
-                }
+                ActiveCoreEntity.AddEnergy(0.03f);
             }
         }
 
         private void OnCoreDestroyed(ArcaneCoreDestroyedEvent evt)
         {
             if (!IsAct2Active || _isAct2Cleared) return;
+
+            IsAct2Active = false;
+            _spawnerView?.SetActiveCore(null);
+            _enemyProjManager?.SetActiveCore(null);
+            _playerView?.Entity?.SetAuraBuff(false);
 
             Debug.LogWarning("[BastionDefenseController] The Arcane Core has been destroyed! Bastion fallen!");
             // Game Over

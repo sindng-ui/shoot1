@@ -65,11 +65,10 @@ namespace HappyShoot.View.Utils
         {
             if (_cachedVortex != null) return _cachedVortex;
 
-            // blizzard_icicle_ready.png is the actual swirling snow storm vortex (806x817)
-            string[] res = { "skills/Blizzard/blizzard_icicle_ready", "skills/Blizzard/blizzard_icicle" };
+            string[] res = { "skills/Blizzard/blizzard_vortex_ready", "skills/Blizzard/blizzard_vortex" };
             string[] disk = {
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_icicle_ready.png"),
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_icicle.png")
+                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_vortex_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_vortex.png")
             };
 
             var tex = LoadTexture(res, disk);
@@ -87,11 +86,10 @@ namespace HappyShoot.View.Utils
         {
             if (_cachedIcicle != null) return _cachedIcicle;
 
-            // blizzard_vortex_ready.png is the actual sharp vertical icicle spear (246x728)
-            string[] res = { "skills/Blizzard/blizzard_vortex_ready", "skills/Blizzard/blizzard_vortex" };
+            string[] res = { "skills/Blizzard/blizzard_icicle_ready", "skills/Blizzard/blizzard_icicle" };
             string[] disk = {
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_vortex_ready.png"),
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_vortex.png")
+                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_icicle_ready.png"),
+                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_icicle.png")
             };
 
             var tex = LoadTexture(res, disk);

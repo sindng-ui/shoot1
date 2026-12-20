@@ -26,6 +26,7 @@ namespace HappyShoot.View.SideScroll
         private CompanionManagerView _companionManager;
         private MonsterSpawnerView _mainSpawner;
         private StageVictoryUiView _victoryUiView;
+        private GameOverResultUiView _gameOverUiView;
         private CameraFollowView _cameraFollow;
 
         private SideScrollBackgroundView _bgView;
@@ -38,6 +39,10 @@ namespace HappyShoot.View.SideScroll
         private int _currentLives = 2;
         private float _startX;
         private float _currentDistance;
+        private float _bannerOverrideTimer;
+        private bool _hasSavedPreOverdriveStats;
+        private Domain.Entities.CharacterStats _preOverdriveStats;
+        private float _savedOrthoSize = 9.0f;
         private const float TargetDistance = 300f;
 
         // UI elements
@@ -60,12 +65,14 @@ namespace HappyShoot.View.SideScroll
             StageVictoryUiView victoryUiView,
             CameraFollowView cameraFollow,
             GameSessionEntity gameSession = null,
-            HappyShoot.Domain.Gems.GemManager gemManager = null)
+            HappyShoot.Domain.Gems.GemManager gemManager = null,
+            GameOverResultUiView gameOverUiView = null)
         {
             _playerView = playerView;
             _companionManager = companionManager;
             _mainSpawner = mainSpawner;
             _victoryUiView = victoryUiView;
+            _gameOverUiView = gameOverUiView;
             _cameraFollow = cameraFollow;
             _gameSession = gameSession;
             _gemManager = gemManager;
@@ -120,6 +127,7 @@ namespace HappyShoot.View.SideScroll
             // 4. Lock Camera Y, adjust wide view, and bias camera to the right so player stays on the left ~35% of screen
             if (_cameraFollow != null)
             {
+                _savedOrthoSize = _cameraFollow.TargetOrthoSize > 0.1f ? _cameraFollow.TargetOrthoSize : 9.0f;
                 _cameraFollow.LockYAxis = true;
                 _cameraFollow.LockedY = -0.5f;
                 _cameraFollow.TargetOrthoSize = 7.5f;
@@ -142,10 +150,12 @@ namespace HappyShoot.View.SideScroll
             if (_platformManager == null) _platformManager = gameObject.AddComponent<SideScrollPlatformManager>();
             _platformManager.Initialize(_playerView, OnLifeChanged, OnChasmEliminated);
 
-            // 7. Arcane Overdrive: Boost player attack tempo and cooldown
+            // 7. Arcane Overdrive: Save baseline stats and boost player attack tempo and cooldown
             if (_playerView.Entity != null)
             {
                 var s = _playerView.Entity.Stats;
+                _preOverdriveStats = s;
+                _hasSavedPreOverdriveStats = true;
                 _playerView.Entity.Stats = new Domain.Entities.CharacterStats(
                     s.MaxHealth, s.HealthRegen, s.MoveSpeed * 1.15f, s.AttackPowerMultiplier * 1.35f,
                     s.Armor, s.CritChance + 0.15f, s.CritDamageMultiplier, 0.50f, // 50% CDR
@@ -246,7 +256,11 @@ namespace HappyShoot.View.SideScroll
             _currentDistance = Mathf.Max(0f, _playerView.transform.position.x - _startX);
             float progress = Mathf.Clamp01(_currentDistance / TargetDistance);
 
-            if (_distanceText != null)
+            if (_bannerOverrideTimer > 0f)
+            {
+                _bannerOverrideTimer -= Time.deltaTime;
+            }
+            else if (_distanceText != null)
             {
                 string lifeIcons = _currentLives >= 2 ? "❤️❤️" : "❤️💔";
                 if (_currentDistance >= TargetDistance)
@@ -266,6 +280,7 @@ namespace HappyShoot.View.SideScroll
             _currentLives = lives;
             if (_distanceText != null && _currentLives == 1)
             {
+                _bannerOverrideTimer = 2.0f;
                 _distanceText.text = "⚠️ [차원 틈새 추락!] 시공간 마법으로 부활! (남은 생명: ❤️💔 - 1번 더 떨어지면 탈락!)";
             }
         }
@@ -275,11 +290,12 @@ namespace HappyShoot.View.SideScroll
             Debug.Log("[SideScrollModeController] 💀 2nd Chasm Fall! Player Eliminated from Dimension Run!");
             if (_distanceText != null)
             {
-                _distanceText.text = "💀 [차원 추락 탈락!] 시공간 왜곡에 휩쓸려 원래 세계로 귀환합니다...";
+                _bannerOverrideTimer = 2.5f;
+                _distanceText.text = "💀 [차원 추락 탈락!] 차원 돌파에 실패했습니다...";
             }
 
             _playerView?.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.PlayerHurt, 1.4f));
-            Invoke(nameof(CompleteVictory), 2.2f);
+            Invoke(nameof(CompleteFailure), 2.2f);
         }
 
         private void OnVoidCoreDefeated()
@@ -288,6 +304,7 @@ namespace HappyShoot.View.SideScroll
 
             if (_distanceText != null)
             {
+                _bannerOverrideTimer = 2.5f;
                 _distanceText.text = "🎉 [차원 정복 성공!] 황금빛 탈출 포탈이 열렸습니다!";
             }
 
@@ -306,7 +323,17 @@ namespace HappyShoot.View.SideScroll
             coinView.Initialize(_playerView, _gameSession, gold, new Vector3((float)evt.Position.X, (float)evt.Position.Y, 0f));
         }
 
+        private void CompleteFailure()
+        {
+            ExitSideScroll(isVictory: false);
+        }
+
         private void CompleteVictory()
+        {
+            ExitSideScroll(isVictory: true);
+        }
+
+        private void ExitSideScroll(bool isVictory)
         {
             if (_platformManager != null) Destroy(_platformManager);
             if (_hudGo != null) Destroy(_hudGo);
@@ -319,13 +346,28 @@ namespace HappyShoot.View.SideScroll
             }
             _playerView?.EventBus?.Unsubscribe<Domain.Events.MonsterDiedEvent>(OnSideScrollMonsterDied);
 
+            // Restore player input mode and pre-Overdrive baseline stats
+            if (_playerView != null)
+            {
+                var inputHandler = _playerView.GetComponent<PlayerInputHandler>();
+                if (inputHandler != null)
+                {
+                    inputHandler.IsSideScrollMode = false;
+                }
+                if (_hasSavedPreOverdriveStats && _playerView.Entity != null)
+                {
+                    _playerView.Entity.Stats = _preOverdriveStats;
+                    _hasSavedPreOverdriveStats = false;
+                }
+            }
+
             _isActive = false;
 
-            // Restore top-down systems if returning to normal
+            // Restore top-down systems cleanly (including original 9.0f ortho size)
             if (_cameraFollow != null)
             {
                 _cameraFollow.LockYAxis = false;
-                _cameraFollow.TargetOrthoSize = 5.0f;
+                _cameraFollow.TargetOrthoSize = _savedOrthoSize;
                 _cameraFollow.OffsetX = 0f;
             }
             if (BackgroundManager.Instance != null)
@@ -337,16 +379,22 @@ namespace HappyShoot.View.SideScroll
                 _mainSpawner.IsSpawningSuppressed = false;
             }
 
-            // Restore companions for top-down normal gameplay
-            var companions = FindObjectsByType<CompanionView>(FindObjectsSortMode.None);
+            // Restore inactive companions properly using FindObjectsInactive.Include
+            var companions = FindObjectsByType<CompanionView>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < companions.Length; i++)
             {
                 companions[i].IsSideScrollMode = false;
                 companions[i].gameObject.SetActive(true);
             }
 
-            // Trigger final true victory panel
-            _victoryUiView?.ShowVictoryPopup();
+            if (isVictory)
+            {
+                _victoryUiView?.ShowVictoryPopup();
+            }
+            else if (_gameOverUiView != null)
+            {
+                _gameOverUiView.ShowGameOverPopup();
+            }
         }
 
         private void OnDestroy()

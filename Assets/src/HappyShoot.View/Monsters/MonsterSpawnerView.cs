@@ -80,6 +80,17 @@ namespace HappyShoot.View.Monsters
             _hazardManager?.ClearBoss();
         }
 
+        public void ClearAllMonstersAndBosses()
+        {
+            _domainSpawner?.DespawnAll();
+            _activeViewMap.Clear();
+            for (int v = 0; v < _viewPool.Count; v++) _viewPool[v].gameObject.SetActive(false);
+            _activeBoss = null;
+            _lichPatternCtrl?.Clear();
+            _laserManager?.ClearBoss();
+            _hazardManager?.ClearBoss();
+        }
+
         private void Awake()
         {
             _monsterGrid = new SpatialGrid2D<MonsterEntity>(cellSize: 2.0f);
@@ -145,6 +156,10 @@ namespace HappyShoot.View.Monsters
 
         private void OnBossDied(BossDiedEvent evt)
         {
+            // Ignore Void Core BossDiedEvent during SideScroll mode so duplicate DimensionPortals never spawn
+            if (SideScroll.SideScrollModeController.Instance != null && SideScroll.SideScrollModeController.Instance.IsActive)
+                return;
+
             string name = evt.BossName ?? "";
             bool isThirdBoss = name.IndexOf("Lich", System.StringComparison.OrdinalIgnoreCase) >= 0 || name == "Arch-Lich Malakar" || _spawnedBoss3;
             bool isSecondBoss = !isThirdBoss && (name.IndexOf("Dragon", System.StringComparison.OrdinalIgnoreCase) >= 0 || name == "Dragon Fiend" || (_spawnedBoss2 && !_spawnedBoss3));
@@ -203,32 +218,39 @@ namespace HappyShoot.View.Monsters
             _elapsedTime += dt;
             _phaseCtrl.Update(dt);
 
-            // Boss Spawning checks
-            CheckBossSpawns(playerPos);
-
-            float currentSpawnInterval = GetSpawnInterval(_elapsedTime);
-            int currentMaxMonsters = GetMaxMonsters(_elapsedTime);
-
             var monsterCfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters;
 
-            _timer += dt;
-            if (_timer >= currentSpawnInterval && _domainSpawner.ActiveCount < currentMaxMonsters)
+            bool isAct2OrEscape = ActiveCore != null || 
+                (Bastion.BastionDefenseController.Instance != null && Bastion.BastionDefenseController.Instance.IsAct2Active) ||
+                (Bastion.RailShooterEscapeController.Instance != null && Bastion.RailShooterEscapeController.Instance.IsEscapeActive);
+
+            if (!isAct2OrEscape)
             {
-                _timer = 0f;
-                Vector2 moveDir = _playerView != null ? _playerView.CurrentMoveDirection : Vector2.zero;
-                float spawnAngle = GetBiasedSpawnAngle(moveDir);
+                // Boss Spawning checks
+                CheckBossSpawns(playerPos);
 
-                MonsterDefinition archetype;
-                if (_phaseCtrl.Boss2Defeated)
-                    archetype = _phaseCtrl.RollPhase3Archetype(monsterCfg);
-                else if (_phaseCtrl.Boss1Defeated)
-                    archetype = _phaseCtrl.RollPhase2Archetype(monsterCfg);
-                else
-                    archetype = _phaseCtrl.RollPhase1Archetype(_elapsedTime, monsterCfg);
+                float currentSpawnInterval = GetSpawnInterval(_elapsedTime);
+                int currentMaxMonsters = GetMaxMonsters(_elapsedTime);
 
-                float hpScale = GetExpGrowthHpScale();
-                var monster = _domainSpawner.SpawnDefinitionAroundPlayer(playerPos, _spawnRadius, spawnAngle, archetype, hpMultiplier: hpScale);
-                GetOrCreateView(monster);
+                _timer += dt;
+                if (_timer >= currentSpawnInterval && _domainSpawner.ActiveCount < currentMaxMonsters)
+                {
+                    _timer = 0f;
+                    Vector2 moveDir = _playerView != null ? _playerView.CurrentMoveDirection : Vector2.zero;
+                    float spawnAngle = GetBiasedSpawnAngle(moveDir);
+
+                    MonsterDefinition archetype;
+                    if (_phaseCtrl.Boss2Defeated)
+                        archetype = _phaseCtrl.RollPhase3Archetype(monsterCfg);
+                    else if (_phaseCtrl.Boss1Defeated)
+                        archetype = _phaseCtrl.RollPhase2Archetype(monsterCfg);
+                    else
+                        archetype = _phaseCtrl.RollPhase1Archetype(_elapsedTime, monsterCfg);
+
+                    float hpScale = GetExpGrowthHpScale();
+                    var monster = _domainSpawner.SpawnDefinitionAroundPlayer(playerPos, _spawnRadius, spawnAngle, archetype, hpMultiplier: hpScale);
+                    GetOrCreateView(monster);
+                }
             }
 
             _domainSpawner.Update(_playerView.Entity, dt);
@@ -298,6 +320,14 @@ namespace HappyShoot.View.Monsters
 
         private void CheckBossSpawns(Vector2D playerPos)
         {
+            // Suppress standard Act 1 boss spawning if Act 2 Bastion Defense or Rail Escape is active
+            if (ActiveCore != null || 
+                (Bastion.BastionDefenseController.Instance != null && Bastion.BastionDefenseController.Instance.IsAct2Active) ||
+                (Bastion.RailShooterEscapeController.Instance != null && Bastion.RailShooterEscapeController.Instance.IsEscapeActive))
+            {
+                return;
+            }
+
             // Auto-Detection Fallbacks: Ensure phase progression triggers even if event was missed
             if (_spawnedBoss1 && !_phaseCtrl.Boss1Defeated && (_activeBoss == null || _activeBoss.IsDead || !_activeBoss.IsActive))
             {

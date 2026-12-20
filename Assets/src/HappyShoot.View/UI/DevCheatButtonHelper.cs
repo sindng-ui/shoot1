@@ -139,22 +139,18 @@ namespace HappyShoot.View.UI
                 new Color(0.6f, 0.35f, 0.75f, 1f), () => SpawnSiegeMonster(ctx.SpawnerView, ctx.PlayerView, MonsterType.BoneMortar), out _);
             currentY -= 35f;
 
-            // Row 12: Act 2 Bastion Defense & Boss 1 (Tank)
-            CreateSmallButton(contentBox.transform, "BtnAct2Start", "🏰 [Act2] 요새 수호 시작", new Vector2(-90f, currentY), new Vector2(174f, 30f),
+            // Row 12: Act 2 Bastion Defense & Core Supernova
+            CreateSmallButton(contentBox.transform, "BtnAct2Start", "🏰 [Act2] 120s 수호 시작", new Vector2(-90f, currentY), new Vector2(174f, 30f),
                 new Color(0.1f, 0.75f, 0.6f, 1f), () => Bastion.BastionDefenseController.Instance?.StartBastionDefense(), out _);
-            CreateSmallButton(contentBox.transform, "BtnBossTank", "🚜 [보스1] 공성 전차", new Vector2(90f, currentY), new Vector2(174f, 30f),
-                new Color(0.8f, 0.35f, 0.15f, 1f), () => Bastion.BastionDefenseController.Instance?.SpawnBossPhase1(), out _);
+            CreateSmallButton(contentBox.transform, "BtnSupernova", "💥 [코어] 슈퍼노바 발동", new Vector2(90f, currentY), new Vector2(174f, 30f),
+                new Color(0.85f, 0.35f, 0.95f, 1f), () => Bastion.BastionDefenseController.Instance?.ActiveCoreEntity?.ForceSupernova(14f, 3000f), out _);
             currentY -= 35f;
 
-            // Row 13: Act 2 Boss 2 (Berserk Warlord Balthazar)
-            CreateSmallButton(contentBox.transform, "BtnBossBerserk", "🪓 [보스2] 발타자르 본체 소환", new Vector2(0f, currentY), new Vector2(354f, 30f),
-                new Color(0.9f, 0.15f, 0.25f, 1f), () =>
-                {
-                    Vector2 pos = ctx.PlayerView != null
-                        ? new Vector2(ctx.PlayerView.transform.position.x + 5f, ctx.PlayerView.transform.position.y)
-                        : new Vector2(8f, 0f);
-                    Bastion.BastionDefenseController.Instance?.SpawnBossPhase2(pos);
-                }, out _);
+            // Row 13: Core Energy & Health Boosts
+            CreateSmallButton(contentBox.transform, "BtnCoreEnergy", "⚡ [코어] 마력 100% 충전", new Vector2(-90f, currentY), new Vector2(174f, 30f),
+                new Color(0.95f, 0.8f, 0.2f, 1f), () => Bastion.BastionDefenseController.Instance?.ActiveCoreEntity?.AddEnergy(1.0f), out _);
+            CreateSmallButton(contentBox.transform, "BtnCoreHeal", "💚 [코어] HP 1000 수리", new Vector2(90f, currentY), new Vector2(174f, 30f),
+                new Color(0.2f, 0.85f, 0.4f, 1f), () => Bastion.BastionDefenseController.Instance?.ActiveCoreEntity?.Heal(1000f), out _);
             currentY -= 35f;
 
             // Row 14: Act 2 Step 5 Dimensional Carriage Rail-Shooter Escape
@@ -283,7 +279,7 @@ namespace HappyShoot.View.UI
             else if (Mathf.Approximately(_currentTimeScale, 4.0f)) _currentTimeScale = 0.5f;
             else _currentTimeScale = 1.0f;
 
-            Time.timeScale = _currentTimeScale;
+            Utils.TimeScaleManager.SetBaseTimeScale(_currentTimeScale);
             if (_timeScaleBtnText != null) _timeScaleBtnText.text = $"⏩ 속도: {_currentTimeScale}x";
         }
 

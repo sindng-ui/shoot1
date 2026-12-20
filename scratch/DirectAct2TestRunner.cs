@@ -28,6 +28,10 @@ namespace DirectTestRunner
             RunTest("ArcaneCore_TakeDamage_InvincibilityFrame_BlocksImmediateFollowUp", Test_CoreIFrame);
             RunTest("ArcaneCore_Heal_RepairsHealthUpToMax", Test_CoreHeal);
             RunTest("ArcaneCore_IsInsideAura_CalculatesWithinAuraRadius", Test_CoreAura);
+            RunTest("ArcaneCore_Energy_AccumulatesAndClampsToMax", Test_CoreEnergyAccumulation);
+            RunTest("ArcaneCore_AddEnergy_FiresEnergyChangedEvent", Test_CoreEnergyChangedEvent);
+            RunTest("ArcaneCore_TryReleaseSupernova_FiresSupernovaEvent_AndResetsEnergy", Test_CoreSupernovaRelease);
+            RunTest("ArcaneCore_ForceSupernova_FiresSupernovaEvent_EvenWhenNotFull", Test_CoreForceSupernova);
 
             // Step 3 tests
             RunTest("Companion_DefaultTacticsMode_IsAssault", Test_CompanionDefaultMode);
@@ -256,6 +260,94 @@ namespace DirectTestRunner
             var core = new ArcaneCoreEntity(Vector2D.Zero, 2500f, 15f, 5.0f, bus);
             AssertTrue(core.IsInsideAura(new Vector2D(3f, 4f)), "(3,4) must be inside 5m aura");
             AssertTrue(!core.IsInsideAura(new Vector2D(4f, 4f)), "(4,4) must be outside 5m aura");
+        }
+
+        static void Test_CoreEnergyAccumulation()
+        {
+            var bus = new EventBus();
+            var core = new ArcaneCoreEntity(Vector2D.Zero, 2500f, 15f, 5.0f, bus);
+            AssertFloatNear(0f, core.CoreEnergy, 1e-3f, "Initial energy");
+            AssertTrue(!core.IsSupernovaReady, "Supernova not ready initially");
+
+            core.AddEnergy(0.5f);
+            AssertFloatNear(0.5f, core.CoreEnergy, 1e-3f, "Energy after 0.5");
+            AssertTrue(!core.IsSupernovaReady, "Supernova not ready at 0.5");
+
+            core.AddEnergy(0.8f);
+            AssertFloatNear(1.0f, core.CoreEnergy, 1e-3f, "Energy clamped to 1.0");
+            AssertTrue(core.IsSupernovaReady, "Supernova ready at 1.0");
+        }
+
+        static void Test_CoreEnergyChangedEvent()
+        {
+            var bus = new EventBus();
+            var core = new ArcaneCoreEntity(Vector2D.Zero, 2500f, 15f, 5.0f, bus);
+            float receivedCurrent = -1f;
+            float receivedMax = -1f;
+            int eventCount = 0;
+
+            bus.Subscribe<ArcaneCoreEnergyChangedEvent>(evt =>
+            {
+                eventCount++;
+                receivedCurrent = evt.CurrentEnergy;
+                receivedMax = evt.MaxEnergy;
+            });
+
+            core.AddEnergy(0.4f);
+            AssertEqual(1, eventCount, "Event count after adding energy");
+            AssertFloatNear(0.4f, receivedCurrent, 1e-3f, "Current energy in event");
+            AssertFloatNear(1.0f, receivedMax, 1e-3f, "Max energy in event");
+        }
+
+        static void Test_CoreSupernovaRelease()
+        {
+            var bus = new EventBus();
+            var core = new ArcaneCoreEntity(Vector2D.Zero, 2500f, 15f, 5.0f, bus);
+            
+            // Cannot release before 100%
+            core.AddEnergy(0.8f);
+            bool successBeforeFull = core.TryReleaseSupernova(10f, 1500f);
+            AssertTrue(!successBeforeFull, "Cannot release supernova before 100%");
+
+            core.AddEnergy(0.3f); // now 1.0f
+            AssertTrue(core.IsSupernovaReady, "Supernova ready");
+
+            bool eventFired = false;
+            float radius = 0f;
+            float damage = 0f;
+            bus.Subscribe<ArcaneCoreSupernovaEvent>(evt =>
+            {
+                eventFired = true;
+                radius = evt.Radius;
+                damage = evt.Damage;
+            });
+
+            bool success = core.TryReleaseSupernova(10f, 1500f);
+            AssertTrue(success, "Supernova release success");
+            AssertTrue(eventFired, "Supernova event fired");
+            AssertFloatNear(10f, radius, 1e-3f, "Supernova radius");
+            AssertFloatNear(1500f, damage, 1e-3f, "Supernova damage");
+            AssertFloatNear(0f, core.CoreEnergy, 1e-3f, "Core energy reset to 0");
+        }
+
+        static void Test_CoreForceSupernova()
+        {
+            var bus = new EventBus();
+            var core = new ArcaneCoreEntity(Vector2D.Zero, 2500f, 15f, 5.0f, bus);
+            core.AddEnergy(0.2f);
+
+            bool eventFired = false;
+            float damage = 0f;
+            bus.Subscribe<ArcaneCoreSupernovaEvent>(evt =>
+            {
+                eventFired = true;
+                damage = evt.Damage;
+            });
+
+            core.ForceSupernova(15f, 99999f);
+            AssertTrue(eventFired, "Force supernova event fired");
+            AssertFloatNear(99999f, damage, 1e-3f, "Supernova damage");
+            AssertFloatNear(0f, core.CoreEnergy, 1e-3f, "Core energy reset");
         }
 
         static void Test_CompanionDefaultMode()

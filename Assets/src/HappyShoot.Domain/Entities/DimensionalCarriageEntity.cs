@@ -55,7 +55,7 @@ namespace HappyShoot.Domain.Entities
 
         public void TakeDamage(float rawDamage)
         {
-            if (IsDestroyed || IsEscaped || _invincibilityTimer > 0f) return;
+            if (IsDestroyed || IsEscaped || rawDamage <= 0f || _invincibilityTimer > 0f) return;
 
             float effectiveDamage = Math.Max(1.0f, rawDamage - DefenseArmor);
             CurrentHealth = Math.Max(0f, CurrentHealth - effectiveDamage);

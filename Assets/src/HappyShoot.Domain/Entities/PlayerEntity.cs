@@ -53,6 +53,31 @@ namespace HappyShoot.Domain.Entities
             };
         }
 
+        public bool IsGodMode { get; set; }
+        public float HitInvincibilityDuration { get; set; } = 0f;
+        private float _invincibilityTimer = 0f;
+        public bool IsInvincible => _invincibilityTimer > 0f || IsGodMode;
+
+        private float _auraAttackBonus = 0f;
+        private float _auraMoveSpeedBonus = 0f;
+        public bool HasAuraBuff => _auraAttackBonus > 0f || _auraMoveSpeedBonus > 0f;
+
+        public Progression.PlayerProgressionFlags ProgressionFlags { get; set; } = Progression.PlayerProgressionFlags.Empty;
+
+        public void GrantInvincibility(float duration)
+        {
+            if (duration > _invincibilityTimer)
+            {
+                _invincibilityTimer = duration;
+            }
+        }
+
+        public void SetAuraBuff(bool active, float attackBonus = 0.20f, float moveSpeedBonus = 0.15f)
+        {
+            _auraAttackBonus = active ? Math.Max(0f, attackBonus) : 0f;
+            _auraMoveSpeedBonus = active ? Math.Max(0f, moveSpeedBonus) : 0f;
+        }
+
         /// <summary>
         /// Moves the player by the given direction vector (normalized automatically).
         /// </summary>
@@ -63,7 +88,8 @@ namespace HappyShoot.Domain.Entities
             Vector2D norm = direction.Normalized;
             if (norm.SqrMagnitude > 0f)
             {
-                Position += norm * (Stats.MoveSpeed * deltaTime);
+                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus);
+                Position += norm * (effectiveSpeed * deltaTime);
                 _skillContext.CasterPosition = Position;
                 _eventBus?.Publish(new PlayerMovedEvent(Id, Position));
             }
@@ -79,15 +105,12 @@ namespace HappyShoot.Domain.Entities
             _eventBus?.Publish(new PlayerMovedEvent(Id, Position));
         }
 
-        public bool IsGodMode { get; set; }
-        public Progression.PlayerProgressionFlags ProgressionFlags { get; set; } = Progression.PlayerProgressionFlags.Empty;
-
         /// <summary>
         /// Applies mitigated damage based on Armor and publishes PlayerDamagedEvent or PlayerDiedEvent.
         /// </summary>
         public void TakeDamage(float rawDamage)
         {
-            if (IsDead || rawDamage <= 0f || IsGodMode) return;
+            if (IsDead || rawDamage <= 0f || IsGodMode || _invincibilityTimer > 0f) return;
 
             // Ranger Dodge Tree Talent (r_dodge)
             if (ProgressionFlags.HasDodgeChance && ProgressionFlags.DodgeChance > 0f)
@@ -100,6 +123,11 @@ namespace HappyShoot.Domain.Entities
 
             float damageToApply = Stats.CalculateMitigatedDamage(rawDamage);
             CurrentHealth = Math.Max(0f, CurrentHealth - damageToApply);
+
+            if (CurrentHealth > 0f && HitInvincibilityDuration > 0f)
+            {
+                _invincibilityTimer = Math.Max(_invincibilityTimer, HitInvincibilityDuration);
+            }
 
             _eventBus?.Publish(new PlayerDamagedEvent(Id, damageToApply, CurrentHealth, Stats.MaxHealth));
 
@@ -256,6 +284,11 @@ namespace HappyShoot.Domain.Entities
         {
             if (IsDead || deltaTime <= 0f) return;
 
+            if (_invincibilityTimer > 0f)
+            {
+                _invincibilityTimer = Math.Max(0f, _invincibilityTimer - deltaTime);
+            }
+
             // Health regen
             if (Stats.HealthRegen > 0f && CurrentHealth < Stats.MaxHealth)
             {
@@ -266,7 +299,7 @@ namespace HappyShoot.Domain.Entities
             _skillContext.CasterPosition = Position;
             _skillContext.AimDirection = AimDirection;
             _skillContext.AimTargetPosition = AimTargetPosition;
-            _skillContext.BaseDamage = 10f * Stats.AttackPowerMultiplier;
+            _skillContext.BaseDamage = 10f * Stats.AttackPowerMultiplier * (1f + _auraAttackBonus);
             _skillContext.AreaMultiplier = Stats.AreaMultiplier;
             _skillContext.SpeedMultiplier = Stats.ProjectileSpeedMultiplier;
             _skillContext.DeltaTime = deltaTime;

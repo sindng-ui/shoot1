@@ -383,14 +383,16 @@ namespace HappyShoot.View.Projectiles
         {
             if (_spawnerView == null || _spawnerView.MonsterGrid == null) return;
 
-            int hitCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(new HappyShoot.Domain.Spatial.Vector2D(pos.x, pos.y), radius, _damageHitBuffer);
+            var explosionOrigin = new HappyShoot.Domain.Spatial.Vector2D(pos.x, pos.y);
+            int hitCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(explosionOrigin, radius, _damageHitBuffer);
             for (int i = 0; i < hitCount; i++)
             {
                 if (_damageHitBuffer[i] is HappyShoot.Domain.Entities.MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
                     monster.ApplyBurn(duration: 7.0f, damagePerTick: damage * 0.12f);
                     var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(damage) : (damage, false);
-                    monster.TakeDamage(hitDmg, isCrit, HappyShoot.Domain.Events.DamageType.Fireball);
+                    var sourcePos = _playerView?.Entity != null ? _playerView.Entity.Position : explosionOrigin;
+                    monster.TakeDamage(hitDmg, isCrit, HappyShoot.Domain.Events.DamageType.Fireball, sourcePos);
                 }
             }
         }

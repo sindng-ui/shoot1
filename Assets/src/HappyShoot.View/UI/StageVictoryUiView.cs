@@ -68,9 +68,16 @@ namespace HappyShoot.View.UI
             _unlockPopupView = unlockPopupView;
         }
 
+        private bool _hasSettled = false;
+
         public void ShowVictoryPopup()
         {
+            if (_hasSettled) return;
+            _hasSettled = true;
+
             Debug.Log("[StageVictoryUiView] ShowVictoryPopup called! Calculating rewards and checking companion unlocks!");
+
+            _gameSession?.SetVictory();
 
             // 1. Settle rewards ONLY on Stage Victory!
             if (_gameSession != null)
@@ -127,7 +134,7 @@ namespace HappyShoot.View.UI
                 }
 
                 Utils.HitStopManager.Instance?.CancelHitStop();
-                Time.timeScale = 0f;
+                Utils.TimeScaleManager.PushPause("stage_victory");
 
                 // Check celebratory companion popup (1st clear -> Warrior, 2nd clear -> Ranger)
                 if (currentClears == 1 && _unlockPopupView != null)
@@ -152,7 +159,7 @@ namespace HappyShoot.View.UI
                 _panelRoot.SetActive(true);
                 _panelRoot.transform.SetAsLastSibling();
             }
-            Time.timeScale = 0f;
+            Utils.TimeScaleManager.PushPause("stage_victory");
         }
 
         private void BuildUi()
@@ -282,7 +289,7 @@ namespace HappyShoot.View.UI
 
         private void OnRetryClicked()
         {
-            Time.timeScale = 1f;
+            Utils.TimeScaleManager.ResetAll();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
     }

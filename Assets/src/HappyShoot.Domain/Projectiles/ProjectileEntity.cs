@@ -107,10 +107,11 @@ namespace HappyShoot.Domain.Projectiles
                     var monster = queryBuffer[i];
                     if (monster.IsActive && !monster.IsDead && _hitMonsterIds.Add(monster.Id))
                     {
-                        // 1. Direct Pierce Damage with Critical Strike
+                        // 1. Direct Pierce Damage with Critical Strike (pass projectile origin direction for IroncladPhalanx frontal guard)
+                        Vector2D hitOrigin = Position - Direction;
                         bool isCrit = CritChance > 0f && (_random.NextDouble() < CritChance);
                         float hitDmg = isCrit ? Damage * CritDamageMultiplier : Damage;
-                        monster.TakeDamage(hitDmg, isCrit, DamageType.Arrow);
+                        monster.TakeDamage(hitDmg, isCrit, DamageType.Arrow, hitOrigin);
 
                         // 2. Storm Bow Mini AoE Explosion at hit point!
                         if (HasExplosionOnHit)
@@ -124,7 +125,7 @@ namespace HappyShoot.Domain.Projectiles
                                 {
                                     bool isSplashCrit = CritChance > 0f && (_random.NextDouble() < CritChance);
                                     float splashDmg = isSplashCrit ? ExplosionDamage * CritDamageMultiplier : ExplosionDamage;
-                                    splashTarget.TakeDamage(splashDmg, isSplashCrit, DamageType.Arrow);
+                                    splashTarget.TakeDamage(splashDmg, isSplashCrit, DamageType.Arrow, Position);
                                 }
                             }
 

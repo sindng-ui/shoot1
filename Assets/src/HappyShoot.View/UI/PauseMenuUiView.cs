@@ -40,18 +40,33 @@ namespace HappyShoot.View.UI
             }
         }
 
+        private void OnDestroy()
+        {
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<GameStateChangedEvent>(OnGameStateChanged);
+            }
+            Utils.TimeScaleManager.PopPause("pause_menu");
+        }
+
         private void Update()
         {
-            // Toggle pause on ESC key press
+            // Toggle pause on ESC key press (blocked on title screen or while other modals/settings are open)
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                if (_settingsDialog != null && _settingsDialog.IsVisible)
+                {
+                    _settingsDialog.Hide();
+                    return;
+                }
+
                 if (_gameSession != null)
                 {
-                    if (_gameSession.IsPlaying)
+                    if (_gameSession.IsPlaying && !Utils.TimeScaleManager.IsPaused)
                     {
                         _gameSession.Pause();
                     }
-                    else if (_gameSession.IsPaused)
+                    else if (_gameSession.IsPaused && Utils.TimeScaleManager.HasPauseReason("pause_menu"))
                     {
                         _gameSession.Resume();
                     }
@@ -78,7 +93,7 @@ namespace HappyShoot.View.UI
                 _panelRoot.SetActive(true);
             }
             Utils.HitStopManager.Instance?.CancelHitStop();
-            Time.timeScale = 0f;
+            Utils.TimeScaleManager.PushPause("pause_menu");
         }
 
         public void HidePauseMenu()
@@ -87,7 +102,7 @@ namespace HappyShoot.View.UI
             {
                 _panelRoot.SetActive(false);
             }
-            Time.timeScale = 1f;
+            Utils.TimeScaleManager.PopPause("pause_menu");
         }
 
         public void OnResumeClicked()
@@ -104,7 +119,7 @@ namespace HappyShoot.View.UI
 
         public void OnRestartClicked()
         {
-            Time.timeScale = 1f;
+            Utils.TimeScaleManager.ResetAll();
             var currentScene = SceneManager.GetActiveScene();
             if (!string.IsNullOrEmpty(currentScene.name))
             {
@@ -122,7 +137,7 @@ namespace HappyShoot.View.UI
 
         public void OnQuitClicked()
         {
-            Time.timeScale = 1f;
+            Utils.TimeScaleManager.ResetAll();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

@@ -22,6 +22,8 @@ namespace HappyShoot.View.Audio
         private int _currentFrameHitCount = 0;
 
         private AudioSource _bgmSource;
+        private AudioClip _bgmClip;
+        private float _bgmStateMultiplier = 1.0f;
         private EventBus _eventBus;
 
         private readonly Dictionary<SoundEffectType, AudioClip> _clipCache = new Dictionary<SoundEffectType, AudioClip>();
@@ -37,7 +39,7 @@ namespace HappyShoot.View.Audio
 
         private void EnsureAudioSources()
         {
-            // Create BGM source
+            // Create BGM source (priority 0 prevents voice stealing by 32 SFX channels)
             if (_bgmSource == null)
             {
                 var bgmGo = new GameObject("BgmSource");
@@ -45,6 +47,7 @@ namespace HappyShoot.View.Audio
                 _bgmSource = bgmGo.AddComponent<AudioSource>();
                 _bgmSource.loop = true;
                 _bgmSource.playOnAwake = false;
+                _bgmSource.priority = 0;
                 _bgmSource.volume = 0.35f;
             }
 
@@ -81,24 +84,38 @@ namespace HappyShoot.View.Audio
             _eventBus.Subscribe<PlayBgmEvent>(OnPlayBgm);
             _eventBus.Subscribe<StopBgmEvent>(OnStopBgm);
 
-            // Gameplay reactive audio hooks: Smart Throttling for mass combat (crisp punch without ear fatigue)
-            _eventBus.Subscribe<MonsterDamagedEvent>(evt => HandleMonsterDamagedAudio(evt.IsCritical, evt.DamageType));
-            _eventBus.Subscribe<MonsterDiedEvent>(evt => PlaySfx(SoundEffectType.MonsterDeath, 0.50f, 0.03f));
-            _eventBus.Subscribe<ExpGainedEvent>(evt => PlaySfx(SoundEffectType.GemCollect, 0.35f, 0.02f));
-            _eventBus.Subscribe<PlayerLevelUpEvent>(evt => PlaySfx(SoundEffectType.LevelUp, 0.9f, 0.2f));
-            _eventBus.Subscribe<SkillEvolvedEvent>(evt => PlaySfx(SoundEffectType.WeaponEvolve, 1.0f, 0.3f));
-            _eventBus.Subscribe<BossSpawnedEvent>(evt => PlaySfx(SoundEffectType.BossSpawn, 1.0f, 0.5f));
-            _eventBus.Subscribe<GroundStompExecutedEvent>(evt => PlaySfx(SoundEffectType.GroundStomp, 0.95f, 0.08f));
-            _eventBus.Subscribe<EarthshakerExecutedEvent>(evt => PlaySfx(SoundEffectType.GroundStomp, 1.0f, 0.08f));
-            _eventBus.Subscribe<TreasureChestOpenedEvent>(evt => PlaySfx(SoundEffectType.ChestOpen, 0.85f, 0.2f));
-            _eventBus.Subscribe<PlayerDamagedEvent>(evt => PlaySfx(SoundEffectType.PlayerHurt, 0.8f, 0.1f));
-            _eventBus.Subscribe<PlayerDiedEvent>(evt => {
-                PlaySfx(SoundEffectType.GameOver, 1.0f, 0.5f);
-                if (_bgmSource != null) _bgmSource.volume = 0.1f;
-            });
+            // Gameplay reactive audio hooks (named handlers so OnDestroy unsubscribes cleanly with 0 leaks)
+            _eventBus.Subscribe<MonsterDamagedEvent>(OnMonsterDamaged);
+            _eventBus.Subscribe<MonsterDiedEvent>(OnMonsterDied);
+            _eventBus.Subscribe<ExpGainedEvent>(OnExpGained);
+            _eventBus.Subscribe<PlayerLevelUpEvent>(OnPlayerLevelUp);
+            _eventBus.Subscribe<SkillEvolvedEvent>(OnSkillEvolved);
+            _eventBus.Subscribe<BossSpawnedEvent>(OnBossSpawned);
+            _eventBus.Subscribe<GroundStompExecutedEvent>(OnGroundStompExecuted);
+            _eventBus.Subscribe<EarthshakerExecutedEvent>(OnEarthshakerExecuted);
+            _eventBus.Subscribe<TreasureChestOpenedEvent>(OnTreasureChestOpened);
+            _eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
+            _eventBus.Subscribe<PlayerDiedEvent>(OnPlayerDied);
             _eventBus.Subscribe<GameStateChangedEvent>(OnGameStateChanged);
 
             Domain.Settings.GameSettings.OnSettingsChanged += ApplySettingsVolume;
+        }
+
+        private void OnMonsterDamaged(MonsterDamagedEvent evt) => HandleMonsterDamagedAudio(evt.IsCritical, evt.DamageType);
+        private void OnMonsterDied(MonsterDiedEvent evt) => PlaySfx(SoundEffectType.MonsterDeath, 0.50f, 0.03f);
+        private void OnExpGained(ExpGainedEvent evt) => PlaySfx(SoundEffectType.GemCollect, 0.35f, 0.02f);
+        private void OnPlayerLevelUp(PlayerLevelUpEvent evt) => PlaySfx(SoundEffectType.LevelUp, 0.9f, 0.2f);
+        private void OnSkillEvolved(SkillEvolvedEvent evt) => PlaySfx(SoundEffectType.WeaponEvolve, 1.0f, 0.3f);
+        private void OnBossSpawned(BossSpawnedEvent evt) => PlaySfx(SoundEffectType.BossSpawn, 1.0f, 0.5f);
+        private void OnGroundStompExecuted(GroundStompExecutedEvent evt) => PlaySfx(SoundEffectType.GroundStomp, 0.95f, 0.08f);
+        private void OnEarthshakerExecuted(EarthshakerExecutedEvent evt) => PlaySfx(SoundEffectType.GroundStomp, 1.0f, 0.08f);
+        private void OnTreasureChestOpened(TreasureChestOpenedEvent evt) => PlaySfx(SoundEffectType.ChestOpen, 0.85f, 0.2f);
+        private void OnPlayerDamaged(PlayerDamagedEvent evt) => PlaySfx(SoundEffectType.PlayerHurt, 0.8f, 0.1f);
+        private void OnPlayerDied(PlayerDiedEvent evt)
+        {
+            PlaySfx(SoundEffectType.GameOver, 1.0f, 0.5f);
+            _bgmStateMultiplier = 0.28f;
+            ApplySettingsVolume();
         }
 
         private int _lastBurnDotFrame = -1;
@@ -170,15 +187,46 @@ namespace HappyShoot.View.Audio
         private void OnDestroy()
         {
             Domain.Settings.GameSettings.OnSettingsChanged -= ApplySettingsVolume;
+
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<PlaySoundEvent>(OnPlaySound);
+                _eventBus.Unsubscribe<PlayBgmEvent>(OnPlayBgm);
+                _eventBus.Unsubscribe<StopBgmEvent>(OnStopBgm);
+                _eventBus.Unsubscribe<MonsterDamagedEvent>(OnMonsterDamaged);
+                _eventBus.Unsubscribe<MonsterDiedEvent>(OnMonsterDied);
+                _eventBus.Unsubscribe<ExpGainedEvent>(OnExpGained);
+                _eventBus.Unsubscribe<PlayerLevelUpEvent>(OnPlayerLevelUp);
+                _eventBus.Unsubscribe<SkillEvolvedEvent>(OnSkillEvolved);
+                _eventBus.Unsubscribe<BossSpawnedEvent>(OnBossSpawned);
+                _eventBus.Unsubscribe<GroundStompExecutedEvent>(OnGroundStompExecuted);
+                _eventBus.Unsubscribe<EarthshakerExecutedEvent>(OnEarthshakerExecuted);
+                _eventBus.Unsubscribe<TreasureChestOpenedEvent>(OnTreasureChestOpened);
+                _eventBus.Unsubscribe<PlayerDamagedEvent>(OnPlayerDamaged);
+                _eventBus.Unsubscribe<PlayerDiedEvent>(OnPlayerDied);
+                _eventBus.Unsubscribe<GameStateChangedEvent>(OnGameStateChanged);
+            }
+
+            foreach (var kvp in _clipCache)
+            {
+                if (kvp.Value != null) Destroy(kvp.Value);
+            }
+            _clipCache.Clear();
+
+            if (_bgmClip != null)
+            {
+                Destroy(_bgmClip);
+                _bgmClip = null;
+            }
         }
 
         private void ApplySettingsVolume()
         {
             if (_bgmSource != null)
             {
-                _bgmSource.volume = Domain.Settings.GameSettings.IsMuted 
-                    ? 0f 
-                    : (Domain.Settings.GameSettings.BgmVolume * 0.35f);
+                _bgmSource.volume = Domain.Settings.GameSettings.IsMuted
+                    ? 0f
+                    : (Domain.Settings.GameSettings.BgmVolume * 0.35f * _bgmStateMultiplier);
             }
         }
 
@@ -222,8 +270,12 @@ namespace HappyShoot.View.Audio
         {
             if (_bgmSource == null) return;
 
-            var bgmClip = ProceduralAudioHelper.CreateRetroBgmTrack();
-            _bgmSource.clip = bgmClip;
+            if (_bgmClip == null)
+            {
+                _bgmClip = ProceduralAudioHelper.CreateRetroBgmTrack();
+            }
+            _bgmSource.clip = _bgmClip;
+            _bgmStateMultiplier = 1.0f;
             ApplySettingsVolume();
             _bgmSource.Play();
         }
@@ -237,7 +289,8 @@ namespace HappyShoot.View.Audio
         {
             if (_bgmSource != null)
             {
-                _bgmSource.volume = evt.Volume;
+                _bgmStateMultiplier = Mathf.Clamp(evt.Volume, 0f, 1.5f);
+                ApplySettingsVolume();
                 if (!_bgmSource.isPlaying) _bgmSource.Play();
             }
         }
@@ -257,12 +310,18 @@ namespace HappyShoot.View.Audio
             if (evt.NewState == GameState.Paused)
             {
                 _bgmSource.pitch = 0.8f;
-                _bgmSource.volume = 0.15f;
+                _bgmStateMultiplier = 0.45f;
+                ApplySettingsVolume();
             }
             else if (evt.NewState == GameState.Playing)
             {
                 _bgmSource.pitch = 1.0f;
-                _bgmSource.volume = 0.30f;
+                _bgmStateMultiplier = 1.0f;
+                ApplySettingsVolume();
+            }
+            else if (evt.NewState == GameState.Victory)
+            {
+                PlaySfx(SoundEffectType.Victory, 1.0f, 0.5f);
             }
         }
     }

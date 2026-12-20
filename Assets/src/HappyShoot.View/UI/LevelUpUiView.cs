@@ -94,7 +94,7 @@ namespace HappyShoot.View.UI
 
             // Cancel any ongoing Hit-Stop micro-freeze and pause game
             HitStopManager.Instance?.CancelHitStop();
-            Time.timeScale = 0f;
+            TimeScaleManager.PushPause("level_up");
 
             Debug.Log($"[LevelUpUiView] Level Up to Lv.{newLevel}! Showing {_currentOptions.Count} reward cards.");
         }
@@ -412,7 +412,7 @@ namespace HappyShoot.View.UI
             }
 
             HitStopManager.Instance?.CancelHitStop();
-            Time.timeScale = 1f;
+            TimeScaleManager.PopPause("level_up");
         }
 
         private void Update()

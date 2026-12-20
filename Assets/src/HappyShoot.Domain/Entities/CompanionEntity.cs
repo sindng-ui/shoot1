@@ -26,7 +26,7 @@ namespace HappyShoot.Domain.Entities
         public float PassiveScale { get; set; } = 0.3333333f;     // Configurable via Sandbox
 
         public CompanionType Type { get; }
-        public PlayerEntity Owner { get; }
+        public PlayerEntity Owner { get; private set; }
         public Vector2D Position { get; set; }
         public CompanionTacticsMode TacticsMode { get; private set; } = CompanionTacticsMode.Assault;
 
@@ -48,6 +48,14 @@ namespace HappyShoot.Domain.Entities
             // Initialize default starting skill (Level 1)
             string startingSkillId = (type == CompanionType.Warrior) ? "slash" : "bow";
             _skills.Add(new CompanionSkillInstance(startingSkillId, 1));
+        }
+
+        /// <summary>
+        /// Rebinds the companion to a new active leader PlayerEntity (used on class switch or real-time party leader switching).
+        /// </summary>
+        public void RebindOwner(PlayerEntity newOwner)
+        {
+            Owner = newOwner ?? throw new ArgumentNullException(nameof(newOwner));
         }
 
         public void SetTacticsMode(CompanionTacticsMode mode)

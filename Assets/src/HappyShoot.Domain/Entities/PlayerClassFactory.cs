@@ -143,6 +143,7 @@ namespace HappyShoot.Domain.Entities
 
             var player = new PlayerEntity(id, stats, startPosition, eventBus);
             player.ClassType = classType;
+            player.HitInvincibilityDuration = 0.45f;
             player.AddSkill(startingSkill);
             return player;
         }

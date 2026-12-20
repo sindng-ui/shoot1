@@ -226,6 +226,16 @@ namespace HappyShoot.Domain.Entities
                     return IroncladPhalanx;
                 case MonsterType.BoneMortar:
                     return BoneMortar;
+                case MonsterType.Wraith:
+                    return Wraith;
+                case MonsterType.Necromancer:
+                    return Necromancer;
+                case MonsterType.Abomination:
+                    return Abomination;
+                case MonsterType.Reaper:
+                    return Reaper;
+                case MonsterType.PursuitGargoyle:
+                    return PursuitGargoyle;
                 case MonsterType.Slime:
                 default:
                     return new MonsterDefinition(MonsterType.Slime, "Slime", cfg.Slime.MaxHealth, cfg.Slime.MoveSpeed, cfg.Slime.ContactDamage, 0.4f, cfg.Slime.ExpValue, cfg.Slime.GoldValue);
