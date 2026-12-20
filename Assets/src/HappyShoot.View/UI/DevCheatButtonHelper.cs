@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
@@ -9,6 +10,7 @@ using HappyShoot.View.Companion;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.SideScroll;
+using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.UI
 {
@@ -33,16 +35,16 @@ namespace HappyShoot.View.UI
     public static class DevCheatButtonHelper
     {
         private static float _currentTimeScale = 1.0f;
-        private static Text _godModeBtnText;
-        private static Text _timeScaleBtnText;
-        private static Text _warriorCompBtnText;
-        private static Text _rangerCompBtnText;
+        private static TMP_Text _godModeBtnText;
+        private static TMP_Text _timeScaleBtnText;
+        private static TMP_Text _warriorCompBtnText;
+        private static TMP_Text _rangerCompBtnText;
 
         public static void BuildCheatSection(
             GameObject contentBox,
             ref float currentY,
             DevCheatContext ctx,
-            Func<Transform, string, string, int, TextAnchor, Vector2, Vector2, Vector2, Vector2, Vector2, Color, Text> createTextFunc)
+            Func<Transform, string, string, int, TextAnchor, Vector2, Vector2, Vector2, Vector2, Vector2, Color, TMP_Text> createTextFunc)
         {
             // Header Title (Mobile Enlarge: 16pt)
             createTextFunc(contentBox.transform, "Title", "🛠️ 개발자 치트 & 스킬 콘솔", 16, TextAnchor.MiddleCenter,
@@ -295,7 +297,7 @@ namespace HappyShoot.View.UI
             UpdateCompanionButtons(companionManager);
         }
 
-        private static void CreateSmallButton(Transform parent, string name, string text, Vector2 pos, Vector2 size, Color color, Action onClick, out Text textComp)
+        private static void CreateSmallButton(Transform parent, string name, string text, Vector2 pos, Vector2 size, Color color, Action onClick, out TMP_Text textComp)
         {
             var btnGo = new GameObject(name);
             btnGo.transform.SetParent(parent, false);
@@ -313,20 +315,7 @@ namespace HappyShoot.View.UI
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => onClick?.Invoke());
 
-            var txtGo = new GameObject("Text");
-            txtGo.transform.SetParent(btnGo.transform, false);
-            var txtRt = txtGo.AddComponent<RectTransform>();
-            txtRt.anchorMin = Vector2.zero;
-            txtRt.anchorMax = Vector2.one;
-            txtRt.sizeDelta = Vector2.zero;
-
-            textComp = txtGo.AddComponent<Text>();
-            textComp.text = text;
-            textComp.font = Utils.FontHelper.GetKoreanFont();
-            textComp.fontSize = 13;
-            textComp.fontStyle = FontStyle.Bold;
-            textComp.alignment = TextAnchor.MiddleCenter;
-            textComp.color = Color.white;
+            textComp = UiTextFactory.CreateStretch(btnGo.transform, "Text", text, 13f, Color.white);
         }
     }
 }

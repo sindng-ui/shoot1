@@ -1,13 +1,15 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.View.SkillTree;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Procedural UI Builder that constructs Soulstone Survivors-style bottom 3-layer HUD elements.
-    /// Strictly modular and under 500 lines.
+    /// Procedural UI Builder that constructs the bottom 3-layer HUD inside the unified
+    /// UiLayer.Hud SafeAreaRoot using TextMeshProUGUI and cached RectTransform references.
     /// </summary>
     public static class InGameHudBuilder
     {
@@ -18,88 +20,91 @@ namespace HappyShoot.View.UI
         {
             public Canvas Canvas;
             public CanvasScaler Scaler;
+            public RectTransform SafeRoot;
+            public RectTransform ResourceCapsuleRt;
+            public RectTransform ExpBarRt;
+            public RectTransform HealthBarRt;
             public Slider ExpSlider;
-            public Text LevelText;
-            public Text ExpText;
+            public TMP_Text LevelText;
+            public TMP_Text ExpText;
             public Slider HealthSlider;
-            public Text HealthText;
-            public Text TimerText;
-            public Text KillCountText;
-            public Text GoldText;
-            public Text RubyText;
-            public Text EmeraldText;
-            public Text AmethystText;
+            public TMP_Text HealthText;
+            public TMP_Text TimerText;
+            public TMP_Text KillCountText;
+            public TMP_Text GoldText;
+            public TMP_Text RubyText;
+            public TMP_Text EmeraldText;
+            public TMP_Text AmethystText;
             public RectTransform RubyIconRt;
             public RectTransform EmeraldIconRt;
             public RectTransform AmethystIconRt;
             public Image[] SkillSlotIcons;
             public Image[] SkillSlotCooldownMasks;
-            public Text[] SkillSlotLevelTexts;
-            public Text[] SkillSlotCountTexts;
+            public TMP_Text[] SkillSlotLevelTexts;
+            public TMP_Text[] SkillSlotCountTexts;
             public GameObject[] SkillSlotRoots;
             public Image[] PassiveSlotIcons;
-            public Text[] PassiveSlotLevelTexts;
-            public Text[] PassiveSlotValueTexts;
+            public TMP_Text[] PassiveSlotLevelTexts;
+            public TMP_Text[] PassiveSlotValueTexts;
             public GameObject[] PassiveSlotRoots;
             public Image DashIcon;
             public Image DashCooldownMask;
-            public Text DashCooldownText;
+            public TMP_Text DashCooldownText;
+            public TMP_Text DashKeyBadgeText;
         }
 
         public static HudComponents BuildHud(Transform rootParent)
         {
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
+            var hudCanvas = canvasMgr.GetCanvas(UiLayer.Hud);
+            var hudScaler = canvasMgr.GetScaler(UiLayer.Hud);
+            var hudSafeRoot = canvasMgr.GetLayerSafeAreaRoot(UiLayer.Hud);
+
             var res = new HudComponents
             {
+                Canvas = hudCanvas,
+                Scaler = hudScaler,
+                SafeRoot = hudSafeRoot,
                 SkillSlotIcons = new Image[MaxSkillSlots],
                 SkillSlotCooldownMasks = new Image[MaxSkillSlots],
-                SkillSlotLevelTexts = new Text[MaxSkillSlots],
-                SkillSlotCountTexts = new Text[MaxSkillSlots],
+                SkillSlotLevelTexts = new TMP_Text[MaxSkillSlots],
+                SkillSlotCountTexts = new TMP_Text[MaxSkillSlots],
                 SkillSlotRoots = new GameObject[MaxSkillSlots],
                 PassiveSlotIcons = new Image[MaxPassiveSlots],
-                PassiveSlotLevelTexts = new Text[MaxPassiveSlots],
-                PassiveSlotValueTexts = new Text[MaxPassiveSlots],
+                PassiveSlotLevelTexts = new TMP_Text[MaxPassiveSlots],
+                PassiveSlotValueTexts = new TMP_Text[MaxPassiveSlots],
                 PassiveSlotRoots = new GameObject[MaxPassiveSlots]
             };
 
-            // 1. Master Overlay Canvas
-            var canvasGo = new GameObject("InGameHudCanvas");
-            if (rootParent != null) canvasGo.transform.SetParent(rootParent, false);
-
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 10;
-            res.Canvas = canvas;
-
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1440, 810);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 1.0f;
-            res.Scaler = scaler;
-
-            canvasGo.AddComponent<GraphicRaycaster>();
+            // Root container mounted on UiLayer.Hud SafeAreaRoot
+            var hudGroupGo = new GameObject("InGameHudRoot", typeof(RectTransform));
+            var hudGroupRt = hudGroupGo.GetComponent<RectTransform>();
+            hudGroupRt.anchorMin = Vector2.zero;
+            hudGroupRt.anchorMax = Vector2.one;
+            hudGroupRt.offsetMin = Vector2.zero;
+            hudGroupRt.offsetMax = Vector2.zero;
+            canvasMgr.Mount(UiLayer.Hud, hudGroupRt, subPriority: 10, insideSafeArea: true);
 
             // =========================================================================
             // LAYER 1 (Bottom): 10-Segmented EXP Progress Bar + Diamond Level Badge
             // =========================================================================
-            float expBarWidth = 1080f;
+            float expBarWidth = 1040f;
             float expBarHeight = 24f;
 
             var expRootGo = new GameObject("ExpBarRoot");
-            expRootGo.transform.SetParent(canvasGo.transform, false);
+            expRootGo.transform.SetParent(hudGroupRt, false);
             var expRootRt = expRootGo.AddComponent<RectTransform>();
             expRootRt.anchorMin = new Vector2(0.5f, 0f);
             expRootRt.anchorMax = new Vector2(0.5f, 0f);
             expRootRt.pivot = new Vector2(0.5f, 0f);
-            expRootRt.anchoredPosition = new Vector2(0f, 6f);
+            expRootRt.anchoredPosition = new Vector2(0f, 8f);
             expRootRt.sizeDelta = new Vector2(expBarWidth, expBarHeight);
+            res.ExpBarRt = expRootRt;
 
-            // 10-Segment Frame
             var expBgImg = expRootGo.AddComponent<Image>();
             expBgImg.sprite = HudSpriteHelper.GetOrCreateExpBar10SegmentSprite();
             expBgImg.type = Image.Type.Sliced;
 
-            // Fill Area & Fill Image
             var expFillAreaGo = new GameObject("ExpFillArea");
             expFillAreaGo.transform.SetParent(expRootGo.transform, false);
             var expFillAreaRt = expFillAreaGo.AddComponent<RectTransform>();
@@ -118,7 +123,7 @@ namespace HappyShoot.View.UI
 
             var expFillImg = expFillGo.AddComponent<Image>();
             expFillImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            expFillImg.color = new Color(0.95f, 0.82f, 0.25f, 0.95f); // Lustrous Gold
+            expFillImg.color = new Color(0.95f, 0.82f, 0.25f, 0.95f);
 
             var expSlider = expRootGo.AddComponent<Slider>();
             expSlider.fillRect = expFillRt;
@@ -127,7 +132,7 @@ namespace HappyShoot.View.UI
             expSlider.value = 0f;
             res.ExpSlider = expSlider;
 
-            // Diamond Level Badge (Left of Exp Bar)
+            // Diamond Level Badge
             var badgeGo = new GameObject("LevelBadge");
             badgeGo.transform.SetParent(expRootGo.transform, false);
             var badgeRt = badgeGo.AddComponent<RectTransform>();
@@ -140,42 +145,44 @@ namespace HappyShoot.View.UI
             var badgeImg = badgeGo.AddComponent<Image>();
             badgeImg.sprite = HudSpriteHelper.GetOrCreateLevelBadgeSprite();
 
-            var levelText = CreateText(badgeGo.transform, "LvText", "1", 20, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(1f, 0.95f, 0.70f, 1f));
-            res.LevelText = levelText;
+            res.LevelText = UiTextFactory.CreateStretch(
+                badgeGo.transform, "LvText", "1", 20f, new Color(1f, 0.95f, 0.70f, 1f),
+                TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
-            // Exp Progress Text (Center of Exp Bar)
-            var expText = CreateText(expRootGo.transform, "ExpText", "EXP 0 / 12 (0%)", 17, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
-            var expTextOutline = expText.gameObject.AddComponent<Outline>();
-            expTextOutline.effectColor = Color.black;
-            expTextOutline.effectDistance = new Vector2(1.5f, -1.5f);
-            res.ExpText = expText;
+            res.ExpText = UiTextFactory.CreateStretch(
+                expRootGo.transform, "ExpText", "EXP 0 / 12 (0%)", 16f, Color.white,
+                TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
             // =========================================================================
             // LAYER 2 (Middle): 6 Active Skill Slots + Dash Slot + Radial 360 Cooldown
             // =========================================================================
             var skillRowGo = new GameObject("SkillSlotsRow");
-            skillRowGo.transform.SetParent(canvasGo.transform, false);
+            skillRowGo.transform.SetParent(hudGroupRt, false);
             var skillRowRt = skillRowGo.AddComponent<RectTransform>();
             skillRowRt.anchorMin = new Vector2(0.5f, 0f);
             skillRowRt.anchorMax = new Vector2(0.5f, 0f);
             skillRowRt.pivot = new Vector2(0.5f, 0f);
-            skillRowRt.anchoredPosition = new Vector2(0f, 42f);
+            skillRowRt.anchoredPosition = new Vector2(0f, 44f);
             skillRowRt.sizeDelta = new Vector2(560f, 66f);
 
-            // Dash Slot (Leftmost, with Space badge)
             float slotSize = 58f;
             float spacing = 66f;
             float startX = -((MaxSkillSlots * spacing) * 0.5f) + 27f;
 
-            var dashSlotGo = InGameSlotBuilder.CreateSlotElement(skillRowGo.transform, "Slot_Dash", new Vector2(startX - 76f, 0f), slotSize, isDash: true, out var dashIcon, out var dashMask, out _, out _);
+            InGameSlotBuilder.CreateSlotElement(
+                skillRowGo.transform, "Slot_Dash", new Vector2(startX - 76f, 0f), slotSize,
+                isDash: true, out var dashIcon, out var dashMask, out var dashCdTxt, out _, out var dashKeyTxt);
             dashIcon.sprite = RewardIconHelper.GetOrCreateRewardIcon("passive_feather");
             res.DashIcon = dashIcon;
             res.DashCooldownMask = dashMask;
+            res.DashCooldownText = dashCdTxt;
+            res.DashKeyBadgeText = dashKeyTxt;
 
-            // 6 Active Skill Slots
             for (int i = 0; i < MaxSkillSlots; i++)
             {
-                var slotGo = InGameSlotBuilder.CreateSlotElement(skillRowGo.transform, $"Slot_{i}", new Vector2(startX + i * spacing, 0f), slotSize, isDash: false, out var icon, out var mask, out var lvTxt, out var countTxt);
+                var slotGo = InGameSlotBuilder.CreateSlotElement(
+                    skillRowGo.transform, $"Slot_{i}", new Vector2(startX + i * spacing, 0f), slotSize,
+                    isDash: false, out var icon, out var mask, out var lvTxt, out var countTxt, out _);
                 res.SkillSlotRoots[i] = slotGo;
                 res.SkillSlotIcons[i] = icon;
                 res.SkillSlotCooldownMasks[i] = mask;
@@ -191,15 +198,15 @@ namespace HappyShoot.View.UI
             float hpHeight = 28f;
 
             var hpRootGo = new GameObject("HealthBarRoot");
-            hpRootGo.transform.SetParent(canvasGo.transform, false);
+            hpRootGo.transform.SetParent(hudGroupRt, false);
             var hpRootRt = hpRootGo.AddComponent<RectTransform>();
             hpRootRt.anchorMin = new Vector2(0.5f, 0f);
             hpRootRt.anchorMax = new Vector2(0.5f, 0f);
             hpRootRt.pivot = new Vector2(0.5f, 0f);
-            hpRootRt.anchoredPosition = new Vector2(0f, 118f);
+            hpRootRt.anchoredPosition = new Vector2(0f, 120f);
             hpRootRt.sizeDelta = new Vector2(hpWidth, hpHeight);
+            res.HealthBarRt = hpRootRt;
 
-            // Health Bar Background Track
             var hpBgGo = new GameObject("HpBackground");
             hpBgGo.transform.SetParent(hpRootGo.transform, false);
             var hpBgRt = hpBgGo.AddComponent<RectTransform>();
@@ -212,7 +219,6 @@ namespace HappyShoot.View.UI
             hpBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             hpBgImg.color = new Color(0.12f, 0.12f, 0.15f, 0.90f);
 
-            // Health Bar Fill Area
             var hpFillAreaGo = new GameObject("HpFillArea");
             hpFillAreaGo.transform.SetParent(hpRootGo.transform, false);
             var hpFillAreaRt = hpFillAreaGo.AddComponent<RectTransform>();
@@ -231,7 +237,7 @@ namespace HappyShoot.View.UI
 
             var hpFillImg = hpFillGo.AddComponent<Image>();
             hpFillImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            hpFillImg.color = new Color(0.92f, 0.18f, 0.22f, 0.95f); // Vibrant Ruby Red
+            hpFillImg.color = new Color(0.92f, 0.18f, 0.22f, 0.95f);
 
             var healthSlider = hpRootGo.AddComponent<Slider>();
             healthSlider.fillRect = hpFillRt;
@@ -240,7 +246,6 @@ namespace HappyShoot.View.UI
             healthSlider.value = 1f;
             res.HealthSlider = healthSlider;
 
-            // Helmet Emblem Center Crest
             var emblemGo = new GameObject("HelmetEmblem");
             emblemGo.transform.SetParent(hpRootGo.transform, false);
             var emblemRt = emblemGo.AddComponent<RectTransform>();
@@ -254,29 +259,28 @@ namespace HappyShoot.View.UI
             emblemImg.sprite = HudSpriteHelper.GetOrCreateHelmetEmblemSprite();
             emblemImg.raycastTarget = false;
 
-            // HP Text
-            var healthText = CreateText(hpRootGo.transform, "HpText", "100 / 100", 18, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
-            var hpTextOutline = healthText.gameObject.AddComponent<Outline>();
-            hpTextOutline.effectColor = Color.black;
-            hpTextOutline.effectDistance = new Vector2(1.5f, -1.5f);
-            res.HealthText = healthText;
+            res.HealthText = UiTextFactory.CreateStretch(
+                hpRootGo.transform, "HpText", "100 / 100", 17f, Color.white,
+                TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
             // =========================================================================
-            // TOP STATUS: Center Timer & Top-Left Unified 5-Resource Capsule (Gems + Gold + Kills)
+            // TOP STATUS: Center Timer & Top-Left Unified 5-Resource Capsule
             // =========================================================================
-            res.TimerText = CreateText(canvasGo.transform, "TimerText", "00:00", 34, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(180f, 46f), new Color(1f, 0.95f, 0.7f, 1f));
-            var timerOutline = res.TimerText.gameObject.AddComponent<Outline>();
-            timerOutline.effectColor = new Color(0f, 0f, 0f, 0.8f);
+            res.TimerText = UiTextFactory.Create(
+                hudGroupRt, "TimerText", "00:00", 34f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -18f), new Vector2(180f, 46f),
+                new Color(1f, 0.95f, 0.7f, 1f), FontStyles.Bold, withOutline: true);
 
-            // Unified Top-Left Capsule (3 Gems + Gold + Kills) - Aligned with Left Passive Column
             var statsCapsuleGo = new GameObject("TopLeftUnifiedResourceCapsule");
-            statsCapsuleGo.transform.SetParent(canvasGo.transform, false);
+            statsCapsuleGo.transform.SetParent(hudGroupRt, false);
             var statsRt = statsCapsuleGo.AddComponent<RectTransform>();
             statsRt.anchorMin = new Vector2(0f, 1f);
             statsRt.anchorMax = new Vector2(0f, 1f);
             statsRt.pivot = new Vector2(0f, 1f);
-            statsRt.anchoredPosition = new Vector2(20f, -16f);
+            statsRt.anchoredPosition = new Vector2(18f, -14f);
             statsRt.sizeDelta = new Vector2(430f, 42f);
+            res.ResourceCapsuleRt = statsRt;
 
             var statsBg = statsCapsuleGo.AddComponent<Image>();
             statsBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -286,12 +290,10 @@ namespace HappyShoot.View.UI
             statsOutline.effectColor = new Color(0.85f, 0.70f, 0.30f, 0.40f);
             statsOutline.effectDistance = new Vector2(1f, -1f);
 
-            // 1. 3 Gem Slots (🔴 Ruby, 🟢 Emerald, 🟣 Amethyst)
             CreateResourceBadge(statsCapsuleGo.transform, "RubyBadge", 32f, GemSpriteHelper.GetOrCreateRubySprite(32), new Color(1.0f, 0.85f, 0.88f), 56f, out res.RubyIconRt, out res.RubyText);
             CreateResourceBadge(statsCapsuleGo.transform, "EmeraldBadge", 96f, GemSpriteHelper.GetOrCreateEmeraldSprite(32), new Color(0.85f, 1.0f, 0.90f), 56f, out res.EmeraldIconRt, out res.EmeraldText);
             CreateResourceBadge(statsCapsuleGo.transform, "AmethystBadge", 160f, GemSpriteHelper.GetOrCreateAmethystSprite(32), new Color(0.94f, 0.85f, 1.0f), 56f, out res.AmethystIconRt, out res.AmethystText);
 
-            // Divider Line
             var divGo = new GameObject("ResourceDivider");
             divGo.transform.SetParent(statsCapsuleGo.transform, false);
             var divRt = divGo.AddComponent<RectTransform>();
@@ -305,7 +307,6 @@ namespace HappyShoot.View.UI
             divImg.color = new Color(0.85f, 0.70f, 0.30f, 0.35f);
             divImg.raycastTarget = false;
 
-            // 2. Gold & Kills Slots (💰 Gold, 💀 Kills)
             CreateResourceBadge(statsCapsuleGo.transform, "GoldBadge", 262f, HudSpriteHelper.GetOrCreateCoinIcon(24), new Color(1.0f, 0.88f, 0.30f), 92f, out _, out res.GoldText);
             CreateResourceBadge(statsCapsuleGo.transform, "KillsBadge", 362f, HudSpriteHelper.GetOrCreateSkullIcon(24), new Color(1.0f, 0.65f, 0.65f), 76f, out _, out res.KillCountText);
 
@@ -313,13 +314,13 @@ namespace HappyShoot.View.UI
             // LAYER 4 (Left Column): 6 Passive Buff Slots (below PartyPortraitBar)
             // =========================================================================
             var passiveColGo = new GameObject("PassiveSlotsColumn");
-            passiveColGo.transform.SetParent(canvasGo.transform, false);
+            passiveColGo.transform.SetParent(hudGroupRt, false);
             var passiveColRt = passiveColGo.AddComponent<RectTransform>();
             passiveColRt.anchorMin = new Vector2(0f, 0.5f);
             passiveColRt.anchorMax = new Vector2(0f, 0.5f);
             passiveColRt.pivot = new Vector2(0f, 0.5f);
-            passiveColRt.anchoredPosition = new Vector2(24f, -34f);
-            passiveColRt.sizeDelta = new Vector2(160f, 320f);
+            passiveColRt.anchoredPosition = new Vector2(20f, -44f);
+            passiveColRt.sizeDelta = new Vector2(166f, 320f);
 
             float pSlotSize = 42f;
             float pSpacing = 50f;
@@ -327,7 +328,9 @@ namespace HappyShoot.View.UI
 
             for (int i = 0; i < MaxPassiveSlots; i++)
             {
-                var slotGo = InGameSlotBuilder.CreatePassiveSlotElement(passiveColGo.transform, $"PassiveSlot_{i}", new Vector2(0f, pStartY - i * pSpacing), pSlotSize, out var icon, out var lvTxt, out var valTxt);
+                var slotGo = InGameSlotBuilder.CreatePassiveSlotElement(
+                    passiveColGo.transform, $"PassiveSlot_{i}", new Vector2(0f, pStartY - i * pSpacing),
+                    pSlotSize, out var icon, out var lvTxt, out var valTxt);
                 res.PassiveSlotRoots[i] = slotGo;
                 res.PassiveSlotIcons[i] = icon;
                 res.PassiveSlotLevelTexts[i] = lvTxt;
@@ -338,28 +341,33 @@ namespace HappyShoot.View.UI
             return res;
         }
 
-        public static Text CreateText(Transform parent, string name, string defaultText, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color color)
+        public static TextMeshProUGUI CreateText(
+            Transform parent,
+            string name,
+            string defaultText,
+            int fontSize,
+            TextAnchor alignment,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 pivot,
+            Vector2 anchoredPos,
+            Vector2 sizeDelta,
+            Color color)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
-            var txt = go.AddComponent<Text>();
-            txt.text = defaultText;
-            txt.fontSize = fontSize;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = alignment;
-            txt.color = color;
-            txt.raycastTarget = false;
-            txt.font = FontHelper.GetKoreanFont();
-            return txt;
+            return UiTextFactory.Create(
+                parent, name, defaultText, fontSize, UiTextFactory.ToTmpAlignment(alignment),
+                anchorMin, anchorMax, pivot, anchoredPos, sizeDelta, color, FontStyles.Bold, withOutline: false);
         }
 
-        private static void CreateResourceBadge(Transform parent, string name, float centerX, Sprite iconSprite, Color textColor, float width, out RectTransform iconRt, out Text textComponent)
+        private static void CreateResourceBadge(
+            Transform parent,
+            string name,
+            float centerX,
+            Sprite iconSprite,
+            Color textColor,
+            float width,
+            out RectTransform iconRt,
+            out TMP_Text textComponent)
         {
             var badgeGo = new GameObject(name);
             badgeGo.transform.SetParent(parent, false);
@@ -370,7 +378,6 @@ namespace HappyShoot.View.UI
             badgeRt.anchoredPosition = new Vector2(centerX, 0f);
             badgeRt.sizeDelta = new Vector2(width, 30f);
 
-            // Icon Image
             var iconGo = new GameObject("Icon");
             iconGo.transform.SetParent(badgeGo.transform, false);
             iconRt = iconGo.AddComponent<RectTransform>();
@@ -386,28 +393,11 @@ namespace HappyShoot.View.UI
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
 
-            // Value Text
-            var textGo = new GameObject("ValueText");
-            textGo.transform.SetParent(badgeGo.transform, false);
-            var textRt = textGo.AddComponent<RectTransform>();
-            textRt.anchorMin = new Vector2(0f, 0.5f);
-            textRt.anchorMax = new Vector2(0f, 0.5f);
-            textRt.pivot = new Vector2(0f, 0.5f);
-            textRt.anchoredPosition = new Vector2(26f, 0f);
-            textRt.sizeDelta = new Vector2(width - 26f, 24f);
-
-            textComponent = textGo.AddComponent<Text>();
-            textComponent.font = FontHelper.GetKoreanFont();
-            textComponent.fontSize = 17;
-            textComponent.fontStyle = FontStyle.Bold;
-            textComponent.alignment = TextAnchor.MiddleLeft;
-            textComponent.color = textColor;
-            textComponent.text = "0";
-            textComponent.raycastTarget = false;
-
-            var outline = textGo.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.95f);
-            outline.effectDistance = new Vector2(1.2f, -1.2f);
+            textComponent = UiTextFactory.Create(
+                badgeGo.transform, "ValueText", "0", 16f, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(26f, 0f), new Vector2(width - 26f, 24f),
+                textColor, FontStyles.Bold, withOutline: true);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
@@ -9,6 +10,7 @@ using HappyShoot.Domain.Skills;
 using HappyShoot.View.Config;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
@@ -28,12 +30,12 @@ namespace HappyShoot.View.UI
 
         private GameObject _panelRoot;
         private GameObject _contentBox;
-        private Text _collapseBtnText;
+        private TMP_Text _collapseBtnText;
         private bool _isCollapsed = false;
 
         private Transform _slidersContainer;
-        private Text _statusNoticeText;
-        private Text _spamBtnText;
+        private TMP_Text _statusNoticeText;
+        private TMP_Text _spamBtnText;
         private Image _spamBtnImg;
         private bool _isInfiniteSpam = false;
 
@@ -80,18 +82,17 @@ namespace HappyShoot.View.UI
 
         private void BuildUi()
         {
-            var canvas = FindFirstObjectByType<Canvas>() ?? FindAnyObjectByType<Canvas>();
-            if (canvas == null) return;
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
 
-            // 1. Root Container
-            _panelRoot = new GameObject("CombatSandboxRoot");
-            _panelRoot.transform.SetParent(canvas.transform, false);
-            var rootRt = _panelRoot.AddComponent<RectTransform>();
+            // 1. Root Container (Mounted on UiLayer.Overlay SafeAreaRoot)
+            _panelRoot = new GameObject("CombatSandboxRoot", typeof(RectTransform));
+            var rootRt = _panelRoot.GetComponent<RectTransform>();
             rootRt.anchorMin = new Vector2(0f, 0.5f);
             rootRt.anchorMax = new Vector2(0f, 0.5f);
             rootRt.pivot = new Vector2(0f, 0.5f);
             rootRt.anchoredPosition = new Vector2(16f, -22f);
             rootRt.sizeDelta = new Vector2(500f, 720f);
+            canvasMgr.Mount(UiLayer.Overlay, rootRt, subPriority: 90, insideSafeArea: true);
 
             // 2. Collapse Tab
             var tabGo = new GameObject("TuningCollapseTab");
@@ -207,12 +208,10 @@ namespace HappyShoot.View.UI
             sRt.anchoredPosition = new Vector2(0f, 80f);
             sRt.sizeDelta = new Vector2(460f, 24f);
 
-            _statusNoticeText = statusGo.AddComponent<Text>();
-            _statusNoticeText.font = FontHelper.GetKoreanFont();
-            _statusNoticeText.fontSize = 11;
-            _statusNoticeText.alignment = TextAnchor.MiddleCenter;
-            _statusNoticeText.color = new Color(0.6f, 0.85f, 1f, 0.9f);
-            _statusNoticeText.text = "💡 스킬/경험치/치명타/몬스터 스탯을 실시간 조절하고 파일에 저장할 수 있습니다.";
+            _statusNoticeText = UiTextFactory.Configure(
+                statusGo.AddComponent<TextMeshProUGUI>(),
+                "💡 스킬/경험치/치명타/몬스터 스탯을 실시간 조절하고 파일에 저장할 수 있습니다.",
+                11f, TextAlignmentOptions.Center, new Color(0.6f, 0.85f, 1f, 0.9f), FontStyles.Bold);
 
             CreateActionButton("Btn_SaveToFile", -115f, 44f, new Color(0.18f, 0.65f, 0.35f, 1f), "💾 파일에 반영 (Save Config)", OnSaveClicked);
             CreateActionButton("Btn_ResetDefaults", 115f, 44f, new Color(0.65f, 0.25f, 0.20f, 1f), "🔄 밸런스 복원 (Restore Config)", OnResetClicked);

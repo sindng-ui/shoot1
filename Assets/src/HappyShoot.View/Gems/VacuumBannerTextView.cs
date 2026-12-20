@@ -1,6 +1,8 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Gems
@@ -19,10 +21,9 @@ namespace HappyShoot.View.Gems
         private Canvas _canvas;
         private CanvasGroup _canvasGroup;
         private RectTransform _rootRect;
-        private Text _mainText;
-        private Text _subText;
+        private TMP_Text _mainText;
+        private TMP_Text _subText;
         private Image _haloFlareImg;
-        private Outline _outline;
 
         private Coroutine _animCoroutine;
         private static Sprite _haloFlareSprite;
@@ -34,7 +35,8 @@ namespace HappyShoot.View.Gems
             // 1. World Space Canvas Setup
             _canvas = gameObject.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.WorldSpace;
-            _canvas.sortingOrder = 999;
+            _canvas.sortingLayerID = SortingLayerHelper.WorldUiId;
+            _canvas.sortingOrder = 120;
 
             var scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.dynamicPixelsPerUnit = 10f;
@@ -42,7 +44,7 @@ namespace HappyShoot.View.Gems
             _canvasGroup = gameObject.AddComponent<CanvasGroup>();
             _rootRect = GetComponent<RectTransform>();
             _rootRect.sizeDelta = new Vector2(500f, 150f);
-            _rootRect.localScale = Vector3.one * 0.015f; // Scale down for world space (sharp font)
+            _rootRect.localScale = Vector3.one * 0.015f;
 
             // 2. Radiant Halo Flare Behind Text
             var flareGo = new GameObject("HaloFlare", typeof(RectTransform), typeof(Image));
@@ -53,45 +55,15 @@ namespace HappyShoot.View.Gems
             _haloFlareImg.sprite = GetOrCreateHaloFlareSprite();
             _haloFlareImg.color = new Color(0.2f, 0.9f, 1.0f, 0.65f);
 
-            // 3. Main Impact Text (e.g. "VACUUM!")
-            var mainTextGo = new GameObject("MainText", typeof(RectTransform), typeof(Text), typeof(Outline), typeof(Shadow));
-            mainTextGo.transform.SetParent(transform, false);
-            var mainRt = mainTextGo.GetComponent<RectTransform>();
-            mainRt.sizeDelta = new Vector2(600f, 80f);
-            mainRt.anchoredPosition = new Vector2(0f, 10f);
+            // 3. Main Impact Text (TMP 1-Pass SDF Outline)
+            _mainText = UiTextFactory.CreateCentered(
+                transform, "MainText", "VACUUM!", 56f, new Vector2(0f, 10f), new Vector2(600f, 80f),
+                new Color(1f, 0.95f, 0.25f, 1f), TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
-            _mainText = mainTextGo.GetComponent<Text>();
-            _mainText.font = FontHelper.GetKoreanFont();
-            _mainText.fontSize = 58;
-            _mainText.fontStyle = FontStyle.Bold;
-            _mainText.alignment = TextAnchor.MiddleCenter;
-            _mainText.color = new Color(1f, 0.95f, 0.25f, 1f); // Vibrant Arcane Gold
-
-            _outline = mainTextGo.GetComponent<Outline>();
-            _outline.effectColor = new Color(0.05f, 0.15f, 0.45f, 0.95f); // Deep Cosmic Indigo outline
-            _outline.effectDistance = new Vector2(3f, -3f);
-
-            var shadow = mainTextGo.GetComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            shadow.effectDistance = new Vector2(4f, -4f);
-
-            // 4. Sub Text (e.g. "ALL GEMS ATTRACTED!")
-            var subTextGo = new GameObject("SubText", typeof(RectTransform), typeof(Text), typeof(Outline));
-            subTextGo.transform.SetParent(transform, false);
-            var subRt = subTextGo.GetComponent<RectTransform>();
-            subRt.sizeDelta = new Vector2(500f, 40f);
-            subRt.anchoredPosition = new Vector2(0f, -35f);
-
-            _subText = subTextGo.GetComponent<Text>();
-            _subText.font = FontHelper.GetKoreanFont();
-            _subText.fontSize = 22;
-            _subText.fontStyle = FontStyle.Bold;
-            _subText.alignment = TextAnchor.MiddleCenter;
-            _subText.color = new Color(0.4f, 0.95f, 1.0f, 0.95f); // Electric Cyan
-
-            var subOutline = subTextGo.GetComponent<Outline>();
-            subOutline.effectColor = new Color(0.02f, 0.05f, 0.2f, 0.9f);
-            subOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            // 4. Sub Text
+            _subText = UiTextFactory.CreateCentered(
+                transform, "SubText", "", 22f, new Vector2(0f, -35f), new Vector2(540f, 40f),
+                new Color(0.4f, 0.95f, 1.0f, 0.95f), TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
             gameObject.SetActive(false);
         }
@@ -103,8 +75,9 @@ namespace HappyShoot.View.Gems
         {
             if (string.IsNullOrEmpty(bannerText)) bannerText = "VACUUM!";
 
-            _mainText.text = bannerText;
-            _subText.text = "★ ALL GEMS & ORBS INCOMING! ★";
+            _mainText.text = UiIconRichText.Format(bannerText);
+            string star = UiIconRichText.Tag(UiIconRichText.Star);
+            _subText.text = $"{star} ALL GEMS & ORBS INCOMING! {star}";
 
             transform.position = worldPos + new Vector3(0f, 1.4f, 0f);
             gameObject.SetActive(true);

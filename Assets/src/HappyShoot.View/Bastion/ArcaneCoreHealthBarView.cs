@@ -1,5 +1,7 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Bastion
@@ -15,8 +17,8 @@ namespace HappyShoot.View.Bastion
         private Image _fillImage;
         private Image _catchUpFillImage;
         private Image _energyFillImage;
-        private Text _hpText;
-        private Text _supernovaText;
+        private TMP_Text _hpText;
+        private TMP_Text _supernovaText;
 
         private float _targetFill = 1.0f;
         private float _currentCatchUpFill = 1.0f;
@@ -41,6 +43,7 @@ namespace HappyShoot.View.Bastion
 
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingLayerID = SortingLayerHelper.WorldUiId;
             canvas.sortingOrder = 30;
 
             var rt = canvasGo.GetComponent<RectTransform>();
@@ -87,24 +90,10 @@ namespace HappyShoot.View.Bastion
             _fillImage.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             _fillImage.color = new Color(0.15f, 0.85f, 1.0f, 0.95f); // Arcane Cyan
 
-            // 4. HP Text
-            var textGo = new GameObject("HpText");
-            textGo.transform.SetParent(bgGo.transform, false);
-            var textRt = textGo.AddComponent<RectTransform>();
-            textRt.anchorMin = Vector2.zero;
-            textRt.anchorMax = Vector2.one;
-            textRt.sizeDelta = Vector2.zero;
-
-            _hpText = textGo.AddComponent<Text>();
-            _hpText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _hpText.fontSize = 14;
-            _hpText.alignment = TextAnchor.MiddleCenter;
-            _hpText.color = Color.white;
-            _hpText.text = $"💎 {_currentHp:N0} / {_maxHp:N0}";
-
-            var textOutline = textGo.AddComponent<Outline>();
-            textOutline.effectColor = Color.black;
-            textOutline.effectDistance = new Vector2(1f, -1f);
+            _hpText = UiTextFactory.CreateStretch(
+                bgGo.transform, "HpText",
+                $"{UiIconRichText.Tag(UiIconRichText.Gem)} {_currentHp:N0} / {_maxHp:N0}",
+                14f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
             // 5. Supernova Energy Gauge Bar (Bottom of HP bar)
             var energyBarGo = new GameObject("EnergyBarBg");
@@ -128,20 +117,10 @@ namespace HappyShoot.View.Bastion
             _energyFillImage.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             _energyFillImage.color = new Color(1.0f, 0.82f, 0.2f, 0.95f);
 
-            // 6. Supernova Ready Alert Text
-            var snTextGo = new GameObject("SupernovaText");
-            snTextGo.transform.SetParent(energyBarGo.transform, false);
-            var snTextRt = snTextGo.AddComponent<RectTransform>();
-            snTextRt.anchorMin = Vector2.zero;
-            snTextRt.anchorMax = Vector2.one;
-            snTextRt.sizeDelta = Vector2.zero;
-
-            _supernovaText = snTextGo.AddComponent<Text>();
-            _supernovaText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _supernovaText.fontSize = 11;
-            _supernovaText.alignment = TextAnchor.MiddleCenter;
-            _supernovaText.color = Color.white;
-            _supernovaText.text = "⚡ ARCANE CHARGING 0%";
+            _supernovaText = UiTextFactory.CreateStretch(
+                energyBarGo.transform, "SupernovaText",
+                $"{UiIconRichText.Tag(UiIconRichText.Lightning)} ARCANE CHARGING 0%",
+                10f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
         }
 
         public void UpdateHealth(float currentHp, float maxHp)
@@ -153,7 +132,7 @@ namespace HappyShoot.View.Bastion
             if (_hpText != null)
             {
                 int pct = Mathf.RoundToInt(_targetFill * 100f);
-                _hpText.text = $"💎 {_currentHp:N0} / {_maxHp:N0} ({pct}%)";
+                _hpText.text = $"{UiIconRichText.Tag(UiIconRichText.Gem)} {_currentHp:N0} / {_maxHp:N0} ({pct}%)";
             }
 
             if (_fillImage != null)
@@ -188,13 +167,13 @@ namespace HappyShoot.View.Bastion
             {
                 if (_energyFill >= 1.0f)
                 {
-                    _supernovaText.text = "💥 SUPERNOVA READY! (100%)";
+                    _supernovaText.text = $"{UiIconRichText.Tag(UiIconRichText.Explosion)} SUPERNOVA READY! (100%)";
                     _supernovaText.color = Color.yellow;
                 }
                 else
                 {
                     int pct = Mathf.RoundToInt(_energyFill * 100f);
-                    _supernovaText.text = $"⚡ ARCANE CHARGING ({pct}%)";
+                    _supernovaText.text = $"{UiIconRichText.Tag(UiIconRichText.Lightning)} ARCANE CHARGING ({pct}%)";
                     _supernovaText.color = new Color(0.85f, 0.9f, 1f, 0.85f);
                 }
             }

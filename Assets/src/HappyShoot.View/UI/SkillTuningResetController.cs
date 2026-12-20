@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
@@ -11,6 +12,7 @@ using HappyShoot.View.Bootstrap;
 using HappyShoot.View.Companion;
 using HappyShoot.View.Forge;
 using HappyShoot.View.Player;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
@@ -42,11 +44,11 @@ namespace HappyShoot.View.UI
     public class SkillTuningResetController : MonoBehaviour
     {
         private SandboxResetContext _ctx;
-        private Text _statusNoticeText;
+        private TMP_Text _statusNoticeText;
 
         private Button _resetButton;
         private Image _resetButtonImg;
-        private Text _resetButtonText;
+        private TMP_Text _resetButtonText;
 
         private bool _isConfirming = false;
         private Coroutine _confirmTimeoutCoroutine;
@@ -56,7 +58,7 @@ namespace HappyShoot.View.UI
         private static readonly Color NormalColor = new Color(0.68f, 0.16f, 0.18f, 1.0f); // Dark Crimson
         private static readonly Color ConfirmColor = new Color(0.92f, 0.28f, 0.12f, 1.0f); // Fiery Orange-Red
 
-        public void Initialize(SandboxResetContext ctx, Text statusNoticeText)
+        public void Initialize(SandboxResetContext ctx, TMP_Text statusNoticeText)
         {
             _ctx = ctx;
             _statusNoticeText = statusNoticeText;
@@ -91,7 +93,7 @@ namespace HappyShoot.View.UI
                 Vector2.zero,
                 Vector2.zero,
                 Color.white);
-            _resetButtonText.fontStyle = FontStyle.Bold;
+            _resetButtonText.fontStyle = FontStyles.Bold;
         }
 
         private void OnResetButtonClicked()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -9,6 +10,7 @@ using HappyShoot.Domain.Progression;
 using HappyShoot.Domain.Session;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
@@ -34,12 +36,12 @@ namespace HappyShoot.View.UI
         private GameObject _scrollContainer;
         private RectTransform _scrollContentRt;
         private bool _isCollapsed;
-        private Text _collapseBtnText;
+        private TMP_Text _collapseBtnText;
 
-        private readonly Dictionary<string, (Button btn, Text text, Image bg)> _skillButtons
-            = new Dictionary<string, (Button, Text, Image)>();
-        private readonly Dictionary<string, (Button btn, Text text, Image bg)> _passiveButtons
-            = new Dictionary<string, (Button, Text, Image)>();
+        private readonly Dictionary<string, (Button btn, TMP_Text text, Image bg)> _skillButtons
+            = new Dictionary<string, (Button, TMP_Text, Image)>();
+        private readonly Dictionary<string, (Button btn, TMP_Text text, Image bg)> _passiveButtons
+            = new Dictionary<string, (Button, TMP_Text, Image)>();
 
         public void Initialize(
             PlayerView playerView,
@@ -78,18 +80,17 @@ namespace HappyShoot.View.UI
 
         private void BuildUi()
         {
-            var canvas = FindFirstObjectByType<Canvas>() ?? FindAnyObjectByType<Canvas>();
-            if (canvas == null) return;
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
 
-            // 1. Root Container (Docked to Right Center, enlarged for mobile touch)
-            _panelRoot = new GameObject("DevSkillSelectorRoot");
-            _panelRoot.transform.SetParent(canvas.transform, false);
-            var rootRt = _panelRoot.AddComponent<RectTransform>();
+            // 1. Root Container (Mounted on UiLayer.Overlay SafeAreaRoot)
+            _panelRoot = new GameObject("DevSkillSelectorRoot", typeof(RectTransform));
+            var rootRt = _panelRoot.GetComponent<RectTransform>();
             rootRt.anchorMin = new Vector2(1f, 0.5f);
             rootRt.anchorMax = new Vector2(1f, 0.5f);
             rootRt.pivot = new Vector2(1f, 0.5f);
             rootRt.anchoredPosition = new Vector2(-10f, 0f);
             rootRt.sizeDelta = new Vector2(380f, 850f);
+            canvasMgr.Mount(UiLayer.Overlay, rootRt, subPriority: 80, insideSafeArea: true);
 
             // 2. Collapse Toggle Tab (Left border tab, enlarged)
             var tabGo = new GameObject("CollapseTab");
@@ -409,25 +410,11 @@ namespace HappyShoot.View.UI
             _ => id
         };
 
-        private Text CreateText(Transform parent, string name, string text, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size, Color color)
+        private TMP_Text CreateText(Transform parent, string name, string text, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size, Color color)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-
-            var txt = go.AddComponent<Text>();
-            txt.text = text;
-            txt.fontSize = fontSize;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = alignment;
-            txt.color = color;
-            txt.font = FontHelper.GetKoreanFont();
-            return txt;
+            return UiTextFactory.Create(
+                parent, name, text, fontSize, UiTextFactory.ToTmpAlignment(alignment),
+                anchorMin, anchorMax, pivot, pos, size, color, FontStyles.Bold, withOutline: false);
         }
     }
 }

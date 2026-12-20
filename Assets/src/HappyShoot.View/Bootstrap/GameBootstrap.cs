@@ -98,8 +98,9 @@ namespace HappyShoot.View.Bootstrap
 
             Debug.Log("[GameBootstrap] Initializing HappyShoot 2D Game Loop...");
 
-            // 0. Initialize Game Settings Storage
+            // 0. Initialize Game Settings Storage & Unified 4-Tier UI Canvas Manager
             HappyShoot.Domain.Settings.GameSettings.InitializeStorage(new Settings.UnityPlayerPrefsSettingsStorage());
+            var uiCanvasManager = UI.Core.UiCanvasManager.EnsureInitialized();
 
             // 1. Ensure 2D Orthographic Camera
             var mainCam = UnityEngine.Camera.main;
@@ -328,38 +329,31 @@ namespace HappyShoot.View.Bootstrap
             var settingsGo = new GameObject("SettingsDialogUI");
             var settingsDialogView = settingsGo.AddComponent<SettingsDialogUiView>();
             settingsDialogView.Initialize();
+            settingsDialogView.SetResetTutorialCallback(() => unifiedSaveManager.ResetTutorial());
 
             var hudGo = new GameObject("InGameHUD");
             var hudView = hudGo.AddComponent<InGameHudView>();
             hudView.SetSettingsDialog(settingsDialogView);
             hudView.Initialize(playerView, levelSystem, _gameSession);
 
-            
-            // 6.0. Mobile Touch Controls (Floating Virtual Joystick & Mobile Pause Button)
-            var hudCanvas = hudView.HudCanvas ?? hudView.Components.Canvas ?? hudGo.GetComponentInChildren<Canvas>();
+            // 6.0. Mobile Touch Controls (Full-Bleed Touch Zones & Vignettes + SafeArea Pause Button)
+            var hudCanvas = uiCanvasManager.GetCanvas(UI.Core.UiLayer.Hud);
+            var hudFullBleedRoot = uiCanvasManager.GetLayerFullBleedRoot(UI.Core.UiLayer.Hud);
+            var hudSafeAreaRoot = uiCanvasManager.GetLayerSafeAreaRoot(UI.Core.UiLayer.Hud);
             if (hudCanvas != null)
             {
-                Debug.Log($"[GameBootstrap] Initializing Mobile Touch Controls on Canvas '{hudCanvas.name}' (Root: {hudCanvas.gameObject.name})");
-                var joystick = UI.TouchJoystickView.Create(hudCanvas.transform, hudCanvas);
+                var joystick = UI.TouchJoystickView.Create(hudFullBleedRoot, hudCanvas);
                 var inputHandler = playerView.GetComponent<Player.PlayerInputHandler>();
                 if (inputHandler != null)
                 {
                     inputHandler.SetTouchJoystick(joystick);
-                    Debug.Log("[GameBootstrap] Touch Joystick bound to PlayerInputHandler successfully!");
                 }
-                // Mobile Right-Half Touch Dash Zone (Left 55% Joystick, Right 45% Dash)
-                UI.MobileDashTouchZoneView.Create(hudCanvas.transform, hudCanvas, dashController, joystick);
+                UI.MobileDashTouchZoneView.Create(hudFullBleedRoot, hudCanvas, dashController, joystick);
+                UI.MobilePauseButtonView.Create(hudSafeAreaRoot, _gameSession, playerView.EventBus);
 
-                UI.MobilePauseButtonView.Create(hudCanvas.transform, _gameSession, playerView.EventBus);
-
-                // 6.0.1. Screen-Edge Hit Damage Vignette UI (0-GC Procedural Feedback)
                 var vignetteGo = new GameObject("PlayerDamageVignetteUI", typeof(RectTransform));
                 var vignetteView = vignetteGo.AddComponent<UI.PlayerDamageVignetteView>();
-                vignetteView.Initialize(playerView.EventBus, hudCanvas.transform);
-            }
-            else
-            {
-                Debug.LogError("[GameBootstrap] ERROR: Failed to locate HUD Canvas for Touch Joystick initialization!");
+                vignetteView.Initialize(playerView.EventBus, hudFullBleedRoot);
             }
 
             var gemCounterGo = new GameObject("GemCounterHUD");
@@ -430,17 +424,22 @@ namespace HappyShoot.View.Bootstrap
             var bastionCtrl = bastionGo.AddComponent<Bastion.BastionDefenseController>();
             bastionCtrl.Initialize(playerView, spawnerView, enemyProjManagerView, victoryView, gameOverView, _gameSession, playerView.EventBus);
 
-            if (hudCanvas != null)
+            if (hudFullBleedRoot != null)
             {
                 var coreVignetteGo = new GameObject("ArcaneCoreWarningVignetteUI", typeof(RectTransform));
                 var coreVignetteView = coreVignetteGo.AddComponent<Bastion.ArcaneCoreWarningVignetteView>();
-                coreVignetteView.Initialize(playerView.EventBus, hudCanvas.transform);
+                coreVignetteView.Initialize(playerView.EventBus, hudFullBleedRoot);
             }
 
             // 6.11. Act 2 Step 5: Rail Shooter Escape Controller & Carriage HUD
             var carriageProgressBarGo = new GameObject("CarriageEscapeProgressBarUI", typeof(RectTransform));
             var carriageProgressBarView = carriageProgressBarGo.AddComponent<Bastion.CarriageEscapeProgressBarView>();
-            carriageProgressBarView.Initialize(playerView.EventBus, hudCanvas != null ? hudCanvas.transform : null);
+            carriageProgressBarView.Initialize(playerView.EventBus, hudSafeAreaRoot);
+
+            // 6.12. 30-Second Interactive Onboarding Tutorial (First-Run Auto, Replayable via Settings)
+            var tutorialGo = new GameObject("OnboardingTutorialUI");
+            var tutorialView = tutorialGo.AddComponent<UI.OnboardingTutorialUiView>();
+            tutorialView.Initialize(unifiedSaveManager, playerView, dashController, playerView.EventBus);
 
             var railShooterGo = new GameObject("RailShooterEscapeController");
             var railShooterCtrl = railShooterGo.AddComponent<Bastion.RailShooterEscapeController>();
@@ -512,6 +511,10 @@ namespace HappyShoot.View.Bootstrap
                 playerView.BindPartyEntity(party.ActiveLeader, isGameStarted: true);
                 partySwitchCtrl.BindParty(party);
                 _gameSession.StartGame();
+                if (!isSkillTestMode)
+                {
+                    tutorialView.BeginIfNeeded();
+                }
                 Debug.Log($"[GameBootstrap] 3-Hero Expedition Ready! Leader: {party.ActiveLeaderClass}, WizardSkill: '{startSkillId}', Act2AllUnlocked: {isAct2}");
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

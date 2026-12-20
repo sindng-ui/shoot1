@@ -1,0 +1,1485 @@
+fileFormatVersion: 2
+guid: 9aa6adb16b0c1e742b653614af0dd8d8
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8888466105265117170
+    second: HappyShootIcons_Sheet_0
+  - first:
+      213: -7735015409952811043
+    second: HappyShootIcons_Sheet_1
+  - first:
+      213: 768452836105480686
+    second: HappyShootIcons_Sheet_2
+  - first:
+      213: 4101741555556292821
+    second: HappyShootIcons_Sheet_3
+  - first:
+      213: -5864844440056872854
+    second: HappyShootIcons_Sheet_4
+  - first:
+      213: 6423139892662016011
+    second: HappyShootIcons_Sheet_5
+  - first:
+      213: -6451282451098985821
+    second: HappyShootIcons_Sheet_6
+  - first:
+      213: 3591606655438850343
+    second: HappyShootIcons_Sheet_7
+  - first:
+      213: 6803754870336710125
+    second: HappyShootIcons_Sheet_8
+  - first:
+      213: -1831946926331856101
+    second: HappyShootIcons_Sheet_9
+  - first:
+      213: 8025104155549303093
+    second: HappyShootIcons_Sheet_10
+  - first:
+      213: 7392619384901699100
+    second: HappyShootIcons_Sheet_11
+  - first:
+      213: -1094244868507183313
+    second: HappyShootIcons_Sheet_12
+  - first:
+      213: 4121749213969045733
+    second: HappyShootIcons_Sheet_13
+  - first:
+      213: 2451669511190115608
+    second: HappyShootIcons_Sheet_14
+  - first:
+      213: -5655152162342138631
+    second: HappyShootIcons_Sheet_15
+  - first:
+      213: -6773114118494454894
+    second: HappyShootIcons_Sheet_16
+  - first:
+      213: 8946574982338635173
+    second: HappyShootIcons_Sheet_17
+  - first:
+      213: -7812187704588123881
+    second: HappyShootIcons_Sheet_18
+  - first:
+      213: 3717680971593227791
+    second: HappyShootIcons_Sheet_19
+  - first:
+      213: -2316373435006780177
+    second: HappyShootIcons_Sheet_20
+  - first:
+      213: -8986235660312151845
+    second: HappyShootIcons_Sheet_21
+  - first:
+      213: 8516528771599883502
+    second: HappyShootIcons_Sheet_22
+  - first:
+      213: -8217369217293628799
+    second: HappyShootIcons_Sheet_23
+  - first:
+      213: 5770166103967724458
+    second: HappyShootIcons_Sheet_24
+  - first:
+      213: 1036878573163614523
+    second: HappyShootIcons_Sheet_25
+  - first:
+      213: -528284172840743282
+    second: HappyShootIcons_Sheet_26
+  - first:
+      213: -4746268477928755719
+    second: HappyShootIcons_Sheet_27
+  - first:
+      213: 4130500377628613186
+    second: HappyShootIcons_Sheet_28
+  - first:
+      213: 6925775968996793875
+    second: HappyShootIcons_Sheet_29
+  - first:
+      213: -6468125917898057366
+    second: HappyShootIcons_Sheet_30
+  - first:
+      213: 5572223760531522134
+    second: HappyShootIcons_Sheet_31
+  - first:
+      213: 5095361518470256753
+    second: HappyShootIcons_Sheet_32
+  - first:
+      213: 6094261672938328097
+    second: HappyShootIcons_Sheet_33
+  - first:
+      213: 1043032960956150876
+    second: HappyShootIcons_Sheet_34
+  - first:
+      213: -2180100422339401054
+    second: HappyShootIcons_Sheet_35
+  - first:
+      213: 2994120137260844863
+    second: HappyShootIcons_Sheet_36
+  - first:
+      213: -3831792980107507300
+    second: HappyShootIcons_Sheet_37
+  - first:
+      213: 150374178960974786
+    second: HappyShootIcons_Sheet_38
+  - first:
+      213: -1717171995918150194
+    second: HappyShootIcons_Sheet_39
+  - first:
+      213: 4660465563030879221
+    second: HappyShootIcons_Sheet_40
+  - first:
+      213: -5869740887857175690
+    second: HappyShootIcons_Sheet_41
+  - first:
+      213: 1872049363069057372
+    second: HappyShootIcons_Sheet_42
+  - first:
+      213: 4102735798744986874
+    second: HappyShootIcons_Sheet_43
+  - first:
+      213: 8546978959394103917
+    second: HappyShootIcons_Sheet_44
+  - first:
+      213: -7160344567380222424
+    second: HappyShootIcons_Sheet_45
+  - first:
+      213: -4198997908744144678
+    second: HappyShootIcons_Sheet_46
+  - first:
+      213: -5959027880279895989
+    second: HappyShootIcons_Sheet_47
+  - first:
+      213: 2540060155394242284
+    second: HappyShootIcons_Sheet_48
+  - first:
+      213: 7259362030391987243
+    second: HappyShootIcons_Sheet_49
+  - first:
+      213: -5124272992547238085
+    second: HappyShootIcons_Sheet_50
+  - first:
+      213: -1405189518281580194
+    second: HappyShootIcons_Sheet_51
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 512
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 448
+        width: 65
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e08a29d9b23d5a480800000000000000
+      internalID: -8888466105265117170
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd7179d6774b7a490800000000000000
+      internalID: -7735015409952811043
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_2
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 448
+        width: 65
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee965b278c71aaa00800000000000000
+      internalID: 768452836105480686
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_3
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 384
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d8146b76305ce830800000000000000
+      internalID: 4101741555556292821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_4
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 448
+        width: 65
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a604c771e03eb9ea0800000000000000
+      internalID: -5864844440056872854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_5
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0892cc73b3932950800000000000000
+      internalID: 6423139892662016011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_6
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 448
+        width: 65
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3aa98848ac07876a0800000000000000
+      internalID: -6451282451098985821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_7
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 384
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7298c565933f7d130800000000000000
+      internalID: 3591606655438850343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_8
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 448
+        width: 65
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de5e049b10bcb6e50800000000000000
+      internalID: 6803754870336710125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_9
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 384
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1bfe900afd9396e0800000000000000
+      internalID: -1831946926331856101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_10
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 448
+        width: 65
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 531070de5b5ee5f60800000000000000
+      internalID: 8025104155549303093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_11
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 384
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c168bbca92cd79660800000000000000
+      internalID: 7392619384901699100
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_12
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 448
+        width: 65
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f27d553f61670d0f0800000000000000
+      internalID: -1094244868507183313
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_13
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 384
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e8ded77215633930800000000000000
+      internalID: 4121749213969045733
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_14
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 448
+        width: 64
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81574215e64160220800000000000000
+      internalID: 2451669511190115608
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_15
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 384
+        width: 64
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fc80d4121dd481b0800000000000000
+      internalID: -5655152162342138631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_16
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 320
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29b74ff38901102a0800000000000000
+      internalID: -6773114118494454894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a5e0b2ab8e982c70800000000000000
+      internalID: 8946574982338635173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_18
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 320
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 711c9556ca8859390800000000000000
+      internalID: -7812187704588123881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_19
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 256
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0e1b04852bd79330800000000000000
+      internalID: 3717680971593227791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_20
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 320
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fecf44f22a69adfd0800000000000000
+      internalID: -2316373435006780177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_21
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd8752f274a7a4380800000000000000
+      internalID: -8986235660312151845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_22
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 320
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eecda969bc9c03670800000000000000
+      internalID: 8516528771599883502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_23
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 256
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18acbfefb3a06fd80800000000000000
+      internalID: -8217369217293628799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_24
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 320
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa3fef9ff7fb31050800000000000000
+      internalID: 5770166103967724458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_25
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3191a4919bb36e00800000000000000
+      internalID: 1036878573163614523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_26
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 320
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e8ecd5108582ba8f0800000000000000
+      internalID: -528284172840743282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_27
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 256
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fd2c6457fdd12eb0800000000000000
+      internalID: -4746268477928755719
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_28
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 320
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24a9b29853c725930800000000000000
+      internalID: 4130500377628613186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_29
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 256
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 31e9df9ac8c4d1060800000000000000
+      internalID: 6925775968996793875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_30
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 320
+        width: 64
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a69503d4fb99c36a0800000000000000
+      internalID: -6468125917898057366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_31
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 256
+        width: 64
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 652097fbcf3845d40800000000000000
+      internalID: 5572223760531522134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_32
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 192
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1785d9efd4c56b640800000000000000
+      internalID: 5095361518470256753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_33
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12054c7e3ba239450800000000000000
+      internalID: 6094261672938328097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_34
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 192
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c54b0d6a3f8997e00800000000000000
+      internalID: 1043032960956150876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_35
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 128
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2aae7cf673abeb1e0800000000000000
+      internalID: -2180100422339401054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_36
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 192
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f37c64cb6604d8920800000000000000
+      internalID: 2994120137260844863
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_37
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c994bd7169cb2dac0800000000000000
+      internalID: -3831792980107507300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_38
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 192
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c32c50e48c361200800000000000000
+      internalID: 150374178960974786
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_39
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 128
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec5dc0dea216b28e0800000000000000
+      internalID: -1717171995918150194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_40
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 192
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5fb7564ccbc4da040800000000000000
+      internalID: 4660465563030879221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_41
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 673efaff2cd7a8ea0800000000000000
+      internalID: -5869740887857175690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_42
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 192
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c593ab72afadaf910800000000000000
+      internalID: 1872049363069057372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_43
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 128
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af43973c878dfe830800000000000000
+      internalID: 4102735798744986874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_44
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 192
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d626c696418fc9670800000000000000
+      internalID: 8546978959394103917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_45
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82e57e79d8851ac90800000000000000
+      internalID: -7160344567380222424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_46
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 192
+        width: 64
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad872b436a92ab5c0800000000000000
+      internalID: -4198997908744144678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_47
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 128
+        width: 64
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b40944517b74d4da0800000000000000
+      internalID: -5959027880279895989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_48
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 64
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ce6b566e04b104320800000000000000
+      internalID: 2540060155394242284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_49
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 64
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2c097d0e4f6eb460800000000000000
+      internalID: 7259362030391987243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_50
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 64
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3f0813ecdce2e8b0800000000000000
+      internalID: -5124272992547238085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: HappyShootIcons_Sheet_51
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 64
+        width: 65
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5169b00493cf7ce0800000000000000
+      internalID: -1405189518281580194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      HappyShootIcons_Sheet_0: -8888466105265117170
+      HappyShootIcons_Sheet_1: -7735015409952811043
+      HappyShootIcons_Sheet_10: 8025104155549303093
+      HappyShootIcons_Sheet_11: 7392619384901699100
+      HappyShootIcons_Sheet_12: -1094244868507183313
+      HappyShootIcons_Sheet_13: 4121749213969045733
+      HappyShootIcons_Sheet_14: 2451669511190115608
+      HappyShootIcons_Sheet_15: -5655152162342138631
+      HappyShootIcons_Sheet_16: -6773114118494454894
+      HappyShootIcons_Sheet_17: 8946574982338635173
+      HappyShootIcons_Sheet_18: -7812187704588123881
+      HappyShootIcons_Sheet_19: 3717680971593227791
+      HappyShootIcons_Sheet_2: 768452836105480686
+      HappyShootIcons_Sheet_20: -2316373435006780177
+      HappyShootIcons_Sheet_21: -8986235660312151845
+      HappyShootIcons_Sheet_22: 8516528771599883502
+      HappyShootIcons_Sheet_23: -8217369217293628799
+      HappyShootIcons_Sheet_24: 5770166103967724458
+      HappyShootIcons_Sheet_25: 1036878573163614523
+      HappyShootIcons_Sheet_26: -528284172840743282
+      HappyShootIcons_Sheet_27: -4746268477928755719
+      HappyShootIcons_Sheet_28: 4130500377628613186
+      HappyShootIcons_Sheet_29: 6925775968996793875
+      HappyShootIcons_Sheet_3: 4101741555556292821
+      HappyShootIcons_Sheet_30: -6468125917898057366
+      HappyShootIcons_Sheet_31: 5572223760531522134
+      HappyShootIcons_Sheet_32: 5095361518470256753
+      HappyShootIcons_Sheet_33: 6094261672938328097
+      HappyShootIcons_Sheet_34: 1043032960956150876
+      HappyShootIcons_Sheet_35: -2180100422339401054
+      HappyShootIcons_Sheet_36: 2994120137260844863
+      HappyShootIcons_Sheet_37: -3831792980107507300
+      HappyShootIcons_Sheet_38: 150374178960974786
+      HappyShootIcons_Sheet_39: -1717171995918150194
+      HappyShootIcons_Sheet_4: -5864844440056872854
+      HappyShootIcons_Sheet_40: 4660465563030879221
+      HappyShootIcons_Sheet_41: -5869740887857175690
+      HappyShootIcons_Sheet_42: 1872049363069057372
+      HappyShootIcons_Sheet_43: 4102735798744986874
+      HappyShootIcons_Sheet_44: 8546978959394103917
+      HappyShootIcons_Sheet_45: -7160344567380222424
+      HappyShootIcons_Sheet_46: -4198997908744144678
+      HappyShootIcons_Sheet_47: -5959027880279895989
+      HappyShootIcons_Sheet_48: 2540060155394242284
+      HappyShootIcons_Sheet_49: 7259362030391987243
+      HappyShootIcons_Sheet_5: 6423139892662016011
+      HappyShootIcons_Sheet_50: -5124272992547238085
+      HappyShootIcons_Sheet_51: -1405189518281580194
+      HappyShootIcons_Sheet_6: -6451282451098985821
+      HappyShootIcons_Sheet_7: 3591606655438850343
+      HappyShootIcons_Sheet_8: 6803754870336710125
+      HappyShootIcons_Sheet_9: -1831946926331856101
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

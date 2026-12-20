@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Session;
+using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.UI
 {
@@ -58,18 +59,21 @@ namespace HappyShoot.View.UI
         /// </summary>
         public static MobilePauseButtonView Create(Transform parentCanvasTransform, GameSessionEntity session, EventBus bus)
         {
-            var btnGo = new GameObject("MobilePauseButton", typeof(RectTransform), typeof(Image), typeof(Button));
-            btnGo.transform.SetParent(parentCanvasTransform, false);
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
 
+            var btnGo = new GameObject("MobilePauseButton", typeof(RectTransform), typeof(Image), typeof(Button));
             var rt = btnGo.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(1f, 1f);
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
-            rt.anchoredPosition = new Vector2(-28f, -24f);
-            rt.sizeDelta = new Vector2(56f, 56f);
+            rt.anchoredPosition = new Vector2(-20f, -18f);
+            rt.sizeDelta = new Vector2(68f, 68f); // Mobile thumb-friendly 48dp+ target
+            canvasMgr.Mount(UiLayer.Hud, rt, subPriority: 30, insideSafeArea: true);
 
             var img = btnGo.GetComponent<Image>();
-            img.sprite = CreatePauseIconSprite();
+            img.sprite = UiIconProvider.HasIcon(UiIconRichText.Pause)
+                ? UiIconProvider.GetIcon(UiIconRichText.Pause)
+                : CreatePauseIconSprite();
             img.color = Color.white;
             img.raycastTarget = true;
 

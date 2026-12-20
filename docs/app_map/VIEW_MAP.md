@@ -24,7 +24,7 @@
 ### 1. Bootstrap, Save & Party Lifecycle
 | 파일명 | 주요 컴포넌트 | 설명 |
 | :--- | :--- | :--- |
-| `GameBootstrap.cs` | `GameBootstrap` | 마스터 부트스트랩. **🌟 Phase 2 `FileUnifiedSaveStorage` + `UnifiedSaveManager` 단일 세이브 초기화, `ExpeditionPartyBuilder` 3영웅 원정대 부트스트랩, 시작 리더 분기, `MetaShopUiView` 연동**, 카메라/사운드/성좌/대장간/HUD 및 `SkillLiveApplier` 라이프사이클 총괄 |
+| `GameBootstrap.cs` | `GameBootstrap` | 마스터 부트스트랩. **🌟 Phase 3 `UiCanvasManager` 4계층 초기화, FullBleed(터치존/비네트) vs SafeArea(HUD) 분리 마운트, `OnboardingTutorialUiView` 초기화/시작(샌드박스 스킵) & `SettingsDialogUiView` 튜토리얼 리셋 콜백 배선**, Phase 2 `FileUnifiedSaveStorage` + `ExpeditionPartyBuilder`, 카메라/사운드/성좌/대장간/HUD 라이프사이클 총괄 |
 | `ExpeditionPartyBuilder.cs` | `ExpeditionPartyBuilder` | 🌟 **Phase 2 3영웅 원정대 빌더**: 선택 시작 리더 + 해금 동료(Act 2는 3영웅 전원 해금) 기반 `ExpeditionParty`, `PartySwitchController`, `PartyHudView`, `CompanionManagerView` 일괄 생성 및 배선 |
 | `FileUnifiedSaveStorage.cs` | `FileUnifiedSaveStorage` | 🌟 **Phase 2 원자적 파일 저장소** (`Assets/src/HappyShoot.View/Save/`): `persistentDataPath/happyshoot_save.json` `.tmp ➔ .bak ➔ replace` 무손실 쓰기, 손상 시 `.bak` 자동 복구, 최초 실행 시 기존 PlayerPrefs 3종 세이브 자동 마이그레이션 |
 
@@ -35,19 +35,19 @@
 | :--- | :--- | :--- | :--- |
 | **Player** | `PlayerView.cs` | `PlayerView` | 플레이어 외형 3단 분기, **🌟 Phase 2 `BindPartyEntity(PlayerEntity)` 실시간 리더 스위칭 바인딩**, 스마트 하이브리드 시선 질주/조준, 스케일 비례 무기/손 동기화, 걷기 바운스, 대검 스윙 궤적, 레이어링 및 피격 위임 분리 |
 | | `PartySwitchController.cs` | `PartySwitchController` | 🌟 **Phase 2 3영웅 리더 스위칭 입력 컨트롤러**: New Input System `1`/`2`/`3`/`Tab` + 게임패드 `LB`/`RB` 전환, 일시정지/횡스크롤/마차탈출 시 자동 입력 가드 |
-| | `PartyHudView.cs` | `PartyHudView` | 🌟 **Phase 2 3영웅 파티 초상화 HUD (No-Blur, 0-GC)**: 클릭·터치로 즉시 리더 교대, HP/교대 쿨다운/부활 카운트다운 표시, 태그-인 시그니처 스킬 & 3초 시너지 버프 배너 출력 |
+| | `PartyHudView.cs` | `PartyHudView` | 🌟 **Phase 2~3 3영웅 파티 초상화 HUD (TMP + 스프라이트 아이콘, 96×74 터치 타겟, SafeArea, No-Blur, 0-GC)**: 클릭·터치로 즉시 리더 교대, HP/교대 쿨다운/부활 카운트다운 표시, 태그-인 시그니처 스킬 & 3초 시너지 버프 배너 출력 |
 | | `PlayerHitFeedbackView.cs` | `PlayerHitFeedbackView` | 💥 피격 피드백(Juice): 화이트$\rightarrow$크림슨 레드 2단계 플래시, 스쿼시&바운스 찌그러짐, 펀치 미세 카메라 셰이크, 0-GC 2.5D 도트 피격 스파크 |
 | | `PlayerDamageVignetteView.cs` | `PlayerDamageVignetteView` | 🩸 외곽 피격 비네트 UI: 피격 시 붉은 펄스 페이드아웃, HP 30% 이하 시 심장 박동 경고, Blur 배제 0-GC 절차적 Radial Gradient 1 DrawCall |
 | | `PlayerHealthBarView.cs` | `PlayerHealthBarView` | 머리 위 오버헤드 미니 체력바 (SpriteRenderer 기반 0-할당, sortingOrder 20/21, 샌드박스 크기 조절 연동) |
 | | `PlayerInputHandler.cs` | `PlayerInputHandler` | New Input System 기반 WASD/터치 이동 입력 수신 및 도메인 전달, 일시정지(`Time.timeScale=0`) 시 인게임 입력 완전 차단 및 Unpause/팝업 닫힘 시 Spacebar 대시·점프 오발동 방지 액션 억제 시스템(`SuppressActionInputs`) 내장 |
 | | `WizardWeaponPlacementHelper.cs` | `WizardWeaponPlacementHelper` | 🧙‍♂️ 마법사 소매/장갑 기준 정밀 손 좌표(±0.28m, -0.16m), 캐릭터 스케일 배율 연동 손-지팡이 1:1 결합 스냅, 캐스팅 펄스 리프트, flipX 및 소팅오더(등 뒤 15 / 앞손 17) 완전 제어 |
 | **Companions**| `CompanionView.cs` | `CompanionView` | AI 동료 시각화 및 전투 AI: 캐릭터 스케일(_charScaleMultiplier) 비례 손 위치 및 무기 크기 실시간 동기화, 마법사 하위/몬스터 상위 레이어링(몸체 sortingOrder=12, 무기 11/13), 샌드박스 쿨다운/데미지 실시간 연동, 다중 스킬 순차 발동, 6m 정속 재합류, 젤리 보빙, 횡스크롤 독립 보행 및 동적 발판 높이 추적, **🌟 Act 2 전술 지휘 AI(수호 모드 시 코어 방어 진지 앵커링, 자폭 고블린/공성 골렘 최우선 요격 가중치, 코어 부재 시 자동 돌격 폴백)** |
-| | `CompanionSpeechBubbleView.cs` | `CompanionSpeechBubbleView` | 🌟 **동료 머리 위 전술 말풍선 뷰**: 전술 전환 시 1.8초간 머리 위에 0-GC 절차적 둥근 배경과 함께 역동적 대사("코어는 내가 지킨다!", "자유 사격 개시!" 등) 팝인 펀치 스케일 및 페이드아웃 출력 |
+| | `CompanionSpeechBubbleView.cs` | `CompanionSpeechBubbleView` | 🌟 **동료 머리 위 전술 말풍선 뷰 (Phase 3 World-Space `TextMeshPro` + `HappyShootKR_SDF`)**: 전술 전환 시 1.8초간 머리 위에 0-GC 절차적 둥근 배경과 함께 역동적 대사 팝인 펀치 스케일 및 페이드아웃 출력 |
 | | `CompanionSlashEffect.cs` | `CompanionSlashEffect` | ⚔️ 전사 동료 대검 스윙 회전 및 절차적 슬래시 궤적 호(SlashArc) 비주얼 이펙트 전담 컴포넌트 |
 | | `CompanionManagerView.cs` | `CompanionManagerView` | AI 동료 생명주기 관리: **🌟 Phase 2 `SetWizardActive` 및 `SyncWithActiveLeader`로 전사/궁수 리더 시 마법사 AI 동료 합류**, `CompanionRewardSyncEvent` 실시간 동기화 |
 | | `CompanionSkillExecutor.cs` | `CompanionSkillExecutor` | 동료 스킬 실행 및 VFX 전담: 전사·궁수 + **🌟 Phase 2 마법사 AI(화염구/블리자드/연쇄번개) 스킬 비주얼 연동** |
 | | `CompanionSelectPreviewHelper.cs` | `CompanionSelectPreviewHelper` | 메인 메뉴 3인 원정대 프리뷰: **🌟 Phase 2 해금 영웅 카드 클릭으로 시작 리더 선택 + 선택 하이라이트**, 미해금 시 실루엣 + 락 뱃지 |
-| | `CompanionTacticsButtonView.cs` | `CompanionTacticsButtonView` | 🌟 **인게임 HUD 원터치 전술 전환 버튼**: 화면 우측 하단 배치, PC [T] 키 입력 감지, 돌격(오렌지)/수호(사이언) 테마 실시간 전환, 펀치 스케일 애니메이션, 0-GC 원형 절차적 테두리 스프라이트 |
+| | `CompanionTacticsButtonView.cs` | `CompanionTacticsButtonView` | 🌟 **인게임 HUD 원터치 전술 전환 버튼 (Phase 3: 88×88 엄지 친화 터치 타겟, TMP + 전용 `Image` 아이콘, PC/모바일 자동 프롬프트)**: 화면 우측 하단 SafeArea 배치, PC `[T]` 키 입력 감지, 돌격/수호 테마 실시간 전환 |
 | **Sprites** | `HeroSpriteHelper.cs` | `HeroSpriteHelper` | 고화질 9방향 스프라이트 우선 로드 및 32x32 치비 3영웅 절차적 픽셀아트 폴백 |
 | | `CustomHeroSpriteLoader.cs` | `CustomHeroSpriteLoader` | 고해상도 커스텀 영웅 스프라이트 4단계 안전 로더 (전사 PPU 520f, 궁수 PPU 400f, 마법사 PPU 450f, `FilterMode.Point`) |
 
@@ -114,10 +114,16 @@
 
 ---
 
-### 5. UI, HUD & Navigation
+### 5. UI, HUD & Navigation (Phase 3: TMP Korean SDF + 4-Tier Master Canvas + SafeArea + 52 Sprite Icons)
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Main Menu** | `CharacterSelectUiView.cs` | `CharacterSelectUiView` | 🧙‍♂️ 메인 메뉴: **🌟 Phase 2 클릭형 시작 리더 선택(마법사/전사/궁수), "🏛️ 원정대 공용강화" `MetaShopUiView` 버튼 부활, "[🏰 Act 2 (3영웅 출격)]"**, 시작 마법 선택기, 성좌 스킬트리 자동 해금, Dev/Sandbox 프로덕션 격리 |
+| **UI Core (Phase 3)** | `UiCanvasManager.cs` | `UiCanvasManager`, `UiLayer` | 🌟 **Phase 3 4계층 마스터 `ScreenSpaceOverlay` Canvas 통합 관리자** (`Assets/src/HappyShoot.View/UI/Core/`): `Hud(10)` / `Popup(100)` / `Overlay(200)` / `System(300, Raycaster 미부착)` 4개 Canvas만 생성, `FullBleedRoot` vs `SafeAreaRoot` 분리, `Mount(priority)` 정렬, `CreateModalRoot()`, 에디터/개발 빌드 노치 시뮬레이터 2px 시안 가이드 프레임 (Zero Blur) |
+| | `SafeAreaFitter.cs` | `SafeAreaFitter` | 🌟 **Phase 3 0-GC `Screen.safeArea` 피터**: 해상도·오리엔테이션·`SafeAreaSimPreset` 변경 시에만 앵커 재계산, 노치/펀치홀/홈바 회피 자동 적용 |
+| | `UiTextFactory.cs` | `UiTextFactory` | 🌟 **Phase 3 `TextMeshProUGUI` / `TextMeshPro` 통합 팩토리**: `HappyShootKR_SDF` + `HappyShootKR_SDF_Outline.mat` 공유 머티리얼 + `HappyShootIcons_SpriteAsset` 자동 연결 및 `UiIconRichText.Format` 일괄 적용 |
+| | `UiIconCatalogAsset.cs` / `UiIconProvider.cs` / `UiIconRichText.cs` | `UiIconCatalogAsset`, `UiIconProvider`, `UiIconRichText` | 🌟 **Phase 3 52종 판타지 UI 아이콘 시스템**: `Atlas_UiIcons.spriteatlasv2` / `UiIconCatalog.asset` O(1) 단독 `Sprite` 캐시 및 메모이제이션 기반 인라인 `<sprite name="...">` 리치텍스트 포매터 |
+| | `InputDevicePromptHelper.cs` | `InputDevicePromptHelper` | 🌟 **Phase 3 보너스 ① PC↔모바일 입력 프롬프트 자동 전환기**: 키보드/마우스 vs 터치 입력 실시간 감지 및 HUD·튜토리얼·레벨업·전술·보물상자 안내 문구 자동 스왑 |
+| | `OnboardingTutorialUiView.cs` | `OnboardingTutorialUiView` | 🌟 **Phase 3 비차단 30초 4단계 온보딩 튜토리얼 뷰**: Layer 2 Overlay 상단 비차단 카드(이동➔대시➔리더교대➔전술전환), PC/모바일 자동 문구, 진행도 바, 건너뛰기 버튼, 0-GC Update, Zero Blur |
+| **Main Menu** | `CharacterSelectUiView.cs` | `CharacterSelectUiView` | 🧙‍♂️ 메인 메뉴 (Layer 1 Popup + TMP + SafeArea): 클릭형 시작 리더 선택(마법사/전사/궁수), 원정대 공용강화 `MetaShopUiView`, Act 2 3영웅 출격, 시작 마법 선택기, Dev/Sandbox 프로덕션 격리 |
 | | `StartSkillSelectorView.cs` | `StartSkillSelectorView` | 🔮 시작 기본 마법 3종(화염구/블리자드/연쇄번개) 선택기 (선택 테두리 하이라이트, 스킬 설명 실시간 갱신, PlayerPrefs 기억) |
 | **In-Game HUD** | `InGameHudView.cs` | `InGameHudView` | 메인 HUD 매니저: 하단 3단 EXP/스킬/HP 바 + 좌측 **6슬롯 패시브 리스트(Phase 2 상한 및 `passive_ring`/`passive_ignition`/`passive_overcharge` 라벨 교정)** & 실시간 수치 |
 | | `InGameHudBuilder.cs` | `InGameHudBuilder` | 절차적 메인 HUD UI 팩토리 빌더 (`MaxPassiveSlots = 6`) |
@@ -126,18 +132,18 @@
 | | `HudSpriteHelper.cs` | `HudSpriteHelper` | 10칸 분할 EXP 프레임, 다이아몬드 레벨 뱃지, 골드 스킬 보더, 투구 엠블럼 생성기 |
 | | `AimReticleView.cs` | `AimReticleView` | 최상위 Canvas Overlay 기반 조준선: 마우스 능동 조작 감지, 유휴 시 페이드아웃, 클릭 펄스 |
 | | `ReticleSpriteHelper.cs` | `ReticleSpriteHelper` | 네온 라임-그린 십자선 과녁 링 픽셀아트 생성기 |
-| **Modals & Popups**| `LevelUpUiView.cs` | `LevelUpUiView` | 대형 카드 3지선다 보상 선택 UI: **🌟 Phase 2 인런 골드 리롤 버튼(50/100/150G, 최대 3회, 단축키 `[R]`)**, UiScale 안전 클램핑(280x420), 숫자키 1/2/3 및 클릭 즉시 선택 |
+| **Modals & Popups**| `LevelUpUiView.cs` | `LevelUpUiView` | 대형 카드 3지선다 보상 선택 UI (**🌟 Phase 3 `LevelUpQueue` 무손실 다중 레벨업 큐 연동, 상단 남은 레벨업 뱃지 `대기 +N`, `chest_popup` 활성 중 자동 지연, 0.15s 키 디바운스, 연속 팝업 무깜빡임 전환, TMP + 스프라이트 아이콘 + PC/모바일 프롬프트**), Phase 2 인런 골드 리롤(50/100/150G, `[R]`) |
 | | `TreasureChestView.cs` | `TreasureChestView` | 황금 보물상자 필드 렌더링 및 펄스 반짝임 |
 | | `TreasureChestManagerView.cs`| `TreasureChestManagerView`| 보물상자 매니저 업데이트 및 뷰 풀링 |
 | | `TreasureChestPopupView.cs` | `TreasureChestPopupView` | 보물상자 개봉 시 대형 카드 다이얼로그 (Space/Enter/클릭 수령, 오픈 직후 0.2초 키 디바운스 및 닫힘 시 Space 대시 연계 오발동 방지 `PlayerInputHandler.SuppressActionInputs` 연동) |
 | | `EvolutionPopupView.cs` | `EvolutionPopupView` | 스킬 진화 성공 시 상단 등장 축하 배너 팝업 |
-| | `DamageTextView.cs` | `DamageTextManagerView`, `DamageTextView` | 이벤트 기반 무할당 64개 풀링 대미지 텍스트, 크리티컬 대각선 틸트(-12°) 및 1.45x 펀치 바운스 |
+| | `DamageTextView.cs` | `DamageTextManagerView`, `DamageTextView` | 이벤트 기반 무할당 64개 풀링 **Phase 3 World-Space `TextMeshPro` + `HappyShootDamage_SDF`** 대미지 텍스트, 크리티컬 대각선 틸트(-12°) 및 1.45x 펀치 바운스 |
 | | `DamageColorPalette.cs` | `DamageColorPalette` | 일반(순백색), 불(화염주황), 얼음(빙결시안), 전기(네온옐로우), 크리티컬(골드) 고대비 색상 정의 |
-| | `DamageFontHelper.cs` | `DamageFontHelper` | Impact, Arial Black, Segoe UI Black, Malgun Gothic Bold 등 게이밍 볼드 서체 동적 로더 |
+| | `DamageFontHelper.cs` | `DamageFontHelper` | 🌟 **Phase 3 번들 `HappyShootDamage_SDF` (`Pretendard-ExtraBold` 512×512 SDF) 로더** (OS 동적 폰트 의존성 완전 제거) |
 | | `DamageNumberCache.cs` | `DamageNumberCache` | 0~3000 정수 문자열("1,428", "1,428!") 사전 캐싱으로 GC Alloc 0 달성 메모이제이션 캐시 |
 | | `DamageTextOutline.shader` | `HappyShoot/DamageTextOutline` | 폰트 텍스처 8방향 팽창 1-Pass 블랙 아웃라인 셰이더 (배경 무관 극강의 시인성 보장) |
 | | `PauseMenuUiView.cs` | `PauseMenuUiView` | ESC 일시정지 다이얼로그 (계속하기, 환경설정, 다시시작, 종료) |
-| | `SettingsDialogUiView.cs` | `SettingsDialogUiView` | 3개 탭 환경설정 다이얼로그 (자동/수동조준, 볼륨, UI스케일, 화면 진동, **🌟 Phase 1 타격 히트스톱 On/Off 토글**) |
+| | `SettingsDialogUiView.cs` | `SettingsDialogUiView` | 3개 탭 환경설정 다이얼로그 (Layer 2 Overlay + TMP + SafeArea, Zero Blur): 자동/수동조준, 볼륨, UI스케일, 화면 진동, 히트스톱 토글 + **🌟 Phase 3 보너스 ② 에디터/개발 빌드 SafeArea 노치 시뮬레이터 프리셋 토글 + 보너스 ③ `"튜토리얼 다시 보기"` 리셋 버튼** |
 | | `GameOverResultUiView.cs` | `GameOverResultUiView` | 사망(Game Over) 시 영구 상점 차단, 재도전 및 3보스 클리어 룰 안내 |
 | | `StageVictoryUiView.cs` | `StageVictoryUiView` | 🏆 최종 스테이지 승리 전용 UI (Canvas Overlay sortingOrder 120), **🌟 Phase 2 단일 골드 지갑 중복 적립 방지**, 영구 성장 & 스킬 트리 개방 |
 | | `CompanionUnlockPopupView.cs` | `CompanionUnlockPopupView` | 🎉 1·2회차 보스 격파 시 신규 동료(전사/궁수) 영입 축하 전용 '짜잔!' 모달 팝업 (대형 도트 아바타 & 팡파레) |
@@ -205,7 +211,7 @@
 | | `SortingLayerHelper.cs` | `SortingLayerHelper` | 🌟 **Phase 1 6단계 Sorting Layer(`Background`/`GroundDecal`/`Drops`/`Actors`/`VfxProjectiles`/`WorldUi`) 캐싱 & 5cm 정밀도 0-GC Y-Sorting 계산기** |
 | | `HitFlashMaterialHelper.cs` + `SpriteUnlitHitFlash.shader` | `HitFlashMaterialHelper` | 🌟 **Phase 1 LDR 전용 0-GC 피격 플래시**: URP HDR OFF 환경에서도 선명한 순백/황금 플래시 출력 (`MaterialPropertyBlock` 공유 머티리얼) |
 | | `ArtPackCatalogAsset.cs` + `SpriteAtlasProvider.cs` | `ArtPackCatalogAsset`, `SpriteAtlasProvider` | 🌟 **Phase 1 2D 아트 팩 카탈로그 & 아틀라스 파사드**: 4대 `SpriteAtlas` v2 (`Atlas_Characters`, `Atlas_Monsters`, `Atlas_SkillsVfx`, `Atlas_WorldDrops`) + 71 스프라이트 원클릭 스왑 & 프로덕션 `File.ReadAllBytes` 제거 |
-| | `FontHelper.cs` | `FontHelper` | 시스템 한국어 폰트 캐싱 및 폴백 제공 유틸리티 |
+| | `FontHelper.cs` | `FontHelper` | 🌟 **Phase 3 번들 한국어 SDF 폰트 로더**: `HappyShootKR_SDF` (`Pretendard-Bold` 1024×1024, 642 글리프), 공유 1-Pass 아웃라인 머티리얼(`HappyShootKR_SDF_Outline.mat`), `HappyShootIcons_SpriteAsset` 캐싱 (OS 폰트 의존성 0) |
 | | `WarriorSkillSpriteHelper.cs` / `WizardSpriteHelper.cs` | `WarriorSkillSpriteHelper`, `WizardSpriteHelper` | 전사/마법사 스킬 및 VFX 절차적 스프라이트 캐시 헬퍼 |
 | **Gems & FX** | `ExpGemView.cs` / `GemStoneView.cs` | `ExpGemView`, `GemManagerView`, `GemStoneView`, `GemStoneManagerView` | 경험치 보석·영구 보석 3종 풀링 및 자석 흡수 프레젠테이션 뷰 (`Drops` 레이어) |
 | | `BloodEaterManagerView.cs` / `BossLaserBeamManagerView.cs` / `ArcaneExplosionManagerView.cs` | 각 스킬/보스 VFX 매니저 | 흡혈 참격 VFX, 보스 레이저 빔(`VfxProjectiles`, 발사 펀치/쉐이크), 구형 호환 스텁 |
@@ -217,7 +223,7 @@
 | | `CameraFollowView.cs` | `CameraFollowView` | 🌟 **Phase 1 드리프트 완전 분리 카메라**: `_basePosition` / `_shakeOffset` / `_kickOffset` 분리, `unscaledDeltaTime` `trauma²` Perlin 쉐이크, 방향성 킥(`TriggerDirectionalKick`), `SnapToTarget()`, **보너스: 보스 처치 드라마틱 줌 펀치(`TriggerZoomPunch`)** |
 | **Mobile** | `TouchJoystickView.cs` | `TouchJoystickView` | 📱 모바일 순수 플로팅 가상 터치 조이스틱: 손 뗄 시 100% 은닉, 터치 시 동적 생성, PC 마우스 간섭 차단 |
 | | `TouchJoystickSpriteHelper.cs` | `TouchJoystickSpriteHelper` | 조이스틱 베이스 링(160x160) & 노브(64x64) 절차적 생성 헬퍼 |
-| | `MobilePauseButtonView.cs` | `MobilePauseButtonView` | 모바일 우측 상단 인게임 터치 전용 일시정지 [⏸] 버튼 |
+| | `MobilePauseButtonView.cs` | `MobilePauseButtonView` | 모바일 우측 상단 SafeArea 인게임 터치 전용 일시정지 버튼 (**Phase 3: 68×68 엄지 친화 타겟 + TMP/스프라이트 아이콘**) |
 
 ### 9. Side-Scrolling Dimension Corridor Mode (3rd Clear Secret Mode)
 | 파일명 | 주요 컴포넌트 / 헬퍼 | 설명 |
@@ -239,7 +245,7 @@
 
 - [BossSpriteHelper.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/BossSpriteHelper.cs): Phase 1~3 삼대 보스(Boss1 마그마 로드, Boss2 거미/비룡, Boss3 리치킹) 스프라이트 로딩 전담 헬퍼
 - [CustomResourceSpriteLoader.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Utils/CustomResourceSpriteLoader.cs): 보석류(루비/에메랄드/자수정), 경험치 구슬(Exp1/Exp2), 황금 코인, 차원 포탈(`Portal/portal.png`), 자석 오브(`VacuumOrb/vacuum_orb.png`) 고화질 스프라이트 로딩 전담 헬퍼
-- [PlayerDashController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashController.cs): 플레이어 대시 물리(Ease-Out 감속 곡선), 쿨타임 제어, 고스트 트레일 잔상 스폰 전담 컨트롤러
+- [PlayerDashController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashController.cs): 플레이어 대시 물리(Ease-Out 감속 곡선), 쿨타임 제어, 고스트 트레일 잔상 스폰 및 **Phase 3 온보딩 튜토리얼 연동 `OnDashed` 이벤트** 발행 컨트롤러
 - [PlayerDashGhostTrail.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashGhostTrail.cs): 대시 이동 시 생성되는 반투명 고스트 트레일 잔상 페이드아웃 뷰 컴포넌트
 - [PlayerDashChargeIndicatorView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Player/PlayerDashChargeIndicatorView.cs): 캐릭터 머리 위 대시 충전 점(살짝 푸른빛 하얀 점 1~3개) 부유 인디케이터 (고깔모자 팁 겹침 방지 최적 Y=1.45m 배치)
 - [MobileDashTouchZoneView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/MobileDashTouchZoneView.cs): 모바일 화면 우측 45% 전역 터치존: 탑다운 모드에서는 대시(Dash), 횡스크롤 모드에서는 점프(Jump)로 동적 전환 트리거

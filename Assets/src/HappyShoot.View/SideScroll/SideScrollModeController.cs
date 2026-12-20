@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Session;
@@ -8,6 +9,7 @@ using HappyShoot.View.Companion;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.UI;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.SideScroll
@@ -47,7 +49,7 @@ namespace HappyShoot.View.SideScroll
 
         // UI elements
         private GameObject _hudGo;
-        private Text _distanceText;
+        private TMP_Text _distanceText;
         private Image _progressBarFill;
 
         public GameSessionEntity GameSession => _gameSession;
@@ -181,15 +183,15 @@ namespace HappyShoot.View.SideScroll
 
         private void BuildHud()
         {
-            _hudGo = new GameObject("SideScrollHUD");
-            var canvas = _hudGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 80;
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
 
-            var scaler = _hudGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            _hudGo.AddComponent<GraphicRaycaster>();
+            _hudGo = new GameObject("SideScrollHUD", typeof(RectTransform));
+            var hudRt = _hudGo.GetComponent<RectTransform>();
+            hudRt.anchorMin = Vector2.zero;
+            hudRt.anchorMax = Vector2.one;
+            hudRt.offsetMin = Vector2.zero;
+            hudRt.offsetMax = Vector2.zero;
+            canvasMgr.Mount(UiLayer.Hud, hudRt, subPriority: 50, insideSafeArea: true);
 
             // Banner Container
             var bannerGo = new GameObject("Banner");
@@ -198,8 +200,8 @@ namespace HappyShoot.View.SideScroll
             bannerRt.anchorMin = new Vector2(0.5f, 1f);
             bannerRt.anchorMax = new Vector2(0.5f, 1f);
             bannerRt.pivot = new Vector2(0.5f, 1f);
-            bannerRt.anchoredPosition = new Vector2(0f, -25f);
-            bannerRt.sizeDelta = new Vector2(620f, 75f);
+            bannerRt.anchoredPosition = new Vector2(0f, -64f);
+            bannerRt.sizeDelta = new Vector2(640f, 66f);
 
             var bannerBg = bannerGo.AddComponent<Image>();
             bannerBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -209,20 +211,10 @@ namespace HappyShoot.View.SideScroll
             outline.effectColor = new Color(0.6f, 0.2f, 1f, 0.8f);
             outline.effectDistance = new Vector2(2f, -2f);
 
-            // Title / Distance Text
-            var titleGo = new GameObject("DistanceText");
-            titleGo.transform.SetParent(bannerGo.transform, false);
-            var titleRt = titleGo.AddComponent<RectTransform>();
-            titleRt.anchorMin = Vector2.zero;
-            titleRt.anchorMax = Vector2.one;
-            titleRt.sizeDelta = Vector2.zero;
-
-            _distanceText = titleGo.AddComponent<Text>();
-            _distanceText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _distanceText.fontSize = 20;
-            _distanceText.alignment = TextAnchor.MiddleCenter;
-            _distanceText.color = Color.white;
-            _distanceText.text = "🌀 [차원 돌파]: 0m / 300m (⚡ 마법 오버드라이브 가동!)";
+            _distanceText = UiTextFactory.CreateStretch(
+                bannerGo.transform, "DistanceText",
+                $"{UiIconRichText.Tag(UiIconRichText.Portal)} [차원 돌파]: 0m / 300m ({UiIconRichText.Tag(UiIconRichText.Lightning)} 마법 오버드라이브 가동!)",
+                18f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
             // Progress Bar Under Banner
             var barBgGo = new GameObject("ProgressBarBg");
@@ -264,11 +256,13 @@ namespace HappyShoot.View.SideScroll
             }
             else if (_distanceText != null)
             {
-                string lifeIcons = _currentLives >= 2 ? "❤️❤️" : "❤️💔";
+                string heart = UiIconRichText.Tag(UiIconRichText.Heart);
+                string broken = UiIconRichText.Tag(UiIconRichText.HeartBroken);
+                string lifeIcons = _currentLives >= 2 ? $"{heart}{heart}" : $"{heart}{broken}";
                 if (_currentDistance >= TargetDistance)
-                    _distanceText.text = $"⚔️ [{lifeIcons} 차원의 핵 출현!] 차원 핵을 파괴하여 탈출하세요!";
+                    _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Sword)} [{lifeIcons} 차원의 핵 출현!] 차원 핵을 파괴하여 탈출하세요!";
                 else
-                    _distanceText.text = $"🌀 [{lifeIcons} 차원 돌파]: {_currentDistance:F0}m / {TargetDistance:F0}m (⚡ 쿨다운 -50% 폭주!)";
+                    _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Portal)} [{lifeIcons} 차원 돌파]: {_currentDistance:F0}m / {TargetDistance:F0}m ({UiIconRichText.Tag(UiIconRichText.Lightning)} 쿨다운 -50% 폭주!)";
             }
 
             if (_progressBarFill != null)
@@ -283,17 +277,18 @@ namespace HappyShoot.View.SideScroll
             if (_distanceText != null && _currentLives == 1)
             {
                 _bannerOverrideTimer = 2.0f;
-                _distanceText.text = "⚠️ [차원 틈새 추락!] 시공간 마법으로 부활! (남은 생명: ❤️💔 - 1번 더 떨어지면 탈락!)";
+                string lifeIcons = $"{UiIconRichText.Tag(UiIconRichText.Heart)}{UiIconRichText.Tag(UiIconRichText.HeartBroken)}";
+                _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Warning)} [차원 틈새 추락!] 시공간 마법으로 부활! (남은 생명: {lifeIcons} - 1번 더 떨어지면 탈락!)";
             }
         }
 
         private void OnChasmEliminated()
         {
-            Debug.Log("[SideScrollModeController] 💀 2nd Chasm Fall! Player Eliminated from Dimension Run!");
+            Debug.Log("[SideScrollModeController] 2nd Chasm Fall! Player Eliminated from Dimension Run!");
             if (_distanceText != null)
             {
                 _bannerOverrideTimer = 2.5f;
-                _distanceText.text = "💀 [차원 추락 탈락!] 차원 돌파에 실패했습니다...";
+                _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Skull)} [차원 추락 탈락!] 차원 돌파에 실패했습니다...";
             }
 
             _playerView?.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.PlayerHurt, 1.4f));
@@ -302,12 +297,12 @@ namespace HappyShoot.View.SideScroll
 
         private void OnVoidCoreDefeated()
         {
-            Debug.Log("[SideScrollModeController] 🏆 Void Core Defeated! Triggering Final True Victory!");
+            Debug.Log("[SideScrollModeController] Void Core Defeated! Triggering Final True Victory!");
 
             if (_distanceText != null)
             {
                 _bannerOverrideTimer = 2.5f;
-                _distanceText.text = "🎉 [차원 정복 성공!] 황금빛 탈출 포탈이 열렸습니다!";
+                _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Trophy)} [차원 정복 성공!] 황금빛 탈출 포탈이 열렸습니다!";
             }
 
             // Cleanup side scroll mode after small delay

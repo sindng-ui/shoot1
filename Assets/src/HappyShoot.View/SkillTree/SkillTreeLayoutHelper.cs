@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Progression;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.SkillTree
@@ -81,17 +82,23 @@ namespace HappyShoot.View.SkillTree
 
         public static string GetCentralHubLabel(CharacterClassType classType) => classType switch
         {
-            CharacterClassType.Warrior => "🛡️\n전사 성좌",
-            CharacterClassType.Ranger => "🏹\n궁수 성좌",
-            _ => "🔮\n마력 코어"
+            CharacterClassType.Warrior => $"{UiIconRichText.Tag(UiIconRichText.Warrior)}\n전사 성좌",
+            CharacterClassType.Ranger => $"{UiIconRichText.Tag(UiIconRichText.Ranger)}\n궁수 성좌",
+            _ => $"{UiIconRichText.Tag(UiIconRichText.Gem)}\n마력 코어"
         };
 
-        public static (string fire, string ice, string lightning) GetSectorLabels(CharacterClassType classType) => classType switch
+        public static (string fire, string ice, string lightning) GetSectorLabels(CharacterClassType classType)
         {
-            CharacterClassType.Warrior => ("🔥 인페르노 광전사", "❄️ 서리 기사", "⚡ 폭풍 투사"),
-            CharacterClassType.Ranger => ("🔥 불사조 사수", "❄️ 서리 사냥꾼", "⚡ 번개 명사수"),
-            _ => ("🔥 인페르노 화염 대마법사", "❄️ 절대영도 빙결 비전", "⚡ 폭풍현자 전격 비전")
-        };
+            string f = UiIconRichText.Tag(UiIconRichText.Fire);
+            string i = UiIconRichText.Tag(UiIconRichText.Ice);
+            string l = UiIconRichText.Tag(UiIconRichText.Lightning);
+            return classType switch
+            {
+                CharacterClassType.Warrior => ($"{f} 인페르노 광전사", $"{i} 서리 기사", $"{l} 폭풍 투사"),
+                CharacterClassType.Ranger => ($"{f} 불사조 사수", $"{i} 서리 사냥꾼", $"{l} 번개 명사수"),
+                _ => ($"{f} 인페르노 화염 대마법사", $"{i} 절대영도 빙결 비전", $"{l} 폭풍현자 전격 비전")
+            };
+        }
 
         private static int GetBranchStep(string id)
         {

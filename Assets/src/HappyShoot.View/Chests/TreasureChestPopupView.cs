@@ -1,29 +1,30 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Leveling;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Chests
 {
     /// <summary>
-    /// Glorious celebratory popup opened when a player collects a treasure chest from boss/elites.
-    /// Displays awarded skills with large 80x80 icons, clear readable Korean descriptions,
-    /// bonus gold, and instant resume on Space/Enter/Click.
-    /// Strictly modular and under 500 lines.
+    /// Celebratory treasure chest popup mounted on UiLayer.Popup (1920x1080, FullBleed Backdrop + SafeArea Content).
+    /// Uses TextMeshProUGUI, crisp sprite icons, dynamic PC/Mobile confirm prompt, and 0.20s input debounce.
     /// </summary>
     public class TreasureChestPopupView : MonoBehaviour
     {
         [Header("UI References")]
         [SerializeField] private GameObject _panelRoot;
-        [SerializeField] private Text _bonusGoldText;
+        [SerializeField] private TMP_Text _bonusGoldText;
         [SerializeField] private Transform _rewardCardsContainer;
         [SerializeField] private Button _confirmButton;
 
         private readonly List<GameObject> _spawnedCardObjects = new List<GameObject>(4);
         private EventBus _eventBus;
+        private TMP_Text _confirmButtonText;
         private float _openUnscaledTime = 0f;
 
         public void Initialize(EventBus eventBus)
@@ -35,34 +36,40 @@ namespace HappyShoot.View.Chests
             {
                 _eventBus.Subscribe<TreasureChestOpenedEvent>(OnChestOpened);
             }
+            InputDevicePromptHelper.OnTouchModeChanged += OnInputModeChanged;
 
-            if (_panelRoot != null)
+            if (_panelRoot != null) _panelRoot.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_eventBus != null) _eventBus.Unsubscribe<TreasureChestOpenedEvent>(OnChestOpened);
+            InputDevicePromptHelper.OnTouchModeChanged -= OnInputModeChanged;
+        }
+
+        private void OnInputModeChanged(bool _)
+        {
+            if (_confirmButtonText != null)
             {
-                _panelRoot.SetActive(false);
+                string star = UiIconRichText.Tag(UiIconRichText.Star);
+                _confirmButtonText.text = $"{star} {InputDevicePromptHelper.ConfirmHint} {star}";
             }
         }
 
-        private void OnChestOpened(TreasureChestOpenedEvent evt)
-        {
-            ShowChestPopup(evt.Rewards, evt.BonusGold);
-        }
+        private void OnChestOpened(TreasureChestOpenedEvent evt) => ShowChestPopup(evt.Rewards, evt.BonusGold);
 
         public void ShowChestPopup(IReadOnlyList<SkillRewardOption> rewards, int bonusGold)
         {
             EnsureUiElements();
-
-            if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(true);
-            }
-
+            if (_panelRoot != null) _panelRoot.SetActive(true);
             _openUnscaledTime = Time.unscaledTime;
 
             if (_bonusGoldText != null)
             {
-                _bonusGoldText.text = $"💰 +{bonusGold} GOLD 획득!";
+                _bonusGoldText.text = $"{UiIconRichText.Tag(UiIconRichText.Gold)} +{bonusGold} GOLD 획득!";
             }
 
+            OnInputModeChanged(InputDevicePromptHelper.IsTouchMode);
             PopulateRewardCards(rewards);
 
             HitStopManager.Instance?.CancelHitStop();
@@ -73,74 +80,63 @@ namespace HappyShoot.View.Chests
         {
             if (_rewardCardsContainer == null) return;
 
-            // Clear previous cards
             for (int i = 0; i < _spawnedCardObjects.Count; i++)
             {
                 if (_spawnedCardObjects[i] != null) Destroy(_spawnedCardObjects[i]);
             }
             _spawnedCardObjects.Clear();
 
-            Font koreanFont = FontHelper.GetKoreanFont();
-
             if (rewards != null && rewards.Count > 0)
             {
                 for (int i = 0; i < rewards.Count; i++)
                 {
-                    var opt = rewards[i];
-                    var cardGo = CreateRewardCardItem(_rewardCardsContainer, opt, koreanFont);
-                    _spawnedCardObjects.Add(cardGo);
+                    _spawnedCardObjects.Add(CreateRewardCardItem(_rewardCardsContainer, rewards[i]));
                 }
             }
             else
             {
-                // Max skills fallback notice
-                var noticeGo = new GameObject("MaxSkillNotice");
+                var noticeGo = new GameObject("MaxSkillNotice", typeof(RectTransform));
                 noticeGo.transform.SetParent(_rewardCardsContainer, false);
-                var noticeRt = noticeGo.AddComponent<RectTransform>();
-                noticeRt.sizeDelta = new Vector2(580f, 100f);
+                noticeGo.GetComponent<RectTransform>().sizeDelta = new Vector2(700f, 120f);
 
-                var txt = noticeGo.AddComponent<Text>();
-                txt.text = "⭐ 모든 스킬이 최고 레벨에 도달했습니다!\n추가 골드와 경험치가 지급되었습니다.";
-                txt.fontSize = 20;
-                txt.fontStyle = FontStyle.Bold;
-                txt.alignment = TextAnchor.MiddleCenter;
-                txt.color = new Color(1f, 0.9f, 0.4f, 1f);
-                txt.font = koreanFont;
+                UiTextFactory.Configure(
+                    noticeGo.AddComponent<TextMeshProUGUI>(),
+                    $"{UiIconRichText.Tag(UiIconRichText.Star)} 모든 스킬이 최고 레벨에 도달했습니다!\n추가 골드와 경험치가 지급되었습니다.",
+                    24f, TextAlignmentOptions.Center, new Color(1f, 0.9f, 0.4f, 1f), FontStyles.Bold);
                 _spawnedCardObjects.Add(noticeGo);
             }
         }
 
-        private GameObject CreateRewardCardItem(Transform parent, SkillRewardOption opt, Font font)
+        private GameObject CreateRewardCardItem(Transform parent, SkillRewardOption opt)
         {
             var cardGo = new GameObject($"RewardCard_{opt.Id}");
             cardGo.transform.SetParent(parent, false);
 
             var rt = cardGo.AddComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(580f, 110f);
+            rt.sizeDelta = new Vector2(700f, 128f);
 
             var le = cardGo.AddComponent<LayoutElement>();
-            le.preferredWidth = 580f;
-            le.preferredHeight = 110f;
-            le.minWidth = 580f;
-            le.minHeight = 110f;
+            le.preferredWidth = 700f;
+            le.preferredHeight = 128f;
+            le.minWidth = 700f;
+            le.minHeight = 128f;
 
             var bgImg = cardGo.AddComponent<Image>();
             bgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            bgImg.color = new Color(0.12f, 0.14f, 0.20f, 0.95f);
+            bgImg.color = new Color(0.12f, 0.14f, 0.20f, 0.96f);
 
             var outline = cardGo.AddComponent<Outline>();
             outline.effectColor = new Color(1f, 0.75f, 0.2f, 0.85f);
             outline.effectDistance = new Vector2(2f, -2f);
 
-            // 1. Icon Frame (Left)
             var iconFrameGo = new GameObject("IconFrame");
             iconFrameGo.transform.SetParent(cardGo.transform, false);
             var iconFrameRt = iconFrameGo.AddComponent<RectTransform>();
             iconFrameRt.anchorMin = new Vector2(0f, 0.5f);
             iconFrameRt.anchorMax = new Vector2(0f, 0.5f);
             iconFrameRt.pivot = new Vector2(0f, 0.5f);
-            iconFrameRt.anchoredPosition = new Vector2(16f, 0f);
-            iconFrameRt.sizeDelta = new Vector2(76f, 76f);
+            iconFrameRt.anchoredPosition = new Vector2(20f, 0f);
+            iconFrameRt.sizeDelta = new Vector2(92f, 92f);
 
             var iconFrameImg = iconFrameGo.AddComponent<Image>();
             iconFrameImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -155,47 +151,22 @@ namespace HappyShoot.View.Chests
             var iconImgRt = iconImgGo.AddComponent<RectTransform>();
             iconImgRt.anchorMin = Vector2.zero;
             iconImgRt.anchorMax = Vector2.one;
-            iconImgRt.sizeDelta = new Vector2(-6f, -6f);
+            iconImgRt.sizeDelta = new Vector2(-8f, -8f);
             var iconImg = iconImgGo.AddComponent<Image>();
             iconImg.sprite = RewardIconHelper.GetOrCreateRewardIcon(opt.Id, size: 80);
             iconImg.preserveAspect = true;
 
-            // 2. Title Text (Top Right)
-            var titleGo = new GameObject("TitleText");
-            titleGo.transform.SetParent(cardGo.transform, false);
-            var titleRt = titleGo.AddComponent<RectTransform>();
-            titleRt.anchorMin = new Vector2(0f, 1f);
-            titleRt.anchorMax = new Vector2(1f, 1f);
-            titleRt.pivot = new Vector2(0f, 1f);
-            titleRt.anchoredPosition = new Vector2(108f, -14f);
-            titleRt.sizeDelta = new Vector2(-124f, 30f);
+            UiTextFactory.Create(
+                cardGo.transform, "TitleText", opt.Title, 25f, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(130f, -16f), new Vector2(-148f, 36f),
+                new Color(1.0f, 0.88f, 0.25f, 1.0f), FontStyles.Bold);
 
-            var titleTxt = titleGo.AddComponent<Text>();
-            titleTxt.text = opt.Title;
-            titleTxt.fontSize = 21;
-            titleTxt.fontStyle = FontStyle.Bold;
-            titleTxt.alignment = TextAnchor.MiddleLeft;
-            titleTxt.color = new Color(1.0f, 0.88f, 0.25f, 1.0f);
-            titleTxt.font = font;
-
-            // 3. Description Text (Bottom Right - Large and clear)
-            var descGo = new GameObject("DescText");
-            descGo.transform.SetParent(cardGo.transform, false);
-            var descRt = descGo.AddComponent<RectTransform>();
-            descRt.anchorMin = new Vector2(0f, 0f);
-            descRt.anchorMax = new Vector2(1f, 1f);
-            descRt.pivot = new Vector2(0f, 0f);
-            descRt.anchoredPosition = new Vector2(108f, -10f);
-            descRt.sizeDelta = new Vector2(-124f, -48f);
-
-            var descTxt = descGo.AddComponent<Text>();
-            descTxt.text = opt.Description;
-            descTxt.fontSize = 17;
-            descTxt.fontStyle = FontStyle.Normal;
-            descTxt.alignment = TextAnchor.UpperLeft;
-            descTxt.color = new Color(0.92f, 0.94f, 0.98f, 1.0f);
-            descTxt.font = font;
-            descTxt.lineSpacing = 1.15f;
+            UiTextFactory.Create(
+                cardGo.transform, "DescText", opt.Description, 20f, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0f),
+                new Vector2(130f, -10f), new Vector2(-148f, -58f),
+                new Color(0.92f, 0.94f, 0.98f, 1.0f), FontStyles.Normal);
 
             cardGo.SetActive(true);
             return cardGo;
@@ -203,22 +174,15 @@ namespace HappyShoot.View.Chests
 
         public void OnConfirmClicked()
         {
-            if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(false);
-            }
+            if (_panelRoot != null) _panelRoot.SetActive(false);
             HitStopManager.Instance?.CancelHitStop();
             TimeScaleManager.PopPause("chest_popup");
-
-            // Suppress player action inputs (dash/jump) so spacebar dismiss doesn't trigger in-game dash
             Player.PlayerInputHandler.SuppressActionInputs(0.15f);
         }
 
         private void Update()
         {
             if (_panelRoot == null || !_panelRoot.activeSelf) return;
-
-            // Minimum debounce of 0.20s so fast Space mashing doesn't skip the popup instantly
             if (Time.unscaledTime - _openUnscaledTime < 0.20f) return;
 
             bool confirm = false;
@@ -234,59 +198,27 @@ namespace HappyShoot.View.Chests
             }
 
             var gamepad = Gamepad.current;
-            if (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame)
-            {
-                confirm = true;
-            }
+            if (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame) confirm = true;
 
-            try
-            {
-                if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) ||
-                    Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Escape) ||
-                    Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Alpha3))
-                {
-                    confirm = true;
-                }
-            }
-            catch { /* Ignore if legacy input disabled */ }
-
-            if (confirm)
-            {
-                OnConfirmClicked();
-            }
+            if (confirm) OnConfirmClicked();
         }
 
         private void EnsureUiElements()
         {
             if (_panelRoot != null) return;
 
-            var canvasGo = new GameObject("ChestPopupCanvas");
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 80;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1440, 810);
-            scaler.matchWidthOrHeight = 1.0f;
-            canvasGo.AddComponent<GraphicRaycaster>();
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
+            _panelRoot = canvasMgr.CreateModalRoot(
+                UiLayer.Popup, "ChestPopupPanel", subPriority: 30,
+                backdropColor: new Color(0.08f, 0.06f, 0.02f, 0.92f),
+                out var safeRoot);
 
-            // Dark golden translucent backdrop
-            _panelRoot = new GameObject("ChestPopupPanel");
-            _panelRoot.transform.SetParent(canvasGo.transform, false);
-            var panelRt = _panelRoot.AddComponent<RectTransform>();
-            panelRt.anchorMin = Vector2.zero;
-            panelRt.anchorMax = Vector2.one;
-            panelRt.sizeDelta = Vector2.zero;
-            var panelImg = _panelRoot.AddComponent<Image>();
-            panelImg.color = new Color(0.08f, 0.06f, 0.02f, 0.92f);
-
-            // Dialog container (Spacious 640x580)
-            var dialogGo = new GameObject("DialogBox");
-            dialogGo.transform.SetParent(_panelRoot.transform, false);
-            var dialogRt = dialogGo.AddComponent<RectTransform>();
+            var dialogGo = new GameObject("DialogBox", typeof(RectTransform));
+            dialogGo.transform.SetParent(safeRoot, false);
+            var dialogRt = dialogGo.GetComponent<RectTransform>();
             dialogRt.anchorMin = new Vector2(0.5f, 0.5f);
             dialogRt.anchorMax = new Vector2(0.5f, 0.5f);
-            dialogRt.sizeDelta = new Vector2(640f, 580f);
+            dialogRt.sizeDelta = new Vector2(780f, 700f);
             var dialogImg = dialogGo.AddComponent<Image>();
             dialogImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             dialogImg.color = new Color(0.16f, 0.13f, 0.08f, 0.98f);
@@ -294,46 +226,53 @@ namespace HappyShoot.View.Chests
             dialogOutline.effectColor = new Color(1.0f, 0.80f, 0.25f, 0.90f);
             dialogOutline.effectDistance = new Vector2(3f, -3f);
 
-            // Title
-            CreateText(dialogGo.transform, "Title", "🎁 보물 상자 개봉! 🎁", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(580f, 40f), new Color(1f, 0.88f, 0.25f, 1f));
+            string chest = UiIconRichText.Tag(UiIconRichText.Chest);
+            UiTextFactory.Create(
+                dialogGo.transform, "Title", $"{chest} 보물 상자 개봉! {chest}", 32f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -40f), new Vector2(700f, 48f),
+                new Color(1f, 0.88f, 0.25f, 1f), FontStyles.Bold, withOutline: true);
 
-            // Gold Text
-            _bonusGoldText = CreateText(dialogGo.transform, "GoldText", "💰 +100 GOLD 획득!", 21, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -80f), new Vector2(580f, 32f), new Color(1f, 0.75f, 0.2f, 1f));
+            _bonusGoldText = UiTextFactory.Create(
+                dialogGo.transform, "GoldText", $"{UiIconRichText.Tag(UiIconRichText.Gold)} +100 GOLD 획득!", 25f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -94f), new Vector2(700f, 38f),
+                new Color(1f, 0.75f, 0.2f, 1f), FontStyles.Bold);
 
-            // Reward Cards Container
-            var containerGo = new GameObject("CardsContainer");
+            var containerGo = new GameObject("CardsContainer", typeof(RectTransform));
             containerGo.transform.SetParent(dialogGo.transform, false);
-            var cRt = containerGo.AddComponent<RectTransform>();
+            var cRt = containerGo.GetComponent<RectTransform>();
             cRt.anchorMin = new Vector2(0.5f, 0.5f);
             cRt.anchorMax = new Vector2(0.5f, 0.5f);
             cRt.pivot = new Vector2(0.5f, 0.5f);
             cRt.anchoredPosition = new Vector2(0f, 10f);
-            cRt.sizeDelta = new Vector2(600f, 360f);
+            cRt.sizeDelta = new Vector2(720f, 430f);
 
             var vlg = containerGo.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 14f;
+            vlg.spacing = 16f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = false;
             vlg.childControlHeight = false;
             vlg.childForceExpandWidth = false;
             vlg.childForceExpandHeight = false;
-
             _rewardCardsContainer = containerGo.transform;
 
-            // Confirm Button with Space/Enter guide
-            _confirmButton = CreateButton(dialogGo.transform, "ClaimBtn", "✨ [ 스페이스 / 클릭 ] 확인 ✨", new Vector2(0f, -240f), new Color(0.95f, 0.70f, 0.15f, 1f), OnConfirmClicked);
+            _confirmButton = CreateButton(
+                dialogGo.transform, "ClaimBtn",
+                $"{UiIconRichText.Tag(UiIconRichText.Star)} {InputDevicePromptHelper.ConfirmHint} {UiIconRichText.Tag(UiIconRichText.Star)}",
+                new Vector2(0f, -290f), new Color(0.95f, 0.70f, 0.15f, 1f), OnConfirmClicked, out _confirmButtonText);
         }
 
-        private Button CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Color btnColor, UnityEngine.Events.UnityAction onClick)
+        private Button CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Color btnColor, UnityEngine.Events.UnityAction onClick, out TMP_Text labelTmp)
         {
-            var btnGo = new GameObject(name);
+            var btnGo = new GameObject(name, typeof(RectTransform));
             btnGo.transform.SetParent(parent, false);
-            var rt = btnGo.AddComponent<RectTransform>();
+            var rt = btnGo.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0.5f);
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = new Vector2(340f, 54f);
+            rt.sizeDelta = new Vector2(440f, 66f);
 
             var img = btnGo.AddComponent<Image>();
             img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -347,29 +286,8 @@ namespace HappyShoot.View.Chests
             btn.targetGraphic = img;
             btn.onClick.AddListener(onClick);
 
-            CreateText(btnGo.transform, "Label", label, 20, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.12f, 0.08f, 0.02f, 1.0f));
-
+            labelTmp = UiTextFactory.CreateStretch(btnGo.transform, "Label", label, 24f, new Color(0.12f, 0.08f, 0.02f, 1.0f));
             return btn;
-        }
-
-        private Text CreateText(Transform parent, string name, string defaultText, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color color)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
-            var txt = go.AddComponent<Text>();
-            txt.text = defaultText;
-            txt.fontSize = fontSize;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = alignment;
-            txt.color = color;
-            txt.font = FontHelper.GetKoreanFont();
-            return txt;
         }
     }
 }

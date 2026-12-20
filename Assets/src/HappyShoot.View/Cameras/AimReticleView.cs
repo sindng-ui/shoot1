@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Cameras
@@ -17,7 +18,6 @@ namespace HappyShoot.View.Cameras
         public static bool IsMouseAimActive { get; private set; } = false;
         public static bool IsMouseActivelyMoving { get; private set; } = false;
 
-        private Canvas _canvas;
         private Image _reticleImage;
         private RectTransform _reticleRt;
         private Camera _mainCamera;
@@ -34,30 +34,20 @@ namespace HappyShoot.View.Cameras
         {
             _mainCamera = mainCam != null ? mainCam : Camera.main;
 
-            // 1. Setup dedicated topmost ScreenSpaceOverlay Canvas
-            _canvas = gameObject.GetComponent<Canvas>();
-            if (_canvas == null) _canvas = gameObject.AddComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.overrideSorting = true;
-            _canvas.sortingOrder = 32760; // Topmost above Sandbox menu & HUD
+            // Mount reticle inside unified Raycast-free Layer 3 System Canvas (sortingOrder 300)
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
+            var systemRoot = canvasMgr.GetLayerFullBleedRoot(UiLayer.System);
 
-            var scaler = gameObject.GetComponent<CanvasScaler>();
-            if (scaler == null) scaler = gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-
-            // 2. Setup Reticle UI Image
-            var iconGo = new GameObject("ReticleImage");
-            iconGo.transform.SetParent(transform, false);
-            _reticleRt = iconGo.AddComponent<RectTransform>();
+            var iconGo = new GameObject("ReticleImage", typeof(RectTransform));
+            iconGo.transform.SetParent(systemRoot, false);
+            _reticleRt = iconGo.GetComponent<RectTransform>();
             _reticleRt.anchorMin = _reticleRt.anchorMax = _reticleRt.pivot = new Vector2(0.5f, 0.5f);
             _reticleRt.sizeDelta = new Vector2(48f, 48f);
 
             _reticleImage = iconGo.AddComponent<Image>();
             _reticleImage.sprite = ReticleSpriteHelper.GetOrCreateAimReticleSprite(48);
             _reticleImage.color = new Color(1f, 1f, 1f, 0f);
-            _reticleImage.raycastTarget = false; // Does not block UI slider/button interactions
+            _reticleImage.raycastTarget = false;
 
             IsMouseAimActive = false;
             IsMouseActivelyMoving = false;

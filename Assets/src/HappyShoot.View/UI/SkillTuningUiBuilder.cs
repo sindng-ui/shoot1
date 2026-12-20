@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -310,7 +311,7 @@ namespace HappyShoot.View.UI
             return contentObj.transform;
         }
 
-        public static (Image spamImg, Text spamTxt, List<GameObject> toolbarGos) CreateUtilityToolbar(
+        public static (Image spamImg, TMP_Text spamTxt, List<GameObject> toolbarGos) CreateUtilityToolbar(
             Transform contentBox,
             Action onToggleSpam,
             Action onResetDummies,

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.UI;
@@ -6,72 +7,50 @@ using HappyShoot.Domain.UI;
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Lightweight, high-impact 3D TextMesh view for floating damage numbers.
-    /// Features heavy black stroke outline shader, vibrant elemental color palettes (Fire, Ice, Lightning, White),
-    /// zero-allocation string formatting, and a dynamic -12° diagonal tilt on critical strikes.
+    /// High-impact 3D TextMeshPro floating damage numbers backed by bundled ExtraBold SDF font.
+    /// Zero OS-font dependency, 1-pass SDF thick black outline, 0-GC string cache, and -12° crit tilt.
     /// </summary>
-    [RequireComponent(typeof(TextMesh))]
+    [RequireComponent(typeof(TextMeshPro))]
     public class DamageTextView : MonoBehaviour
     {
         private DamageTextEntity _entity;
-        private TextMesh _textMesh;
-        private MeshRenderer _meshRenderer;
-        private static Material _sharedOutlineMaterial;
-        private static Font _sharedFont;
+        private TextMeshPro _tmp;
+        private static TMP_FontAsset _sharedFont;
 
         private float _spawnTimer = 0f;
-        private float _targetBaseScale = 0.115f;
+        private float _targetBaseScale = 1.0f;
         private Color _baseColor = Color.white;
 
         private void Awake()
         {
-            _textMesh = GetComponent<TextMesh>();
-            _meshRenderer = GetComponent<MeshRenderer>();
+            _tmp = GetComponent<TextMeshPro>();
+            _tmp.alignment = TextAlignmentOptions.Center;
+            _tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            _tmp.sortingLayerID = Utils.SortingLayerHelper.WorldUiId;
+            _tmp.sortingOrder = 50;
 
-            _textMesh.alignment = TextAlignment.Center;
-            _textMesh.anchor = TextAnchor.MiddleCenter;
-            _textMesh.characterSize = 1f;
-
-            if (_meshRenderer != null)
+            var rt = GetComponent<RectTransform>();
+            if (rt != null)
             {
-                // Render on dedicated WorldUi layer above all actors, projectiles, and VFX
-                Utils.SortingLayerHelper.ApplyLayer(_meshRenderer, Utils.SortingLayerHelper.WorldUiId, 50);
+                rt.sizeDelta = new Vector2(6f, 2f);
             }
 
-            InitMaterialAndFont();
+            InitFont();
         }
 
-        private void InitMaterialAndFont()
+        private void InitFont()
         {
             if (_sharedFont == null)
             {
-                _sharedFont = DamageFontHelper.GetDamageFont();
+                _sharedFont = DamageFontHelper.GetDamageTmpFont();
             }
 
             if (_sharedFont != null)
             {
-                _textMesh.font = _sharedFont;
-
-                if (_sharedOutlineMaterial == null)
+                _tmp.font = _sharedFont;
+                if (_sharedFont.material != null)
                 {
-                    Shader outlineShader = Shader.Find("HappyShoot/DamageTextOutline");
-                    if (outlineShader != null)
-                    {
-                        _sharedOutlineMaterial = new Material(outlineShader);
-                        if (_sharedFont.material != null)
-                        {
-                            _sharedOutlineMaterial.mainTexture = _sharedFont.material.mainTexture;
-                        }
-                    }
-                    else if (_sharedFont.material != null)
-                    {
-                        _sharedOutlineMaterial = _sharedFont.material;
-                    }
-                }
-
-                if (_meshRenderer != null && _sharedOutlineMaterial != null)
-                {
-                    _meshRenderer.sharedMaterial = _sharedOutlineMaterial;
+                    _tmp.fontSharedMaterial = _sharedFont.material;
                 }
             }
         }
@@ -82,30 +61,25 @@ namespace HappyShoot.View.UI
             _spawnTimer = 0f;
             transform.position = new Vector3(entity.Position.X, entity.Position.Y, -2.5f);
 
-            // Zero-allocation formatted text retrieval
-            _textMesh.text = DamageNumberCache.GetString(entity.DamageValue, entity.IsCritical);
+            _tmp.text = DamageNumberCache.GetString(entity.DamageValue, entity.IsCritical);
             _baseColor = DamageColorPalette.GetColor(entity.DamageType, entity.IsCritical);
-            _textMesh.color = _baseColor;
-            _textMesh.fontStyle = FontStyle.Bold;
+            _tmp.color = _baseColor;
+            _tmp.fontStyle = FontStyles.Bold;
 
             var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
             float dmgScaleMul = (uiCfg != null && uiCfg.DamageTextScale > 0.01f) ? uiCfg.DamageTextScale : 1.0f;
 
             if (entity.IsCritical)
             {
-                _textMesh.fontSize = 48;
-                _targetBaseScale = 0.165f * dmgScaleMul; // Extra large for critical strikes
-
-                // Diagonal tilt: -12 degrees for dynamic comic/RPG feel (0% runtime per-frame overhead!)
+                _tmp.fontSize = 6.2f;
+                _targetBaseScale = 1.0f * dmgScaleMul;
                 transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
                 transform.localScale = Vector3.one * (_targetBaseScale * 1.45f);
             }
             else
             {
-                _textMesh.fontSize = 38;
-                _targetBaseScale = 0.115f * dmgScaleMul; // Highly visible on mobile screens
-
-                // Upright for standard strikes
+                _tmp.fontSize = 4.2f;
+                _targetBaseScale = 1.0f * dmgScaleMul;
                 transform.localRotation = Quaternion.identity;
                 transform.localScale = Vector3.one * _targetBaseScale;
             }
@@ -125,7 +99,6 @@ namespace HappyShoot.View.UI
 
             if (_entity.IsCritical)
             {
-                // Dynamic punch bounce: 1.45x -> 1.0x within 0.1s
                 float pop = Mathf.Lerp(1.45f, 1.0f, Mathf.Clamp01(_spawnTimer * 10f));
                 transform.localScale = Vector3.one * (_targetBaseScale * pop);
             }
@@ -136,16 +109,14 @@ namespace HappyShoot.View.UI
 
             transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, -2.5f);
 
-            // Fade out in synchronization with domain entity lifetime
             Color c = _baseColor;
             c.a = _baseColor.a * _entity.Alpha;
-            _textMesh.color = c;
+            _tmp.color = c;
         }
     }
 
     /// <summary>
-    /// Synchronizes DamageTextManager with Unity scene view pool.
-    /// Manages an expanded pool of 64 zero-allocation views with LRU recycling.
+    /// Synchronizes DamageTextManager with Unity scene view pool (64 zero-allocation views with LRU recycling).
     /// </summary>
     public class DamageTextManagerView : MonoBehaviour
     {
@@ -181,7 +152,6 @@ namespace HappyShoot.View.UI
         {
             if (!HappyShoot.Domain.Settings.GameSettings.ShowDamageText) return;
 
-            // 1. Find inactive view in pool
             for (int i = 0; i < _viewPool.Count; i++)
             {
                 if (!_viewPool[i].gameObject.activeSelf)
@@ -191,19 +161,16 @@ namespace HappyShoot.View.UI
                 }
             }
 
-            // 2. Expand pool up to MaxPoolSize
             if (_viewPool.Count < MaxPoolSize)
             {
                 var go = new GameObject($"DamageText_{_viewPool.Count + 1}");
                 go.transform.SetParent(transform);
-
                 var view = go.AddComponent<DamageTextView>();
                 view.Bind(entity);
                 _viewPool.Add(view);
                 return;
             }
 
-            // 3. Fallback: Recycle the oldest active view (index 0) so no hit numbers are lost
             if (_viewPool.Count > 0)
             {
                 var recycled = _viewPool[0];

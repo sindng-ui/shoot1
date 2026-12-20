@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.Entities;
@@ -34,6 +35,7 @@ namespace HappyShoot.View.Player
         public float CooldownRemaining => Mathf.Max(0f, _cooldownTimer);
         public float CooldownRatio => Config.Cooldown > 0f ? Mathf.Clamp01(_cooldownTimer / Config.Cooldown) : 0f;
         public bool CanDash => !_isDashing && _currentCharges > 0;
+        public event Action OnDashed;
 
         public void Initialize(PlayerView playerView, DashConfigData config = null)
         {
@@ -105,6 +107,7 @@ namespace HappyShoot.View.Player
             _dashTimer = 0f;
             _ghostSpawnTimer = 0f;
             _dashStartPos = transform.position;
+            OnDashed?.Invoke();
 
             // Consume one charge
             _currentCharges = Mathf.Max(0, _currentCharges - 1);

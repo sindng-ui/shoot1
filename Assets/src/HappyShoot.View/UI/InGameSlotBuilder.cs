@@ -1,16 +1,25 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Factory for creating Skill Slots, Dash Slots, and Passive Slots for InGame HUD.
-    /// Strictly modular and under 500 lines (500-line architecture rule).
+    /// Factory for creating Skill Slots, Dash Slots, and Passive Slots for InGame HUD
+    /// using TextMeshProUGUI with 1-pass SDF outlines (zero UI.Outline vertex bloat).
     /// </summary>
     public static class InGameSlotBuilder
     {
-        public static GameObject CreatePassiveSlotElement(Transform parent, string name, Vector2 pos, float size, out Image icon, out Text lvlTxt, out Text valTxt)
+        public static GameObject CreatePassiveSlotElement(
+            Transform parent,
+            string name,
+            Vector2 pos,
+            float size,
+            out Image icon,
+            out TMP_Text lvlTxt,
+            out TMP_Text valTxt)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -19,7 +28,7 @@ namespace HappyShoot.View.UI
             rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0f, 0.5f);
             rt.anchoredPosition = pos;
-            rt.sizeDelta = new Vector2(size + 110f, size);
+            rt.sizeDelta = new Vector2(size + 116f, size);
 
             // Frame Image (Left-aligned)
             var frameGo = new GameObject("Frame");
@@ -48,22 +57,34 @@ namespace HappyShoot.View.UI
             icon.raycastTarget = false;
 
             // Level Badge (Inside Icon bottom-right)
-            lvlTxt = InGameHudBuilder.CreateText(frameGo.transform, "LvBadge", "1", 15, TextAnchor.LowerRight, Vector2.zero, Vector2.one, new Vector2(1f, 0f), new Vector2(-2f, 2f), Vector2.zero, new Color(1f, 0.90f, 0.30f, 1f));
-            var lvOutline = lvlTxt.gameObject.AddComponent<Outline>();
-            lvOutline.effectColor = Color.black;
-            lvOutline.effectDistance = new Vector2(1.2f, -1.2f);
+            lvlTxt = UiTextFactory.Create(
+                frameGo.transform, "LvBadge", "1", 15f, TextAlignmentOptions.BottomRight,
+                Vector2.zero, Vector2.one, new Vector2(1f, 0f), new Vector2(-2f, 2f), Vector2.zero,
+                new Color(1f, 0.90f, 0.30f, 1f), FontStyles.Bold, withOutline: true);
 
             // Value / Stat Label (Right of icon)
-            valTxt = InGameHudBuilder.CreateText(root.transform, "ValueText", "+15% ATK", 16, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(size + 6f, 0f), new Vector2(110f, 22f), new Color(0.9f, 0.95f, 1f, 1f));
-            var valOutline = valTxt.gameObject.AddComponent<Outline>();
-            valOutline.effectColor = Color.black;
-            valOutline.effectDistance = new Vector2(1.2f, -1.2f);
+            valTxt = UiTextFactory.Create(
+                root.transform, "ValueText", "+15% ATK", 15f, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(size + 6f, 0f), new Vector2(116f, 24f),
+                new Color(0.9f, 0.95f, 1f, 1f), FontStyles.Bold, withOutline: true);
 
             return root;
         }
 
-        public static GameObject CreateSlotElement(Transform parent, string name, Vector2 pos, float size, bool isDash, out Image icon, out Image cooldownMask, out Text lvlTxt, out Text countTxt)
+        public static GameObject CreateSlotElement(
+            Transform parent,
+            string name,
+            Vector2 pos,
+            float size,
+            bool isDash,
+            out Image icon,
+            out Image cooldownMask,
+            out TMP_Text lvlTxt,
+            out TMP_Text countTxt,
+            out TMP_Text keyBadgeTxt)
         {
+            keyBadgeTxt = null;
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
             var rt = root.AddComponent<RectTransform>();
@@ -109,30 +130,32 @@ namespace HappyShoot.View.UI
             cooldownMask.fillAmount = 0f;
             cooldownMask.raycastTarget = false;
 
-            // Badge / Key Label
             if (isDash)
             {
-                lvlTxt = InGameHudBuilder.CreateText(root.transform, "DashCdText", "", 18, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(1f, 1f, 0.6f, 1f));
-                var cdOutline = lvlTxt.gameObject.AddComponent<Outline>();
-                cdOutline.effectColor = Color.black;
-                cdOutline.effectDistance = new Vector2(1f, -1f);
+                lvlTxt = UiTextFactory.CreateStretch(
+                    root.transform, "DashCdText", "", 18f, new Color(1f, 1f, 0.6f, 1f),
+                    TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
                 countTxt = null;
-                var keyTxt = InGameHudBuilder.CreateText(root.transform, "KeyBadge", "Space", 13, TextAnchor.LowerCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -6f), new Vector2(42f, 16f), new Color(0.4f, 0.9f, 1f, 1f));
-                var keyOutline = keyTxt.gameObject.AddComponent<Outline>();
-                keyOutline.effectColor = Color.black;
+                keyBadgeTxt = UiTextFactory.Create(
+                    root.transform, "KeyBadge", InputDevicePromptHelper.DashSlotShortLabel, 13f, TextAlignmentOptions.Bottom,
+                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(0f, -6f), new Vector2(54f, 18f),
+                    new Color(0.4f, 0.9f, 1f, 1f), FontStyles.Bold, withOutline: true);
             }
             else
             {
-                lvlTxt = InGameHudBuilder.CreateText(root.transform, "LvBadge", "Lv.1", 16, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, -6f), new Vector2(40f, 18f), new Color(1f, 0.90f, 0.30f, 1f));
-                var lvOutline = lvlTxt.gameObject.AddComponent<Outline>();
-                lvOutline.effectColor = Color.black;
-                lvOutline.effectDistance = new Vector2(1.2f, -1.2f);
+                lvlTxt = UiTextFactory.Create(
+                    root.transform, "LvBadge", "Lv.1", 15f, TextAlignmentOptions.Center,
+                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(0f, -6f), new Vector2(46f, 18f),
+                    new Color(1f, 0.90f, 0.30f, 1f), FontStyles.Bold, withOutline: true);
 
-                countTxt = InGameHudBuilder.CreateText(root.transform, "CountBadge", "", 17, TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-4f, -4f), new Vector2(28f, 18f), new Color(0.35f, 0.95f, 1f, 1f));
-                var countOutline = countTxt.gameObject.AddComponent<Outline>();
-                countOutline.effectColor = Color.black;
-                countOutline.effectDistance = new Vector2(1.2f, -1.2f);
+                countTxt = UiTextFactory.Create(
+                    root.transform, "CountBadge", "", 16f, TextAlignmentOptions.TopRight,
+                    new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                    new Vector2(-4f, -3f), new Vector2(30f, 18f),
+                    new Color(0.35f, 0.95f, 1f, 1f), FontStyles.Bold, withOutline: true);
             }
 
             return root;

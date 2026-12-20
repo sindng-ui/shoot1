@@ -61,6 +61,12 @@ namespace HappyShoot.Domain.Save
                 _data.SelectedWizardStartSkill = "fireball";
             }
 
+            // Veteran players with prior clears or multiple runs skip first-run tutorial automatically
+            if (!_data.TutorialCompleted && (_data.SkillTree.ClearCount >= 1 || _data.TotalRunsPlayed >= 2))
+            {
+                _data.TutorialCompleted = true;
+            }
+
             _data.SchemaVersion = UnifiedSaveData.CurrentSchemaVersion;
         }
 
@@ -195,6 +201,23 @@ namespace HappyShoot.Domain.Save
             return string.IsNullOrEmpty(_data.SelectedWizardStartSkill) ? "fireball" : _data.SelectedWizardStartSkill;
         }
 
+        public bool IsTutorialCompleted => _data != null && _data.TutorialCompleted;
+
+        public void MarkTutorialCompleted()
+        {
+            if (_data == null) return;
+            _data.TutorialCompleted = true;
+            Save();
+        }
+
+        public void ResetTutorial()
+        {
+            if (_data == null) return;
+            _data.TutorialCompleted = false;
+            _storage.Save(_data);
+            OnSaved?.Invoke();
+        }
+
         /// <summary>
         /// Atomically resets SkillTree, Magic Forge, MetaShop, and run stats in a single commit.
         /// </summary>
@@ -231,6 +254,7 @@ namespace HappyShoot.Domain.Save
             _data.TotalRunsPlayed = 0;
             _data.TotalKillsLifetime = 0;
             _data.BestSurvivalTimeSeconds = 0f;
+            _data.TutorialCompleted = false;
 
             Save();
         }

@@ -1,18 +1,22 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Events;
+using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Unity UI View that pops up a glorious banner whenever a weapon is synthesized / evolved.
-    /// Supports automatic procedural UI creation and auto-dismiss.
+    /// Celebratory weapon evolution banner mounted on UiLayer.Overlay SafeAreaRoot (subPriority 20).
+    /// Uses TextMeshProUGUI and crisp sprite icons.
     /// </summary>
     public class EvolutionPopupView : MonoBehaviour
     {
         [SerializeField] private GameObject _popupRoot;
-        [SerializeField] private Text _evolvedTitleText;
-        [SerializeField] private Text _evolvedDescriptionText;
+        [SerializeField] private TMP_Text _evolvedTitleText;
+        [SerializeField] private TMP_Text _evolvedDescriptionText;
+
+        private EventBus _eventBus;
 
         public void Initialize(EventBus eventBus)
         {
@@ -22,29 +26,29 @@ namespace HappyShoot.View.UI
 
         public void BindEventBus(EventBus eventBus)
         {
-            eventBus?.Subscribe<SkillEvolvedEvent>(OnSkillEvolved);
+            _eventBus = eventBus;
+            _eventBus?.Subscribe<SkillEvolvedEvent>(OnSkillEvolved);
+            if (_popupRoot != null) _popupRoot.SetActive(false);
+        }
 
-            if (_popupRoot != null)
-            {
-                _popupRoot.SetActive(false);
-            }
+        private void OnDestroy()
+        {
+            _eventBus?.Unsubscribe<SkillEvolvedEvent>(OnSkillEvolved);
         }
 
         private void OnSkillEvolved(SkillEvolvedEvent evt)
         {
-            if (_popupRoot != null)
-            {
-                _popupRoot.SetActive(true);
-            }
+            if (_popupRoot != null) _popupRoot.SetActive(true);
 
+            string bolt = UiIconRichText.Tag(UiIconRichText.Lightning);
             if (_evolvedTitleText != null)
             {
-                _evolvedTitleText.text = $"⚡ WEAPON EVOLVED: {evt.EvolvedSkillName} ⚡";
+                _evolvedTitleText.text = $"{bolt} 궁극 무기 진화: {evt.EvolvedSkillName} {bolt}";
             }
 
             if (_evolvedDescriptionText != null)
             {
-                _evolvedDescriptionText.text = $"Synthesized from {evt.OldSkillId} into supreme form!";
+                _evolvedDescriptionText.text = $"{UiIconRichText.Tag(UiIconRichText.Star)} [{evt.OldSkillId}] 무기가 궁극 형태로 각성했습니다!";
             }
 
             CancelInvoke(nameof(ClosePopup));
@@ -53,61 +57,44 @@ namespace HappyShoot.View.UI
 
         private void ClosePopup()
         {
-            if (_popupRoot != null)
-            {
-                _popupRoot.SetActive(false);
-            }
+            if (_popupRoot != null) _popupRoot.SetActive(false);
         }
 
         private void EnsureUiElements()
         {
             if (_popupRoot != null) return;
 
-            var canvasGo = new GameObject("EvolutionCanvas");
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 90;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1440, 810);
-            scaler.matchWidthOrHeight = 1.0f;
-            canvasGo.AddComponent<GraphicRaycaster>();
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
 
-            _popupRoot = new GameObject("EvolutionBanner");
-            _popupRoot.transform.SetParent(canvasGo.transform, false);
-            var bannerRt = _popupRoot.AddComponent<RectTransform>();
-            bannerRt.anchorMin = new Vector2(0.5f, 0.75f);
-            bannerRt.anchorMax = new Vector2(0.5f, 0.75f);
+            _popupRoot = new GameObject("EvolutionBanner", typeof(RectTransform));
+            var bannerRt = _popupRoot.GetComponent<RectTransform>();
+            bannerRt.anchorMin = new Vector2(0.5f, 0.78f);
+            bannerRt.anchorMax = new Vector2(0.5f, 0.78f);
             bannerRt.pivot = new Vector2(0.5f, 0.5f);
             bannerRt.anchoredPosition = Vector2.zero;
-            bannerRt.sizeDelta = new Vector2(500f, 100f);
+            bannerRt.sizeDelta = new Vector2(680f, 122f);
+            canvasMgr.Mount(UiLayer.Overlay, bannerRt, subPriority: 20, insideSafeArea: true);
 
             var img = _popupRoot.AddComponent<Image>();
             img.sprite = Utils.SpriteHelper.GetOrCreateWhiteSprite();
             img.color = new Color(0.12f, 0.08f, 0.25f, 0.95f);
+            img.raycastTarget = false;
 
-            _evolvedTitleText = CreateText(_popupRoot.transform, "Title", "⚡ 궁극 무기 진화 완료 ⚡", 20, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -25f), new Vector2(480f, 30f), new Color(1f, 0.9f, 0.2f, 1f));
-            _evolvedDescriptionText = CreateText(_popupRoot.transform, "Desc", "최고 등급의 궁극 무기로 각성했습니다!", 15, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 25f), new Vector2(480f, 25f), Color.white);
-        }
+            var outline = _popupRoot.AddComponent<Outline>();
+            outline.effectColor = new Color(1.0f, 0.82f, 0.25f, 0.90f);
+            outline.effectDistance = new Vector2(2f, -2f);
 
-        private Text CreateText(Transform parent, string name, string defaultText, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color color)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
-            var txt = go.AddComponent<Text>();
-            txt.text = defaultText;
-            txt.fontSize = fontSize;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = alignment;
-            txt.color = color;
-            txt.font = Utils.FontHelper.GetKoreanFont();
-            return txt;
+            string bolt = UiIconRichText.Tag(UiIconRichText.Lightning);
+            _evolvedTitleText = UiTextFactory.Create(
+                _popupRoot.transform, "Title", $"{bolt} 궁극 무기 진화 완료 {bolt}", 26f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -22f), new Vector2(640f, 38f),
+                new Color(1f, 0.9f, 0.2f, 1f), FontStyles.Bold, withOutline: true);
+
+            _evolvedDescriptionText = UiTextFactory.Create(
+                _popupRoot.transform, "Desc", "최고 등급의 궁극 무기로 각성했습니다!", 19f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 22f), new Vector2(640f, 32f), Color.white, FontStyles.Bold);
         }
     }
 }

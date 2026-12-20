@@ -1,16 +1,17 @@
+using TMPro;
 using UnityEngine;
+using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.Companion
 {
     /// <summary>
     /// Lightweight overhead speech bubble billboard for companions during tactical order changes.
-    /// Uses TextMesh and a procedural rounded-rect backdrop for 0-GC, instant feedback without canvas overhead.
+    /// Uses TextMeshPro and a procedural rounded-rect backdrop for 0-GC, instant feedback without canvas overhead.
     /// Strictly under 200 lines.
     /// </summary>
     public class CompanionSpeechBubbleView : MonoBehaviour
     {
-        private TextMesh _textMesh;
-        private MeshRenderer _meshRenderer;
+        private TextMeshPro _tmp;
         private SpriteRenderer _bubbleBackdrop;
         private Transform _rootTransform;
 
@@ -52,36 +53,32 @@ namespace HappyShoot.View.Companion
             textGo.transform.SetParent(_rootTransform, false);
             textGo.transform.localPosition = new Vector3(0f, 0.02f, 0f);
 
-            _textMesh = textGo.AddComponent<TextMesh>();
-            _meshRenderer = textGo.GetComponent<MeshRenderer>();
+            _tmp = textGo.AddComponent<TextMeshPro>();
+            _tmp.alignment = TextAlignmentOptions.Center;
+            _tmp.fontSize = 2.1f;
+            _tmp.fontStyle = FontStyles.Bold;
+            _tmp.color = Color.white;
+            _tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            _tmp.sortingLayerID = Utils.SortingLayerHelper.WorldUiId;
+            _tmp.sortingOrder = 62;
 
-            _textMesh.alignment = TextAlignment.Center;
-            _textMesh.anchor = TextAnchor.MiddleCenter;
-            _textMesh.fontSize = 28;
-            _textMesh.characterSize = 0.065f;
-            _textMesh.color = Color.white;
+            var rt = textGo.GetComponent<RectTransform>();
+            if (rt != null) rt.sizeDelta = new Vector2(6f, 1f);
 
-            var defaultFont = HappyShoot.View.Utils.FontHelper.GetKoreanFont();
-            if (defaultFont != null)
-            {
-                _textMesh.font = defaultFont;
-                _meshRenderer.sharedMaterial = defaultFont.material;
-            }
-
-            if (_meshRenderer != null)
-            {
-                Utils.SortingLayerHelper.ApplyLayer(_meshRenderer, Utils.SortingLayerHelper.WorldUiId, 62);
-            }
+            var krFont = Utils.FontHelper.GetKoreanTmpFont();
+            if (krFont != null) _tmp.font = krFont;
+            var spriteAsset = Utils.FontHelper.GetUiIconSpriteAsset();
+            if (spriteAsset != null) _tmp.spriteAsset = spriteAsset;
         }
 
         public void ShowMessage(string message, Color themeColor)
         {
-            if (_textMesh == null) return;
+            if (_tmp == null) return;
 
             gameObject.SetActive(true);
-            _textMesh.text = message;
+            _tmp.text = UiIconRichText.Format(message);
             _textColor = themeColor;
-            _textMesh.color = themeColor;
+            _tmp.color = themeColor;
 
             // Fit backdrop to text length
             float width = Mathf.Max(1.4f, message.Length * 0.15f + 0.35f);
@@ -130,11 +127,11 @@ namespace HappyShoot.View.Companion
             {
                 // 2. Smooth Fade-Out (Last 0.3s)
                 float alpha = _displayTimer / 0.30f;
-                if (_textMesh != null)
+                if (_tmp != null)
                 {
                     Color tc = _textColor;
                     tc.a = alpha;
-                    _textMesh.color = tc;
+                    _tmp.color = tc;
                 }
                 if (_bubbleBackdrop != null)
                 {

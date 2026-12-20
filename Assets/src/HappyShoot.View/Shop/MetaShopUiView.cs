@@ -1,13 +1,12 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Meta;
+using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.Shop
 {
-    /// <summary>
-    /// PlayerPrefs storage implementation for saving meta progression data in Unity.
-    /// </summary>
     public class JsonPlayerPrefsStorage : ISaveStorage
     {
         private const string SaveKey = "HappyShoot_MetaSave";
@@ -21,10 +20,7 @@ namespace HappyShoot.View.Shop
                 {
                     return JsonUtility.FromJson<MetaUpgradeSaveData>(json);
                 }
-                catch
-                {
-                    // Fallback to fresh data if corrupted
-                }
+                catch { }
             }
             return new MetaUpgradeSaveData();
         }
@@ -32,25 +28,25 @@ namespace HappyShoot.View.Shop
         public void Save(MetaUpgradeSaveData data)
         {
             if (data == null) return;
-            string json = JsonUtility.ToJson(data);
-            PlayerPrefs.SetString(SaveKey, json);
+            PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
     }
 
     /// <summary>
-    /// Master Lobby & Pause Meta Shop UI View for purchasing permanent stat upgrades with 100% refund support.
+    /// Shared Expedition Meta Shop UI mounted on UiLayer.Popup (subPriority 70, FullBleed Backdrop + SafeArea Content).
+    /// Uses TextMeshProUGUI and crisp Fantasy sprite icons.
     /// </summary>
     public class MetaShopUiView : MonoBehaviour
     {
         [Header("UI References")]
         [SerializeField] private GameObject _panelRoot;
-        [SerializeField] private Text _totalGoldText;
+        [SerializeField] private TMP_Text _totalGoldText;
         [SerializeField] private Button _refundAllButton;
         [SerializeField] private Button _closeButton;
 
         private MetaShopManager _shopManager;
-        private readonly List<(string id, Text descText, Text costText, Button buyBtn)> _cardViews = new List<(string, Text, Text, Button)>();
+        private readonly List<(string id, TMP_Text descText, TMP_Text costText, Button buyBtn)> _cardViews = new List<(string, TMP_Text, TMP_Text, Button)>();
 
         public MetaShopManager ShopManager => _shopManager;
         public event System.Action OnShopClosed;
@@ -63,27 +59,18 @@ namespace HappyShoot.View.Shop
             EnsureUiElements();
             RefreshUI();
 
-            if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(false);
-            }
+            if (_panelRoot != null) _panelRoot.SetActive(false);
         }
 
         public void ShowShop()
         {
-            if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(true);
-            }
+            if (_panelRoot != null) _panelRoot.SetActive(true);
             RefreshUI();
         }
 
         public void HideShop()
         {
-            if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(false);
-            }
+            if (_panelRoot != null) _panelRoot.SetActive(false);
             OnShopClosed?.Invoke();
         }
 
@@ -93,9 +80,10 @@ namespace HappyShoot.View.Shop
 
             if (_totalGoldText != null)
             {
-                _totalGoldText.text = $"💰 AVAILABLE GOLD: {_shopManager.TotalGold:N0}";
+                _totalGoldText.text = $"{UiIconRichText.Tag(UiIconRichText.Gold)} 보유 골드: {_shopManager.TotalGold:N0} G";
             }
 
+            string goldTag = UiIconRichText.Tag(UiIconRichText.Gold);
             for (int i = 0; i < _cardViews.Count; i++)
             {
                 var (id, descText, costText, buyBtn) = _cardViews[i];
@@ -114,7 +102,7 @@ namespace HappyShoot.View.Shop
 
                     if (costText != null)
                     {
-                        costText.text = isMax ? "MAXED" : $"💰 {cost}";
+                        costText.text = isMax ? "MAXED" : $"{goldTag} {cost}";
                     }
 
                     if (buyBtn != null)
@@ -125,107 +113,86 @@ namespace HappyShoot.View.Shop
             }
         }
 
-        private void TryBuyUpgrade(string upgradeId)
-        {
-            if (_shopManager != null)
-            {
-                _shopManager.TryPurchaseUpgrade(upgradeId);
-            }
-        }
-
-        private void OnRefundAllClicked()
-        {
-            if (_shopManager != null)
-            {
-                _shopManager.RefundAll();
-            }
-        }
+        private void TryBuyUpgrade(string upgradeId) => _shopManager?.TryPurchaseUpgrade(upgradeId);
+        private void OnRefundAllClicked() => _shopManager?.RefundAll();
 
         private void EnsureUiElements()
         {
             if (_panelRoot != null) return;
 
-            var canvasGo = new GameObject("MetaShopCanvas");
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 110;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-            canvasGo.AddComponent<GraphicRaycaster>();
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
+            _panelRoot = canvasMgr.CreateModalRoot(
+                UiLayer.Popup, "MetaShopPanel", subPriority: 70,
+                backdropColor: new Color(0.08f, 0.09f, 0.14f, 0.94f),
+                out var safeRoot,
+                clickableBackdrop: true,
+                onBackdropClick: HideShop);
 
-            _panelRoot = new GameObject("MetaShopPanel");
-            _panelRoot.transform.SetParent(canvasGo.transform, false);
-            var panelRt = _panelRoot.AddComponent<RectTransform>();
-            panelRt.anchorMin = Vector2.zero;
-            panelRt.anchorMax = Vector2.one;
-            panelRt.sizeDelta = Vector2.zero;
-            _panelRoot.AddComponent<Image>().color = new Color(0.08f, 0.09f, 0.14f, 0.96f);
-
-            var dialogGo = new GameObject("ShopDialog");
-            dialogGo.transform.SetParent(_panelRoot.transform, false);
-            var dialogRt = dialogGo.AddComponent<RectTransform>();
-            dialogRt.anchorMin = new Vector2(0.5f, 0.5f);
-            dialogRt.anchorMax = new Vector2(0.5f, 0.5f);
-            dialogRt.sizeDelta = new Vector2(720f, 620f);
+            var dialogGo = new GameObject("ShopDialog", typeof(RectTransform));
+            dialogGo.transform.SetParent(safeRoot, false);
+            var dialogRt = dialogGo.GetComponent<RectTransform>();
+            dialogRt.sizeDelta = new Vector2(780f, 680f);
             dialogGo.AddComponent<Image>().color = new Color(0.14f, 0.16f, 0.22f, 0.98f);
+            var blocker = dialogGo.AddComponent<Button>();
+            blocker.transition = Selectable.Transition.None;
 
-            // Title
-            CreateText(dialogGo.transform, "Title", "🏛️ PERMANENT POWER UP SHOP 🏛️", 22, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(500f, 32f), new Color(1f, 0.85f, 0.3f, 1f));
+            string shop = UiIconRichText.Tag(UiIconRichText.Shop);
+            UiTextFactory.Create(
+                dialogGo.transform, "Title", $"{shop} 원정대 영구 공용 강화 {shop}", 26f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -26f), new Vector2(560f, 40f),
+                new Color(1f, 0.85f, 0.3f, 1f), FontStyles.Bold, withOutline: true);
 
-            // Gold Text
-            _totalGoldText = CreateText(dialogGo.transform, "GoldText", "💰 AVAILABLE GOLD: 0", 18, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -65f), new Vector2(400f, 26f), Color.white);
+            _totalGoldText = UiTextFactory.Create(
+                dialogGo.transform, "GoldText", $"{UiIconRichText.Tag(UiIconRichText.Gold)} 보유 골드: 0 G", 20f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -70f), new Vector2(440f, 30f), Color.white);
 
-            // Grid Container for 8 cards
-            var gridGo = new GameObject("GridContainer");
+            var gridGo = new GameObject("GridContainer", typeof(RectTransform));
             gridGo.transform.SetParent(dialogGo.transform, false);
-            var gridRt = gridGo.AddComponent<RectTransform>();
-            gridRt.anchorMin = new Vector2(0.5f, 0.5f);
-            gridRt.anchorMax = new Vector2(0.5f, 0.5f);
-            gridRt.anchoredPosition = new Vector2(0f, 10f);
-            gridRt.sizeDelta = new Vector2(660f, 400f);
+            var gridRt = gridGo.GetComponent<RectTransform>();
+            gridRt.anchoredPosition = new Vector2(0f, 6f);
+            gridRt.sizeDelta = new Vector2(720f, 430f);
 
             var gridLayout = gridGo.AddComponent<GridLayoutGroup>();
-            gridLayout.cellSize = new Vector2(310f, 90f);
-            gridLayout.spacing = new Vector2(20f, 10f);
+            gridLayout.cellSize = new Vector2(340f, 96f);
+            gridLayout.spacing = new Vector2(20f, 12f);
             gridLayout.childAlignment = TextAnchor.MiddleCenter;
 
-            // Create cards for each registered upgrade
             foreach (var kvp in _shopManager.Definitions)
             {
-                string id = kvp.Key;
-                var def = kvp.Value;
-                CreateUpgradeCard(gridGo.transform, id, def);
+                CreateUpgradeCard(gridGo.transform, kvp.Key, kvp.Value);
             }
 
-            // Bottom Buttons: Refund All & Close
-            _refundAllButton = CreateButton(dialogGo.transform, "RefundBtn", "🔄 REFUND ALL (100%)", new Vector2(-150f, -260f), new Vector2(240f, 45f), new Color(0.8f, 0.25f, 0.25f, 1f), OnRefundAllClicked);
-            _closeButton = CreateButton(dialogGo.transform, "CloseBtn", "❌ CLOSE", new Vector2(150f, -260f), new Vector2(200f, 45f), new Color(0.35f, 0.4f, 0.5f, 1f), HideShop);
+            _refundAllButton = CreateButton(dialogGo.transform, "RefundBtn", UiIconRichText.WithIcon(UiIconRichText.Restart, "전체 환불 (100%)"), new Vector2(-160f, -286f), new Vector2(260f, 54f), new Color(0.8f, 0.25f, 0.25f, 1f), OnRefundAllClicked);
+            _closeButton = CreateButton(dialogGo.transform, "CloseBtn", UiIconRichText.WithIcon(UiIconRichText.Cross, "닫기"), new Vector2(160f, -286f), new Vector2(220f, 54f), new Color(0.35f, 0.4f, 0.5f, 1f), HideShop);
         }
 
         private void CreateUpgradeCard(Transform parent, string id, MetaUpgradeDefinition def)
         {
-            var cardGo = new GameObject($"Card_{id}");
+            var cardGo = new GameObject($"Card_{id}", typeof(RectTransform));
             cardGo.transform.SetParent(parent, false);
             cardGo.AddComponent<Image>().color = new Color(0.20f, 0.22f, 0.30f, 0.95f);
 
-            var desc = CreateText(cardGo.transform, "Desc", $"{def.Name}\n{def.Description}", 13, TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(180f, 70f), Color.white);
+            var desc = UiTextFactory.Create(
+                cardGo.transform, "Desc", $"{def.Name}\n{def.Description}", 14f, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(14f, 0f), new Vector2(200f, 78f), Color.white);
 
-            var buyBtn = CreateButton(cardGo.transform, "BuyBtn", "UPGRADE", new Vector2(95f, 0f), new Vector2(95f, 45f), new Color(0.2f, 0.65f, 0.35f, 1f), () => TryBuyUpgrade(id));
-            var costTxt = CreateText(buyBtn.transform, "Cost", "💰 100", 12, TextAnchor.MiddleCenter, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 8f), new Vector2(90f, 16f), new Color(1f, 0.85f, 0.3f, 1f));
+            var buyBtn = CreateButton(cardGo.transform, "BuyBtn", "강화", new Vector2(106f, 0f), new Vector2(104f, 56f), new Color(0.2f, 0.65f, 0.35f, 1f), () => TryBuyUpgrade(id));
+            var costTxt = UiTextFactory.Create(
+                buyBtn.transform, "Cost", $"{UiIconRichText.Tag(UiIconRichText.Gold)} 100", 13f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 6f), new Vector2(98f, 18f), new Color(1f, 0.85f, 0.3f, 1f));
 
             _cardViews.Add((id, desc, costTxt, buyBtn));
         }
 
         private Button CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Vector2 sizeDelta, Color btnColor, UnityEngine.Events.UnityAction onClick)
         {
-            var btnGo = new GameObject(name);
+            var btnGo = new GameObject(name, typeof(RectTransform));
             btnGo.transform.SetParent(parent, false);
-            var rt = btnGo.AddComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 0.5f);
-            rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
+            var rt = btnGo.GetComponent<RectTransform>();
             rt.anchoredPosition = anchoredPos;
             rt.sizeDelta = sizeDelta;
 
@@ -237,37 +204,13 @@ namespace HappyShoot.View.Shop
             btn.targetGraphic = img;
             btn.onClick.AddListener(onClick);
 
-            CreateText(btnGo.transform, "Label", label, 16, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
-
+            UiTextFactory.CreateStretch(btnGo.transform, "Label", label, 17f, Color.white);
             return btn;
-        }
-
-        private Text CreateText(Transform parent, string name, string defaultText, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color color)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
-            var txt = go.AddComponent<Text>();
-            txt.text = defaultText;
-            txt.fontSize = fontSize;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = alignment;
-            txt.color = color;
-            txt.font = Utils.FontHelper.GetKoreanFont();
-            return txt;
         }
 
         private void OnDestroy()
         {
-            if (_shopManager != null)
-            {
-                _shopManager.OnShopStateChanged -= RefreshUI;
-            }
+            if (_shopManager != null) _shopManager.OnShopStateChanged -= RefreshUI;
         }
     }
 }

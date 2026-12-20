@@ -210,7 +210,7 @@ namespace HappyShoot.Domain.Leveling
                     var evo = readyEvolutions[i];
                     result.Add(new SkillRewardOption(
                         id: evo.EvolvedSkillId,
-                        title: $"✨ [진화] {evo.EvolvedSkillName}",
+                        title: $"[진화] {evo.EvolvedSkillName}",
                         description: $"{evo.BaseSkillId} + {evo.RequiredPassiveId} 합성! 궁극 무기로 진화합니다.",
                         category: RewardCategory.EvolveSkill,
                         currentLevel: 8,
@@ -251,7 +251,7 @@ namespace HappyShoot.Domain.Leveling
 
                     weightedPool.Add((new SkillRewardOption(
                         id: skillId,
-                        title: $"🗡️ {info.title}",
+                        title: info.title,
                         description: info.description,
                         category: RewardCategory.NewActiveSkill,
                         currentLevel: 0,
@@ -263,7 +263,7 @@ namespace HappyShoot.Domain.Leveling
                 {
                     weightedPool.Add((new SkillRewardOption(
                         id: skillId,
-                        title: $"🗡️ {info.title} (Lv.{existingSkill.Level + 1})",
+                        title: $"{info.title} (Lv.{existingSkill.Level + 1})",
                         description: $"{info.title}의 위력과 성능을 Lv.{existingSkill.Level + 1}(으)로 강화합니다.",
                         category: RewardCategory.UpgradeActiveSkill,
                         currentLevel: existingSkill.Level,
@@ -291,11 +291,11 @@ namespace HappyShoot.Domain.Leveling
 
                     bool isHighSynergy = HasHighLevelSynergySkill(player, def);
                     float weight = isHighSynergy ? 2.5f : 1.0f;
-                    string desc = isHighSynergy ? $"[✨ 진화 재료] {def.Description}" : def.Description;
+                    string desc = isHighSynergy ? $"[진화 재료] {def.Description}" : def.Description;
 
                     weightedPool.Add((new SkillRewardOption(
                         id: passiveId,
-                        title: $"🛡️ {def.Title}",
+                        title: def.Title,
                         description: desc,
                         category: RewardCategory.NewPassive,
                         currentLevel: 0,
@@ -312,7 +312,7 @@ namespace HappyShoot.Domain.Leveling
                 {
                     weightedPool.Add((new SkillRewardOption(
                         id: passiveId,
-                        title: $"🛡️ {def.Title} (Lv.{currentLevel + 1})",
+                        title: $"{def.Title} (Lv.{currentLevel + 1})",
                         description: $"{def.Description} (현재 효과 강화)",
                         category: RewardCategory.UpgradePassive,
                         currentLevel: currentLevel,
@@ -414,7 +414,7 @@ namespace HappyShoot.Domain.Leveling
             SkillRewardOption[] fallbacks =
             {
                 new SkillRewardOption(
-                    "bonus_heal", "❤️ 원정대 응급 회복", "모든 생존 원정대원의 체력을 30% 즉시 회복합니다.",
+                    "bonus_heal", "원정대 응급 회복", "모든 생존 원정대원의 체력을 30% 즉시 회복합니다.",
                     RewardCategory.ConsumableBonus, 0, 1,
                     customApplier: p =>
                     {
@@ -422,11 +422,11 @@ namespace HappyShoot.Domain.Leveling
                         else p.Heal(p.Stats.MaxHealth * 0.30f);
                     }),
                 new SkillRewardOption(
-                    "bonus_gold", "💰 황금 보급 상자", "즉시 세션 골드 +120 G를 획득합니다.",
+                    "bonus_gold", "황금 보급 상자", "즉시 세션 골드 +120 G를 획득합니다.",
                     RewardCategory.ConsumableBonus, 0, 1,
                     customApplier: _ => OnBonusGoldGranted?.Invoke(120)),
                 new SkillRewardOption(
-                    "bonus_might", "⚔️ 한계 돌파", "현재 런의 공격력이 영구적으로 +3% 증가합니다.",
+                    "bonus_might", "한계 돌파", "현재 런의 공격력이 영구적으로 +3% 증가합니다.",
                     RewardCategory.ConsumableBonus, 0, 1,
                     customApplier: p =>
                     {

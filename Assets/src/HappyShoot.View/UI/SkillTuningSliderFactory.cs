@@ -1,14 +1,14 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Professional Developer UI Factory for Tuning Sliders and Input Controls.
-    /// Clean, aligned layout with centered controls and wide buttons.
-    /// Strictly modular and under 500 lines.
+    /// Developer UI Factory for Tuning Sliders and TMP_InputField Controls using TextMeshProUGUI.
     /// </summary>
     public static class SkillTuningSliderFactory
     {
@@ -23,9 +23,9 @@ namespace HappyShoot.View.UI
             ref float yOffset,
             bool isInt = false)
         {
-            var rowGo = new GameObject($"Row_{title}");
+            var rowGo = new GameObject($"Row_{title}", typeof(RectTransform));
             rowGo.transform.SetParent(parent, false);
-            var rowRt = rowGo.AddComponent<RectTransform>();
+            var rowRt = rowGo.GetComponent<RectTransform>();
             rowRt.anchorMin = new Vector2(0f, 1f);
             rowRt.anchorMax = new Vector2(1f, 1f);
             rowRt.pivot = new Vector2(0.5f, 1f);
@@ -40,31 +40,28 @@ namespace HappyShoot.View.UI
             outline.effectColor = new Color(0.18f, 0.28f, 0.42f, 0.6f);
             outline.effectDistance = new Vector2(1f, -1f);
 
-            // 1. Title (Left)
             CreateText(rowGo.transform, "Title", title, 11, TextAnchor.MiddleLeft,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(8f, 0f), new Vector2(210f, 30f), new Color(0.92f, 0.96f, 1f));
 
-            // 2. Minus Button
             float btnW = 24f;
             float btnH = 22f;
             var minusBtnGo = CreateButton(rowGo.transform, "BtnMinus", "-",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(224f, 0f), new Vector2(btnW, btnH), new Color(0.20f, 0.28f, 0.42f, 1f));
 
-            // 3. Slider
-            var sliderGo = new GameObject("Slider");
+            var sliderGo = new GameObject("Slider", typeof(RectTransform));
             sliderGo.transform.SetParent(rowGo.transform, false);
-            var sliderRt = sliderGo.AddComponent<RectTransform>();
+            var sliderRt = sliderGo.GetComponent<RectTransform>();
             sliderRt.anchorMin = new Vector2(0f, 0.5f);
             sliderRt.anchorMax = new Vector2(0f, 0.5f);
             sliderRt.pivot = new Vector2(0f, 0.5f);
             sliderRt.anchoredPosition = new Vector2(254f, 0f);
             sliderRt.sizeDelta = new Vector2(120f, 14f);
 
-            var bgGo = new GameObject("Background");
+            var bgGo = new GameObject("Background", typeof(RectTransform));
             bgGo.transform.SetParent(sliderGo.transform, false);
-            var bgRt = bgGo.AddComponent<RectTransform>();
+            var bgRt = bgGo.GetComponent<RectTransform>();
             bgRt.anchorMin = new Vector2(0f, 0.25f);
             bgRt.anchorMax = new Vector2(1f, 0.75f);
             bgRt.offsetMin = Vector2.zero;
@@ -73,17 +70,17 @@ namespace HappyShoot.View.UI
             bgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             bgImg.color = new Color(0.04f, 0.06f, 0.10f, 0.98f);
 
-            var fillAreaGo = new GameObject("Fill Area");
+            var fillAreaGo = new GameObject("Fill Area", typeof(RectTransform));
             fillAreaGo.transform.SetParent(sliderGo.transform, false);
-            var fillAreaRt = fillAreaGo.AddComponent<RectTransform>();
-            fillAreaRt.anchorMin = new Vector2(0f, 0f);
-            fillAreaRt.anchorMax = new Vector2(1f, 1f);
+            var fillAreaRt = fillAreaGo.GetComponent<RectTransform>();
+            fillAreaRt.anchorMin = Vector2.zero;
+            fillAreaRt.anchorMax = Vector2.one;
             fillAreaRt.offsetMin = new Vector2(3f, 0f);
             fillAreaRt.offsetMax = new Vector2(-3f, 0f);
 
-            var fillGo = new GameObject("Fill");
+            var fillGo = new GameObject("Fill", typeof(RectTransform));
             fillGo.transform.SetParent(fillAreaGo.transform, false);
-            var fillRt = fillGo.AddComponent<RectTransform>();
+            var fillRt = fillGo.GetComponent<RectTransform>();
             fillRt.anchorMin = new Vector2(0f, 0.25f);
             fillRt.anchorMax = new Vector2(0f, 0.75f);
             fillRt.offsetMin = Vector2.zero;
@@ -92,17 +89,17 @@ namespace HappyShoot.View.UI
             fillImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             fillImg.color = new Color(0.15f, 0.75f, 0.95f, 1f);
 
-            var handleAreaGo = new GameObject("Handle Slide Area");
+            var handleAreaGo = new GameObject("Handle Slide Area", typeof(RectTransform));
             handleAreaGo.transform.SetParent(sliderGo.transform, false);
-            var handleAreaRt = handleAreaGo.AddComponent<RectTransform>();
-            handleAreaRt.anchorMin = new Vector2(0f, 0f);
-            handleAreaRt.anchorMax = new Vector2(1f, 1f);
+            var handleAreaRt = handleAreaGo.GetComponent<RectTransform>();
+            handleAreaRt.anchorMin = Vector2.zero;
+            handleAreaRt.anchorMax = Vector2.one;
             handleAreaRt.offsetMin = new Vector2(6f, 0f);
             handleAreaRt.offsetMax = new Vector2(-6f, 0f);
 
-            var handleGo = new GameObject("Handle");
+            var handleGo = new GameObject("Handle", typeof(RectTransform));
             handleGo.transform.SetParent(handleAreaGo.transform, false);
-            var handleRt = handleGo.AddComponent<RectTransform>();
+            var handleRt = handleGo.GetComponent<RectTransform>();
             handleRt.anchorMin = new Vector2(0f, 0.5f);
             handleRt.anchorMax = new Vector2(0f, 0.5f);
             handleRt.sizeDelta = new Vector2(10f, 16f);
@@ -120,15 +117,14 @@ namespace HappyShoot.View.UI
             slider.wholeNumbers = isInt;
             slider.value = curVal;
 
-            // 4. Plus Button
             var plusBtnGo = CreateButton(rowGo.transform, "BtnPlus", "+",
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(380f, 0f), new Vector2(btnW, btnH), new Color(0.20f, 0.28f, 0.42f, 1f));
 
-            // 5. Interactive Direct Number InputField (Right)
-            var inputGo = new GameObject("InputField");
+            // 5. Interactive Direct Number TMP_InputField
+            var inputGo = new GameObject("InputField", typeof(RectTransform));
             inputGo.transform.SetParent(rowGo.transform, false);
-            var inputRt = inputGo.AddComponent<RectTransform>();
+            var inputRt = inputGo.GetComponent<RectTransform>();
             inputRt.anchorMin = new Vector2(1f, 0.5f);
             inputRt.anchorMax = new Vector2(1f, 0.5f);
             inputRt.pivot = new Vector2(1f, 0.5f);
@@ -143,18 +139,29 @@ namespace HappyShoot.View.UI
             inputOutline.effectColor = new Color(0.25f, 0.60f, 0.90f, 0.85f);
             inputOutline.effectDistance = new Vector2(1f, -1f);
 
-            var textComponent = CreateText(inputGo.transform, "Text", isInt ? $"{Mathf.RoundToInt(curVal)}" : $"{curVal:F2}", 11, TextAnchor.MiddleCenter,
+            var viewportGo = new GameObject("TextViewport", typeof(RectTransform));
+            viewportGo.transform.SetParent(inputGo.transform, false);
+            var vpRt = viewportGo.GetComponent<RectTransform>();
+            vpRt.anchorMin = Vector2.zero;
+            vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = new Vector2(2f, 1f);
+            vpRt.offsetMax = new Vector2(-2f, -1f);
+            viewportGo.AddComponent<RectMask2D>();
+
+            var textComponent = CreateText(viewportGo.transform, "Text", isInt ? $"{Mathf.RoundToInt(curVal)}" : $"{curVal:F2}", 11, TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.35f, 1f, 0.65f));
 
-            var inputField = inputGo.AddComponent<InputField>();
+            var inputField = inputGo.AddComponent<TMP_InputField>();
+            inputField.textViewport = vpRt;
             inputField.textComponent = textComponent;
-            inputField.contentType = isInt ? InputField.ContentType.IntegerNumber : InputField.ContentType.DecimalNumber;
-            inputField.lineType = InputField.LineType.SingleLine;
+            var tmpFont = FontHelper.GetKoreanTmpFont();
+            if (tmpFont != null) inputField.fontAsset = tmpFont;
+            inputField.contentType = isInt ? TMP_InputField.ContentType.IntegerNumber : TMP_InputField.ContentType.DecimalNumber;
+            inputField.lineType = TMP_InputField.LineType.SingleLine;
             inputField.caretColor = Color.cyan;
             inputField.selectionColor = new Color(0.18f, 0.55f, 0.85f, 0.5f);
             inputField.text = isInt ? $"{Mathf.RoundToInt(curVal)}" : $"{curVal:F2}";
 
-            // Sync Slider -> InputField
             slider.onValueChanged.AddListener(v =>
             {
                 if (!inputField.isFocused)
@@ -164,7 +171,6 @@ namespace HappyShoot.View.UI
                 onChanged?.Invoke(v);
             });
 
-            // Sync InputField -> Slider & Logic
             inputField.onEndEdit.AddListener(str =>
             {
                 if (float.TryParse(str, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float parsed))
@@ -202,9 +208,9 @@ namespace HappyShoot.View.UI
 
         public static GameObject CreateButton(Transform parent, string name, string label, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 size, Color color)
         {
-            var btnGo = new GameObject(name);
+            var btnGo = new GameObject(name, typeof(RectTransform));
             btnGo.transform.SetParent(parent, false);
-            var rt = btnGo.AddComponent<RectTransform>();
+            var rt = btnGo.GetComponent<RectTransform>();
             rt.anchorMin = anchorMin;
             rt.anchorMax = anchorMax;
             rt.pivot = pivot;
@@ -224,9 +230,9 @@ namespace HappyShoot.View.UI
 
         public static GameObject CreateWideButton(Transform parent, string name, string label, Vector2 pos, Color color, Action onClick)
         {
-            var btnGo = new GameObject(name);
+            var btnGo = new GameObject(name, typeof(RectTransform));
             btnGo.transform.SetParent(parent, false);
-            var rt = btnGo.AddComponent<RectTransform>();
+            var rt = btnGo.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot = new Vector2(0.5f, 0f);
@@ -245,26 +251,11 @@ namespace HappyShoot.View.UI
             return btnGo;
         }
 
-        public static Text CreateText(Transform parent, string name, string text, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size, Color color)
+        public static TextMeshProUGUI CreateText(Transform parent, string name, string text, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size, Color color)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-
-            var txt = go.AddComponent<Text>();
-            txt.text = text;
-            txt.fontSize = fontSize;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = alignment;
-            txt.color = color;
-            txt.raycastTarget = false;
-            txt.font = FontHelper.GetKoreanFont();
-            return txt;
+            return UiTextFactory.Create(
+                parent, name, text, fontSize, UiTextFactory.ToTmpAlignment(alignment),
+                anchorMin, anchorMax, pivot, pos, size, color, FontStyles.Bold, withOutline: false);
         }
     }
 }

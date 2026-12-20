@@ -1,21 +1,22 @@
 using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Events;
+using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Master Boss Health Bar displayed prominently at the top of the screen during boss battles.
-    /// Supports automatic procedural UI creation and smooth animated filling.
+    /// Master Boss Health Bar mounted inside UiLayer.Hud SafeAreaRoot using TextMeshProUGUI + sprite icons.
     /// </summary>
     public class BossHealthBarView : MonoBehaviour
     {
         [Header("UI References")]
         [SerializeField] private GameObject _panelRoot;
         [SerializeField] private Slider _healthSlider;
-        [SerializeField] private Text _bossNameText;
-        [SerializeField] private Text _healthText;
+        [SerializeField] private TMP_Text _bossNameText;
+        [SerializeField] private TMP_Text _healthText;
 
         private float _targetFill;
         private float _currentFill;
@@ -34,9 +35,16 @@ namespace HappyShoot.View.UI
                 _eventBus.Subscribe<BossDiedEvent>(OnBossDied);
             }
 
-            if (_panelRoot != null)
+            if (_panelRoot != null) _panelRoot.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_eventBus != null)
             {
-                _panelRoot.SetActive(false);
+                _eventBus.Unsubscribe<BossSpawnedEvent>(OnBossSpawned);
+                _eventBus.Unsubscribe<BossHealthUpdatedEvent>(OnBossHealthUpdated);
+                _eventBus.Unsubscribe<BossDiedEvent>(OnBossDied);
             }
         }
 
@@ -51,20 +59,16 @@ namespace HappyShoot.View.UI
 
         private void OnBossSpawned(BossSpawnedEvent evt)
         {
-            if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(true);
-            }
-
+            if (_panelRoot != null) _panelRoot.SetActive(true);
             if (_bossNameText != null)
             {
-                _bossNameText.text = $"💀 {evt.BossName.ToUpper()} 💀";
+                string skull = UiIconRichText.Tag(UiIconRichText.Skull);
+                _bossNameText.text = $"{skull} {evt.BossName.ToUpper()} {skull}";
             }
 
             _targetFill = 1f;
             _currentFill = 1f;
             if (_healthSlider != null) _healthSlider.value = 1f;
-
             UpdateHpText(evt.MaxHealth, evt.MaxHealth);
         }
 
@@ -83,10 +87,7 @@ namespace HappyShoot.View.UI
 
         private void HideBossBar()
         {
-            if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(false);
-            }
+            if (_panelRoot != null) _panelRoot.SetActive(false);
         }
 
         private void UpdateHpText(float current, float max)
@@ -103,32 +104,24 @@ namespace HappyShoot.View.UI
         {
             if (_panelRoot != null) return;
 
-            var canvasGo = new GameObject("BossBarCanvas");
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 20;
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
 
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1440, 810);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 1.0f;
-
-            canvasGo.AddComponent<GraphicRaycaster>();
-
-            _panelRoot = new GameObject("BossBarRoot");
-            _panelRoot.transform.SetParent(canvasGo.transform, false);
-            var rootRt = _panelRoot.AddComponent<RectTransform>();
+            _panelRoot = new GameObject("BossBarRoot", typeof(RectTransform));
+            var rootRt = _panelRoot.GetComponent<RectTransform>();
             rootRt.anchorMin = new Vector2(0.5f, 1f);
             rootRt.anchorMax = new Vector2(0.5f, 1f);
             rootRt.pivot = new Vector2(0.5f, 1f);
-            rootRt.anchoredPosition = new Vector2(0f, -54f);
-            rootRt.sizeDelta = new Vector2(580f, 50f);
+            rootRt.anchoredPosition = new Vector2(0f, -64f);
+            rootRt.sizeDelta = new Vector2(580f, 52f);
+            canvasMgr.Mount(UiLayer.Hud, rootRt, subPriority: 40, insideSafeArea: true);
 
-            // Boss Name Text
-            _bossNameText = CreateText(_panelRoot.transform, "BossName", "💀 BOSS NAME 💀", 18, TextAnchor.MiddleCenter, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(400f, 24f), new Color(1f, 0.35f, 0.35f, 1f));
+            string skull = UiIconRichText.Tag(UiIconRichText.Skull);
+            _bossNameText = UiTextFactory.Create(
+                _panelRoot.transform, "BossName", $"{skull} BOSS NAME {skull}", 18f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, 0f), new Vector2(460f, 26f),
+                new Color(1f, 0.35f, 0.35f, 1f), FontStyles.Bold, withOutline: true);
 
-            // Bar Background
             var bgGo = CreateUiPanel(_panelRoot.transform, "BossHpBg", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(540f, 22f), new Color(0.12f, 0.05f, 0.08f, 0.9f));
             var fillGo = CreateUiPanel(bgGo.transform, "BossHpFill", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.9f, 0.15f, 0.25f, 1f));
 
@@ -139,7 +132,10 @@ namespace HappyShoot.View.UI
             _healthSlider.maxValue = 1f;
             _healthSlider.value = 1f;
 
-            _healthText = CreateText(bgGo.transform, "HpText", "1000 / 1000", 13, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 18f), Color.white);
+            _healthText = UiTextFactory.Create(
+                bgGo.transform, "HpText", "1000 / 1000", 14f, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(220f, 20f), Color.white, FontStyles.Bold, withOutline: true);
         }
 
         private GameObject CreateUiPanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color color)
@@ -156,26 +152,6 @@ namespace HappyShoot.View.UI
             img.sprite = Utils.SpriteHelper.GetOrCreateWhiteSprite();
             img.color = color;
             return go;
-        }
-
-        private Text CreateText(Transform parent, string name, string defaultText, int fontSize, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color color)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
-            var txt = go.AddComponent<Text>();
-            txt.text = defaultText;
-            txt.fontSize = fontSize;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = alignment;
-            txt.color = color;
-            txt.font = Utils.FontHelper.GetKoreanFont();
-            return txt;
         }
     }
 }

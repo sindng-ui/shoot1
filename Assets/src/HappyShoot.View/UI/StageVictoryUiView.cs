@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -8,26 +9,24 @@ using HappyShoot.Domain.Progression;
 using HappyShoot.Domain.Session;
 using HappyShoot.View.Shop;
 using HappyShoot.View.SkillTree;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Exclusive Stage Victory popup displayed ONLY when the final Boss 3 (Arch-Lich King) is defeated.
-    /// Settles earned gold and gems into permanent storage, unlocks the Skill Tree & Meta Shop,
-    /// and sequences the celebratory Companion Unlock popup upon 1st and 2nd clears.
-    /// Strictly modular and under 500 lines.
+    /// Stage Victory popup mounted on UiLayer.Popup (1920x1080, FullBleed Backdrop + SafeArea Content).
+    /// Uses TextMeshProUGUI and crisp sprite icons.
     /// </summary>
     public class StageVictoryUiView : MonoBehaviour
     {
-        [Header("UI References")]
         private GameObject _panelRoot;
-        private Text _titleText;
-        private Text _survivalTimeText;
-        private Text _killCountText;
-        private Text _goldEarnedText;
-        private Text _gemsEarnedText;
-        private Text _companionRewardText;
+        private TMP_Text _titleText;
+        private TMP_Text _survivalTimeText;
+        private TMP_Text _killCountText;
+        private TMP_Text _goldEarnedText;
+        private TMP_Text _gemsEarnedText;
+        private TMP_Text _companionRewardText;
         private Button _openSkillTreeButton;
         private Button _retryButton;
 
@@ -37,6 +36,7 @@ namespace HappyShoot.View.UI
         private SkillTreeUiView _skillTreeUiView;
         private InGameGemCounterHudView _gemCounter;
         private CompanionUnlockPopupView _unlockPopupView;
+        private bool _hasSettled = false;
 
         public void Initialize(
             GameSessionEntity gameSession,
@@ -54,21 +54,11 @@ namespace HappyShoot.View.UI
             _gemCounter = gemCounter;
             _unlockPopupView = unlockPopupView;
 
-            if (parentCanvasTf != null)
-            {
-                transform.SetParent(parentCanvasTf, false);
-            }
-
             BuildUi();
             if (_panelRoot != null) _panelRoot.SetActive(false);
         }
 
-        public void SetUnlockPopupView(CompanionUnlockPopupView unlockPopupView)
-        {
-            _unlockPopupView = unlockPopupView;
-        }
-
-        private bool _hasSettled = false;
+        public void SetUnlockPopupView(CompanionUnlockPopupView unlockPopupView) => _unlockPopupView = unlockPopupView;
 
         public void ShowVictoryPopup()
         {
@@ -76,35 +66,25 @@ namespace HappyShoot.View.UI
             _hasSettled = true;
 
             Debug.Log("[StageVictoryUiView] ShowVictoryPopup called! Calculating rewards and checking companion unlocks!");
-
             _gameSession?.SetVictory();
 
-            // 1. Settle rewards ONLY on Stage Victory!
             if (_gameSession != null)
             {
                 if (_survivalTimeText != null)
-                    _survivalTimeText.text = $"⏱️ 클리어 시간: {_gameSession.GetFormattedTime()}";
+                    _survivalTimeText.text = $"{UiIconRichText.Tag(UiIconRichText.Timer)} 클리어 시간: {_gameSession.GetFormattedTime()}";
 
                 if (_killCountText != null)
-                    _killCountText.text = $"💀 격파한 몬스터: {_gameSession.KillCount} 마리";
+                    _killCountText.text = $"{UiIconRichText.Tag(UiIconRichText.Skull)} 격파한 몬스터: {_gameSession.KillCount} 마리";
 
                 if (_goldEarnedText != null)
-                    _goldEarnedText.text = $"💰 획득한 전리품 골드: +{_gameSession.GoldEarned} G";
+                    _goldEarnedText.text = $"{UiIconRichText.Tag(UiIconRichText.Gold)} 획득한 전리품 골드: +{_gameSession.GoldEarned} G";
 
-                // Settle gold into permanent unified wallet (avoid double-counting when SkillTree & MetaShop share UnifiedSaveManager)
                 if (_gameSession.GoldEarned > 0)
                 {
-                    if (_skillTreeManager != null)
-                    {
-                        _skillTreeManager.AddGold(_gameSession.GoldEarned);
-                    }
-                    else if (_shopManager != null)
-                    {
-                        _shopManager.AddGold(_gameSession.GoldEarned);
-                    }
+                    if (_skillTreeManager != null) _skillTreeManager.AddGold(_gameSession.GoldEarned);
+                    else if (_shopManager != null) _shopManager.AddGold(_gameSession.GoldEarned);
                 }
 
-                // Settle gems into permanent SkillTree storage
                 if (_gemCounter != null && _skillTreeManager != null)
                 {
                     int r = _gemCounter.RunRubyCount;
@@ -117,32 +97,27 @@ namespace HappyShoot.View.UI
 
                     if (_gemsEarnedText != null)
                     {
-                        _gemsEarnedText.text = $"💎 획득한 영구 보석: 🔴+{r}  🟢+{e}  🟣+{a}";
+                        _gemsEarnedText.text = $"{UiIconRichText.Tag(UiIconRichText.Gem)} 획득한 영구 보석: " +
+                            $"{UiIconRichText.Tag(UiIconRichText.Ruby)}+{r}  {UiIconRichText.Tag(UiIconRichText.Emerald)}+{e}  {UiIconRichText.Tag(UiIconRichText.Amethyst)}+{a}";
                     }
                 }
 
-                // Increment clear count and evaluate companion unlock sequence
-                int previousClears = _skillTreeManager != null ? _skillTreeManager.ClearCount : 0;
-                if (_skillTreeManager != null)
-                {
-                    _skillTreeManager.IncrementClearCount();
-                }
+                if (_skillTreeManager != null) _skillTreeManager.IncrementClearCount();
                 int currentClears = _skillTreeManager != null ? _skillTreeManager.ClearCount : 0;
 
                 if (_companionRewardText != null)
                 {
                     if (currentClears == 1)
-                        _companionRewardText.text = "🎉 [1회차 클리어 특전]: 호위 전사(Warrior) 영구 합류 완료!";
+                        _companionRewardText.text = $"{UiIconRichText.Tag(UiIconRichText.Star)} [1회차 클리어 특전]: 호위 전사(Warrior) 영구 합류 완료!";
                     else if (currentClears == 2)
-                        _companionRewardText.text = "🎉 [2회차 클리어 특전]: 지원 궁수(Ranger) 영구 합류 완료!";
+                        _companionRewardText.text = $"{UiIconRichText.Tag(UiIconRichText.Star)} [2회차 클리어 특전]: 지원 궁수(Ranger) 영구 합류 완료!";
                     else
-                        _companionRewardText.text = $"🏆 {currentClears}회차 정복 완료! (3인 마법 원정대 출격 준비 완료)";
+                        _companionRewardText.text = $"{UiIconRichText.Tag(UiIconRichText.Trophy)} {currentClears}회차 정복 완료! (3인 마법 원정대 출격 준비 완료)";
                 }
 
-                Utils.HitStopManager.Instance?.CancelHitStop();
-                Utils.TimeScaleManager.PushPause("stage_victory");
+                HitStopManager.Instance?.CancelHitStop();
+                TimeScaleManager.PushPause("stage_victory");
 
-                // Check celebratory companion popup (1st clear -> Warrior, 2nd clear -> Ranger)
                 if (currentClears == 1 && _unlockPopupView != null)
                 {
                     _unlockPopupView.Show(CompanionType.Warrior, OpenVictoryPanel);
@@ -160,142 +135,84 @@ namespace HappyShoot.View.UI
 
         private void OpenVictoryPanel()
         {
-            if (_panelRoot != null)
-            {
-                _panelRoot.SetActive(true);
-                _panelRoot.transform.SetAsLastSibling();
-            }
-            Utils.TimeScaleManager.PushPause("stage_victory");
+            if (_panelRoot != null) _panelRoot.SetActive(true);
+            TimeScaleManager.PushPause("stage_victory");
         }
 
         private void BuildUi()
         {
-            var canvasGo = new GameObject("VictoryCanvas");
-            canvasGo.transform.SetParent(transform, false);
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 120; // High UI priority
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1440, 810);
-            scaler.matchWidthOrHeight = 1.0f;
-            canvasGo.AddComponent<GraphicRaycaster>();
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
+            _panelRoot = canvasMgr.CreateModalRoot(
+                UiLayer.Popup, "VictoryPanelRoot", subPriority: 80,
+                backdropColor: new Color(0.02f, 0.05f, 0.12f, 0.94f),
+                out var safeRoot);
 
-            _panelRoot = new GameObject("VictoryPanelRoot");
-            _panelRoot.transform.SetParent(canvasGo.transform, false);
-
-            var rt = _panelRoot.AddComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
-
-            var bgImg = _panelRoot.AddComponent<Image>();
-            bgImg.color = new Color(0.02f, 0.05f, 0.12f, 0.94f); // Majestic dark navy
-
-            // Dialog Window
-            var dialogGo = new GameObject("DialogFrame");
-            dialogGo.transform.SetParent(_panelRoot.transform, false);
-            var dialogRt = dialogGo.AddComponent<RectTransform>();
-            dialogRt.sizeDelta = new Vector2(600f, 500f);
+            var dialogGo = new GameObject("DialogFrame", typeof(RectTransform));
+            dialogGo.transform.SetParent(safeRoot, false);
+            var dialogRt = dialogGo.GetComponent<RectTransform>();
+            dialogRt.sizeDelta = new Vector2(740f, 620f);
             var dialogImg = dialogGo.AddComponent<Image>();
+            dialogImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             dialogImg.color = new Color(0.10f, 0.14f, 0.22f, 0.98f);
+            var outline = dialogGo.AddComponent<Outline>();
+            outline.effectColor = new Color(1.0f, 0.85f, 0.25f, 0.85f);
+            outline.effectDistance = new Vector2(2f, -2f);
 
-            var font = FontHelper.GetKoreanFont();
+            _titleText = UiTextFactory.CreateCentered(
+                dialogGo.transform, "TitleText",
+                $"{UiIconRichText.Tag(UiIconRichText.Trophy)} STAGE CLEAR - VICTORY!",
+                38f, new Vector2(0f, 224f), new Vector2(680f, 64f),
+                new Color(1.0f, 0.85f, 0.25f, 1.0f), TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
-            // Crown / Title Text
-            var titleGo = new GameObject("TitleText");
-            titleGo.transform.SetParent(dialogGo.transform, false);
-            var titleRt = titleGo.AddComponent<RectTransform>();
-            titleRt.anchoredPosition = new Vector2(0f, 180f);
-            titleRt.sizeDelta = new Vector2(540f, 60f);
-            _titleText = titleGo.AddComponent<Text>();
-            _titleText.font = font;
-            _titleText.text = "🏆 STAGE CLEAR - VICTORY!";
-            _titleText.fontSize = 32;
-            _titleText.fontStyle = FontStyle.Bold;
-            _titleText.alignment = TextAnchor.MiddleCenter;
-            _titleText.color = new Color(1.0f, 0.85f, 0.25f, 1.0f); // Bright Gold
+            _survivalTimeText = CreateStatText(dialogGo.transform, new Vector2(0f, 140f));
+            _killCountText = CreateStatText(dialogGo.transform, new Vector2(0f, 96f));
+            _goldEarnedText = CreateStatText(dialogGo.transform, new Vector2(0f, 52f), new Color(1.0f, 0.85f, 0.2f));
+            _gemsEarnedText = CreateStatText(dialogGo.transform, new Vector2(0f, 8f), new Color(0.3f, 0.95f, 1.0f));
+            _companionRewardText = CreateStatText(dialogGo.transform, new Vector2(0f, -38f), new Color(0.4f, 1.0f, 0.6f));
 
-            // Stats lines
-            _survivalTimeText = CreateStatText(dialogGo.transform, new Vector2(0f, 115f), font);
-            _killCountText = CreateStatText(dialogGo.transform, new Vector2(0f, 80f), font);
-            _goldEarnedText = CreateStatText(dialogGo.transform, new Vector2(0f, 45f), font, new Color(1.0f, 0.85f, 0.2f));
-            _gemsEarnedText = CreateStatText(dialogGo.transform, new Vector2(0f, 10f), font, new Color(0.3f, 0.95f, 1.0f));
-            _companionRewardText = CreateStatText(dialogGo.transform, new Vector2(0f, -25f), font, new Color(0.4f, 1.0f, 0.6f));
-
-            // Exclusive Unlocked Button: Skill Tree
-            var skillTreeBtnGo = new GameObject("BtnOpenSkillTree");
+            var skillTreeBtnGo = new GameObject("BtnOpenSkillTree", typeof(RectTransform));
             skillTreeBtnGo.transform.SetParent(dialogGo.transform, false);
-            var stRt = skillTreeBtnGo.AddComponent<RectTransform>();
-            stRt.anchoredPosition = new Vector2(0f, -95f);
-            stRt.sizeDelta = new Vector2(480f, 56f);
+            var stRt = skillTreeBtnGo.GetComponent<RectTransform>();
+            stRt.anchoredPosition = new Vector2(0f, -124f);
+            stRt.sizeDelta = new Vector2(580f, 68f);
             var stImg = skillTreeBtnGo.AddComponent<Image>();
-            stImg.color = new Color(0.85f, 0.65f, 0.10f, 1.0f); // Gold highlight
+            stImg.color = new Color(0.85f, 0.65f, 0.10f, 1.0f);
             _openSkillTreeButton = skillTreeBtnGo.AddComponent<Button>();
             _openSkillTreeButton.onClick.AddListener(OnOpenSkillTreeClicked);
 
-            var stTextGo = new GameObject("Text");
-            stTextGo.transform.SetParent(skillTreeBtnGo.transform, false);
-            var stTextRt = stTextGo.AddComponent<RectTransform>();
-            stTextRt.sizeDelta = stRt.sizeDelta;
-            var stText = stTextGo.AddComponent<Text>();
-            stText.font = font;
-            stText.text = "💎 승리자의 특전: 영구 성장 & 스킬 트리 개방";
-            stText.fontSize = 20;
-            stText.fontStyle = FontStyle.Bold;
-            stText.alignment = TextAnchor.MiddleCenter;
-            stText.color = Color.black;
+            UiTextFactory.CreateStretch(
+                skillTreeBtnGo.transform, "Label",
+                $"{UiIconRichText.Tag(UiIconRichText.Gem)} 승리자의 특전: 영구 성장 & 스킬 트리 개방",
+                23f, Color.black);
 
-            // Retry / Replay Button
-            var retryBtnGo = new GameObject("BtnRetry");
+            var retryBtnGo = new GameObject("BtnRetry", typeof(RectTransform));
             retryBtnGo.transform.SetParent(dialogGo.transform, false);
-            var reRt = retryBtnGo.AddComponent<RectTransform>();
-            reRt.anchoredPosition = new Vector2(0f, -170f);
-            reRt.sizeDelta = new Vector2(320f, 44f);
+            var reRt = retryBtnGo.GetComponent<RectTransform>();
+            reRt.anchoredPosition = new Vector2(0f, -214f);
+            reRt.sizeDelta = new Vector2(400f, 58f);
             var reImg = retryBtnGo.AddComponent<Image>();
             reImg.color = new Color(0.25f, 0.35f, 0.45f, 1.0f);
             _retryButton = retryBtnGo.AddComponent<Button>();
             _retryButton.onClick.AddListener(OnRetryClicked);
 
-            var reTextGo = new GameObject("Text");
-            reTextGo.transform.SetParent(retryBtnGo.transform, false);
-            var reTextRt = reTextGo.AddComponent<RectTransform>();
-            reTextRt.sizeDelta = reRt.sizeDelta;
-            var reText = reTextGo.AddComponent<Text>();
-            reText.font = font;
-            reText.text = "🔄 새로운 모험 시작 (재도전)";
-            reText.fontSize = 18;
-            reText.alignment = TextAnchor.MiddleCenter;
-            reText.color = Color.white;
+            UiTextFactory.CreateStretch(
+                retryBtnGo.transform, "Label",
+                $"{UiIconRichText.Tag(UiIconRichText.Restart)} 새로운 모험 시작 (재도전)",
+                21f, Color.white);
         }
 
-        private Text CreateStatText(Transform parent, Vector2 pos, Font font, Color? color = null)
+        private TMP_Text CreateStatText(Transform parent, Vector2 pos, Color? color = null)
         {
-            var go = new GameObject("StatLine");
-            go.transform.SetParent(parent, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = new Vector2(520f, 32f);
-            var text = go.AddComponent<Text>();
-            text.font = font;
-            text.fontSize = 18;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = color ?? Color.white;
-            return text;
+            return UiTextFactory.CreateCentered(
+                parent, "StatLine", "", 22f, pos, new Vector2(660f, 38f),
+                color ?? Color.white, TextAlignmentOptions.Center, FontStyles.Bold);
         }
 
-        private void OnOpenSkillTreeClicked()
-        {
-            if (_skillTreeUiView != null)
-            {
-                _skillTreeUiView.Show();
-            }
-        }
+        private void OnOpenSkillTreeClicked() => _skillTreeUiView?.Show();
 
         private void OnRetryClicked()
         {
-            Utils.TimeScaleManager.ResetAll();
+            TimeScaleManager.ResetAll();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
     }

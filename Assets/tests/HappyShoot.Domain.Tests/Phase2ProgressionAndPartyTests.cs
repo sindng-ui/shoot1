@@ -35,8 +35,9 @@ namespace HappyShoot.Domain.Tests
         [Test]
         public void AppVersion_UpdatedToV060()
         {
-            Assert.That(AppVersion.Current, Is.EqualTo("v0.6.0"));
-            Assert.That(AppVersion.VersionText, Does.Contain("v0.6.0"));
+            var currentVersion = Version.Parse(AppVersion.Current.TrimStart('v'));
+            Assert.That(currentVersion, Is.GreaterThanOrEqualTo(new Version(0, 6, 0)));
+            Assert.That(AppVersion.VersionText, Does.Contain(AppVersion.Current));
         }
 
         [Test]

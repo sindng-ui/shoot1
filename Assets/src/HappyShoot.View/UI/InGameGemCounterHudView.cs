@@ -1,5 +1,5 @@
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Progression;
 
@@ -7,8 +7,7 @@ namespace HappyShoot.View.UI
 {
     /// <summary>
     /// Manages real-time run progression gem stone counters (Ruby, Emerald, Amethyst)
-    /// within the unified Top-Right Resource HUD, driving sparkling loot punch animations.
-    /// Strictly modular and under 500 lines (500-line architecture rule).
+    /// within the unified Top-Left Resource HUD, driving sparkling loot punch animations.
     /// </summary>
     public class InGameGemCounterHudView : MonoBehaviour
     {
@@ -18,9 +17,9 @@ namespace HappyShoot.View.UI
         private RectTransform _emeraldIconRt;
         private RectTransform _amethystIconRt;
 
-        private Text _rubyText;
-        private Text _emeraldText;
-        private Text _amethystText;
+        private TMP_Text _rubyText;
+        private TMP_Text _emeraldText;
+        private TMP_Text _amethystText;
 
         private float _rubyPunchScale = 1.0f;
         private float _emeraldPunchScale = 1.0f;
@@ -60,26 +59,29 @@ namespace HappyShoot.View.UI
                 _eventBus.Subscribe<GoldGainedEvent>(OnGoldGained);
             }
 
-            var canvas = parent != null ? (parent.GetComponent<Canvas>() ?? parent.GetComponentInChildren<Canvas>()) : null;
-            if (canvas != null)
+            if (parent != null)
             {
-                var rubySlot = canvas.transform.Find("TopLeftUnifiedResourceCapsule/RubyBadge");
-                if (rubySlot != null)
+                var capsule = parent.Find("TopLeftUnifiedResourceCapsule");
+                if (capsule != null)
                 {
-                    _rubyIconRt = rubySlot.Find("Icon") as RectTransform;
-                    _rubyText = rubySlot.Find("ValueText")?.GetComponent<Text>();
-                }
-                var emeraldSlot = canvas.transform.Find("TopLeftUnifiedResourceCapsule/EmeraldBadge");
-                if (emeraldSlot != null)
-                {
-                    _emeraldIconRt = emeraldSlot.Find("Icon") as RectTransform;
-                    _emeraldText = emeraldSlot.Find("ValueText")?.GetComponent<Text>();
-                }
-                var amethystSlot = canvas.transform.Find("TopLeftUnifiedResourceCapsule/AmethystBadge");
-                if (amethystSlot != null)
-                {
-                    _amethystIconRt = amethystSlot.Find("Icon") as RectTransform;
-                    _amethystText = amethystSlot.Find("ValueText")?.GetComponent<Text>();
+                    var rubySlot = capsule.Find("RubyBadge");
+                    if (rubySlot != null)
+                    {
+                        _rubyIconRt = rubySlot.Find("Icon") as RectTransform;
+                        _rubyText = rubySlot.Find("ValueText")?.GetComponent<TMP_Text>();
+                    }
+                    var emeraldSlot = capsule.Find("EmeraldBadge");
+                    if (emeraldSlot != null)
+                    {
+                        _emeraldIconRt = emeraldSlot.Find("Icon") as RectTransform;
+                        _emeraldText = emeraldSlot.Find("ValueText")?.GetComponent<TMP_Text>();
+                    }
+                    var amethystSlot = capsule.Find("AmethystBadge");
+                    if (amethystSlot != null)
+                    {
+                        _amethystIconRt = amethystSlot.Find("Icon") as RectTransform;
+                        _amethystText = amethystSlot.Find("ValueText")?.GetComponent<TMP_Text>();
+                    }
                 }
             }
 
@@ -97,7 +99,6 @@ namespace HappyShoot.View.UI
 
         private void Update()
         {
-            // Smoothly decay punch scale animations
             if (_rubyPunchScale > 1.001f && _rubyIconRt != null)
             {
                 _rubyPunchScale = Mathf.MoveTowards(_rubyPunchScale, 1.0f, Time.unscaledDeltaTime * 2.5f);
@@ -138,10 +139,7 @@ namespace HappyShoot.View.UI
             UpdateCounters();
         }
 
-        private void OnGoldGained(GoldGainedEvent evt)
-        {
-            RunGoldCount = evt.TotalGold;
-        }
+        private void OnGoldGained(GoldGainedEvent evt) => RunGoldCount = evt.TotalGold;
 
         private void UpdateCounters()
         {

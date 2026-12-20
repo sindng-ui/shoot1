@@ -33,6 +33,7 @@ namespace HappyShoot.Domain.Save
         public int TotalRunsPlayed;
         public int TotalKillsLifetime;
         public float BestSurvivalTimeSeconds;
+        public bool TutorialCompleted = false;
 
         [NonSerialized]
         private MetaUpgradeSaveData _runtimeMetaShop;

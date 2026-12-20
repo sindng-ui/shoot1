@@ -14,7 +14,7 @@
 - **Skills & Passives**: 3영웅 무기 스킬, 9대 스킬 진화 합성, 9종 패시브 계산
 - **Progression & Skill Tree**: 3클래스 54노드 360° 비전 성좌(원소 각성 36노드 `ElementalAwakeningProcessor`), 3종 보석 및 골드 경제 시스템(200G➔보석 교환)
 - **Magic Forge & Combat Hit Pipeline**: 12종 룬 인스크립션(Lv.10 상한, 진화 승계), 제로할당 수정자(`RuneModifiers`), 중앙 타격 파이프라인(`CombatHitResolver`)
-- **Unified Save & Expedition Party**: Schema v2 통합 세이브(`UnifiedSaveManager`), 3영웅 실시간 리더 스위칭(`ExpeditionParty`)
+- **Unified Save, Expedition Party & UI/UX Core**: Schema v2 통합 세이브(`UnifiedSaveManager`, `TutorialCompleted`), 3영웅 실시간 리더 스위칭(`ExpeditionParty`), SafeArea 정규화(`SafeAreaCalculator`), 다중 레벨업 큐(`LevelUpQueue`), 30초 4단계 온보딩 튜토리얼(`OnboardingTutorialTracker`)
 - **Spatial & Pool**: 0-GC 공간 분할 해시 그리드(`SpatialGrid2D`) 및 제네릭 무할당 풀러
 
 ---
@@ -81,7 +81,7 @@
 | | `ClosestEnemyTargeter.cs` / `SelfTargeter.cs` | `ClosestEnemyTargeter`, `SelfTargeter` | 최근접 적 타겟팅(수동/자동) 및 자기 위치 타겟팅 구현체 |
 | | `ArcaneExplosionEffect.cs` / `MultiShotEffect.cs` | 레거시 스텁 / 다중 사격 이펙트 | 구형 호환/보존 이펙트 파일 |
 | | `SkillConfigModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig` (`EnableVortex`, `DecalOpacity`), `GlacialCataclysmConfig` (14종 세부 튜닝), `UiScaleConfig`, `WizardStaffOffsetsConfig` & `WizardStaffDirectionOffset` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (공격력, 반경, 쿨다운, 지속시간, 틱주기, 감속강도, 볼텍스 On/Off, 장판 투명도, 투사체 크기/속도, 피격 이펙트 투명도/지속시간, UI/폰트 상세 크기 `UiScaleConfig`, **마법사 지팡이 8방향 정밀 위치/회전/크기/반전/소팅오더 튜닝 모델 `WizardStaffOffsetsConfig`**) |
-| | `SkillRewardManager.cs` | `SkillRewardManager`, `SkillRewardOption`, `RewardCategory` (`ConsumableBonus`), `PassiveDefinition` | 🌟 **Phase 2 리밸런싱**: 패시브 6슬롯 상한(`MaxPassiveSlots = 6`), 진화 시너지 패시브 **2.5배 가중치**, 리롤 제외(`excludeIds`), 풀빌드 폴백 보상(파티 회복/보너스 골드) 및 `OnPassiveApplied`/`OnBonusGoldGranted`/`OnPartyHealRequested` 콜백 |
+| | `SkillRewardManager.cs` | `SkillRewardManager`, `SkillRewardOption`, `RewardCategory` (`ConsumableBonus`), `PassiveDefinition` | 🌟 **Phase 2 리밸런싱 & Phase 3 이모지 제거**: 패시브 6슬롯 상한(`MaxPassiveSlots = 6`), 진화 시너지 패시브 **2.5배 가중치**, 리롤 제외(`excludeIds`), 풀빌드 폴백 보상(파티 회복/보너스 골드), 타이틀/설명 Raw Unicode 이모지 0건 정리 |
 | | `SkillEvolutionManager.cs` | `SkillEvolutionManager` | Lv.5 무기 + 필수 패시브 결합 시 진화 교체 및 **🌟 Phase 2 기존 무기 룬(`oldSkill.Rune`) 자동 승계** |
 | | `SkillEvolutionRecipe.cs` | `SkillEvolutionRecipe` | 9대 스킬 진화 레시피 불변 정의 (`glacial_cataclysm` = `blizzard` + `passive_heart`) |
 | | `SkillRegistryHelper.cs` | `SkillRegistryHelper` | 스킬, 패시브, 9대 진화 레시피 등록 전담 모듈 (프로스트 노바 보상풀 비활성화, 블리자드 대체 등록) |
@@ -131,15 +131,18 @@
 | `SkillTreeRegistry.cs` | `SkillTreeRegistry` | 🌟 **Phase 2 3클래스 54노드 완전 등록**: 마법사(18) + 전사(18) + 궁수(18) 노드 및 골드 비용 밸런싱(코어 150~500G, 분기 300~1,500G) |
 | `SkillTreeApplier.cs` | `SkillTreeApplier` | 해금된 성좌 노드를 `CharacterStats`(공격속도 및 전사 번개 각성 CDR 연동 포함) 및 `PlayerProgressionFlags`로 변환 |
 | `ElementalAwakeningProcessor.cs` | `ElementalAwakeningProcessor` | 🌟 **Phase 2 0-GC 원소 각성 프로세서**: 마법사·전사·궁수 36개 원소 각성 노드 효과(화염 확산/폭발, 빙결/파쇄, 감전 과부하/연쇄 등) 및 `ComputeBurnDot`/`ComputeShockDot`(`passive_ignition`/`passive_overcharge` +15%/lv) 중앙 처리 |
+| `OnboardingTutorialTracker.cs` | `OnboardingTutorialTracker`, `OnboardingTutorialStep` | 🌟 **Phase 3 30초 4단계 온보딩 튜토리얼 상태 머신**: 이동(Move) ➔ 대시(Dash) ➔ 리더 교대(SwitchLeader) ➔ 전술 전환(ToggleTactics) 4단계, 일시정지 중 타이머 정지, 액션 트리거 즉시 완료, 자동 30초 완주, `Skip()` / `Reset()` 지원 |
 
 ---
 
 ### 6. Unified Save, Meta Shop & Systems
 | 파일명 | 주요 클래스 | 설명 |
 | :--- | :--- | :--- |
-| `UnifiedSaveData.cs` | `UnifiedSaveData` | 🌟 **Phase 2 통합 세이브 Schema v2 모델**: 스킬트리·대장간·메타샵(`JsonUtility` 호환 `SerializableDict MetaUpgradeLevels` 미러 포함)·단일 골드 지갑 통합 직렬화 (`Assets/src/HappyShoot.Domain/Save/`) |
+| `UnifiedSaveData.cs` | `UnifiedSaveData` | 🌟 **Phase 2~3 통합 세이브 Schema v2 모델**: 스킬트리·대장간·메타샵(`SerializableDict MetaUpgradeLevels` 미러)·단일 골드 지갑 + **Phase 3 `TutorialCompleted` 영속화** (`Assets/src/HappyShoot.Domain/Save/`) |
 | `IUnifiedSaveStorage.cs` | `IUnifiedSaveStorage`, `MemoryUnifiedSaveStorage` | 🌟 **Phase 2 통합 세이브 스토리지 추상 인터페이스 및 메모리 테스트 구현체** |
-| `UnifiedSaveManager.cs` | `UnifiedSaveManager` | 🌟 **Phase 2 통합 세이브 매니저**: `SkillTreeManager`/`MetaShopManager` 단일 골드 지갑 어댑터, `CreateForgeSaveCallback`, 레거시 3종 세이브 자동 마이그레이션(`frost_nova`➔`blizzard` 포함), `ResetAllProgression` |
+| `UnifiedSaveManager.cs` | `UnifiedSaveManager` | 🌟 **Phase 2~3 통합 세이브 매니저**: 단일 골드 지갑 어댑터, 레거시 3종 마이그레이션(`frost_nova`➔`blizzard`), **Phase 3 `IsTutorialCompleted` / `MarkTutorialCompleted()` / `ResetTutorial()` 및 베테랑 세이브(`ClearCount >= 1 || TotalRunsPlayed >= 2`) 자동 완료 스킵** |
+| `SafeAreaCalculator.cs` | `SafeAreaCalculator`, `SafeAreaSimPreset`, `SafeAreaRect`, `SafeAreaAnchors` | 🌟 **Phase 3 Pure C# SafeArea 정규화 & 노치 시뮬레이터 계산기** (`Assets/src/HappyShoot.Domain/UI/`): 0/음수 해상도 안전 폴백, iPhone Notch / Galaxy PunchHole 프리셋 인셋 계산 |
+| `LevelUpQueue.cs` | `LevelUpQueue` | 🌟 **Phase 3 무손실 다중 레벨업 사전 할당 FIFO 큐** (`Assets/src/HappyShoot.Domain/Leveling/`): 동시 다중 레벨업 시 `Enqueue`/`BeginNext`/`CompleteCurrent`/`PendingCount`/`Clear` 무유실 순차 소비 |
 | `GameSessionEntity.cs` | `GameSessionEntity` | 인런 세션 상태·타이머·킬·골드 관리 (**🌟 Phase 2 `TrySpendGold` 인런 골드 리롤 소비 지원**) |
 | `MetaShopManager.cs` | `MetaShopManager` | 8종 원정대 공용 영구 강화 구매, 100% 무료 환불 및 `UnifiedSaveManager` 단일 골드 지갑 연동 |
 | `MetaUpgradeDefinition.cs` | `MetaUpgradeDefinition`, `MetaUpgradeSaveData` | 8종 영구 강화 항목 정의 및 세이브 데이터 모델 |
@@ -148,7 +151,7 @@
 | `ObjectPool.cs` / `IPoolable.cs` | `ObjectPool<T>`, `IPoolable` | 제네릭 무할당 메모리 풀러 및 풀 라이프사이클 인터페이스 |
 | `ISaveStorage.cs` | `ISaveStorage` | 메타 세이브 스토리지 추상 인터페이스 |
 | `GameSettings.cs` | `GameSettings`, `ISettingsStorage` | 음량/음소거/자동조준/데미지텍스트/화면흔들림/UI스케일 등 게임 환경 설정 도메인 모델 |
-| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (`v0.6.0`, `2026-12-20`) |
+| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (`v0.7.0`, `2026-12-20`) |
 | `ITimeProvider.cs` / `VirtualTimeProvider.cs` | `ITimeProvider`, `VirtualTimeProvider` | 단위 테스트 및 결정적 시간 제어를 위한 가상 시간 공급자 |
 | `WaveStep.cs` | `WaveStep` | 시간축 웨이브 스텝 데이터 모델 |
 | `SkillConfigModels.cs` | `ExpConfig`, `SkillConfigData`, `CharacterScaleConfig` | 경험치/몬스터 스탯, 자석 오브 드롭 확률(`VacuumDropChanceDenominator`), 순간 정지 시간(`VacuumFreezeDuration`), 배너 텍스트(`VacuumBannerText`), 캐릭터 3종 외형 크기 설정 직렬화 모델 |

@@ -1,4 +1,5 @@
 using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
@@ -8,29 +9,26 @@ using HappyShoot.Domain.Session;
 using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Skills.Triggers;
 using HappyShoot.View.Player;
+using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Master in-game persistent HUD managing bottom 3-layer HUD:
-    /// Layer 1: 10-segmented EXP bar + Level badge
-    /// Layer 2: 6 Skill slots + Dash slot + 360° Clockwise Radial Cooldown
-    /// Layer 3: Horned Helmet Emblem + Wide HP bar
-    /// Top: Timer, Kills, Gold.
-    /// Strictly modular and under 500 lines.
+    /// Master in-game persistent HUD mounted on UiLayer.Hud SafeAreaRoot using TextMeshProUGUI.
+    /// Zero-GC hot path with cached RectTransform scaling and dynamic PC/Mobile prompt badges.
     /// </summary>
     public class InGameHudView : MonoBehaviour
     {
-        public Canvas HudCanvas => Components.Canvas != null ? Components.Canvas : GetComponentInChildren<Canvas>();
+        public Canvas HudCanvas => Components.Canvas != null ? Components.Canvas : UiCanvasManager.Instance.GetCanvas(UiLayer.Hud);
 
         private Slider _expSlider;
-        private Text _levelText;
-        private Text _expText;
+        private TMP_Text _levelText;
+        private TMP_Text _expText;
         private Slider _healthSlider;
-        private Text _healthText;
-        private Text _timerText;
-        private Text _killCountText;
-        private Text _goldText;
+        private TMP_Text _healthText;
+        private TMP_Text _timerText;
+        private TMP_Text _killCountText;
+        private TMP_Text _goldText;
 
         public InGameHudBuilder.HudComponents Components { get; private set; }
 
@@ -51,19 +49,19 @@ namespace HappyShoot.View.UI
 
         private Image[] _skillSlotIcons;
         private Image[] _skillSlotCooldownMasks;
-        private Text[] _skillSlotLevelTexts;
-        private Text[] _skillSlotCountTexts;
+        private TMP_Text[] _skillSlotLevelTexts;
+        private TMP_Text[] _skillSlotCountTexts;
         private GameObject[] _skillSlotRoots;
         private Image[] _passiveSlotIcons;
-        private Text[] _passiveSlotLevelTexts;
-        private Text[] _passiveSlotValueTexts;
+        private TMP_Text[] _passiveSlotLevelTexts;
+        private TMP_Text[] _passiveSlotValueTexts;
         private GameObject[] _passiveSlotRoots;
         private Image _dashIcon;
         private Image _dashCooldownMask;
-        private Text _dashCooldownText;
+        private TMP_Text _dashCooldownText;
+        private TMP_Text _dashKeyBadgeText;
         private Player.PlayerDashController _dashController;
         private SettingsDialogUiView _settingsDialog;
-        private CanvasScaler _scaler;
 
         public void SetSettingsDialog(SettingsDialogUiView dialog)
         {
@@ -87,30 +85,41 @@ namespace HappyShoot.View.UI
             UpdateAllUi(immediate: true);
 
             Domain.Settings.GameSettings.OnSettingsChanged += ApplyUiScale;
+            InputDevicePromptHelper.OnTouchModeChanged += RefreshInputPrompts;
+            RefreshInputPrompts(InputDevicePromptHelper.IsTouchMode);
         }
 
         private void OnDestroy()
         {
             Domain.Settings.GameSettings.OnSettingsChanged -= ApplyUiScale;
+            InputDevicePromptHelper.OnTouchModeChanged -= RefreshInputPrompts;
+        }
+
+        private void RefreshInputPrompts(bool _)
+        {
+            if (_dashKeyBadgeText != null)
+            {
+                _dashKeyBadgeText.text = InputDevicePromptHelper.DashSlotShortLabel;
+            }
         }
 
         private void ApplyUiScale()
         {
             var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
-            float masterScale = (uiCfg != null && uiCfg.HudMasterScale > 0.01f) ? uiCfg.HudMasterScale : Domain.Settings.GameSettings.UiScale;
-            if (_scaler != null) _scaler.referenceResolution = new Vector2(1440f / masterScale, 810f / masterScale);
+            float masterScale = (uiCfg != null && uiCfg.HudMasterScale > 0.01f)
+                ? uiCfg.HudMasterScale
+                : Domain.Settings.GameSettings.UiScale;
+
+            UiCanvasManager.Instance.SetHudMasterScale(masterScale);
 
             float curScale = (uiCfg != null && uiCfg.CurrencyScale > 0.01f) ? uiCfg.CurrencyScale : 1.0f;
-            var resourceCapsule = transform.Find("InGameHudCanvas/TopLeftUnifiedResourceCapsule");
-            if (resourceCapsule != null) resourceCapsule.localScale = Vector3.one * curScale;
+            if (Components.ResourceCapsuleRt != null) Components.ResourceCapsuleRt.localScale = Vector3.one * curScale;
 
             float expScale = (uiCfg != null && uiCfg.ExpBarScale > 0.01f) ? uiCfg.ExpBarScale : 1.0f;
-            var expBarRoot = transform.Find("InGameHudCanvas/ExpBarRoot");
-            if (expBarRoot != null) expBarRoot.localScale = Vector3.one * expScale;
+            if (Components.ExpBarRt != null) Components.ExpBarRt.localScale = Vector3.one * expScale;
 
             float hpScale = (uiCfg != null && uiCfg.HudHpBarScale > 0.01f) ? uiCfg.HudHpBarScale : 1.0f;
-            var hpBarRoot = transform.Find("InGameHudCanvas/HealthBarRoot");
-            if (hpBarRoot != null) hpBarRoot.localScale = Vector3.one * hpScale;
+            if (Components.HealthBarRt != null) Components.HealthBarRt.localScale = Vector3.one * hpScale;
 
             if (_playerView != null)
             {
@@ -133,7 +142,6 @@ namespace HappyShoot.View.UI
 
         private void Update()
         {
-            // Smoothly interpolate Exp Bar and HP Bar
             if (_expSlider != null && Mathf.Abs(_currentExpFill - _targetExpFill) > 0.001f)
             {
                 _currentExpFill = Mathf.Lerp(_currentExpFill, _targetExpFill, Time.unscaledDeltaTime * 10f);
@@ -146,26 +154,17 @@ namespace HappyShoot.View.UI
                 _healthSlider.value = _currentHpFill;
             }
 
-            // Update timer display from game session
             if (_timerText != null && _gameSession != null)
             {
                 _timerText.text = _gameSession.GetFormattedTime();
             }
 
-            // Sync skills display & radial cooldown progress
             UpdateSkillsDisplay();
             UpdateDashCooldownDisplay();
         }
 
-        private void OnPlayerDamaged(PlayerDamagedEvent evt)
-        {
-            UpdateHpDisplay(evt.RemainingHealth, evt.MaxHealth);
-        }
-
-        private void OnPlayerHealed(PlayerHealedEvent evt)
-        {
-            UpdateHpDisplay(evt.CurrentHealth, evt.MaxHealth);
-        }
+        private void OnPlayerDamaged(PlayerDamagedEvent evt) => UpdateHpDisplay(evt.RemainingHealth, evt.MaxHealth);
+        private void OnPlayerHealed(PlayerHealedEvent evt) => UpdateHpDisplay(evt.CurrentHealth, evt.MaxHealth);
 
         private void OnLevelUp(PlayerLevelUpEvent evt)
         {
@@ -184,15 +183,8 @@ namespace HappyShoot.View.UI
             UpdateExpTextDisplay(evt.CurrentExp, evt.RequiredExp);
         }
 
-        private void OnKillCountUpdated(KillCountUpdatedEvent evt)
-        {
-            UpdateKillCountDisplay(evt.TotalKills);
-        }
-
-        private void OnGoldGained(GoldGainedEvent evt)
-        {
-            UpdateGoldDisplay(evt.TotalGold);
-        }
+        private void OnKillCountUpdated(KillCountUpdatedEvent evt) => UpdateKillCountDisplay(evt.TotalKills);
+        private void OnGoldGained(GoldGainedEvent evt) => UpdateGoldDisplay(evt.TotalGold);
 
         public void UpdateAllUi(bool immediate = false)
         {
@@ -230,14 +222,11 @@ namespace HappyShoot.View.UI
             var allSkills = _playerView.Entity.Skills;
             int total = allSkills != null ? allSkills.Count : 0;
 
-            // Filter only active skills that have an actual cooldown trigger (exclude orbital blades, passives, etc.)
             int slotIdx = 0;
             for (int s = 0; s < total && slotIdx < InGameHudBuilder.MaxSkillSlots; s++)
             {
                 var skill = allSkills[s];
                 if (skill == null) continue;
-
-                // Exclude orbital blade (constant orbit with no cooldown) and passives
                 if (skill.Id == "orbital" || skill.Id.StartsWith("passive_")) continue;
 
                 if (skill is CompositeSkill comp && comp.Trigger is CooldownTrigger cd)
@@ -251,15 +240,11 @@ namespace HappyShoot.View.UI
                     {
                         _skillSlotLevelTexts[slotIdx].text = $"Lv.{skill.Level}";
                     }
-
-                    // Projectile / Count Badge (e.g., 2, 3 fireballs)
                     if (_skillSlotCountTexts != null && slotIdx < _skillSlotCountTexts.Length && _skillSlotCountTexts[slotIdx] != null)
                     {
                         int projCount = GetSkillProjectileCount(skill);
                         _skillSlotCountTexts[slotIdx].text = projCount > 1 ? projCount.ToString() : "";
                     }
-
-                    // 360° Clockwise Radial Cooldown Progress (1.0 = on cooldown, 0.0 = ready)
                     if (_skillSlotCooldownMasks[slotIdx] != null)
                     {
                         _skillSlotCooldownMasks[slotIdx].fillAmount = Mathf.Clamp01(1.0f - cd.NormalizedProgress);
@@ -269,13 +254,11 @@ namespace HappyShoot.View.UI
                 }
             }
 
-            // Hide unused slots
             for (int i = slotIdx; i < InGameHudBuilder.MaxSkillSlots; i++)
             {
                 if (_skillSlotRoots[i] != null) _skillSlotRoots[i].SetActive(false);
             }
 
-            // Sync Left-side Passive List
             UpdatePassivesDisplay();
         }
 
@@ -314,7 +297,6 @@ namespace HappyShoot.View.UI
                 }
             }
 
-            // Hide unused slots
             for (int i = slotIdx; i < InGameHudBuilder.MaxPassiveSlots; i++)
             {
                 if (_passiveSlotRoots[i] != null) _passiveSlotRoots[i].SetActive(false);
@@ -333,8 +315,8 @@ namespace HappyShoot.View.UI
                 case "passive_ring": return $"+{level * (cfg != null ? cfg.RingPickupRadius : 0.5f):0.0}m 자석";
                 case "passive_heart": return $"+{level * (cfg != null ? cfg.HeartMaxHp : 20f):0} HP";
                 case "passive_crit": return $"+{level * (cfg != null ? cfg.CritEyeChancePercent : 8f):0}% CRT";
-                case "passive_ignition": return $"+{level * 15}% 🔥";
-                case "passive_overcharge": return $"+{level * 15}% ⚡";
+                case "passive_ignition": return $"+{level * 15}% {UiIconRichText.Tag(UiIconRichText.Fire)}";
+                case "passive_overcharge": return $"+{level * 15}% {UiIconRichText.Tag(UiIconRichText.Lightning)}";
                 default: return $"Lv.{level}";
             }
         }
@@ -383,11 +365,7 @@ namespace HappyShoot.View.UI
         {
             if (_cachedLevel == level) return;
             _cachedLevel = level;
-
-            if (_levelText != null)
-            {
-                _levelText.text = $"{level}";
-            }
+            if (_levelText != null) _levelText.text = $"{level}";
         }
 
         private void UpdateExpTextDisplay(int currentExp, int requiredExp)
@@ -405,42 +383,23 @@ namespace HappyShoot.View.UI
         {
             if (_cachedKills == kills) return;
             _cachedKills = kills;
-
-            if (_killCountText != null)
-            {
-                _killCountText.text = kills.ToString();
-            }
+            if (_killCountText != null) _killCountText.text = kills.ToString();
         }
 
         private void UpdateGoldDisplay(int gold)
         {
             if (_cachedGold == gold) return;
             _cachedGold = gold;
-
-            if (_goldText != null)
-            {
-                _goldText.text = $"{gold} G";
-            }
+            if (_goldText != null) _goldText.text = $"{gold} G";
         }
 
         private void EnsureUiElements()
         {
             if (_expSlider != null && _healthSlider != null) return;
 
-            // Ensure EventSystem exists in scene
-            if (FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
-            {
-                var eventSystemGo = new GameObject("EventSystem");
-                eventSystemGo.AddComponent<UnityEngine.EventSystems.EventSystem>();
-                var inputModule = eventSystemGo.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
-                inputModule.AssignDefaultActions();
-            }
-
-            // Build full HUD via modular InGameHudBuilder
             var hud = InGameHudBuilder.BuildHud(this.transform);
             Components = hud;
 
-            _scaler = hud.Scaler;
             _expSlider = hud.ExpSlider; _levelText = hud.LevelText; _expText = hud.ExpText;
             _healthSlider = hud.HealthSlider; _healthText = hud.HealthText; _timerText = hud.TimerText;
             _killCountText = hud.KillCountText; _goldText = hud.GoldText;
@@ -448,7 +407,8 @@ namespace HappyShoot.View.UI
             _skillSlotLevelTexts = hud.SkillSlotLevelTexts; _skillSlotCountTexts = hud.SkillSlotCountTexts; _skillSlotRoots = hud.SkillSlotRoots;
             _passiveSlotIcons = hud.PassiveSlotIcons; _passiveSlotLevelTexts = hud.PassiveSlotLevelTexts;
             _passiveSlotValueTexts = hud.PassiveSlotValueTexts; _passiveSlotRoots = hud.PassiveSlotRoots;
-            _dashIcon = hud.DashIcon; _dashCooldownMask = hud.DashCooldownMask; _dashCooldownText = hud.DashCooldownText;
+            _dashIcon = hud.DashIcon; _dashCooldownMask = hud.DashCooldownMask;
+            _dashCooldownText = hud.DashCooldownText; _dashKeyBadgeText = hud.DashKeyBadgeText;
             if (_dashIcon != null) _dashIcon.sprite = Utils.HudSpriteHelper.GetOrCreateDashSkillIcon();
         }
 

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Forge;
 using HappyShoot.Domain.Progression;
+using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.Forge
 {
@@ -25,12 +27,12 @@ namespace HappyShoot.View.Forge
         private Transform _runeGridContainer;
 
         // Detail panel
-        private Text _detailTitleText;
-        private Text _detailDescText;
-        private Text _detailStatsText;
-        private Text _detailCostText;
+        private TMP_Text _detailTitleText;
+        private TMP_Text _detailDescText;
+        private TMP_Text _detailStatsText;
+        private TMP_Text _detailCostText;
         private Button _actionButton;
-        private Text _actionButtonText;
+        private TMP_Text _actionButtonText;
         private Transform _equipTargetButtonsRow;
 
         private string _selectedRuneId = "rune_rapid";
@@ -46,15 +48,15 @@ namespace HappyShoot.View.Forge
 
         private readonly Dictionary<string, string> _skillDisplayNames = new Dictionary<string, string>
         {
-            { "fireball", "🔥 화염구" },
-            { "blizzard", "❄️ 블리자드" },
-            { "chain_lightning", "⚡ 연쇄 번개" },
-            { "slash", "⚔️ 대검 베기" },
-            { "ground_stomp", "🌋 지면 강타" },
-            { "whirlwind", "🌪️ 휠윈드" },
-            { "bow", "🏹 관통 화살" },
-            { "glaive", "🌀 글레이브" },
-            { "arrow_rain", "🌧️ 화살비" }
+            { "fireball", UiIconRichText.WithIcon(UiIconRichText.Fire, "화염구") },
+            { "blizzard", UiIconRichText.WithIcon(UiIconRichText.Ice, "블리자드") },
+            { "chain_lightning", UiIconRichText.WithIcon(UiIconRichText.Lightning, "연쇄 번개") },
+            { "slash", UiIconRichText.WithIcon(UiIconRichText.Sword, "대검 베기") },
+            { "ground_stomp", UiIconRichText.WithIcon(UiIconRichText.Explosion, "지면 강타") },
+            { "whirlwind", UiIconRichText.WithIcon(UiIconRichText.Portal, "휠윈드") },
+            { "bow", UiIconRichText.WithIcon(UiIconRichText.Bow, "관통 화살") },
+            { "glaive", UiIconRichText.WithIcon(UiIconRichText.Dash, "글레이브") },
+            { "arrow_rain", UiIconRichText.WithIcon(UiIconRichText.Bow, "화살비") }
         };
 
         private string[] ActiveSkills => _classSkills[_selectedClass];
@@ -83,9 +85,9 @@ namespace HappyShoot.View.Forge
             // ── Top: Class Filter Bar (Y: 312) + Equipped Skill Slots (Y: 238) ──
             var filterRow = CreatePanel(transform, "ClassFilterRow", new Vector2(0f, 312f), new Vector2(1520f, 40f));
             filterRow.GetComponent<Image>().color = Color.clear;
-            CreateClassFilterButton(filterRow.transform, CharacterClassType.Wizard, "🧙 마법사 무기", -240f);
-            CreateClassFilterButton(filterRow.transform, CharacterClassType.Warrior, "🛡️ 전사 무기", 0f);
-            CreateClassFilterButton(filterRow.transform, CharacterClassType.Ranger, "🏹 궁수 무기", 240f);
+            CreateClassFilterButton(filterRow.transform, CharacterClassType.Wizard, UiIconRichText.WithIcon(UiIconRichText.Wizard, "마법사 무기"), -240f);
+            CreateClassFilterButton(filterRow.transform, CharacterClassType.Warrior, UiIconRichText.WithIcon(UiIconRichText.Warrior, "전사 무기"), 0f);
+            CreateClassFilterButton(filterRow.transform, CharacterClassType.Ranger, UiIconRichText.WithIcon(UiIconRichText.Ranger, "궁수 무기"), 240f);
 
             var slotsSection = CreatePanel(transform, "SlotsSection", new Vector2(0f, 236f), new Vector2(1520f, 102f));
             _slotContainer = slotsSection.transform;
@@ -208,11 +210,11 @@ namespace HappyShoot.View.Forge
                     CreateText(slotGo.transform, "RuneName", runeInfo, 15, FontStyle.Bold,
                         new Vector2(-90f, -18f), new Vector2(260f, 28f), new Color(0.45f, 0.90f, 1f));
 
-                    // Unequip button (✕)
-                    var unequipBtn = CreateButton(slotGo.transform, "UnequipBtn", new Vector2(190f, 0f), new Vector2(48f, 48f),
+                    // Unequip button
+                    var unequipBtn = CreateButton(slotGo.transform, "UnequipBtn", new Vector2(190f, 0f), new Vector2(52f, 52f),
                         new Color(0.75f, 0.25f, 0.25f, 1f));
                     unequipBtn.GetComponent<Button>().onClick.AddListener(() => OnUnequipSlot(skillId));
-                    CreateText(unequipBtn.transform, "Label", "✕", 20, FontStyle.Bold, Vector2.zero, new Vector2(48f, 48f), Color.white);
+                    CreateText(unequipBtn.transform, "Label", UiIconRichText.Tag(UiIconRichText.Cross), 20, FontStyle.Bold, Vector2.zero, new Vector2(52f, 52f), Color.white);
                 }
                 else
                 {
@@ -268,7 +270,7 @@ namespace HappyShoot.View.Forge
                     RuneGrade.Rare => "◆ 희귀",
                     _ => "● 일반"
                 };
-                string subText = isUnlocked ? $"{gradeBadge} │ Lv.{level}/{def.MaxLevel}" : $"{gradeBadge} │ 🔒 미해금";
+                string subText = isUnlocked ? $"{gradeBadge} | Lv.{level}/{def.MaxLevel}" : $"{gradeBadge} | {UiIconRichText.WithIcon(UiIconRichText.Lock, "미해금")}";
                 Color subCol = isUnlocked ? new Color(0.9f, 0.9f, 0.9f) : new Color(0.6f, 0.6f, 0.6f);
                 CreateText(cardGo.transform, "Sub", subText, 13, FontStyle.Normal,
                     new Vector2(0f, -20f), new Vector2(185f, 26f), subCol);
@@ -320,7 +322,7 @@ namespace HappyShoot.View.Forge
                         _ => $"<color=#D477FF>◆ 아메시스트 {cost}개</color>"
                     };
                     _detailCostText.text = $"강화 비용: {gemBadge}";
-                    _actionButtonText.text = $"🔨 Lv.{level + 1} 강화하기";
+                    _actionButtonText.text = UiIconRichText.WithIcon(UiIconRichText.Forge, $"Lv.{level + 1} 강화하기");
                     _actionButton.interactable = true;
                 }
                 _equipTargetButtonsRow.gameObject.SetActive(true);
@@ -333,7 +335,7 @@ namespace HappyShoot.View.Forge
                 if (def.UnlockEmeraldCost > 0) costStr += $"<color=#44FF77>◆ 에메랄드 {def.UnlockEmeraldCost}개</color> ";
                 if (def.UnlockAmethystCost > 0) costStr += $"<color=#D477FF>◆ 아메시스트 {def.UnlockAmethystCost}개</color> ";
                 _detailCostText.text = $"해금 비용: {costStr}";
-                _actionButtonText.text = "🔓 룬 해금하기";
+                _actionButtonText.text = UiIconRichText.WithIcon(UiIconRichText.Unlock, "룬 해금하기");
                 _actionButton.interactable = true;
                 _equipTargetButtonsRow.gameObject.SetActive(false);
             }
@@ -402,24 +404,12 @@ namespace HappyShoot.View.Forge
             return go;
         }
 
-        private Text CreateText(Transform parent, string name, string text, int fontSize, FontStyle style,
+        private TMP_Text CreateText(Transform parent, string name, string text, int fontSize, FontStyle style,
             Vector2 pos, Vector2 size, Color color)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            go.transform.SetParent(parent, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-
-            var t = go.GetComponent<Text>();
-            t.text = text;
-            t.font = Utils.FontHelper.GetKoreanFont();
-            t.fontSize = fontSize;
-            t.fontStyle = style;
-            t.alignment = TextAnchor.MiddleCenter;
-            t.color = color;
-            t.supportRichText = true;
-            return t;
+            return UiTextFactory.CreateCentered(
+                parent, name, text, fontSize, pos, size, color,
+                TextAlignmentOptions.Center, UiTextFactory.ToTmpFontStyle(style));
         }
     }
 }

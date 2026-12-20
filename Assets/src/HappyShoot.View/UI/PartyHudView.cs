@@ -1,17 +1,17 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.View.Player;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
 {
     /// <summary>
-    /// Compact 3-hero expedition portrait HUD anchored top-left below the resource capsule.
-    /// Shows Hero icons, [1]/[2]/[3] badges, live individual HP bars, global switch cooldown overlays,
-    /// active leader gold highlight, and lock/downed states. Click/Tap switches leader (PC + Mobile ready).
-    /// Zero-GC Update (updates only cached bar fills & state colors, no string allocation per frame). No Blur.
+    /// Mobile-optimized 3-hero expedition portrait HUD anchored top-left inside UiLayer.Hud SafeAreaRoot.
+    /// Uses TextMeshProUGUI + sprite icons (zero raw emojis), 96x74 touch-friendly slots, 0-GC Update, No Blur.
     /// </summary>
     public class PartyHudView : MonoBehaviour
     {
@@ -24,7 +24,7 @@ namespace HappyShoot.View.UI
             public Image Portrait;
             public Image HpFill;
             public Image CooldownMask;
-            public Text StatusBadge;
+            public TMP_Text StatusBadge;
             public Button Button;
             public int CachedStateKey;
         }
@@ -32,7 +32,7 @@ namespace HappyShoot.View.UI
         private readonly HeroSlotUi[] _slots = new HeroSlotUi[3];
         private PartySwitchController _switchController;
         private EventBus _eventBus;
-        private Text _tagBannerText;
+        private TMP_Text _tagBannerText;
         private float _tagBannerTimer;
 
         private static readonly Color ActiveBorderColor = new Color(1.0f, 0.86f, 0.25f, 1.0f);
@@ -45,7 +45,7 @@ namespace HappyShoot.View.UI
             _switchController = switchController;
             _eventBus = eventBus;
 
-            BuildUi(parentCanvas);
+            BuildUi();
             _eventBus?.Subscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             _eventBus?.Subscribe<TagInSkillExecutedEvent>(OnTagInExecuted);
         }
@@ -56,47 +56,39 @@ namespace HappyShoot.View.UI
             _eventBus?.Unsubscribe<TagInSkillExecutedEvent>(OnTagInExecuted);
         }
 
-        private void BuildUi(Canvas canvas)
+        private void BuildUi()
         {
-            if (canvas == null) return;
+            var canvasMgr = UiCanvasManager.EnsureInitialized();
 
             var rowGo = new GameObject("PartyPortraitBar", typeof(RectTransform));
-            rowGo.transform.SetParent(canvas.transform, false);
             var rowRt = rowGo.GetComponent<RectTransform>();
             rowRt.anchorMin = new Vector2(0f, 1f);
             rowRt.anchorMax = new Vector2(0f, 1f);
             rowRt.pivot = new Vector2(0f, 1f);
-            rowRt.anchoredPosition = new Vector2(20f, -66f);
-            rowRt.sizeDelta = new Vector2(276f, 70f);
+            rowRt.anchoredPosition = new Vector2(18f, -64f);
+            rowRt.sizeDelta = new Vector2(308f, 76f);
+            canvasMgr.Mount(UiLayer.Hud, rowRt, subPriority: 20, insideSafeArea: true);
 
             CharacterClassType[] classes = { CharacterClassType.Wizard, CharacterClassType.Warrior, CharacterClassType.Ranger };
             string[] labels = { "1", "2", "3" };
 
             for (int i = 0; i < 3; i++)
             {
-                _slots[i] = CreateSlot(rowGo.transform, classes[i], labels[i], new Vector2(i * 90f, 0f));
+                _slots[i] = CreateSlot(rowGo.transform, classes[i], labels[i], new Vector2(i * 102f, 0f));
             }
 
-            // Transient Tag-In Skill floating banner above bottom HP bar
             var bannerGo = new GameObject("TagInBannerText", typeof(RectTransform));
-            bannerGo.transform.SetParent(canvas.transform, false);
             var bRt = bannerGo.GetComponent<RectTransform>();
             bRt.anchorMin = new Vector2(0.5f, 0f);
             bRt.anchorMax = new Vector2(0.5f, 0f);
             bRt.pivot = new Vector2(0.5f, 0f);
-            bRt.anchoredPosition = new Vector2(0f, 162f);
-            bRt.sizeDelta = new Vector2(460f, 34f);
+            bRt.anchoredPosition = new Vector2(0f, 166f);
+            bRt.sizeDelta = new Vector2(520f, 36f);
+            canvasMgr.Mount(UiLayer.Hud, bRt, subPriority: 25, insideSafeArea: true);
 
-            _tagBannerText = bannerGo.AddComponent<Text>();
-            _tagBannerText.font = FontHelper.GetKoreanFont();
-            _tagBannerText.fontSize = 20;
-            _tagBannerText.fontStyle = FontStyle.Bold;
-            _tagBannerText.alignment = TextAnchor.MiddleCenter;
-            _tagBannerText.color = new Color(1.0f, 0.90f, 0.35f, 1.0f);
-            _tagBannerText.raycastTarget = false;
-            var outline = bannerGo.AddComponent<Outline>();
-            outline.effectColor = Color.black;
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            _tagBannerText = UiTextFactory.Configure(
+                bannerGo.AddComponent<TextMeshProUGUI>(), "", 20f, TextAlignmentOptions.Center,
+                new Color(1.0f, 0.90f, 0.35f, 1.0f), FontStyles.Bold, withOutline: true);
             bannerGo.SetActive(false);
         }
 
@@ -109,7 +101,7 @@ namespace HappyShoot.View.UI
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = pos;
-            rt.sizeDelta = new Vector2(82f, 66f);
+            rt.sizeDelta = new Vector2(96f, 74f); // Mobile thumb-friendly 48dp+ target
 
             var bg = go.AddComponent<Image>();
             bg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
@@ -124,46 +116,32 @@ namespace HappyShoot.View.UI
             var target = classType;
             btn.onClick.AddListener(() => _switchController?.RequestSwitch(target));
 
-            // Portrait icon
             var iconGo = new GameObject("Portrait", typeof(RectTransform));
             iconGo.transform.SetParent(go.transform, false);
             var iconRt = iconGo.GetComponent<RectTransform>();
-            iconRt.anchorMin = new Vector2(0.5f, 0.58f);
-            iconRt.anchorMax = new Vector2(0.5f, 0.58f);
+            iconRt.anchorMin = new Vector2(0.5f, 0.56f);
+            iconRt.anchorMax = new Vector2(0.5f, 0.56f);
             iconRt.pivot = new Vector2(0.5f, 0.5f);
-            iconRt.sizeDelta = new Vector2(42f, 42f);
+            iconRt.sizeDelta = new Vector2(46f, 46f);
             var portrait = iconGo.AddComponent<Image>();
             portrait.sprite = HeroSpriteHelper.GetHeroSprite(classType, HeroSpriteHelper.ViewDirection.Front, 32);
             portrait.preserveAspect = true;
             portrait.raycastTarget = false;
 
-            // Key badge [1]/[2]/[3] top-left
-            var keyGo = new GameObject("KeyBadge", typeof(RectTransform));
-            keyGo.transform.SetParent(go.transform, false);
-            var keyRt = keyGo.GetComponent<RectTransform>();
-            keyRt.anchorMin = new Vector2(0f, 1f);
-            keyRt.anchorMax = new Vector2(0f, 1f);
-            keyRt.pivot = new Vector2(0f, 1f);
-            keyRt.anchoredPosition = new Vector2(4f, -2f);
-            keyRt.sizeDelta = new Vector2(24f, 18f);
-            var keyTxt = keyGo.AddComponent<Text>();
-            keyTxt.font = FontHelper.GetKoreanFont();
-            keyTxt.text = $"[{keyNum}]";
-            keyTxt.fontSize = 11;
-            keyTxt.fontStyle = FontStyle.Bold;
-            keyTxt.alignment = TextAnchor.UpperLeft;
-            keyTxt.color = new Color(1.0f, 0.92f, 0.55f);
-            keyTxt.raycastTarget = false;
+            UiTextFactory.Create(
+                go.transform, "KeyBadge", $"[{keyNum}]", 12f, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(4f, -3f), new Vector2(26f, 18f),
+                new Color(1.0f, 0.92f, 0.55f), FontStyles.Bold, withOutline: false);
 
-            // HP Bar Track (Bottom)
             var hpBgGo = new GameObject("HpTrack", typeof(RectTransform));
             hpBgGo.transform.SetParent(go.transform, false);
             var hpBgRt = hpBgGo.GetComponent<RectTransform>();
             hpBgRt.anchorMin = new Vector2(0f, 0f);
             hpBgRt.anchorMax = new Vector2(1f, 0f);
             hpBgRt.pivot = new Vector2(0.5f, 0f);
-            hpBgRt.anchoredPosition = new Vector2(0f, 4f);
-            hpBgRt.sizeDelta = new Vector2(-10f, 7f);
+            hpBgRt.anchoredPosition = new Vector2(0f, 5f);
+            hpBgRt.sizeDelta = new Vector2(-10f, 8f);
             var hpBgImg = hpBgGo.AddComponent<Image>();
             hpBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             hpBgImg.color = new Color(0.14f, 0.14f, 0.18f, 0.95f);
@@ -184,7 +162,6 @@ namespace HappyShoot.View.UI
             hpFill.color = new Color(0.25f, 0.88f, 0.42f, 1f);
             hpFill.raycastTarget = false;
 
-            // Cooldown Dark Overlay
             var cdGo = new GameObject("CooldownMask", typeof(RectTransform));
             cdGo.transform.SetParent(go.transform, false);
             var cdRt = cdGo.GetComponent<RectTransform>();
@@ -200,22 +177,11 @@ namespace HappyShoot.View.UI
             cdMask.color = new Color(0f, 0f, 0f, 0.55f);
             cdMask.raycastTarget = false;
 
-            // Status badge (Leader / Lock / KO)
-            var statusGo = new GameObject("StatusBadge", typeof(RectTransform));
-            statusGo.transform.SetParent(go.transform, false);
-            var statusRt = statusGo.GetComponent<RectTransform>();
-            statusRt.anchorMin = new Vector2(1f, 1f);
-            statusRt.anchorMax = new Vector2(1f, 1f);
-            statusRt.pivot = new Vector2(1f, 1f);
-            statusRt.anchoredPosition = new Vector2(-3f, -2f);
-            statusRt.sizeDelta = new Vector2(46f, 16f);
-            var statusTxt = statusGo.AddComponent<Text>();
-            statusTxt.font = FontHelper.GetKoreanFont();
-            statusTxt.fontSize = 10;
-            statusTxt.fontStyle = FontStyle.Bold;
-            statusTxt.alignment = TextAnchor.UpperRight;
-            statusTxt.color = ActiveBorderColor;
-            statusTxt.raycastTarget = false;
+            var statusTxt = UiTextFactory.Create(
+                go.transform, "StatusBadge", "", 11f, TextAlignmentOptions.TopRight,
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-4f, -3f), new Vector2(56f, 18f),
+                ActiveBorderColor, FontStyles.Bold, withOutline: false);
 
             return new HeroSlotUi
             {
@@ -242,12 +208,12 @@ namespace HappyShoot.View.UI
             if (_tagBannerText == null) return;
             string heroTitle = evt.ClassType switch
             {
-                CharacterClassType.Wizard => "🧙 마법사",
-                CharacterClassType.Warrior => "🛡️ 전사",
-                CharacterClassType.Ranger => "🏹 궁수",
+                CharacterClassType.Wizard => UiIconRichText.WithIcon(UiIconRichText.Wizard, "마법사"),
+                CharacterClassType.Warrior => UiIconRichText.WithIcon(UiIconRichText.Warrior, "전사"),
+                CharacterClassType.Ranger => UiIconRichText.WithIcon(UiIconRichText.Ranger, "궁수"),
                 _ => "영웅"
             };
-            _tagBannerText.text = $"⚡ TAG-IN! {heroTitle} — [{evt.SkillName}] 발동!";
+            _tagBannerText.text = $"{UiIconRichText.Tag(UiIconRichText.Lightning)} TAG-IN! {heroTitle} — [{evt.SkillName}] 발동!";
             _tagBannerText.gameObject.SetActive(true);
             _tagBannerTimer = 1.6f;
         }
@@ -308,7 +274,7 @@ namespace HappyShoot.View.UI
                     {
                         slot.BorderOutline.effectColor = LockedBorderColor;
                         slot.Portrait.color = new Color(0.25f, 0.25f, 0.30f, 0.7f);
-                        slot.StatusBadge.text = "🔒";
+                        slot.StatusBadge.text = UiIconRichText.Tag(UiIconRichText.Lock);
                         slot.StatusBadge.color = Color.gray;
                         slot.Button.interactable = false;
                     }
@@ -324,7 +290,7 @@ namespace HappyShoot.View.UI
                     {
                         slot.BorderOutline.effectColor = ActiveBorderColor;
                         slot.Portrait.color = Color.white;
-                        slot.StatusBadge.text = "★리더";
+                        slot.StatusBadge.text = $"{UiIconRichText.Tag(UiIconRichText.Crown)} 리더";
                         slot.StatusBadge.color = ActiveBorderColor;
                         slot.Button.interactable = false;
                     }

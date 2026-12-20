@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b42e8684188223479356f33266ff21d, type: 3}
+  m_Name: UiIconCatalog
+  m_EditorClassIdentifier: HappyShoot.View::HappyShoot.View.UI.Core.UiIconCatalogAsset
+  UiIconsAtlas: {fileID: 100100200, guid: fec243091d01c1f449a1ba859b76d5da, type: 3}
+  Entries:
+  - Key: wizard
+    Sprite: {fileID: 21300000, guid: f847f41e5409d754fbe60f635e1fe606, type: 3}
+  - Key: warrior
+    Sprite: {fileID: 21300000, guid: 892a837a26c737940b3e1f3405dfdb71, type: 3}
+  - Key: ranger
+    Sprite: {fileID: 21300000, guid: aafeee6cb40e4bd4c9be5efc49eccb66, type: 3}
+  - Key: party
+    Sprite: {fileID: 21300000, guid: 4cee2f9a9404a9c4e9c83f66aadaf3ff, type: 3}
+  - Key: crown
+    Sprite: {fileID: 21300000, guid: 83e9d54b47426f24faa177eb70ebcbe1, type: 3}
+  - Key: lock
+    Sprite: {fileID: 21300000, guid: e32c3adee71dcc442b3428024b25fa5e, type: 3}
+  - Key: unlock
+    Sprite: {fileID: 21300000, guid: c2dd3b47c75c7a7488fedf0c9ca5b8af, type: 3}
+  - Key: fire
+    Sprite: {fileID: 21300000, guid: cb53faf31c748af4588965696b996f09, type: 3}
+  - Key: ice
+    Sprite: {fileID: 21300000, guid: 18a87de369c3d6c4799049a1b14fba42, type: 3}
+  - Key: lightning
+    Sprite: {fileID: 21300000, guid: 41b0d00163eb9f242bc02e39c85dcd4a, type: 3}
+  - Key: sword
+    Sprite: {fileID: 21300000, guid: fe1e4670c8673df4b96124f020bd52d9, type: 3}
+  - Key: shield
+    Sprite: {fileID: 21300000, guid: 1de7614ace6c0134089ec393587d5807, type: 3}
+  - Key: bow
+    Sprite: {fileID: 21300000, guid: 40342016d6c52a648803fd835ffb51ee, type: 3}
+  - Key: crit
+    Sprite: {fileID: 21300000, guid: 0d1c97989ee44b843b7bc34611e2974a, type: 3}
+  - Key: explosion
+    Sprite: {fileID: 21300000, guid: cbe65251b0b0a434991d1b3d551f1e00, type: 3}
+  - Key: skull
+    Sprite: {fileID: 21300000, guid: 445053c7f7f920747b98504134640bac, type: 3}
+  - Key: magnet
+    Sprite: {fileID: 21300000, guid: 403915d019b0d8c4f9028534fa019dcc, type: 3}
+  - Key: dash
+    Sprite: {fileID: 21300000, guid: 924653225be5122428114380103d0257, type: 3}
+  - Key: gold
+    Sprite: {fileID: 21300000, guid: b25952b279031174194f8d81442d2082, type: 3}
+  - Key: ruby
+    Sprite: {fileID: 21300000, guid: f80c275c1ca58d8418ed2b562aed64aa, type: 3}
+  - Key: emerald
+    Sprite: {fileID: 21300000, guid: 9c7963a52e1c6b44882a8f15c0fd92f7, type: 3}
+  - Key: amethyst
+    Sprite: {fileID: 21300000, guid: a0aaccb4b23ce4e4481e2e7154b3cafb, type: 3}
+  - Key: gem
+    Sprite: {fileID: 21300000, guid: 40645ef6438a72245924af549060c677, type: 3}
+  - Key: chest
+    Sprite: {fileID: 21300000, guid: dffecc6f6eb3574458cc8e18c38360dd, type: 3}
+  - Key: star
+    Sprite: {fileID: 21300000, guid: f296cb9df6518d746b8575f53a64cd6d, type: 3}
+  - Key: trophy
+    Sprite: {fileID: 21300000, guid: 8b3d2ae657ed9e241918c3e64e50348d, type: 3}
+  - Key: reroll
+    Sprite: {fileID: 21300000, guid: 296244a0f91527a419dcfe7bd8787f17, type: 3}
+  - Key: settings
+    Sprite: {fileID: 21300000, guid: 70bc33d5a490efd46829ccda19ba6b1c, type: 3}
+  - Key: play
+    Sprite: {fileID: 21300000, guid: 30f0edba96f1ceb44944c9a96aceda92, type: 3}
+  - Key: pause
+    Sprite: {fileID: 21300000, guid: aa9d4afcfb4321946bef62adf25258c2, type: 3}
+  - Key: restart
+    Sprite: {fileID: 21300000, guid: bfdd18a78ffeff142b1e25aeeb15ebd6, type: 3}
+  - Key: exit
+    Sprite: {fileID: 21300000, guid: e2cf063b45f0a0c45ac967bef361d95f, type: 3}
+  - Key: save
+    Sprite: {fileID: 21300000, guid: 24e1ec50aeee61e48824766a0e7a394c, type: 3}
+  - Key: sound_on
+    Sprite: {fileID: 21300000, guid: ca5309fb4b9006c4f84b6a072543a14a, type: 3}
+  - Key: sound_off
+    Sprite: {fileID: 21300000, guid: 54813a2ef6813014eb130c7414e23054, type: 3}
+  - Key: music
+    Sprite: {fileID: 21300000, guid: 22743833b00f02a4d93a7946afbcc55b, type: 3}
+  - Key: display
+    Sprite: {fileID: 21300000, guid: b36e161e727ebbe46b6d0fa73349afb3, type: 3}
+  - Key: gamepad
+    Sprite: {fileID: 21300000, guid: 0c51d4e6e6d5ce649bfa454ea328c331, type: 3}
+  - Key: bastion
+    Sprite: {fileID: 21300000, guid: 2b13c67011aef6046befeeaaed6deccd, type: 3}
+  - Key: carriage
+    Sprite: {fileID: 21300000, guid: 4df59df846d315d4e85dfc55b1e896e3, type: 3}
+  - Key: portal
+    Sprite: {fileID: 21300000, guid: 7e467c9803f356940873e3294d85b908, type: 3}
+  - Key: forge
+    Sprite: {fileID: 21300000, guid: 73be42ca8b355c04d8d53e78a632fc53, type: 3}
+  - Key: shop
+    Sprite: {fileID: 21300000, guid: dd8daba3d35b5a045a63c8fe6d10933f, type: 3}
+  - Key: check
+    Sprite: {fileID: 21300000, guid: 2d387ef9539d7534faa53addd90e6a1e, type: 3}
+  - Key: cross
+    Sprite: {fileID: 21300000, guid: 88a02068116802e43a21f3b13237ffd9, type: 3}
+  - Key: info
+    Sprite: {fileID: 21300000, guid: c2ce7be4ab999de4fb965c7acd56bba4, type: 3}
+  - Key: warning
+    Sprite: {fileID: 21300000, guid: 60ad04471a1efba40b01b6405c7f9032, type: 3}
+  - Key: heart
+    Sprite: {fileID: 21300000, guid: e8fdee2706a51ac4db6e96766ddb85db, type: 3}
+  - Key: heart_broken
+    Sprite: {fileID: 21300000, guid: 9c93871c92bffcf45a44526fa3199b67, type: 3}
+  - Key: timer
+    Sprite: {fileID: 21300000, guid: b50e315ab381e244a86a929a69d43b86, type: 3}
+  - Key: exchange
+    Sprite: {fileID: 21300000, guid: d461e18e417b0894684cf38bf81edd4d, type: 3}
+  - Key: shake
+    Sprite: {fileID: 21300000, guid: a877a72af5704174b9582f5410ae9be7, type: 3}

@@ -3,7 +3,8 @@
     "rootNamespace": "HappyShoot.View",
     "references": [
         "HappyShoot.Domain",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
