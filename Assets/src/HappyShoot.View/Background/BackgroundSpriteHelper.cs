@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Background
 {
@@ -34,6 +35,8 @@ namespace HappyShoot.View.Background
         public static Sprite GetOrCreateClassicStoneSprite()
         {
             if (_classicStoneSprite != null) return _classicStoneSprite;
+            var atlas = SpriteAtlasProvider.TryGetSprite("tile_stone_classic");
+            if (atlas != null) return _classicStoneSprite = atlas;
             var tex = GenerateBaseTileTexture(false, false, false);
             _classicStoneSprite = CreateTileSprite(tex);
             return _classicStoneSprite;
@@ -42,6 +45,8 @@ namespace HappyShoot.View.Background
         public static Sprite GetOrCreateCrackedStoneSprite()
         {
             if (_crackedStoneSprite != null) return _crackedStoneSprite;
+            var atlas = SpriteAtlasProvider.TryGetSprite("tile_stone_cracked");
+            if (atlas != null) return _crackedStoneSprite = atlas;
             var tex = GenerateBaseTileTexture(hasCracks: true, false, false);
             _crackedStoneSprite = CreateTileSprite(tex);
             return _crackedStoneSprite;
@@ -50,6 +55,8 @@ namespace HappyShoot.View.Background
         public static Sprite GetOrCreateRunicStoneSprite()
         {
             if (_runicStoneSprite != null) return _runicStoneSprite;
+            var atlas = SpriteAtlasProvider.TryGetSprite("tile_stone_runic");
+            if (atlas != null) return _runicStoneSprite = atlas;
             var tex = GenerateBaseTileTexture(false, hasRunes: true, false);
             _runicStoneSprite = CreateTileSprite(tex);
             return _runicStoneSprite;
@@ -58,6 +65,8 @@ namespace HappyShoot.View.Background
         public static Sprite GetOrCreateMossStoneSprite()
         {
             if (_mossStoneSprite != null) return _mossStoneSprite;
+            var atlas = SpriteAtlasProvider.TryGetSprite("tile_stone_moss");
+            if (atlas != null) return _mossStoneSprite = atlas;
             var tex = GenerateBaseTileTexture(false, false, hasMoss: true);
             _mossStoneSprite = CreateTileSprite(tex);
             return _mossStoneSprite;

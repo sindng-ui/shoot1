@@ -42,6 +42,7 @@ namespace HappyShoot.View.UI
         // Display UI Elements
         private Text _txtUiScaleStatus;
         private Text _txtScreenShakeStatus;
+        private Text _txtHitStopStatus;
         private Text _txtFullscreenStatus;
 
         public bool IsVisible => _dialogRoot != null && _dialogRoot.activeSelf;
@@ -299,7 +300,7 @@ namespace HappyShoot.View.UI
             rect.sizeDelta = new Vector2(640f, 350f);
 
             // Row 1: UI Scale
-            CreateOptionRow(_panelDisplay.transform, "🔍 UI 크기 조절", 100f,
+            CreateOptionRow(_panelDisplay.transform, "🔍 UI 크기 조절", 125f,
                 "80% ~ 200% (모바일 권장 140~180%)",
                 out _txtUiScaleStatus, () =>
                 {
@@ -310,7 +311,7 @@ namespace HappyShoot.View.UI
                 });
 
             // Row 2: Screen Shake
-            CreateOptionRow(_panelDisplay.transform, "📳 화면 진동 (Screen Shake)", -10f,
+            CreateOptionRow(_panelDisplay.transform, "📳 화면 진동 (Screen Shake)", 42f,
                 "폭발 및 피격 시 타격감 화면 흔들림 효과",
                 out _txtScreenShakeStatus, () =>
                 {
@@ -318,8 +319,17 @@ namespace HappyShoot.View.UI
                     RefreshAllValues();
                 });
 
-            // Row 3: Fullscreen
-            CreateOptionRow(_panelDisplay.transform, "🖥️ 화면 모드 (Display)", -120f,
+            // Row 3: Hit-Stop Juice
+            CreateOptionRow(_panelDisplay.transform, "⚡ 타격 히트스톱 (Hit-Stop)", -41f,
+                "치명타·궁극기·보스 처치 시 찰나의 역경직 타격감",
+                out _txtHitStopStatus, () =>
+                {
+                    GameSettings.SetHitStopEnabled(!GameSettings.HitStopEnabled);
+                    RefreshAllValues();
+                });
+
+            // Row 4: Fullscreen
+            CreateOptionRow(_panelDisplay.transform, "🖥️ 화면 모드 (Display)", -124f,
                 "전체화면 모드 및 창모드 전환",
                 out _txtFullscreenStatus, () =>
                 {
@@ -478,6 +488,12 @@ namespace HappyShoot.View.UI
             {
                 _txtScreenShakeStatus.text = GameSettings.ScreenShake ? "🟢 켜짐 (ON)" : "🔴 꺼짐 (OFF)";
                 _txtScreenShakeStatus.color = GameSettings.ScreenShake ? new Color(0.4f, 1f, 0.5f) : new Color(1f, 0.5f, 0.5f);
+            }
+
+            if (_txtHitStopStatus != null)
+            {
+                _txtHitStopStatus.text = GameSettings.HitStopEnabled ? "🟢 켜짐 (ON)" : "🔴 꺼짐 (OFF)";
+                _txtHitStopStatus.color = GameSettings.HitStopEnabled ? new Color(0.4f, 1f, 0.5f) : new Color(1f, 0.5f, 0.5f);
             }
 
             if (_txtFullscreenStatus != null)

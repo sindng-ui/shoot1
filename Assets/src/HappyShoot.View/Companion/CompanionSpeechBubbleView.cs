@@ -43,7 +43,7 @@ namespace HappyShoot.View.Companion
             _bubbleBackdrop = backdropGo.AddComponent<SpriteRenderer>();
             _bubbleBackdrop.sprite = GetOrCreateBackdropSprite();
             _bubbleBackdrop.color = _bubbleColor;
-            _bubbleBackdrop.sortingOrder = 360;
+            Utils.SortingLayerHelper.ApplyLayer(_bubbleBackdrop, Utils.SortingLayerHelper.WorldUiId, 60);
         }
 
         private void CreateTextMesh()
@@ -70,7 +70,7 @@ namespace HappyShoot.View.Companion
 
             if (_meshRenderer != null)
             {
-                _meshRenderer.sortingOrder = 362;
+                Utils.SortingLayerHelper.ApplyLayer(_meshRenderer, Utils.SortingLayerHelper.WorldUiId, 62);
             }
         }
 

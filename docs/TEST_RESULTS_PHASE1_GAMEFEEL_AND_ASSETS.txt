@@ -1,0 +1,54 @@
+================================================================================
+HappyShoot Phase 1 Game-Feel & Asset Pack Overhaul Verification Results
+Date: 2026-12-20 | Version: v0.5.0 | Unity: 6000.3.22f1 (Batchmode + Roslyn csc)
+================================================================================
+
+[1] Unity 6000.3.22f1 Headless Batchmode Asset Bake (Phase1AssetPipelineTool.BuildAll)
+- Unity Exit Code ......................................... 0 (PASS, 0 errors, 0 warnings)
+- Audio SFX Normalized (ADPCM, Mono, DecompressOnLoad) .... 31 / 31 WAVs
+- Audio BGM Normalized (Vorbis 0.65, Streaming) ........... 6 / 6 WAVs
+- AudioMixer (Assets/Resources/Audio/HappyShootMixer.mixer)
+  - Groups: 4 (Master, BGM, SFX, UI)
+  - Exposed dB Params: MasterVolumeDb, BgmVolumeDb, SfxVolumeDb, UiVolumeDb (BgmVolumeDbExposed=True)
+  - Snapshots: Normal, Paused (-10 dB BGM)
+- AudioPackCatalog.asset .................................. 31 SFX + 8 BGM entries bound
+- Domain SpriteAtlases v2 (Assets/Resources/Art/Atlases/) . 4 / 4 packed
+  - Atlas_Characters.spriteatlasv2
+  - Atlas_Monsters.spriteatlasv2
+  - Atlas_SkillsVfx.spriteatlasv2
+  - Atlas_WorldDrops.spriteatlasv2
+- ArtPackCatalog.asset .................................... 71 sprites bound
+  (Heroes=15, Monsters=21, Resources=10, Skills=13, World=8, Vfx=4)
+
+[2] Roslyn Compilation Checks (0 Errors Required)
+- HappyShoot.Domain.dll ................................... PASS (0 errors)
+- HappyShoot.View.dll (RELEASE: no EDITOR/DEV defines) .... PASS (0 errors)
+- HappyShoot.View.dll (UNITY_EDITOR;DEVELOPMENT_BUILD) .... PASS (0 errors)
+- HappyShoot.Domain.Tests.dll ............................. PASS (0 errors)
+
+[3] Domain Unit Tests (All 41 Test Files, NUnit [Test] & [TestCase])
+- TOTAL: 198 | PASSED: 193 | FAILED: 5 | SKIPPED: 0
+- Phase 1 New Tests (Phase1GameFeelAndAudioTests): 6 / 6 PASS
+  1. AppVersion_UpdatedToV050 ............................................ PASS
+  2. GameSettings_HitStopEnabled_PersistsAndFiresSettingsChanged ......... PASS
+  3. PlayBgmEvent_BgmTrackTypeOverload_SetsTrackTypeFadeAndName .......... PASS
+  4. PlayBgmEvent_LegacyStringOverload_RemainsBackwardCompatible ......... PASS
+  5. SetBgmTensionEvent_PublishesHighTensionAndReset ..................... PASS
+  6. SoundEffectType_NewPhase1Types_PublishViaEventBus ................... PASS
+- Phase 0 Regression Tests (Phase0StabilizationTests): 6 / 6 PASS
+- AudioEventsTests (Legacy Compatibility): 3 / 3 PASS
+- Pre-existing Stale Legacy Test Failures (Unchanged from Phase 0; 0 Regressions): 5
+
+[4] Performance, URP & Code Hygiene Checks
+- URP Renderer2D.asset m_DefaultMaterialType .............. 1 (Unlit)
+- URP UniversalRP.asset m_SupportsHDR ..................... 0 (HDR OFF, Shadows OFF, LensFlare OFF)
+- SampleScene.unity Main Camera m_HDR / m_RenderShadows ... 0 / 0, Global Light 2D m_IsActive: 0
+- TagManager.asset Sorting Layers ......................... Default + 6 Gameplay Layers
+  (Background, GroundDecal, Drops, Actors, VfxProjectiles, WorldUi)
+- Max C# file line count (Assets/src & Assets/Editor) ..... 677 lines (GlacialCataclysmManagerView.cs)
+- Files over 900 lines .................................... 0
+- Blur UI components or shaders introduced ................ 0
+- Orphan .meta files under Assets/ ........................ 0
+- Assets/Art/Packs/DefaultFantasy/ (non-Resources pack) ... 23 PNGs (0.23 MB)
+- Assets/Resources/ total (incl. 37 WAVs + Mixer/Atlases) . 95 files (43.46 MB raw; Vorbis/ADPCM/BC7/ASTC compressed in builds)
+================================================================================

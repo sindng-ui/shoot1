@@ -76,7 +76,7 @@ namespace HappyShoot.View.Projectiles
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
-            sr.sortingOrder = sortingOrder;
+            Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, sortingOrder);
             go.SetActive(false);
             return go;
         }
@@ -374,7 +374,7 @@ namespace HappyShoot.View.Projectiles
                     item.Transform.rotation = Quaternion.Euler(0f, 0f, angle);
                     item.Transform.localScale = new Vector3(length, width, 1f);
                     item.Renderer.color = color;
-                    item.Renderer.sortingOrder = sortOrder;
+                    Utils.SortingLayerHelper.ApplyLayer(item.Renderer, Utils.SortingLayerHelper.VfxProjectilesId, sortOrder);
                     item.Renderer.flipX = (Random.value > 0.5f);
                     item.Renderer.flipY = (Random.value > 0.5f);
                     item.GameObject.SetActive(true);

@@ -67,6 +67,14 @@ namespace HappyShoot.View.Utils
             if (_customCache.TryGetValue(cacheKey, out var cached) && cached != null)
                 return cached;
 
+            // 1. Primary: ScriptableObject ArtPackCatalog / SpriteAtlas (0-GC batched, no disk I/O)
+            Sprite atlasSprite = SpriteAtlasProvider.TryGetSprite(fileName);
+            if (atlasSprite != null)
+            {
+                _customCache[cacheKey] = atlasSprite;
+                return atlasSprite;
+            }
+
             Sprite result = LoadSpriteInternal(subFolder, fileName, pivot, ppu);
             if (result != null)
             {
@@ -85,7 +93,8 @@ namespace HappyShoot.View.Utils
             string resPath = $"{subFolder}/{fileName}";
             Texture2D tex = null;
 
-            // 1. In Editor or standalone runtime, direct disk loading ensures 100% instant hot-reload without stale Resources cache
+#if UNITY_EDITOR
+            // 1. Editor-only disk hot-reload fallback when ArtPackCatalog is not yet baked
             string diskPath = Path.Combine(Application.dataPath, "Resources", subFolder, $"{fileName}.png");
             if (File.Exists(diskPath))
             {
@@ -106,6 +115,7 @@ namespace HappyShoot.View.Utils
                     // Ignore and fallback to Resources.Load
                 }
             }
+#endif
 
             // 2. Fallback: Try loading Texture2D directly from Resources
             if (tex == null)

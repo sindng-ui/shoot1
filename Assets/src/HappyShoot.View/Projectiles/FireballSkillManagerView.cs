@@ -99,7 +99,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _cometSprite;
-                sr.sortingOrder = 25;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 18);
                 go.SetActive(false);
 
                 _cometPool.Add(new ActiveFireballComet { Root = go, Renderer = sr, IsActive = false });
@@ -112,7 +112,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _explosionSprite;
-                sr.sortingOrder = 26;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 19);
                 go.SetActive(false);
 
                 _explosionPool.Add(new ActiveFireballExplosion { Root = go, Renderer = sr, IsActive = false });
@@ -125,7 +125,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _emberSprite;
-                sr.sortingOrder = 27;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 20);
                 go.SetActive(false);
 
                 _emberPool.Add(new ActiveEmberSpark { Root = go, Renderer = sr, IsActive = false });

@@ -62,7 +62,8 @@ namespace HappyShoot.View.Bastion
             // 1. Core Crystal SpriteRenderer
             _crystalSr = gameObject.AddComponent<SpriteRenderer>();
             _crystalSr.sprite = ArcaneCoreSpriteFactory.GetOrCreateCrystalSprite();
-            _crystalSr.sortingOrder = 5; // Above ground, alongside characters
+            HitFlashMaterialHelper.ApplyHitFlashMaterial(_crystalSr);
+            SortingLayerHelper.ApplyActorYSort(_crystalSr, transform.position.y, 0);
             transform.localScale = _baseScale;
 
             // 2. Child 5m Guardian Aura Ring (Ground Decal)
@@ -90,7 +91,7 @@ namespace HappyShoot.View.Bastion
 
                 var sr = orbGo.AddComponent<SpriteRenderer>();
                 sr.sprite = crystalSprite;
-                sr.sortingOrder = 7;
+                SortingLayerHelper.ApplyActorYSort(sr, transform.position.y, 2);
                 sr.color = new Color(0.4f, 0.9f, 1.0f, 0.95f);
                 orbGo.transform.localScale = Vector3.one * 0.7f;
                 _orbitingCrystalSrs[i] = sr;
@@ -140,6 +141,10 @@ namespace HappyShoot.View.Bastion
                     if (_orbitingCrystalTransforms[i] == null) continue;
                     float rad = (_orbitAngle + i * 120f) * Mathf.Deg2Rad;
                     _orbitingCrystalTransforms[i].localPosition = new Vector3(Mathf.Cos(rad) * radius, Mathf.Sin(rad) * (radius * 0.65f), 0f);
+                    if (_orbitingCrystalSrs[i] != null)
+                    {
+                        SortingLayerHelper.ApplyActorYSort(_orbitingCrystalSrs[i], _orbitingCrystalTransforms[i].position.y, 2);
+                    }
                 }
             }
 
@@ -255,14 +260,15 @@ namespace HappyShoot.View.Bastion
             // Apply actual AoE damage & outward knockback to siege enemies
             ApplySupernovaDamage(evt);
 
-            // Screen shake
+            // Screen shake & Dramatic Hit-Stop
             Cameras.CameraFollowView.Instance?.TriggerShake("supernova", duration: 0.35f, intensity: 0.45f);
+            HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Dramatic, 0.10f, 0.03f);
 
             // Massive expanding Nova Shockwave ring
             SpawnSupernovaShockwave(evt.Radius);
 
             // Audio
-            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 1.8f));
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SupernovaBlast, 1.4f));
         }
 
         private void ApplySupernovaDamage(ArcaneCoreSupernovaEvent evt)
@@ -308,7 +314,7 @@ namespace HappyShoot.View.Bastion
             waveGo.transform.position = transform.position;
             var sr = waveGo.AddComponent<SpriteRenderer>();
             sr.sprite = CustomSkillSpriteLoader.GetOrCreateFrostNovaRingSprite() ?? ArcaneCoreSpriteFactory.GetOrCreateCrystalSprite();
-            sr.sortingOrder = 18;
+            SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 30);
             sr.color = new Color(0.9f, 0.85f, 1.0f, 0.95f);
 
             StartCoroutine(SupernovaShockwaveRoutine(waveGo, sr, targetRadius));
@@ -380,7 +386,8 @@ namespace HappyShoot.View.Bastion
         {
             if (_crystalSr != null)
             {
-                _crystalSr.color = new Color(1.0f, 0.3f, 0.3f, 1.0f);
+                _crystalSr.color = new Color(1.0f, 0.4f, 0.4f, 1.0f);
+                HitFlashMaterialHelper.SetFlash(_crystalSr, Color.white, 0.75f);
                 transform.localScale = _baseScale * 1.15f;
             }
 
@@ -389,6 +396,7 @@ namespace HappyShoot.View.Bastion
             if (_crystalSr != null)
             {
                 _crystalSr.color = _baseColor;
+                HitFlashMaterialHelper.ClearFlash(_crystalSr);
                 transform.localScale = _baseScale;
             }
             _flashCoroutine = null;
@@ -410,7 +418,7 @@ namespace HappyShoot.View.Bastion
 
                 var sr = shardGo.AddComponent<SpriteRenderer>();
                 sr.sprite = shardSprite;
-                sr.sortingOrder = 10;
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 25);
                 sr.color = new Color(0.3f, 0.85f, 1.0f, 0.95f);
 
                 shardGo.AddComponent<ArcaneCoreShardParticle>().Launch(dir * Random.Range(4f, 8f));

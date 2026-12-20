@@ -23,9 +23,14 @@ graph TD
         GB --> SVU[StageVictoryUiView]
         GB --> CUP[CompanionUnlockPopupView]
         SVU --> CUP
-        GB --> SV[SoundManagerView & 32-Ch Pool]
+        GB --> SV[SoundManagerView (AudioMixer 4-Bus, AudioPackCatalog, 32+4 Pool, Tension Audio)]
+        SV --> BGMP[BgmCrossfadePlayer (Dual-Source Equal-Power Crossfade)]
         GB --> PAH[ProceduralAudioHelper]
         GB --> TSM[TimeScaleManager (Pause Stack & HitStop Coordinator)]
+        GB --> ATM[AttackTelegraphManagerView (0-GC Circle/Line/Cone Pools)]
+        GB --> SLH[SortingLayerHelper (6-Tier Layers & 5cm Y-Sorting)]
+        GB --> SAP[SpriteAtlasProvider & ArtPackCatalogAsset (4x SpriteAtlas v2)]
+        GB --> HFM[HitFlashMaterialHelper & SpriteUnlitHitFlash.shader (LDR 0-GC)]
         GB --> PV[PlayerView]
         PV --> PHF[PlayerHitFeedbackView]
         PV --> PDC[PlayerDashController & GhostTrail]
@@ -132,10 +137,10 @@ graph TD
 
 | 레이어 | 서브 문서 링크 | 주요 관리 내용 |
 | :--- | :--- | :--- |
-| **🌐 Domain Layer** | [**`docs/app_map/DOMAIN_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/DOMAIN_MAP.md) | • **엔티티 & 스탯**: `PlayerEntity`, `CompanionEntity`, `MonsterEntity`, **`ArcaneCoreEntity` (HP 3,000, 방어력 12, 수호 오라 5.5m, 슈퍼노바 에너지 0~1.0, TryReleaseSupernova, ForceSupernova)**, `DimensionalCarriageEntity`<br>• **공성 몬스터 & 보스 & 추격 괴수**: `MonsterTargetType`, 공성 4종, 보스 발타자르 2단 페이즈, `PursuitGargoyle` 20<br>• **도메인 이벤트**: `EventBus`, **`ArcaneCoreEnergyChangedEvent`**, **`ArcaneCoreSupernovaEvent`**, `CarriageDamagedEvent`, `CarriageEscapedEvent` 등 |
-| **🎮 Presentation Layer** | [**`docs/app_map/VIEW_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_MAP.md) | • **요새 수호 개편 (코어 슈퍼노바 & 120s 디펜스)**: **`BastionDefenseController` (120초 다이나믹 공성 웨이브 타임라인, 몬스터 처치 시 코어 마력 충전, 120초 도달 시 전방위 초신성 폭발 ➔ 차원 마차 탈출전 0초 직결)** + **`ArcaneCoreView` (중앙 수정, 3대 부유 마력 수정 공전 및 2.2초 주기 250 전기 피해 자동 지원 사격, 10m 슈퍼노바 충격파 VFX 코루틴 & 카메라 셰이크)** + **`ArcaneCoreHealthBarView` (HP 게이지 하단에 황금빛/보라색 마력 에너지 게이지 바 추가, 100% 충전 시 SUPERNOVA READY 점멸 알림)**<br>• **Act 2 피날레 차원 마차 레일슈터**: `RailShooterEscapeController`, `DimensionalCarriageView`, `CarriageEscapeProgressBarView` |
-| **🗺️ Roadmap & Design** | [**`docs/PLAN_MASTER_UPGRADE_ROADMAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_MASTER_UPGRADE_ROADMAP.md)<br>[**`docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md) | • **PC-First, Mobile-Ready 중장기 업그레이드 로드맵 (Phase 0~5)**: 무료/상용 에셋 팩 도입, 3인 원정대 실시간 리더 스위칭 & 클래스별 성장, **Phase 0 지혈 & 위생 정리 완료 (`v0.4.0`, 만료 계획서 21건 `docs/history/` 이관)** |
-| **🧪 Tests & Pipeline** | [**`docs/app_map/TESTS_AND_TOOLS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/TESTS_AND_TOOLS_MAP.md)<br>[**`docs/TEST_RESULTS_PHASE0_STABILIZATION.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE0_STABILIZATION.txt) | • **단위 테스트**: **`Phase0StabilizationTests` 6종 포함 전체 40개 테스트 파일 192개 케이스 중 187 PASS (신규 6/6 PASS, Phase 0 회귀 0건)**<br>• **컴파일 검증**: `HappyShoot.Domain.dll` + `HappyShoot.View.dll` (Release & Editor/Dev 양쪽 0 에러) |
+| **🌐 Domain Layer** | [**`docs/app_map/DOMAIN_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/DOMAIN_MAP.md) | • **엔티티 & 스탯**: `PlayerEntity`, `CompanionEntity`, `MonsterEntity`, `ArcaneCoreEntity`, `DimensionalCarriageEntity`<br>• **오디오 & 설정 (Phase 1)**: **`BgmTrackType` (8종 상황별 BGM), `SoundEffectType` (31종), `SetBgmTensionEvent`, `GameSettings.HitStopEnabled`, `AppVersion v0.5.0`**<br>• **도메인 이벤트**: `EventBus`, `PlayBgmEvent` (트랙 타입/페이드 오버로드), `ArcaneCoreEnergyChangedEvent`, `ArcaneCoreSupernovaEvent`, `CarriageDamagedEvent` 등 |
+| **🎮 Presentation Layer** | [**`docs/app_map/VIEW_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_MAP.md) | • **오디오 대격변 (Phase 1)**: **`SoundManagerView` (`HappyShootMixer.mixer` 4버스 + `AudioPackCatalogAsset` + Low-HP 심박/긴장도 피치), `BgmCrossfadePlayer` (듀얼 크로스페이드), 31 SFX + 6 BGM WAV 팩**<br>• **타격감 4대장 + 줌 펀치**: **`AttackTelegraphManagerView` (원형/직선/부채꼴 0-GC 풀), 계층형 `HitStopManager` (`Light`/`Heavy`/`Dramatic`), 드리프트 분리 `CameraFollowView` (`trauma²` Perlin + 방향성 킥 + 보스 처치 줌 펀치), 마차 탈출 고속 배경 스크롤(`BackgroundManager`/`BackgroundAmbientDustView`)**<br>• **렌더링 & 아트 팩**: **6단계 Sorting Layer + `SortingLayerHelper` Y-Sorting, `SpriteUnlitHitFlash.shader` + `HitFlashMaterialHelper` (LDR 0-GC), `ArtPackCatalogAsset` + `SpriteAtlasProvider` + 4대 `SpriteAtlas` v2 + 23종 2D 판타지 아트 팩 + URP Unlit / HDR OFF** |
+| **🗺️ Roadmap & Design** | [**`docs/PLAN_MASTER_UPGRADE_ROADMAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_MASTER_UPGRADE_ROADMAP.md)<br>[**`docs/PLAN_PHASE1_GAMEFEEL_AND_ASSETS.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE1_GAMEFEEL_AND_ASSETS.md)<br>[**`docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md) | • **PC-First, Mobile-Ready 마스터 로드맵**: **Phase 0 완료 (`v0.4.0`) + Phase 1 전투 손맛 & 에셋 팩 대격변 완료 (`v0.5.0`, 2026-12-20)** |
+| **🧪 Tests & Pipeline** | [**`docs/app_map/TESTS_AND_TOOLS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/TESTS_AND_TOOLS_MAP.md)<br>[**`docs/TEST_RESULTS_PHASE1_GAMEFEEL_AND_ASSETS.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE1_GAMEFEEL_AND_ASSETS.txt) | • **단위 테스트 & 에디터 파이프라인**: **`Phase1AssetPipelineTool.cs` (Unity 6 배치모드 믹서/아틀라스/카탈로그 자동 베이크 ExitCode 0)** + **`Phase1GameFeelAndAudioTests` 6종 포함 41개 파일 198케이스 중 193 PASS (신규 6/6 PASS, 회귀 0건)**<br>• **컴파일 검증**: `HappyShoot.Domain.dll` + `HappyShoot.View.dll` (Release & Editor/Dev 양쪽 0 에러) |
 
 ---
 

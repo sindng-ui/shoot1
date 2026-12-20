@@ -1,5 +1,17 @@
 namespace HappyShoot.Domain.Events
 {
+    public enum BgmTrackType
+    {
+        TitleMenu,
+        Act1Battle,
+        BossBattle,
+        Act2Bastion,
+        Act2Escape,
+        SideScrollRush,
+        Victory,
+        GameOver
+    }
+
     public enum SoundEffectType
     {
         SlashAttack,
@@ -23,7 +35,16 @@ namespace HappyShoot.Domain.Events
         StellarRainHit,
         FireballHit,
         BurnTick,
-        ShockTick
+        ShockTick,
+        DashWhoosh,
+        UiClick,
+        TelegraphWarning,
+        CritHit,
+        BossRoar,
+        SupernovaBlast,
+        ShieldBlock,
+        CarriageImpact,
+        HeartbeatLowHp
     }
 
     public readonly struct PlaySoundEvent : IDomainEvent
@@ -42,15 +63,39 @@ namespace HappyShoot.Domain.Events
     {
         public readonly string BgmTrackName;
         public readonly float Volume;
+        public readonly BgmTrackType? TrackType;
+        public readonly float FadeDuration;
 
         public PlayBgmEvent(string bgmTrackName, float volume = 0.5f)
         {
             BgmTrackName = bgmTrackName;
             Volume = volume;
+            TrackType = null;
+            FadeDuration = 0.8f;
+        }
+
+        public PlayBgmEvent(BgmTrackType trackType, float volume = 1.0f, float fadeDuration = 0.8f)
+        {
+            BgmTrackName = trackType.ToString();
+            Volume = volume;
+            TrackType = trackType;
+            FadeDuration = fadeDuration;
         }
     }
 
     public readonly struct StopBgmEvent : IDomainEvent
     {
+    }
+
+    public readonly struct SetBgmTensionEvent : IDomainEvent
+    {
+        public readonly bool IsHighTension;
+        public readonly float TensionLevel;
+
+        public SetBgmTensionEvent(bool isHighTension, float tensionLevel = 1.0f)
+        {
+            IsHighTension = isHighTension;
+            TensionLevel = tensionLevel;
+        }
     }
 }

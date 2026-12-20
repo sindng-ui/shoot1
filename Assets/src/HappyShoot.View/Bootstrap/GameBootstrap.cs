@@ -112,6 +112,8 @@ namespace HappyShoot.View.Bootstrap
             }
             mainCam.orthographic = true;
             mainCam.orthographicSize = 9.0f; // Wide, expansive 16:9 field of view
+            mainCam.allowHDR = false;
+            mainCam.allowMSAA = false;
             mainCam.backgroundColor = new Color(0.12f, 0.14f, 0.18f, 1.0f); // Sleek dark slate background
 
             // 1.1. Create Infinite Background Tiling Manager
@@ -226,9 +228,14 @@ namespace HappyShoot.View.Bootstrap
             var critVfxView = critVfxGo.AddComponent<Effects.CriticalHitVfxManagerView>();
             critVfxView.Initialize(playerView.EventBus);
 
+            var telegraphGo = new GameObject("AttackTelegraphManager");
+            var telegraphView = telegraphGo.AddComponent<Effects.AttackTelegraphManagerView>();
+            telegraphView.Initialize(playerView.EventBus);
+
             var soundGo = new GameObject("SoundManager");
             var soundView = soundGo.AddComponent<Audio.SoundManagerView>();
             soundView.Initialize(playerView.EventBus);
+            soundView.BindPlayer(playerView.Entity);
 
             var reticleGo = new GameObject("AimReticle");
             var reticleView = reticleGo.AddComponent<Cameras.AimReticleView>();
@@ -460,6 +467,7 @@ namespace HappyShoot.View.Bootstrap
                 // Always force Wizard class (Wizard-Only mode) with selected starting magic skill
                 _selectedClass = CharacterClassType.Wizard;
                 playerView.SetClassType(CharacterClassType.Wizard, startSkillId);
+                soundView.BindPlayer(playerView.Entity);
                 companionManager.RebindOwner(playerView.Entity);
                 _gameSession.StartGame();
 

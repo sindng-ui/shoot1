@@ -26,6 +26,7 @@ namespace HappyShoot.Domain.Settings
         private const string KeyUiScale = "Settings_UiScale";
         private const string KeyShowDamage = "Settings_ShowDamage";
         private const string KeyScreenShake = "Settings_ScreenShake";
+        private const string KeyHitStop = "Settings_HitStop";
         private const string KeyFullscreen = "Settings_Fullscreen";
 
         public static bool AutoTargeting { get; private set; } = true;
@@ -35,6 +36,7 @@ namespace HappyShoot.Domain.Settings
         public static float UiScale { get; private set; } = 1.0f;
         public static bool ShowDamageText { get; private set; } = true;
         public static bool ScreenShake { get; private set; } = true;
+        public static bool HitStopEnabled { get; private set; } = true;
         public static bool IsFullscreen { get; private set; } = true;
 
         private static ISettingsStorage _storage;
@@ -56,6 +58,7 @@ namespace HappyShoot.Domain.Settings
             UiScale = _storage.GetFloat(KeyUiScale, 1.0f);
             ShowDamageText = _storage.GetInt(KeyShowDamage, 1) == 1;
             ScreenShake = _storage.GetInt(KeyScreenShake, 1) == 1;
+            HitStopEnabled = _storage.GetInt(KeyHitStop, 1) == 1;
             IsFullscreen = _storage.GetInt(KeyFullscreen, 1) == 1;
         }
 
@@ -116,6 +119,14 @@ namespace HappyShoot.Domain.Settings
         {
             ScreenShake = enable;
             _storage?.SetInt(KeyScreenShake, enable ? 1 : 0);
+            _storage?.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetHitStopEnabled(bool enable)
+        {
+            HitStopEnabled = enable;
+            _storage?.SetInt(KeyHitStop, enable ? 1 : 0);
             _storage?.Save();
             OnSettingsChanged?.Invoke();
         }

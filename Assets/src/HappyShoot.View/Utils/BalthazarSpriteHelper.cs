@@ -16,6 +16,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetDreadJuggernautSprite()
         {
             if (_dreadJuggernautSprite != null) return _dreadJuggernautSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.BossDreadJuggernaut) is { } cj) return _dreadJuggernautSprite = cj;
 
             const int w = 28;
             const int h = 28;
@@ -109,6 +110,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetBerserkBalthazarSprite()
         {
             if (_berserkBalthazarSprite != null) return _berserkBalthazarSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.BossBerserkBalthazar) is { } cb) return _berserkBalthazarSprite = cb;
 
             const int w = 24;
             const int h = 24;

@@ -72,10 +72,13 @@ namespace HappyShoot.View.Player
         private void Awake()
         {
             _bodyVisualGo = CreateChild("BodyVisual", out _bodySr, 16);
+            HitFlashMaterialHelper.ApplyHitFlashMaterial(_bodySr);
+            SortingLayerHelper.ApplyActorYSort(_bodySr, transform.position.y, 0);
             _originalColor = _bodySr.color;
             _bodyVisualGo.transform.localScale = Vector3.one * 1.5f;
 
-            _shadowGo = CreateChild("BlobShadow", out _shadowSr, 8);
+            _shadowGo = CreateChild("BlobShadow", out _shadowSr, 0);
+            SortingLayerHelper.ApplyLayer(_shadowSr, SortingLayerHelper.GroundDecalId, 0);
             _shadowGo.transform.localPosition = new Vector3(0f, -0.36f, 0f);
             _shadowGo.transform.localScale = new Vector3(1.6f, 0.8f, 1f);
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
@@ -84,11 +87,13 @@ namespace HappyShoot.View.Player
             _weaponPivotGo.transform.SetParent(transform, false);
             _weaponPivotGo.transform.localPosition = new Vector3(0.25f, -0.05f, 0f);
             _weaponGo = CreateChild("WeaponVisual", out _weaponSr, 17, _weaponPivotGo.transform);
+            SortingLayerHelper.ApplyActorYSort(_weaponSr, transform.position.y, 1);
             _weaponGo.transform.localScale = Vector3.one * 1.3f;
 
             _slashPivotGo = new GameObject("SlashPivot");
             _slashPivotGo.transform.SetParent(transform, false);
-            _slashVisualGo = CreateChild("SlashVisual", out _slashVisualSr, 18, _slashPivotGo.transform);
+            _slashVisualGo = CreateChild("SlashVisual", out _slashVisualSr, 15, _slashPivotGo.transform);
+            SortingLayerHelper.ApplyLayer(_slashVisualSr, SortingLayerHelper.VfxProjectilesId, 15);
             _slashVisualSr.sprite = SpriteHelper.GetOrCreateSlashArcSprite();
             _slashPivotGo.SetActive(false);
 
@@ -193,7 +198,8 @@ namespace HappyShoot.View.Player
                 if (offset.sqrMagnitude > 0.001f) mouseAimDir = offset.normalized;
             }
 
-            // 4. Update Hero Look & Aim State Machine
+            // 4. Update Hero Look & Aim State Machine + Dynamic Y-Sorting on Actors layer
+            SortingLayerHelper.ApplyActorYSort(_bodySr, transform.position.y, 0);
             UpdateHeroAimVisuals(mouseAimDir, moveDir, dt);
 
             // 5. Domain skills update
@@ -382,7 +388,8 @@ namespace HappyShoot.View.Player
                 if (_weaponSr != null)
                 {
                     _weaponSr.flipX = placement.FlipX;
-                    _weaponSr.sortingOrder = placement.SortingOrder;
+                    int weaponOffset = placement.SortingOrder - 16;
+                    SortingLayerHelper.ApplyActorYSort(_weaponSr, transform.position.y, weaponOffset);
                 }
                 if (_weaponGo != null) _weaponGo.transform.localScale = placement.Scale * charScale;
             }
@@ -402,7 +409,8 @@ namespace HappyShoot.View.Player
                 if (_classType != CharacterClassType.Wizard)
                 {
                     if (_classType == CharacterClassType.Warrior) _weaponSr.flipX = false;
-                    _weaponSr.sortingOrder = (newDir == HeroSpriteHelper.ViewDirection.Back || newDir == HeroSpriteHelper.ViewDirection.BackDiagonal) ? 15 : 17;
+                    int offset = (newDir == HeroSpriteHelper.ViewDirection.Back || newDir == HeroSpriteHelper.ViewDirection.BackDiagonal) ? -1 : 1;
+                    SortingLayerHelper.ApplyActorYSort(_weaponSr, transform.position.y, offset);
                 }
             }
         }
@@ -428,7 +436,7 @@ namespace HappyShoot.View.Player
             if (_slashVisualTimer <= 0f)
             {
                 if (_slashPivotGo != null) _slashPivotGo.SetActive(false);
-                if (_weaponSr != null) _weaponSr.sortingOrder = 17;
+                if (_weaponSr != null) SortingLayerHelper.ApplyActorYSort(_weaponSr, transform.position.y, 1);
                 if (_weaponPivotGo != null)
                 {
                     bool isFlipped = _bodySr != null && _bodySr.flipX;
@@ -482,7 +490,7 @@ namespace HappyShoot.View.Player
             _slashVisualTimer = SlashDuration;
             CameraFollowView.Instance?.TriggerShake("slash", 0.12f, 0.18f);
             if (_slashVisualSr != null) _slashVisualSr.sprite = sprite;
-            if (_weaponSr != null) { _weaponSr.color = weaponColor; _weaponSr.sortingOrder = 18; }
+            if (_weaponSr != null) { _weaponSr.color = weaponColor; SortingLayerHelper.ApplyActorYSort(_weaponSr, transform.position.y, 2); }
             TriggerSlashPivot(radius);
         }
 

@@ -22,6 +22,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateWraithSprite()
         {
             if (_cachedWraithSprite != null) return _cachedWraithSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.Wraith) is { } cw) return _cachedWraithSprite = cw;
 
             const int w = 16, h = 16;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -66,6 +67,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateNecromancerSprite()
         {
             if (_cachedNecromancerSprite != null) return _cachedNecromancerSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.Necromancer) is { } cn) return _cachedNecromancerSprite = cn;
 
             const int w = 16, h = 16;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -121,6 +123,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateAbominationSprite()
         {
             if (_cachedAbominationSprite != null) return _cachedAbominationSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.Abomination) is { } ca) return _cachedAbominationSprite = ca;
 
             const int w = 18, h = 18;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -174,6 +177,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateReaperSprite()
         {
             if (_cachedReaperSprite != null) return _cachedReaperSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.Reaper) is { } cr) return _cachedReaperSprite = cr;
 
             const int w = 18, h = 18;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };

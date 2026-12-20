@@ -1,8 +1,11 @@
 using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.View.Cameras;
+using HappyShoot.View.Effects;
 using HappyShoot.View.Player;
 using HappyShoot.View.Projectiles;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Monsters
 {
@@ -33,6 +36,15 @@ namespace HappyShoot.View.Monsters
         private float _laserChargeTimer = 0f;
         private const float LaserChargeDuration = 2.5f;
         private LineRenderer _laserLine;
+        private static Material _sharedLaserMaterial;
+
+        // Telegraph windups
+        private bool _isWindingUpFlame = false;
+        private float _flameWindupTimer = 0f;
+        private const float FlameWindupDuration = 0.55f;
+        private bool _isWindingUpWhirlwind = false;
+        private float _whirlwindWindupTimer = 0f;
+        private const float WhirlwindWindupDuration = 0.45f;
 
         // Phase 2 Timers (Berserk Warlord)
         private float _leapTimer = 3.0f;
@@ -77,12 +89,22 @@ namespace HappyShoot.View.Monsters
             _laserLine.positionCount = 2;
             _laserLine.useWorldSpace = true;
 
-            var mat = new Material(Shader.Find("Sprites/Default"));
-            mat.color = new Color(1f, 0.2f, 0.2f, 0.85f);
-            _laserLine.material = mat;
+            if (_sharedLaserMaterial == null)
+            {
+                var shader = Shader.Find("Sprites/Default");
+                if (shader != null)
+                {
+                    _sharedLaserMaterial = new Material(shader)
+                    {
+                        name = "Shared_BalthazarSiegeLaserMat",
+                        color = new Color(1f, 0.2f, 0.2f, 0.85f)
+                    };
+                }
+            }
+            if (_sharedLaserMaterial != null) _laserLine.sharedMaterial = _sharedLaserMaterial;
             _laserLine.startColor = new Color(1f, 0.2f, 0.2f, 0.85f);
             _laserLine.endColor = new Color(1f, 0.4f, 0.1f, 0.85f);
-            _laserLine.sortingOrder = 300;
+            SortingLayerHelper.ApplyLayer(_laserLine, SortingLayerHelper.VfxProjectilesId, 25);
             _laserLine.enabled = false;
         }
 
@@ -157,12 +179,26 @@ namespace HappyShoot.View.Monsters
                 return;
             }
 
-            // 2. 180° Flamethrower Barrage
+            // 2. 180° Flamethrower Barrage with 0.55s Cone Telegraph
+            if (_isWindingUpFlame)
+            {
+                _flameWindupTimer -= dt;
+                if (_flameWindupTimer <= 0f)
+                {
+                    _isWindingUpFlame = false;
+                    SpawnFlamethrowerSweep(bossPos);
+                }
+                return;
+            }
+
             _flameThrowerTimer -= dt;
             if (_flameThrowerTimer <= 0f)
             {
                 _flameThrowerTimer = FlameInterval;
-                SpawnFlamethrowerSweep(bossPos);
+                _isWindingUpFlame = true;
+                _flameWindupTimer = FlameWindupDuration;
+                Vector2 baseDir = _bossEntity.FacingDirection.X < 0 ? Vector2.left : Vector2.right;
+                AttackTelegraphManagerView.Instance?.SpawnConeTelegraph(bossPos, baseDir, 8.5f, 140f, FlameWindupDuration, new Color(1f, 0.45f, 0.1f, 0.85f));
             }
         }
 
@@ -220,6 +256,8 @@ namespace HappyShoot.View.Monsters
                 _coreEntity.TakeDamage(coreDmg);
             }
 
+            CameraFollowView.Instance?.TriggerShake("siege_laser", 0.25f, 0.32f);
+            HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Heavy, 0.045f, 0.12f);
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 1.4f));
         }
 
@@ -257,12 +295,25 @@ namespace HappyShoot.View.Monsters
                 return;
             }
 
-            // 2. Berserk Whirlwind Rush
+            // 2. Berserk Whirlwind Rush with 0.45s Circle Telegraph
+            if (_isWindingUpWhirlwind)
+            {
+                _whirlwindWindupTimer -= dt;
+                if (_whirlwindWindupTimer <= 0f)
+                {
+                    _isWindingUpWhirlwind = false;
+                    TriggerBerserkRush();
+                }
+                return;
+            }
+
             _whirlwindTimer -= dt;
             if (_whirlwindTimer <= 0f)
             {
                 _whirlwindTimer = WhirlwindInterval;
-                TriggerBerserkRush();
+                _isWindingUpWhirlwind = true;
+                _whirlwindWindupTimer = WhirlwindWindupDuration;
+                AttackTelegraphManagerView.Instance?.SpawnCircleTelegraph(bossPos, 5.5f, WhirlwindWindupDuration, new Color(0.95f, 0.15f, 0.35f, 0.85f));
             }
         }
 
@@ -287,6 +338,8 @@ namespace HappyShoot.View.Monsters
                 _leapTargetPos = _leapStartPos + Vector3.left * 4f;
             }
 
+            AttackTelegraphManagerView.Instance?.SpawnCircleTelegraph(
+                new Vector2(_leapTargetPos.x, _leapTargetPos.y), 4.5f, 0.85f, new Color(1f, 0.25f, 0.1f, 0.85f));
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, 1.2f));
         }
 
@@ -313,6 +366,8 @@ namespace HappyShoot.View.Monsters
                 }
             }
 
+            CameraFollowView.Instance?.TriggerShake("balthazar_leap", 0.28f, 0.34f);
+            HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Heavy, 0.05f, 0.10f);
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 1.2f));
         }
 

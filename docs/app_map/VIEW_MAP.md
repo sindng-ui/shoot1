@@ -82,9 +82,10 @@
 ### 4. Projectiles, Skills & Visual Effects
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Juice & VFX**| `SlashHitVfxManagerView.cs` | `SlashHitVfxManagerView` | ⚔️ 슬래시 타격 이펙트: 피격 시 대각선 슬래시 컷 스파크(0.10s) 32개 무할당 풀링 |
-| | `CriticalHitVfxManagerView.cs`| `CriticalHitVfxManagerView` | 황금빛 십자 섬광 + 8방향 스타버스트 크리티컬 스파크 VFX 및 역경직 트리거 |
-| | `HitStopManager.cs` | `HitStopManager` | 0-Allocation Update 루프 타이머 기반 초경량 타격 역경직 매니저 (찰진 20% 슬로우모션 및 자석 오브 습득 시 0.1초 Dramatic Freeze 지원) |
+| **Juice & VFX**| `AttackTelegraphManagerView.cs` | `AttackTelegraphManagerView` | 🌟 **Phase 1 0-GC 공격 예고 매니저**: 원형 채움 AoE(16)·직선 레이저 조준선(12)·부채꼴 콘(8) 풀링 + 종료 직전 0.15s 백색 섬광 경고(`GroundDecal` 레이어). 발타자르·아크리치·폭탄 고블린 전면 연동 |
+| | `SlashHitVfxManagerView.cs` | `SlashHitVfxManagerView` | ⚔️ 슬래시 타격 이펙트: `SpriteAtlasProvider` 연동 대각선 슬래시 컷 스파크(0.10s) 32개 무할당 풀링 (`VfxProjectiles` 레이어) |
+| | `CriticalHitVfxManagerView.cs`| `CriticalHitVfxManagerView` | 황금빛 십자 섬광 + 8방향 스타버스트 크리티컬 스파크 VFX(`SpriteAtlasProvider`, `VfxProjectiles` 레이어) 및 계층형 역경직 트리거 |
+| | `HitStopManager.cs` | `HitStopManager`, `HitStopTier` | 🌟 **Phase 1 계층형 0-GC 히트스톱**: `Light` / `Heavy` / `Dramatic` 우선순위 가드 + `GameSettings.HitStopEnabled` 연동 (치명타/강공격/피격/메테오/빙하 파쇄/슈퍼노바/보스 처치) |
 | **Wizard Spells**| `FireballSkillManagerView.cs` | `FireballSkillManagerView` | [마법사] 초고속 혜성 화염구 비행 & 불씨 잔상, 128x128 다단 플라즈마 화염 폭발, 방사형 불티 비산 |
 | | `BlizzardManagerView.cs` | `BlizzardManagerView` | [마법사 신규] 🌨️ 블리자드 프레젠테이션 매니저: 쿼터뷰 탑다운 원근감(Y 0.64x 타원 피벗) 바닥 빙결 룬 데칼(`blizzard_rune_circle_ready.png`, 기본 투명도 35% 소프트 에테르 프로스트 완화, 0.25s 페이드인 & 0.5s 페이드아웃, 샌드박스 10~100% 투명도 실시간 튜닝, **🌟 가로 스크롤 모드 진입 시 탑다운 바닥 장판 데칼 및 볼텍스(Vortex) 완전 자동 숨김, 수직 판정 반경 1.0x 구형 확장**), 광역 소용돌이 한기 보텍스(`blizzard_icicle_ready.png`, On/Off 실시간 토글 지원 및 Off 시 Update 연산 스킵 최적화), 하늘에서 지면 타원으로 곤두박질치는 날카로운 얼음 고드름(`blizzard_vortex_ready.png`), 2.5D 정규화 타원 거리 판정(비주얼 마법진 외곽 몬스터 오피격 완전 차단), 0.35s 주기 냉기 틱 피해 & 60% 슬로우 오한 부여, 오한 사망 시 빙결 파쇄 연계 (0-할당 풀링) |
 | | `GlacialCataclysmManagerView.cs` | `GlacialCataclysmManagerView` | [마법사 궁극 진화 3] ❄️ 글레이셜 카타클리즘 프레젠테이션 매니저: 반경 6m 대형 프로스트 룬 서클 마법진(**🌟 가로 스크롤 모드 진입 시 탑다운 바닥 장판 데칼 및 볼텍스 완전 자동 숨김, 진화 스킬 볼텍스 기본 제거/비활성화, 수직 판정 반경 1.0x 구형 확장, 적 밀집 중심 자동 리센터링 및 거대 빙하창/고드름의 살아있는 적 위치 정조준 스마트 집중 폭격**), 중력 볼텍스 몬스터 흡인(Gravity Pull), 1.2s 주기 거대 만년설 빙하창(Giant Spike) 낙하 굉음 및 1.5s 100% 완전 동결, 5.0s 만료 시 광역 대빙하기 파쇄 폭발(Cataclysm Shatter: 샌드박스 On/Off 옵션, 기본값 Off), 샌드박스 14종 세부 튜닝 실시간 핫리로드 연동 (0-할당 풀링) |
@@ -132,7 +133,7 @@
 | | `DamageNumberCache.cs` | `DamageNumberCache` | 0~3000 정수 문자열("1,428", "1,428!") 사전 캐싱으로 GC Alloc 0 달성 메모이제이션 캐시 |
 | | `DamageTextOutline.shader` | `HappyShoot/DamageTextOutline` | 폰트 텍스처 8방향 팽창 1-Pass 블랙 아웃라인 셰이더 (배경 무관 극강의 시인성 보장) |
 | | `PauseMenuUiView.cs` | `PauseMenuUiView` | ESC 일시정지 다이얼로그 (계속하기, 환경설정, 다시시작, 종료) |
-| | `SettingsDialogUiView.cs` | `SettingsDialogUiView` | 3개 탭 환경설정 다이얼로그 (자동/수동조준, 볼륨, UI스케일) |
+| | `SettingsDialogUiView.cs` | `SettingsDialogUiView` | 3개 탭 환경설정 다이얼로그 (자동/수동조준, 볼륨, UI스케일, 화면 진동, **🌟 Phase 1 타격 히트스톱 On/Off 토글**) |
 | | `GameOverResultUiView.cs` | `GameOverResultUiView` | 사망(Game Over) 시 영구 상점 차단, 재도전 및 3보스 클리어 룰 안내 |
 | | `StageVictoryUiView.cs` | `StageVictoryUiView` | 🏆 최종 스테이지 승리 전용 UI (Canvas Overlay sortingOrder 120), 영구 성장 & 스킬 트리 개방 |
 | | `CompanionUnlockPopupView.cs` | `CompanionUnlockPopupView` | 🎉 1·2회차 보스 격파 시 신규 동료(전사/궁수) 영입 축하 전용 '짜잔!' 모달 팝업 (대형 도트 아바타 & 팡파레) |
@@ -192,19 +193,24 @@
 ### 8. Audio, Background & Mobile Touch
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Audio** | `SoundManagerView.cs` | `SoundManagerView` | 32채널 SFX 풀링, BGM 우선순위 0 고정, `ApplySettingsVolume()` 일원화(음소거/볼륨 항시 준수), `OnDestroy` 이벤트 구독 해제 및 동적 `AudioClip` 정리 |
-| | `ProceduralAudioHelper.cs` | `ProceduralAudioHelper` | 0-GC 루프 BGM 생성기(부팅 ~14MB GC 제거), `Victory` 팡파르 포함 전 SFX 절차적 생성기 |
-| **Core Utils** | `TimeScaleManager.cs` | `TimeScaleManager` | ⏱️ 중앙 Pause Reason Stack, HitStop/배속 통합, 씬 로드 자동 리셋 관리자 (`Time.timeScale` 경합 원천 차단) |
+| **Audio** | `SoundManagerView.cs` | `SoundManagerView` | 🌟 **Phase 1 마스터 오디오 매니저**: Unity `AudioMixer`(`HappyShootMixer.mixer` Master/BGM/SFX/UI 4버스 + 로그 dB + `Normal`/`Paused` 스냅샷), `AudioPackCatalogAsset` 3단 폴백(에셋 클립 오파괴 차단), 32+4(UI) SFX 풀, 상황별 BGM 자동 전환, **보너스: HP 25% 미만 심박 경고음 & 최종 러시 긴장도 BGM 피치** |
+| | `AudioPackCatalogAsset.cs` | `AudioPackCatalogAsset` | 🌟 **Phase 1 교체 친화 오디오 팩 카탈로그 (`ScriptableObject`)**: 31 SFX + 8 BGM + AudioMixer/그룹/스냅샷 1클릭 스왑 (`Assets/Resources/Audio/AudioPackCatalog.asset`) |
+| | `BgmCrossfadePlayer.cs` | `BgmCrossfadePlayer` | 🌟 **Phase 1 듀얼 `AudioSource` 크로스페이드 BGM 플레이어**: `Time.unscaledDeltaTime` 0-GC 이퀄파워 크로스페이드 및 부드러운 피치 보간 |
+| | `ProceduralAudioHelper.cs` | `ProceduralAudioHelper` | 0-GC 루프 BGM 생성기 및 31종 전 SFX 절차적 안전 폴백 생성기 |
+| **Core Utils & Art** | `TimeScaleManager.cs` | `TimeScaleManager` | ⏱️ 중앙 Pause Reason Stack, HitStop/배속 통합, 씬 로드 자동 리셋 관리자 (`Time.timeScale` 경합 원천 차단) |
+| | `SortingLayerHelper.cs` | `SortingLayerHelper` | 🌟 **Phase 1 6단계 Sorting Layer(`Background`/`GroundDecal`/`Drops`/`Actors`/`VfxProjectiles`/`WorldUi`) 캐싱 & 5cm 정밀도 0-GC Y-Sorting 계산기** |
+| | `HitFlashMaterialHelper.cs` + `SpriteUnlitHitFlash.shader` | `HitFlashMaterialHelper` | 🌟 **Phase 1 LDR 전용 0-GC 피격 플래시**: URP HDR OFF 환경에서도 선명한 순백/황금 플래시 출력 (`MaterialPropertyBlock` 공유 머티리얼) |
+| | `ArtPackCatalogAsset.cs` + `SpriteAtlasProvider.cs` | `ArtPackCatalogAsset`, `SpriteAtlasProvider` | 🌟 **Phase 1 2D 아트 팩 카탈로그 & 아틀라스 파사드**: 4대 `SpriteAtlas` v2 (`Atlas_Characters`, `Atlas_Monsters`, `Atlas_SkillsVfx`, `Atlas_WorldDrops`) + 71 스프라이트 원클릭 스왑 & 프로덕션 `File.ReadAllBytes` 제거 |
 | | `FontHelper.cs` | `FontHelper` | 시스템 한국어 폰트 캐싱 및 폴백 제공 유틸리티 |
 | | `WarriorSkillSpriteHelper.cs` / `WizardSpriteHelper.cs` | `WarriorSkillSpriteHelper`, `WizardSpriteHelper` | 전사/마법사 스킬 및 VFX 절차적 스프라이트 캐시 헬퍼 |
-| **Gems & FX** | `ExpGemView.cs` / `GemStoneView.cs` | `ExpGemView`, `GemManagerView`, `GemStoneView`, `GemStoneManagerView` | 경험치 보석·영구 보석 3종 풀링 및 자석 흡수 프레젠테이션 뷰 |
-| | `BloodEaterManagerView.cs` / `BossLaserBeamManagerView.cs` / `ArcaneExplosionManagerView.cs` | 각 스킬/보스 VFX 매니저 | 흡혈 참격 VFX, 보스 레이저 빔(`entity.TakeDamage` 실데미지 적용), 구형 호환 스텁 |
+| **Gems & FX** | `ExpGemView.cs` / `GemStoneView.cs` | `ExpGemView`, `GemManagerView`, `GemStoneView`, `GemStoneManagerView` | 경험치 보석·영구 보석 3종 풀링 및 자석 흡수 프레젠테이션 뷰 (`Drops` 레이어) |
+| | `BloodEaterManagerView.cs` / `BossLaserBeamManagerView.cs` / `ArcaneExplosionManagerView.cs` | 각 스킬/보스 VFX 매니저 | 흡혈 참격 VFX, 보스 레이저 빔(`VfxProjectiles`, 발사 펀치/쉐이크), 구형 호환 스텁 |
 | | `ProceduralSkillAudioHelper.cs` | `ProceduralSkillAudioHelper` | 고유 스킬 및 도트뎀 사운드 합성기 (스텔라 레인 크리스탈, 인페르노 폭발, 화염/전기 도트음) |
-| **Background** | `BackgroundManager.cs` | `BackgroundManager` | 무한 배경 타일링: 3x3 그리드(72m x 72m) 카메라 추적 0-GC 랩어라운드 및 4종 텍스처 갱신 |
-| | `BackgroundTileView.cs` | `BackgroundTileView` | 개별 배경 타일 렌더러 (`sortingOrder = -100`, 24m x 24m) |
-| | `BackgroundSpriteHelper.cs` | `BackgroundSpriteHelper` | 🏛️ 2.5D 아이소메트릭 다이아몬드 고대 던전 석판 4종 프로시저럴 픽셀아트 생성기 |
-| | `BackgroundAmbientDustView.cs` | `BackgroundAmbientDustView` | 전장 깊이감을 부여하는 28개 초경량 앰비언트 부유 먼지/마법 불씨 입자 순환 (`sortingOrder = -50`) |
-| | `CameraFollowView.cs` | `CameraFollowView` | 스킬별/마스터 카메라 셰이크 강도 조절, 다중 셰이크 최대값 클램핑 및 절대 한계선(0.38m) 캡핑 |
+| **Background** | `BackgroundManager.cs` | `BackgroundManager` | 무한 배경 타일링: 3x3 그리드(72m x 72m) 0-GC 랩어라운드 + **🌟 Phase 1 마차 탈출 고속 자동 스크롤(`SetAutoScrollVelocity`, -14 ➔ -22 m/s) 및 먼지 1.35x 패럴랙스 연동** |
+| | `BackgroundTileView.cs` | `BackgroundTileView` | 개별 배경 타일 렌더러 (`Background` 레이어 `-100`, 24m x 24m) |
+| | `BackgroundSpriteHelper.cs` | `BackgroundSpriteHelper` | 🏛️ 2.5D 아이소메트릭 던전 석판 4종 (`SpriteAtlasProvider` 아틀라스 우선 + 프로시저럴 폴백) |
+| | `BackgroundAmbientDustView.cs` | `BackgroundAmbientDustView` | 전장 깊이감 28개 앰비언트 부유 먼지 (`Background` 레이어 `-10`, 마차 탈출 1.35x 패럴랙스 스크롤 지원) |
+| | `CameraFollowView.cs` | `CameraFollowView` | 🌟 **Phase 1 드리프트 완전 분리 카메라**: `_basePosition` / `_shakeOffset` / `_kickOffset` 분리, `unscaledDeltaTime` `trauma²` Perlin 쉐이크, 방향성 킥(`TriggerDirectionalKick`), `SnapToTarget()`, **보너스: 보스 처치 드라마틱 줌 펀치(`TriggerZoomPunch`)** |
 | **Mobile** | `TouchJoystickView.cs` | `TouchJoystickView` | 📱 모바일 순수 플로팅 가상 터치 조이스틱: 손 뗄 시 100% 은닉, 터치 시 동적 생성, PC 마우스 간섭 차단 |
 | | `TouchJoystickSpriteHelper.cs` | `TouchJoystickSpriteHelper` | 조이스틱 베이스 링(160x160) & 노브(64x64) 절차적 생성 헬퍼 |
 | | `MobilePauseButtonView.cs` | `MobilePauseButtonView` | 모바일 우측 상단 인게임 터치 전용 일시정지 [⏸] 버튼 |

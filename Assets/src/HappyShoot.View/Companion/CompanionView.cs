@@ -76,7 +76,7 @@ namespace HappyShoot.View.Companion
 
             _bodySr = _bodyVisualGo.AddComponent<SpriteRenderer>();
             _bodySr.sprite = HeroSpriteHelper.GetHeroSprite(charClass, HeroSpriteHelper.ViewDirection.Front, 32);
-            _bodySr.sortingOrder = 12;
+            SortingLayerHelper.ApplyActorYSort(_bodySr, transform.position.y, 0);
 
             // 2. 2.5D Blob Shadow (Identical to PlayerView)
             _shadowGo = new GameObject("BlobShadow");
@@ -85,7 +85,7 @@ namespace HappyShoot.View.Companion
             _shadowGo.transform.localScale = new Vector3(1.6f, 0.8f, 1f);
             _shadowSr = _shadowGo.AddComponent<SpriteRenderer>();
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
-            _shadowSr.sortingOrder = 8;
+            SortingLayerHelper.ApplyLayer(_shadowSr, SortingLayerHelper.GroundDecalId, 0);
 
             // 3. Weapon Visual (Scale 1.3x - Identical to PlayerView)
             _weaponPivotGo = new GameObject("WeaponPivot");
@@ -99,7 +99,7 @@ namespace HappyShoot.View.Companion
 
             _weaponSr = weaponGo.AddComponent<SpriteRenderer>();
             _weaponSr.sprite = HeroSpriteHelper.GetWeaponSprite(charClass, 32);
-            _weaponSr.sortingOrder = 13;
+            SortingLayerHelper.ApplyActorYSort(_weaponSr, transform.position.y, 1);
 
             // 4. Slash Visualizer for Warrior
             if (Entity.Type == CompanionType.Warrior)
@@ -157,6 +157,7 @@ namespace HappyShoot.View.Companion
 
             UpdateCombat(dt, compCfg);
             UpdatePositionAndAnimation(dt, compCfg);
+            SortingLayerHelper.ApplyActorYSort(_bodySr, transform.position.y, 0);
             _slashEffect?.UpdateSlash(dt);
         }
 
@@ -423,7 +424,7 @@ namespace HappyShoot.View.Companion
                 {
                     _weaponSr.flipX = faceLeft;
                     bool isBack = (_currentViewDir == HeroSpriteHelper.ViewDirection.Back || _currentViewDir == HeroSpriteHelper.ViewDirection.BackDiagonal);
-                    _weaponSr.sortingOrder = isBack ? 11 : 13;
+                    SortingLayerHelper.ApplyActorYSort(_weaponSr, transform.position.y, isBack ? -1 : 1);
                 }
             }
         }

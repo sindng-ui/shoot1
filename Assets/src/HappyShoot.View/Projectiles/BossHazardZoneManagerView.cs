@@ -70,7 +70,7 @@ namespace HappyShoot.View.Projectiles
                 var go = new GameObject($"BossHazard_{i + 1}");
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
-                sr.sortingOrder = 3; // Above floor / craters, below monsters
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.GroundDecalId, 10);
                 go.SetActive(false);
 
                 _gameObjects[i] = go;
@@ -158,7 +158,7 @@ namespace HappyShoot.View.Projectiles
                     var sr = _renderers[i];
                     sr.sprite = _warningSprite;
                     sr.color = new Color(1f, 0.2f, 0.1f, 0.7f);
-                    sr.sortingOrder = 3;
+                    SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.GroundDecalId, 10);
 
                     _gameObjects[i].SetActive(true);
                     return;
@@ -196,7 +196,7 @@ namespace HappyShoot.View.Projectiles
 
                         _renderers[i].sprite = _magmaSprite;
                         _renderers[i].color = Color.white;
-                        _renderers[i].sortingOrder = 4;
+                        SortingLayerHelper.ApplyLayer(_renderers[i], SortingLayerHelper.GroundDecalId, 12);
                         CameraFollowView.Instance?.TriggerShake("hazard", 0.08f, 0.15f);
                     }
                 }

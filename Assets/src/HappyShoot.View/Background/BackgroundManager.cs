@@ -19,8 +19,15 @@ namespace HappyShoot.View.Background
         private Transform _cameraTransform;
         private readonly BackgroundTileView[] _tiles = new BackgroundTileView[GridDimension * GridDimension];
         private BackgroundAmbientDustView _ambientDustView;
+        private Vector2 _autoScrollVelocity;
 
         public static BackgroundManager Instance { get; private set; }
+
+        public void SetAutoScrollVelocity(Vector2 worldUnitsPerSec)
+        {
+            _autoScrollVelocity = worldUnitsPerSec;
+            _ambientDustView?.SetScrollVelocity(worldUnitsPerSec * 1.35f);
+        }
 
         private void Awake()
         {
@@ -90,8 +97,11 @@ namespace HappyShoot.View.Background
             }
 
             Vector3 camPos = _cameraTransform.position;
+            bool hasScroll = _autoScrollVelocity.sqrMagnitude > 0.0001f;
+            float scrollDx = hasScroll ? _autoScrollVelocity.x * Time.deltaTime : 0f;
+            float scrollDy = hasScroll ? _autoScrollVelocity.y * Time.deltaTime : 0f;
 
-            // Seamless wrap-around check for all 9 tiles
+            // Seamless wrap-around check for all 9 tiles (0-GC)
             for (int i = 0; i < _tiles.Length; i++)
             {
                 var tile = _tiles[i];
@@ -100,17 +110,28 @@ namespace HappyShoot.View.Background
                 Vector3 tilePos = tile.GetWorldPosition();
                 bool moved = false;
 
+                if (hasScroll)
+                {
+                    tilePos.x += scrollDx;
+                    tilePos.y += scrollDy;
+                    moved = true;
+                }
+
+                bool wrapped = false;
+
                 // Horizontal wrap
                 float diffX = tilePos.x - camPos.x;
                 if (diffX > HalfGridSpan)
                 {
                     tilePos.x -= GridSpan;
                     moved = true;
+                    wrapped = true;
                 }
                 else if (diffX < -HalfGridSpan)
                 {
                     tilePos.x += GridSpan;
                     moved = true;
+                    wrapped = true;
                 }
 
                 // Vertical wrap
@@ -119,19 +140,23 @@ namespace HappyShoot.View.Background
                 {
                     tilePos.y -= GridSpan;
                     moved = true;
+                    wrapped = true;
                 }
                 else if (diffY < -HalfGridSpan)
                 {
                     tilePos.y += GridSpan;
                     moved = true;
+                    wrapped = true;
                 }
 
                 if (moved)
                 {
                     tile.SetWorldPosition(new Vector2(tilePos.x, tilePos.y));
-                    // Update variation deterministically based on new world coordinates
-                    int newVariation = CalculateVariation(tilePos.x, tilePos.y);
-                    tile.SetVariation(newVariation);
+                    if (wrapped)
+                    {
+                        int newVariation = CalculateVariation(tilePos.x, tilePos.y);
+                        tile.SetVariation(newVariation);
+                    }
                 }
             }
         }

@@ -66,7 +66,7 @@ namespace HappyShoot.View.UI
             _backgroundSr = bgGo.AddComponent<SpriteRenderer>();
             _backgroundSr.sprite = SpriteHelper.GetOrCreateSquareSprite();
             _backgroundSr.color = new Color(0.1f, 0.1f, 0.12f, 0.85f);
-            _backgroundSr.sortingOrder = 20;
+            Utils.SortingLayerHelper.ApplyLayer(_backgroundSr, Utils.SortingLayerHelper.WorldUiId, 20);
 
             var fillPivot = new GameObject("HpFillPivot");
             fillPivot.transform.SetParent(transform, false);
@@ -80,7 +80,7 @@ namespace HappyShoot.View.UI
             _fillSr = fillGo.AddComponent<SpriteRenderer>();
             _fillSr.sprite = SpriteHelper.GetOrCreateSquareSprite();
             _fillSr.color = new Color(0.2f, 0.85f, 0.35f, 0.95f);
-            _fillSr.sortingOrder = 21;
+            Utils.SortingLayerHelper.ApplyLayer(_fillSr, Utils.SortingLayerHelper.WorldUiId, 21);
 
             _fillTransform = fillPivot.transform;
         }

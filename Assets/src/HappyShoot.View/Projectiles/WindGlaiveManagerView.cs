@@ -280,7 +280,7 @@ namespace HappyShoot.View.Projectiles
             go.transform.localScale = Vector3.one * 0.70f; // Compact, balanced scale
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = SkillSpriteHelper.GetOrCreateWindGlaiveSprite();
-            sr.sortingOrder = 18;
+            Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 18);
 
             return new ActiveGlaive
             {

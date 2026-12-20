@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.View.Cameras;
 using HappyShoot.View.Player;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Projectiles
 {
@@ -98,7 +100,7 @@ namespace HappyShoot.View.Projectiles
 
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = CreateBeamSprite();
-            sr.sortingOrder = 20;
+            SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 25);
 
             _beamGos.Add(go);
             _beamSrs.Add(sr);
@@ -121,6 +123,7 @@ namespace HappyShoot.View.Projectiles
                 ? new Vector2((float)_boss.Position.X, (float)_boss.Position.Y)
                 : Vector2.zero;
 
+            bool volleyFiredThisFrame = false;
             for (int i = _beams.Count - 1; i >= 0; i--)
             {
                 var b = _beams[i];
@@ -129,7 +132,11 @@ namespace HappyShoot.View.Projectiles
                 if (b.IsCharging)
                 {
                     b.ChargeTimer -= dt;
-                    if (b.ChargeTimer <= 0f) b.IsCharging = false;
+                    if (b.ChargeTimer <= 0f)
+                    {
+                        b.IsCharging = false;
+                        volleyFiredThisFrame = true;
+                    }
                 }
 
                 if (b.LifeTimer <= 0f || _boss == null || _boss.IsDead)
@@ -168,6 +175,12 @@ namespace HappyShoot.View.Projectiles
                 go.transform.localScale = new Vector3(BeamLength, Mathf.Max(BeamMinWidth, width), 1f);
 
                 _beams[i] = b;
+            }
+
+            if (volleyFiredThisFrame)
+            {
+                CameraFollowView.Instance?.TriggerShake("boss_laser", 0.22f, 0.26f);
+                _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 1.1f));
             }
 
             // Damage tick

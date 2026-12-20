@@ -25,6 +25,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateBatteringRamGolemSprite()
         {
             if (_cachedGolemSprite != null) return _cachedGolemSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.BatteringRamGolem) is { } cg) return _cachedGolemSprite = cg;
 
             const int w = 20, h = 20;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -94,6 +95,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateBomberGoblinSprite()
         {
             if (_cachedBomberSprite != null) return _cachedBomberSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.BomberGoblin) is { } cb) return _cachedBomberSprite = cb;
 
             const int w = 16, h = 16;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -157,6 +159,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateIroncladPhalanxSprite()
         {
             if (_cachedPhalanxSprite != null) return _cachedPhalanxSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.IroncladPhalanx) is { } cp) return _cachedPhalanxSprite = cp;
 
             const int w = 18, h = 18;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
@@ -217,6 +220,7 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateBoneMortarSprite()
         {
             if (_cachedMortarSprite != null) return _cachedMortarSprite;
+            if (CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(HappyShoot.Domain.Entities.MonsterType.BoneMortar) is { } cm) return _cachedMortarSprite = cm;
 
             const int w = 18, h = 18;
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };

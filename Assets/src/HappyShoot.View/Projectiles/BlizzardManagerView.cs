@@ -157,7 +157,7 @@ namespace HappyShoot.View.Projectiles
                 var runeSr = runeGo.AddComponent<SpriteRenderer>();
                 runeSr.sprite = runeSprite;
                 runeSr.color = new Color(0.55f, 0.82f, 0.95f, 0.35f);
-                runeSr.sortingOrder = 2; // Ground Decal
+                Utils.SortingLayerHelper.ApplyLayer(runeSr, Utils.SortingLayerHelper.GroundDecalId, 5);
 
                 // 2. Swirling Frost Vortex (with Top-Down Ellipse Perspective Pivot)
                 var vortexPivotGo = new GameObject("VortexPivot");
@@ -168,7 +168,7 @@ namespace HappyShoot.View.Projectiles
                 var vortexSr = vortexGo.AddComponent<SpriteRenderer>();
                 vortexSr.sprite = vortexSprite;
                 vortexSr.color = new Color(0.70f, 0.95f, 1.0f, 0.75f);
-                vortexSr.sortingOrder = 24; // Above ground, swirling over foes
+                Utils.SortingLayerHelper.ApplyLayer(vortexSr, Utils.SortingLayerHelper.VfxProjectilesId, 16);
 
                 var zone = new BlizzardZone
                 {
@@ -191,7 +191,7 @@ namespace HappyShoot.View.Projectiles
                     var icicleSr = icicleGo.AddComponent<SpriteRenderer>();
                     icicleSr.sprite = icicleSprite;
                     icicleSr.color = new Color(0.90f, 0.98f, 1.0f, 0.95f);
-                    icicleSr.sortingOrder = 26; // High visibility
+                    Utils.SortingLayerHelper.ApplyLayer(icicleSr, Utils.SortingLayerHelper.VfxProjectilesId, 22);
                     icicleGo.SetActive(false);
 
                     zone.Icicles.Add(new FallingIcicle

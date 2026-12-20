@@ -23,7 +23,7 @@ namespace HappyShoot.View.Gems
         {
             _transform = transform;
             _spriteRenderer = GetComponent<SpriteRenderer>();
-            _spriteRenderer.sortingOrder = 4;
+            Utils.SortingLayerHelper.ApplyLayer(_spriteRenderer, Utils.SortingLayerHelper.DropsId, 8);
         }
 
         public void Bind(GemStoneEntity entity)

@@ -19,6 +19,8 @@ namespace HappyShoot.View.Bastion
         public static Sprite GetOrCreateCrystalSprite()
         {
             if (_cachedCrystalSprite != null) return _cachedCrystalSprite;
+            var atlas = Utils.SpriteAtlasProvider.TryGetSprite("arcane_core_crystal");
+            if (atlas != null) return _cachedCrystalSprite = atlas;
 
             int width = 128;
             int height = 192;
@@ -105,6 +107,8 @@ namespace HappyShoot.View.Bastion
         public static Sprite GetOrCreateAuraRingSprite()
         {
             if (_cachedAuraRingSprite != null) return _cachedAuraRingSprite;
+            var atlas = Utils.SpriteAtlasProvider.TryGetSprite("arcane_core_aura_ring");
+            if (atlas != null) return _cachedAuraRingSprite = atlas;
 
             int size = 256;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)

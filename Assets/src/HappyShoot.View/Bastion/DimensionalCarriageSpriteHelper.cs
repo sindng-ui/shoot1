@@ -16,6 +16,8 @@ namespace HappyShoot.View.Bastion
         public static Sprite GetOrCreateChassisSprite()
         {
             if (_cachedChassisSprite != null) return _cachedChassisSprite;
+            var atlas = Utils.SpriteAtlasProvider.TryGetSprite("carriage_chassis");
+            if (atlas != null) return _cachedChassisSprite = atlas;
 
             const int width = 32;
             const int height = 24;
@@ -96,6 +98,8 @@ namespace HappyShoot.View.Bastion
         public static Sprite GetOrCreateWheelSprite()
         {
             if (_cachedWheelSprite != null) return _cachedWheelSprite;
+            var atlas = Utils.SpriteAtlasProvider.TryGetSprite("carriage_wheel");
+            if (atlas != null) return _cachedWheelSprite = atlas;
 
             const int size = 12;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)

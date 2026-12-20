@@ -4,11 +4,14 @@ using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.View.Background;
+using HappyShoot.View.Cameras;
 using HappyShoot.View.Companion;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.Projectiles;
 using HappyShoot.View.UI;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Bastion
 {
@@ -70,6 +73,7 @@ namespace HappyShoot.View.Bastion
 
             SetupSpeedLines();
 
+            _eventBus?.Subscribe<CarriageDamagedEvent>(OnCarriageDamaged);
             _eventBus?.Subscribe<CarriageDestroyedEvent>(OnCarriageDestroyed);
             _eventBus?.Subscribe<CarriageEscapedEvent>(OnCarriageEscaped);
         }
@@ -78,6 +82,7 @@ namespace HappyShoot.View.Bastion
         {
             ReleaseEscapeLocks();
             if (Instance == this) Instance = null;
+            _eventBus?.Unsubscribe<CarriageDamagedEvent>(OnCarriageDamaged);
             _eventBus?.Unsubscribe<CarriageDestroyedEvent>(OnCarriageDestroyed);
             _eventBus?.Unsubscribe<CarriageEscapedEvent>(OnCarriageEscaped);
         }
@@ -99,6 +104,7 @@ namespace HappyShoot.View.Bastion
         private void ReleaseEscapeLocks()
         {
             SetEscapeLocks(false);
+            BackgroundManager.Instance?.SetAutoScrollVelocity(Vector2.zero);
             _enemyProjManager?.SetActiveCarriage(null);
             ActiveCarriageView?.DismountHeroes();
         }
@@ -118,7 +124,7 @@ namespace HappyShoot.View.Bastion
                 lineGo.transform.SetParent(root, false);
                 var sr = lineGo.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
-                sr.sortingOrder = 5;
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 15);
                 sr.color = new Color(1f, 1f, 1f, UnityEngine.Random.Range(0.2f, 0.5f));
 
                 float y = UnityEngine.Random.Range(-5f, 5f);
@@ -165,7 +171,11 @@ namespace HappyShoot.View.Bastion
                 }
             }
 
+            // 4.5. Start High-Speed Ground Scroll & Parallax Dust (-14 m/s -> -22 m/s)
+            BackgroundManager.Instance?.SetAutoScrollVelocity(new Vector2(-14f, 0f));
+
             // 5. Play intense chase BGM / SFX
+            _eventBus?.Publish(new PlayBgmEvent(BgmTrackType.Act2Escape, 1.0f, 0.7f));
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.4f));
         }
 
@@ -188,8 +198,13 @@ namespace HappyShoot.View.Bastion
 
             float dt = Time.deltaTime;
 
-            // 1. Update High-Speed Lines (streaking leftwards)
+            // 1. Update High-Speed Lines & Accelerating Ground Scroll
             UpdateSpeedLines(dt);
+            if (ActiveCarriageEntity != null)
+            {
+                float scrollSpeed = Mathf.Lerp(-14f, -22f, ActiveCarriageEntity.Progress);
+                BackgroundManager.Instance?.SetAutoScrollVelocity(new Vector2(scrollSpeed, 0f));
+            }
 
             // 2. Timeline Waves Spawn Management & Carriage Contact Collision
             if (ActiveCarriageEntity != null && !ActiveCarriageEntity.IsDestroyed && !ActiveCarriageEntity.IsEscaped)
@@ -280,7 +295,8 @@ namespace HappyShoot.View.Bastion
 
         private void OnCarriageDamaged(CarriageDamagedEvent evt)
         {
-            // Flash or rumble
+            CameraFollowView.Instance?.TriggerShake("carriage_hit", 0.16f, 0.24f);
+            CameraFollowView.Instance?.TriggerDirectionalKick(Vector2.left, 0.18f);
         }
 
         private void OnCarriageDestroyed(CarriageDestroyedEvent evt)

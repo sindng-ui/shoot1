@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Background
 {
@@ -24,6 +25,12 @@ namespace HappyShoot.View.Background
 
         private DustParticle[] _particles;
         private Transform _cameraTransform;
+        private Vector2 _scrollVelocity;
+
+        public void SetScrollVelocity(Vector2 velocity)
+        {
+            _scrollVelocity = velocity;
+        }
 
         public void Initialize(Transform cameraTransform)
         {
@@ -40,7 +47,7 @@ namespace HappyShoot.View.Background
 
                 var sr = pGo.AddComponent<SpriteRenderer>();
                 sr.sprite = dustSprite;
-                sr.sortingOrder = -50; // In front of tiles (-100), behind shadows (-10)
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.BackgroundId, -10);
 
                 float randX = Random.Range(-ViewportPaddingX, ViewportPaddingX);
                 float randY = Random.Range(-ViewportPaddingY, ViewportPaddingY);
@@ -80,9 +87,9 @@ namespace HappyShoot.View.Background
 
                 Vector3 pos = p.Transform.position;
 
-                // Gentle drift
-                pos.x += p.Velocity.x * dt;
-                pos.y += p.Velocity.y * dt;
+                // Gentle drift + optional auto-scroll parallax velocity (e.g. Carriage Escape)
+                pos.x += (p.Velocity.x + _scrollVelocity.x) * dt;
+                pos.y += (p.Velocity.y + _scrollVelocity.y) * dt;
 
                 // Relative offset from camera
                 float diffX = pos.x - camPos.x;

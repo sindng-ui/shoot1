@@ -30,7 +30,7 @@ namespace HappyShoot.View.Player
 
             _sr.sprite = sprite;
             _sr.flipX = flipX;
-            _sr.sortingOrder = Mathf.Max(0, sortingOrder - 1); // Render directly behind player
+            Utils.SortingLayerHelper.ApplyLayer(_sr, Utils.SortingLayerHelper.ActorsId, sortingOrder - 2);
 
             // Vibrant Arcane cyan-violet luminous afterimage
             _baseColor = new Color(0.55f, 0.85f, 1.0f, 0.80f);

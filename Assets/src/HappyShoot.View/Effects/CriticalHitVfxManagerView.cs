@@ -33,7 +33,7 @@ namespace HappyShoot.View.Effects
 
             if (_sparkSprite == null)
             {
-                _sparkSprite = CreateCritSparkSprite();
+                _sparkSprite = Utils.SpriteAtlasProvider.TryGetSprite("vfx_crit_starburst") ?? CreateCritSparkSprite();
             }
 
             // Prewarm 32 items
@@ -139,7 +139,7 @@ namespace HappyShoot.View.Effects
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = _sparkSprite;
-            sr.sortingOrder = 30; // Above monsters and player
+            Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 35);
             go.SetActive(false);
 
             return new CritVfxItem

@@ -1,6 +1,7 @@
 using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.View.Cameras;
+using HappyShoot.View.Effects;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Monsters
@@ -33,6 +34,7 @@ namespace HappyShoot.View.Monsters
         private float _animTimer;
         private float _baseScale = 1.4f;
         private float _lastX;
+        private bool _bombTelegraphSpawned;
 
         private void Awake()
         {
@@ -40,7 +42,8 @@ namespace HappyShoot.View.Monsters
             _spriteRenderer = GetComponent<SpriteRenderer>();
             _spriteRenderer.sprite = SpriteHelper.GetOrCreateSlimeSprite();
             _spriteRenderer.color = Color.white;
-            _spriteRenderer.sortingOrder = 10;
+            HitFlashMaterialHelper.ApplyHitFlashMaterial(_spriteRenderer);
+            SortingLayerHelper.ApplyActorYSort(_spriteRenderer, _transform.position.y, 0);
             _originalColor = Color.white;
             _transform.localScale = Vector3.one * 1.4f;
             _animTimer = Random.Range(0f, 10f);
@@ -53,7 +56,7 @@ namespace HappyShoot.View.Monsters
 
             _shadowSr = _shadowGo.AddComponent<SpriteRenderer>();
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
-            _shadowSr.sortingOrder = 9; // Directly under monster
+            SortingLayerHelper.ApplyLayer(_shadowSr, SortingLayerHelper.GroundDecalId, 0);
         }
 
         public void Bind(MonsterEntity entity)
@@ -61,8 +64,15 @@ namespace HappyShoot.View.Monsters
             _entity = entity;
             _transform.position = new Vector3(entity.Position.X, entity.Position.Y, 0f);
             _hurtJoltTimer = 0f;
+            _flashTimer = 0f;
+            _bombTelegraphSpawned = false;
             _lastX = entity.Position.X;
-            if (_spriteRenderer != null) _spriteRenderer.flipX = false;
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.flipX = false;
+                HitFlashMaterialHelper.ClearFlash(_spriteRenderer);
+                SortingLayerHelper.ApplyActorYSort(_spriteRenderer, entity.Position.Y, 0);
+            }
 
             if (_spriteRenderer != null)
             {
@@ -240,7 +250,8 @@ namespace HappyShoot.View.Monsters
                         }
                         break;
                     case MonsterType.PursuitGargoyle:
-                        _spriteRenderer.sprite = Utils.Phase3MonsterSpriteHelper.GetOrCreateWraithSprite();
+                        _spriteRenderer.sprite = CustomMonsterSpriteLoader.TryGetCustomMonsterSprite(MonsterType.PursuitGargoyle)
+                            ?? Utils.Phase3MonsterSpriteHelper.GetOrCreateWraithSprite();
                         _baseScale = 1.65f;
                         if (_shadowGo != null)
                         {
@@ -276,6 +287,7 @@ namespace HappyShoot.View.Monsters
             }
 
             _transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, 0f);
+            SortingLayerHelper.ApplyActorYSort(_spriteRenderer, _entity.Position.Y, 0);
 
             // Handle horizontal direction flip based on each monster's native art orientation
             float deltaX = _entity.Position.X - _lastX;
@@ -422,15 +434,23 @@ namespace HappyShoot.View.Monsters
                 }
             }
 
-            // Urgent self-destruct warning pulse for Bomber Goblin
+            // Urgent self-destruct warning pulse + ground blast telegraph for Bomber Goblin
             if (_entity.IsPrimingExplosion)
             {
+                if (!_bombTelegraphSpawned)
+                {
+                    _bombTelegraphSpawned = true;
+                    float dur = Mathf.Max(0.25f, _entity.ExplosionCountdown);
+                    AttackTelegraphManagerView.Instance?.SpawnCircleTelegraph(
+                        new Vector2(_entity.Position.X, _entity.Position.Y), 2.5f, dur, new Color(1f, 0.22f, 0.12f, 0.85f));
+                }
                 float primeProgress = 1.0f - Mathf.Clamp01(_entity.ExplosionCountdown / 1.5f);
                 float pulseSpeed = 12f + primeProgress * 16f;
                 float ping = Mathf.PingPong(_animTimer * pulseSpeed, 1f);
                 if (_spriteRenderer != null)
                 {
                     _spriteRenderer.color = Color.Lerp(new Color(1f, 0.2f, 0.2f, 1f), Color.white, ping);
+                    HitFlashMaterialHelper.SetFlash(_spriteRenderer, Color.white, ping * 0.65f);
                 }
                 squashX += primeProgress * 0.35f;
                 squashY += primeProgress * 0.35f;
@@ -446,6 +466,7 @@ namespace HappyShoot.View.Monsters
                 _flashTimer -= dt;
                 if (_flashTimer <= 0f && _spriteRenderer != null && !_entity.IsPrimingExplosion)
                 {
+                    HitFlashMaterialHelper.ClearFlash(_spriteRenderer);
                     UpdateStatusTint();
                 }
             }
@@ -513,15 +534,18 @@ namespace HappyShoot.View.Monsters
                 _isCritHit = isCritical;
                 if (isCritical)
                 {
-                    // Golden Flash with prominent violent shake & deep squash
-                    _spriteRenderer.color = new Color(1.0f, 0.95f, 0.35f, 1f);
+                    // Golden LDR Hit-Flash with prominent violent shake & deep squash
+                    Color critGold = new Color(1.0f, 0.92f, 0.30f, 1f);
+                    _spriteRenderer.color = critGold;
+                    HitFlashMaterialHelper.SetFlash(_spriteRenderer, critGold, 0.90f);
                     _flashTimer = 0.14f;
                     _hurtJoltTimer = 0.14f;
                 }
                 else
                 {
-                    // Flash White with crisp micro-jolt
-                    _spriteRenderer.color = _flashColor;
+                    // Crisp Pure-White LDR Hit-Flash (works identically with URP HDR OFF)
+                    _spriteRenderer.color = Color.white;
+                    HitFlashMaterialHelper.SetFlash(_spriteRenderer, Color.white, 0.85f);
                     _flashTimer = _flashDuration;
                     _hurtJoltTimer = 0.06f;
                 }

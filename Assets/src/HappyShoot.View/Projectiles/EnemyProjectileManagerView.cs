@@ -70,7 +70,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.localScale = Vector3.one * 0.75f;
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _boneSprite;
-                sr.sortingOrder = 22; // Above ground and monsters
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 12);
                 go.SetActive(false);
 
                 _gameObjects[i] = go;

@@ -107,7 +107,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _cometSprite;
-                sr.sortingOrder = 28;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 24);
                 go.SetActive(false);
 
                 _cometPool.Add(new ActiveInfernoComet
@@ -126,7 +126,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _explosionSprite;
-                sr.sortingOrder = 29;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 25);
                 go.SetActive(false);
 
                 _explosionPool.Add(new ActiveInfernoExplosion { Root = go, Renderer = sr, IsActive = false });
@@ -139,7 +139,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _emberSprite;
-                sr.sortingOrder = 30;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 26);
                 go.SetActive(false);
 
                 _emberPool.Add(new ActiveInfernoEmber { Root = go, Renderer = sr, IsActive = false });
@@ -349,6 +349,7 @@ namespace HappyShoot.View.Projectiles
         private void SpawnExplosion(Vector2 pos, float radius)
         {
             CameraFollowView.Instance?.TriggerShake("meteor_strike", duration: 0.16f, intensity: 0.26f);
+            Utils.HitStopManager.Instance?.TriggerTieredHitStop(Utils.HitStopTier.Heavy, 0.045f, 0.10f);
 
             for (int i = 0; i < _explosionPool.Count; i++)
             {

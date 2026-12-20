@@ -119,7 +119,7 @@ namespace HappyShoot.View.Player
             // Grant dash invincibility frames and play dash audio feedback
             float invincDuration = Config != null ? Config.InvincibleDuration : 0.25f;
             _playerView.Entity.GrantInvincibility(invincDuration);
-            _playerView.EventBus?.Publish(new HappyShoot.Domain.Events.PlaySoundEvent(HappyShoot.Domain.Events.SoundEffectType.SlashAttack, 0.55f));
+            _playerView.EventBus?.Publish(new HappyShoot.Domain.Events.PlaySoundEvent(HappyShoot.Domain.Events.SoundEffectType.DashWhoosh, 0.72f));
 
             SpawnGhostTrail();
             return true;

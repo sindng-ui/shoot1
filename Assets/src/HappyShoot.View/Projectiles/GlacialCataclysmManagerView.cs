@@ -194,7 +194,7 @@ namespace HappyShoot.View.Projectiles
                 runeSr.sprite = runeSprite;
                 // Deep arcane celestial cyan opal tone for Evolved skill
                 runeSr.color = new Color(0.35f, 0.88f, 1.0f, _currentDecalOpacity);
-                runeSr.sortingOrder = 2;
+                Utils.SortingLayerHelper.ApplyLayer(runeSr, Utils.SortingLayerHelper.GroundDecalId, 5);
 
                 zone.RuneCirclePivot = runePivot.transform;
                 zone.RuneCircleTransform = runeSub.transform;
@@ -208,7 +208,7 @@ namespace HappyShoot.View.Projectiles
                 var vortexSr = vortexSub.AddComponent<SpriteRenderer>();
                 vortexSr.sprite = vortexSprite;
                 vortexSr.color = new Color(0.65f, 0.92f, 1.0f, 0.70f);
-                vortexSr.sortingOrder = 19; // Over monsters for cinematic storm immersion
+                Utils.SortingLayerHelper.ApplyLayer(vortexSr, Utils.SortingLayerHelper.VfxProjectilesId, 16);
 
                 zone.VortexPivot = vortexPivot.transform;
                 zone.VortexTransform = vortexSub.transform;
@@ -222,7 +222,7 @@ namespace HappyShoot.View.Projectiles
                     var sr = spikeGo.AddComponent<SpriteRenderer>();
                     sr.sprite = icicleSprite;
                     sr.color = new Color(0.85f, 0.98f, 1.0f, 0.95f);
-                    sr.sortingOrder = 26;
+                    Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 22);
                     spikeGo.SetActive(false);
 
                     zone.Spikes.Add(new FallingGlacialSpike
@@ -242,7 +242,7 @@ namespace HappyShoot.View.Projectiles
                     var sr = giantGo.AddComponent<SpriteRenderer>();
                     sr.sprite = icicleSprite;
                     sr.color = new Color(0.95f, 1.0f, 1.0f, 1.0f);
-                    sr.sortingOrder = 27;
+                    Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 23);
                     giantGo.SetActive(false);
 
                     zone.Spikes.Add(new FallingGlacialSpike
@@ -653,6 +653,7 @@ namespace HappyShoot.View.Projectiles
             if (!zone.EnableShatter) return;
 
             CameraFollowView.Instance?.TriggerShake("cataclysm_shatter", duration: 0.32f, intensity: 0.50f);
+            Utils.HitStopManager.Instance?.TriggerTieredHitStop(Utils.HitStopTier.Heavy, 0.055f, 0.08f);
 
             // 💥 Play massive high-visibility visual shatter effect (Flash + Shockwave Ring + 16 Shards)
             _shatterFxView?.PlayShatter(zone.Center, zone.Radius);

@@ -4,9 +4,10 @@ using HappyShoot.View.Config;
 namespace HappyShoot.View.Cameras
 {
     /// <summary>
-    /// Smooth 2D camera follow script that tracks the target transform
-    /// and supports per-skill camera shake on/off configuration.
-    /// Strictly modular and under 500 lines.
+    /// Smooth 2D camera follow controller with strictly decoupled Trauma-squared Perlin shake,
+    /// directional impact kick, and Boss Kill dramatic zoom punch.
+    /// Zero camera drift (shake/kick offsets never contaminate _basePosition) and unscaledDeltaTime
+    /// vibration so impacts stay punchy even during Hit-Stop freezes.
     /// </summary>
     public class CameraFollowView : MonoBehaviour
     {
@@ -14,8 +15,23 @@ namespace HappyShoot.View.Cameras
         [SerializeField] private float _smoothSpeed = 5.0f;
         [SerializeField] private Vector3 _offset = new Vector3(0f, 0f, -10f);
 
-        private float _shakeTimer;
-        private float _shakeIntensity;
+        private Vector3 _basePosition;
+        private bool _hasBasePosition;
+
+        // Trauma-squared Perlin Noise shake (unscaledDeltaTime)
+        private float _trauma;
+        private float _traumaDecayRate = 2.6f;
+        private float _maxShakeMagnitude = 0.42f;
+        private float _noiseClock;
+
+        // Directional impact kick (springs smoothly back to zero)
+        private Vector3 _kickOffset;
+        private float _kickRecoverSpeed = 14f;
+
+        // Bonus 1: Boss Kill Dramatic Zoom Punch (never mutates TargetOrthoSize)
+        private float _zoomPunchTimer;
+        private float _zoomPunchDuration;
+        private float _zoomPunchDelta;
 
         public static CameraFollowView Instance { get; private set; }
 
@@ -34,11 +50,28 @@ namespace HappyShoot.View.Cameras
             Instance = this;
             _cam = GetComponent<UnityEngine.Camera>();
             if (_cam != null) TargetOrthoSize = _cam.orthographicSize;
+            _basePosition = transform.position;
+            _hasBasePosition = true;
         }
 
         public void SetTarget(Transform target)
         {
             _target = target;
+            if (_target != null && !_hasBasePosition)
+            {
+                SnapToTarget();
+            }
+        }
+
+        public void SnapToTarget()
+        {
+            if (_target == null) return;
+            Vector3 desired = _target.position + _offset;
+            if (LockYAxis) desired.y = LockedY + _offset.y;
+            _basePosition = desired;
+            _hasBasePosition = true;
+            _kickOffset = Vector3.zero;
+            transform.position = _basePosition;
         }
 
         public void TriggerShake(string skillId = null, float duration = 0.15f, float intensity = 0.2f)
@@ -51,18 +84,37 @@ namespace HappyShoot.View.Cameras
 
             if (finalIntensity <= 0.001f) return;
 
-            // 🎯 When not currently shaking, immediately set new intensity.
-            // When already shaking, apply Max Clamping & Hard Ceiling.
-            if (_shakeTimer <= 0f)
-            {
-                _shakeIntensity = Mathf.Min(0.38f, finalIntensity);
-                _shakeTimer = duration;
-            }
-            else
-            {
-                _shakeIntensity = Mathf.Min(0.38f, Mathf.Max(_shakeIntensity, finalIntensity));
-                _shakeTimer = Mathf.Max(_shakeTimer, duration);
-            }
+            // Map legacy intensity (0.05..0.50) to normalized trauma [0..1]
+            float clampedIntensity = Mathf.Min(0.42f, finalIntensity);
+            float addedTrauma = Mathf.Sqrt(clampedIntensity / _maxShakeMagnitude);
+            _trauma = Mathf.Clamp01(Mathf.Max(_trauma, addedTrauma));
+
+            float safeDur = Mathf.Clamp(duration, 0.08f, 0.75f);
+            float desiredDecay = Mathf.Max(1.4f, _trauma / safeDur);
+            _traumaDecayRate = Mathf.Min(_traumaDecayRate, desiredDecay);
+            if (_trauma >= 0.85f) _traumaDecayRate = desiredDecay;
+        }
+
+        public void TriggerDirectionalKick(Vector2 direction, float magnitude = 0.18f, float recoverSpeed = 14f)
+        {
+            if (!Domain.Settings.GameSettings.ScreenShake) return;
+            if (direction.sqrMagnitude < 0.0001f) return;
+
+            Vector2 norm = direction.normalized;
+            float clampedMag = Mathf.Min(0.32f, magnitude * (GetMasterShakeScale() / 100f));
+            _kickOffset = new Vector3(norm.x * clampedMag, norm.y * clampedMag, 0f);
+            _kickRecoverSpeed = Mathf.Max(6f, recoverSpeed);
+        }
+
+        /// <summary>
+        /// Triggers a crisp temporary zoom-in punch (e.g., on Boss Kill) without altering TargetOrthoSize.
+        /// </summary>
+        public void TriggerZoomPunch(float zoomInDelta = 0.55f, float duration = 0.45f)
+        {
+            if (zoomInDelta <= 0.01f || duration <= 0.05f) return;
+            _zoomPunchDelta = Mathf.Min(1.2f, zoomInDelta);
+            _zoomPunchDuration = duration;
+            _zoomPunchTimer = duration;
         }
 
         public static float GetMasterShakeScale()
@@ -80,26 +132,17 @@ namespace HappyShoot.View.Cameras
 
             switch (skillId)
             {
-                // 1. Warrior
                 case "slash": return cfg.Slash?.CameraShakeScale ?? 0f;
                 case "ground_stomp": return cfg.GroundStomp?.CameraShakeScale ?? 0f;
                 case "whirlwind": return cfg.Whirlwind?.CameraShakeScale ?? 0f;
-
-                // 2. Ranger
                 case "bow": return cfg.Bow?.CameraShakeScale ?? 0f;
                 case "glaive": return cfg.Glaive?.CameraShakeScale ?? 0f;
                 case "arrow_rain": return cfg.ArrowRain?.CameraShakeScale ?? 0f;
-
-                // 3. Wizard
                 case "fireball": return cfg.Fireball?.CameraShakeScale ?? 0f;
                 case "frost_nova": return cfg.FrostNova?.CameraShakeScale ?? 0f;
                 case "blizzard": return cfg.Blizzard?.CameraShakeScale ?? 0f;
                 case "chain_lightning": return cfg.ChainLightning?.CameraShakeScale ?? 0f;
-
-                // 4. Shared
                 case "orbital": return cfg.Orbital?.CameraShakeScale ?? 0f;
-
-                // 5. Ultimate Evolutions (9 Total)
                 case "blood_eater": return cfg.BloodEater?.CameraShakeScale ?? 0f;
                 case "tempest_whirlwind": return cfg.TempestWhirlwind?.CameraShakeScale ?? 0f;
                 case "earthshaker": return cfg.Earthshaker?.CameraShakeScale ?? 0f;
@@ -110,7 +153,6 @@ namespace HappyShoot.View.Cameras
                 case "gigastorm_lightning": return cfg.GigastormLightning?.CameraShakeScale ?? 0f;
                 case "blizzard_nova": return cfg.BlizzardNova?.CameraShakeScale ?? 0f;
                 case "glacial_cataclysm": return cfg.GlacialCataclysm?.CameraShakeScale ?? 0f;
-
                 default: return 100f;
             }
         }
@@ -124,30 +166,76 @@ namespace HappyShoot.View.Cameras
         {
             if (_target == null) return;
 
+            float dt = Time.deltaTime;
+            float udt = Time.unscaledDeltaTime;
+
+            // 1. Update clean base follow position (100% isolated from shake & kick offsets)
             Vector3 desiredPosition = _target.position + _offset;
             if (LockYAxis) desiredPosition.y = LockedY + _offset.y;
 
-            transform.position = Vector3.Lerp(transform.position, desiredPosition, _smoothSpeed * Time.deltaTime);
-
-            if (_cam != null && TargetOrthoSize > 0f && Mathf.Abs(_cam.orthographicSize - TargetOrthoSize) > 0.01f)
+            if (!_hasBasePosition)
             {
-                _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, TargetOrthoSize, 3.5f * Time.deltaTime);
+                _basePosition = desiredPosition;
+                _hasBasePosition = true;
+            }
+            else if (dt > 0f)
+            {
+                float followT = 1f - Mathf.Exp(-_smoothSpeed * dt);
+                _basePosition = Vector3.Lerp(_basePosition, desiredPosition, followT);
             }
 
-            if (_shakeTimer > 0f)
+            // 2. Compute decoupled trauma-squared Perlin shake (unscaledDeltaTime keeps vibration crisp during Hit-Stop)
+            Vector3 shakeOffset = Vector3.zero;
+            if (_trauma > 0.0001f)
             {
-                _shakeTimer -= Time.deltaTime;
-                Vector3 shakeOffset = new Vector3(
-                    Random.Range(-_shakeIntensity, _shakeIntensity),
-                    Random.Range(-_shakeIntensity, _shakeIntensity),
-                    0f
-                );
-                transform.position += shakeOffset;
+                _noiseClock += udt * 26f;
+                float shake = _trauma * _trauma * _maxShakeMagnitude;
+                float nx = (Mathf.PerlinNoise(_noiseClock, 11.3f) - 0.5f) * 2f;
+                float ny = (Mathf.PerlinNoise(37.7f, _noiseClock) - 0.5f) * 2f;
+                shakeOffset = new Vector3(nx * shake, ny * shake, 0f);
 
-                if (_shakeTimer <= 0f)
+                _trauma = Mathf.Max(0f, _trauma - _traumaDecayRate * udt);
+                if (_trauma <= 0.0001f)
                 {
-                    _shakeTimer = 0f;
-                    _shakeIntensity = 0f;
+                    _trauma = 0f;
+                    _traumaDecayRate = 2.6f;
+                }
+            }
+
+            // 3. Recover directional kick offset smoothly
+            if (_kickOffset.sqrMagnitude > 0.00001f)
+            {
+                float kickT = 1f - Mathf.Exp(-_kickRecoverSpeed * udt);
+                _kickOffset = Vector3.Lerp(_kickOffset, Vector3.zero, kickT);
+            }
+            else
+            {
+                _kickOffset = Vector3.zero;
+            }
+
+            transform.position = _basePosition + shakeOffset + _kickOffset;
+
+            // 4. Orthographic zoom & temporary Boss Kill Zoom Punch
+            if (_cam != null && TargetOrthoSize > 0f)
+            {
+                float zoomOffset = 0f;
+                if (_zoomPunchTimer > 0f)
+                {
+                    _zoomPunchTimer = Mathf.Max(0f, _zoomPunchTimer - udt);
+                    float progress = 1f - (_zoomPunchTimer / Mathf.Max(0.01f, _zoomPunchDuration));
+                    // Sharp zoom-in peak at 20% then smooth elastic return
+                    float curve = progress < 0.22f
+                        ? Mathf.Sin((progress / 0.22f) * Mathf.PI * 0.5f)
+                        : Mathf.Cos(((progress - 0.22f) / 0.78f) * Mathf.PI * 0.5f);
+                    zoomOffset = -_zoomPunchDelta * Mathf.Clamp01(curve);
+                }
+
+                float desiredOrtho = Mathf.Max(3.5f, TargetOrthoSize + zoomOffset);
+                if (Mathf.Abs(_cam.orthographicSize - desiredOrtho) > 0.005f)
+                {
+                    float speed = _zoomPunchTimer > 0f ? 14f : 3.5f;
+                    float orthoT = 1f - Mathf.Exp(-speed * (_zoomPunchTimer > 0f ? udt : dt));
+                    _cam.orthographicSize = Mathf.Lerp(_cam.orthographicSize, desiredOrtho, orthoT);
                 }
             }
         }

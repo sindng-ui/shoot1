@@ -172,8 +172,10 @@ namespace HappyShoot.View.SideScroll
             }
             _playerView.EventBus?.Subscribe<Domain.Events.MonsterDiedEvent>(OnSideScrollMonsterDied);
 
-            // 10. Sound and Juice
+            // 10. Sound, contextual BGM, and Juice
             _playerView.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.LevelUp));
+            _playerView.EventBus?.Publish(new Domain.Events.PlayBgmEvent(Domain.Events.BgmTrackType.SideScrollRush, 1.0f, 0.8f));
+            _cameraFollow?.SnapToTarget();
             _cameraFollow?.TriggerShake("meteor_strike", 0.5f, 0.35f);
         }
 

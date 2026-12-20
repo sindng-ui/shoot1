@@ -36,7 +36,7 @@ namespace HappyShoot.View.Effects
 
             if (_slashCutSprite == null)
             {
-                _slashCutSprite = CreateSlashCutSprite();
+                _slashCutSprite = Utils.SpriteAtlasProvider.TryGetSprite("vfx_slash_spark") ?? CreateSlashCutSprite();
             }
 
             // Prewarm 32 items
@@ -141,7 +141,7 @@ namespace HappyShoot.View.Effects
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = _slashCutSprite;
-            sr.sortingOrder = 32; // On top of monsters (10), player (15), and skills (30)
+            Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 38);
             go.SetActive(false);
 
             return new SlashVfxItem

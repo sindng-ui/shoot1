@@ -1,0 +1,166 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 886411d55e7dfa64faf11ee1a5d2c35c, type: 3}
+  m_Name: ArtPackCatalog
+  m_EditorClassIdentifier: HappyShoot.View::HappyShoot.View.Utils.ArtPackCatalogAsset
+  CharactersAtlas: {fileID: 100100200, guid: 3b8abddd4b4a0ac488df6f92bf409a02, type: 3}
+  MonstersAtlas: {fileID: 100100200, guid: d7af918239232724ca7d5477c8a763eb, type: 3}
+  SkillsVfxAtlas: {fileID: 100100200, guid: eefa47983975ba44ab7335d2f602cb34, type: 3}
+  WorldDropsAtlas: {fileID: 100100200, guid: 3b16ffee5fbac7a41a3ef54b6c80f5a6, type: 3}
+  HeroSprites:
+  - Key: ranger_back
+    Sprite: {fileID: 21300000, guid: 2eb2301c6a205954da6a2c9f731a6591, type: 3}
+  - Key: ranger_back_diagonal
+    Sprite: {fileID: 21300000, guid: 8f1aa5aad62a0ed45af803420e6b4530, type: 3}
+  - Key: ranger_front
+    Sprite: {fileID: 21300000, guid: a0eff939fcd800149ad292ee4b6c2931, type: 3}
+  - Key: ranger_front_diagonal
+    Sprite: {fileID: 21300000, guid: 8c704f9437c8daf40adf0e8684bc71d7, type: 3}
+  - Key: ranger_side
+    Sprite: {fileID: 21300000, guid: 58d40d2b4fa7c7d489b06ff8f99a63f2, type: 3}
+  - Key: warrior_back
+    Sprite: {fileID: 21300000, guid: 16277c4fded80814693e9b2083c72b7f, type: 3}
+  - Key: warrior_back_diagonal
+    Sprite: {fileID: 21300000, guid: 415b435ceaf0ac64799b90cf46d3d793, type: 3}
+  - Key: warrior_front
+    Sprite: {fileID: 21300000, guid: 6005161e45422414da7ad588e32f2eb9, type: 3}
+  - Key: warrior_front_diagonal
+    Sprite: {fileID: 21300000, guid: 47a8ace6d28980c4b840360199d7663d, type: 3}
+  - Key: warrior_side
+    Sprite: {fileID: 21300000, guid: 8981caeeebc70df4d9966725788a1d60, type: 3}
+  - Key: wizard_back
+    Sprite: {fileID: 21300000, guid: bf55e2ec4d8090f448d09f720d325ea2, type: 3}
+  - Key: wizard_back_diagonal
+    Sprite: {fileID: 21300000, guid: 98e9991c87126644ab261f34891457ff, type: 3}
+  - Key: wizard_front
+    Sprite: {fileID: 21300000, guid: 56663713f4136e049ae8eab3ad9d9f2f, type: 3}
+  - Key: wizard_front_diagonal
+    Sprite: {fileID: 21300000, guid: 1fc9c92aff4da7341a123b46da180470, type: 3}
+  - Key: wizard_side
+    Sprite: {fileID: 21300000, guid: 0c591509bd77271419a75492949d0214, type: 3}
+  MonsterSprites:
+  - Key: ancientrockgolem
+    Sprite: {fileID: 21300000, guid: cd810e825e15beb4aa684b149a2feaa6, type: 3}
+  - Key: boss1
+    Sprite: {fileID: 21300000, guid: 88cdd8da1faed444da4726b4e5cad02a, type: 3}
+  - Key: boss2
+    Sprite: {fileID: 21300000, guid: f384a08eded6d944e80869da6ec4ecd1, type: 3}
+  - Key: darknight
+    Sprite: {fileID: 21300000, guid: 17656b2efec8afc4e8f86b3c8604a197, type: 3}
+  - Key: fireimp
+    Sprite: {fileID: 21300000, guid: 3a74558f1b991f949a178ffce4f037be, type: 3}
+  - Key: lichking
+    Sprite: {fileID: 21300000, guid: d617e1cdc28bbcc46969726c88e53c0c, type: 3}
+  - Key: skeleton
+    Sprite: {fileID: 21300000, guid: 2f3990f2aab00734f9751efea4c46dcd, type: 3}
+  - Key: slime
+    Sprite: {fileID: 21300000, guid: 2babac961731a104f9dffddd871b006c, type: 3}
+  - Key: toxicspider
+    Sprite: {fileID: 21300000, guid: 83365b79b603e2b4b909547642c3a850, type: 3}
+  - Key: vampirebat
+    Sprite: {fileID: 21300000, guid: 581825fb9b868f540868746402b71bab, type: 3}
+  - Key: abomination
+    Sprite: {fileID: 21300000, guid: b7a28394471804f4c8e053ecd5c32824, type: 3}
+  - Key: battering_ram_golem
+    Sprite: {fileID: 21300000, guid: cf6559adba1d2584cafd56f20491c26c, type: 3}
+  - Key: bomber_goblin
+    Sprite: {fileID: 21300000, guid: faf82d6edda4b58479262d0bf2b73b6b, type: 3}
+  - Key: bone_mortar
+    Sprite: {fileID: 21300000, guid: 017562c8fcc8e7d41bef9b6cfa3bcc31, type: 3}
+  - Key: boss_berserk_balthazar
+    Sprite: {fileID: 21300000, guid: dcae90638ca097043bbf7897c4d68cdc, type: 3}
+  - Key: boss_dread_juggernaut
+    Sprite: {fileID: 21300000, guid: c11d69ea1d4ae4c46b234686be20e995, type: 3}
+  - Key: ironclad_phalanx
+    Sprite: {fileID: 21300000, guid: af44d088165ba4b4cb60dc537961b83b, type: 3}
+  - Key: necromancer
+    Sprite: {fileID: 21300000, guid: daa951e259cb85d4597f5eabaa5eb0c1, type: 3}
+  - Key: pursuit_gargoyle
+    Sprite: {fileID: 21300000, guid: c4084e9bddd9dad46a49905e5229680f, type: 3}
+  - Key: reaper
+    Sprite: {fileID: 21300000, guid: 4923e4bae66295844aad2ae821b64bab, type: 3}
+  - Key: wraith
+    Sprite: {fileID: 21300000, guid: 11401392b61971f4f96cb5e2d83dcfcf, type: 3}
+  ResourceSprites:
+  - Key: amethyst
+    Sprite: {fileID: 21300000, guid: a25b0de2b7cf48945943770a1368ecb3, type: 3}
+  - Key: emerald
+    Sprite: {fileID: 21300000, guid: 55c3d98c28e8fa54295821bd0b9b1cf5, type: 3}
+  - Key: exp1
+    Sprite: {fileID: 21300000, guid: 22e6bf4184d283045a4cbafd264912c4, type: 3}
+  - Key: exp2
+    Sprite: {fileID: 21300000, guid: 716154c7222379c4680686599a95eaaf, type: 3}
+  - Key: goldcoin
+    Sprite: {fileID: 21300000, guid: 7070e4cfa3250114f973b3dacb6ce397, type: 3}
+  - Key: portal
+    Sprite: {fileID: 21300000, guid: e983df251fc458241ad4f3f642a342a3, type: 3}
+  - Key: portal_core
+    Sprite: {fileID: 21300000, guid: 6eb05f04bb07a7048ab1a78faacf387a, type: 3}
+  - Key: portal_frame
+    Sprite: {fileID: 21300000, guid: 910592b8ec5fe4442aa57d203e096a13, type: 3}
+  - Key: ruby
+    Sprite: {fileID: 21300000, guid: 5ff1854296839074fa8e5b50bcf755c1, type: 3}
+  - Key: vacuum_orb
+    Sprite: {fileID: 21300000, guid: 3f9e9916d41b7614ab7ded845a09c354, type: 3}
+  SkillSprites:
+  - Key: blizzard_icicle_ready
+    Sprite: {fileID: 21300000, guid: a1c06d0f48b06914e975a653beebcccf, type: 3}
+  - Key: blizzard_rune_circle_ready
+    Sprite: {fileID: 21300000, guid: 9aa9fda343ea40d419a8b04a2e143b69, type: 3}
+  - Key: blizzard_vortex_ready
+    Sprite: {fileID: 21300000, guid: 59c5a8984af483e4683b961e062ea391, type: 3}
+  - Key: icon_blizzard_ready
+    Sprite: {fileID: 21300000, guid: c4ca1fd5283ad954ca01efb37388f593, type: 3}
+  - Key: chainlightning_ready
+    Sprite: {fileID: 21300000, guid: 5b83894eb0e5b614394dde07ef88828f, type: 3}
+  - Key: icon_chain_lightning_ready
+    Sprite: {fileID: 21300000, guid: d7b4c816be8629a4eb170c67362fe28c, type: 3}
+  - Key: lightning_spark_ready
+    Sprite: {fileID: 21300000, guid: 327058ae766fbbd409fe5e0e6ebf9d7d, type: 3}
+  - Key: fireball_comet_ready
+    Sprite: {fileID: 21300000, guid: 08dc045148951c04d91d83ed26832450, type: 3}
+  - Key: fireball_explosion_ready
+    Sprite: {fileID: 21300000, guid: c392103c9e5f9c74a84db67734c666b3, type: 3}
+  - Key: icon_fireball_ready
+    Sprite: {fileID: 21300000, guid: 928ab615de8629a4eb170c67362fe27a, type: 3}
+  - Key: frost_ring_ready
+    Sprite: {fileID: 21300000, guid: 005a1c7284cebe94f88450746e2edd83, type: 3}
+  - Key: ice_shard_ready
+    Sprite: {fileID: 21300000, guid: a29ec0acfd8e5724e8c150219d12d533, type: 3}
+  - Key: icon_frost_nova_ready
+    Sprite: {fileID: 21300000, guid: e1c2f27aff1cc32478efb3059bf91e10, type: 3}
+  WorldSprites:
+  - Key: arcane_core_aura_ring
+    Sprite: {fileID: 21300000, guid: c91a34dc7c1f0e842a5a1d0dec91b6a6, type: 3}
+  - Key: arcane_core_crystal
+    Sprite: {fileID: 21300000, guid: 50b54f409e75dbe41aa89a6f127fa7c1, type: 3}
+  - Key: carriage_chassis
+    Sprite: {fileID: 21300000, guid: c0c0e18b69a89534096b7e0cc16850b5, type: 3}
+  - Key: carriage_wheel
+    Sprite: {fileID: 21300000, guid: ab3bb41cc2d43d64a98bd77f7c6f74ff, type: 3}
+  - Key: tile_stone_classic
+    Sprite: {fileID: 21300000, guid: 20af9c1c0eb74a749a80df7cfda15690, type: 3}
+  - Key: tile_stone_cracked
+    Sprite: {fileID: 21300000, guid: ba9ed0c4b1f98a54b806b0743bc0b619, type: 3}
+  - Key: tile_stone_moss
+    Sprite: {fileID: 21300000, guid: 785ea653685da0b48b8ca745d6719326, type: 3}
+  - Key: tile_stone_runic
+    Sprite: {fileID: 21300000, guid: 86f1b89ce5ffeb841b9ad3f09b035c63, type: 3}
+  VfxSprites:
+  - Key: telegraph_circle
+    Sprite: {fileID: 21300000, guid: f304ea4e591a7c745adf7abf4bfcf988, type: 3}
+  - Key: telegraph_cone
+    Sprite: {fileID: 21300000, guid: 45de48bbc3e0bae4f9066efd86111b64, type: 3}
+  - Key: vfx_crit_starburst
+    Sprite: {fileID: 21300000, guid: 0f213f480e131f14a97a2d12b8af3065, type: 3}
+  - Key: vfx_slash_spark
+    Sprite: {fileID: 21300000, guid: 2f7959b23adbc544a92ffdb05b132862, type: 3}

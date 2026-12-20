@@ -1,6 +1,7 @@
 using UnityEngine;
 using HappyShoot.Domain.Events;
 using HappyShoot.View.Cameras;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Player
 {
@@ -81,7 +82,7 @@ namespace HappyShoot.View.Player
                 go.transform.SetParent(sparkContainer.transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = sparkSprite;
-                sr.sortingOrder = 35;
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 40);
                 go.SetActive(false);
 
                 _sparks[i] = new SparkParticle
@@ -114,12 +115,20 @@ namespace HappyShoot.View.Player
                     activeColor = CrimsonFlashColor;
                 }
 
-                if (_bodySr != null) _bodySr.color = activeColor;
+                if (_bodySr != null)
+                {
+                    _bodySr.color = activeColor;
+                    HitFlashMaterialHelper.SetFlash(_bodySr, activeColor, elapsed <= WhitePhaseDuration ? 0.9f : 0.45f);
+                }
                 if (_weaponSr != null) _weaponSr.color = activeColor;
 
                 if (_flashTimer <= 0f)
                 {
-                    if (_bodySr != null) _bodySr.color = _bodyOrigColor;
+                    if (_bodySr != null)
+                    {
+                        _bodySr.color = _bodyOrigColor;
+                        HitFlashMaterialHelper.ClearFlash(_bodySr);
+                    }
                     if (_weaponSr != null) _weaponSr.color = _weaponOrigColor;
                 }
             }
@@ -181,8 +190,13 @@ namespace HappyShoot.View.Player
             // Trigger Flinch Squash
             _flinchTimer = FlinchDuration;
 
-            // Trigger Micro Camera Shake
-            CameraFollowView.Instance?.TriggerShake("player_hit", duration: 0.12f, intensity: 0.22f);
+            // Trigger Micro Camera Shake, Directional Kick, & Heavy Hit-Stop
+            CameraFollowView.Instance?.TriggerShake("player_hit", duration: 0.14f, intensity: 0.24f);
+            Vector2 kickDir = (_playerView != null && _playerView.CurrentMoveDirection.sqrMagnitude > 0.01f)
+                ? -_playerView.CurrentMoveDirection
+                : Vector2.down;
+            CameraFollowView.Instance?.TriggerDirectionalKick(kickDir, 0.16f);
+            HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Heavy, 0.035f, 0.14f);
 
             // Spawn 4-5 Impact Sparks
             SpawnHitSparks(Random.Range(4, 6));

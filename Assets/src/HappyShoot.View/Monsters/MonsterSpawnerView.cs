@@ -156,6 +156,11 @@ namespace HappyShoot.View.Monsters
 
         private void OnBossDied(BossDiedEvent evt)
         {
+            // Boss Kill Dramatic Juice: Dramatic Hit-Stop + Bonus Zoom Punch + Impact Shake
+            Utils.HitStopManager.Instance?.TriggerTieredHitStop(Utils.HitStopTier.Dramatic, 0.13f, 0.02f);
+            Cameras.CameraFollowView.Instance?.TriggerZoomPunch(0.55f, 0.45f);
+            Cameras.CameraFollowView.Instance?.TriggerShake("boss_kill", 0.35f, 0.36f);
+
             // Ignore Void Core BossDiedEvent during SideScroll mode so duplicate DimensionPortals never spawn
             if (SideScroll.SideScrollModeController.Instance != null && SideScroll.SideScrollModeController.Instance.IsActive)
                 return;

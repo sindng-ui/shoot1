@@ -55,7 +55,7 @@ namespace HappyShoot.View.Gems
             shadowGo.transform.localScale = new Vector3(1.8f, 0.75f, 1f);
             _shadowSr = shadowGo.AddComponent<SpriteRenderer>();
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
-            _shadowSr.sortingOrder = 3;
+            SortingLayerHelper.ApplyLayer(_shadowSr, SortingLayerHelper.GroundDecalId, 2);
             _shadowSr.color = new Color(0.02f, 0.01f, 0.06f, 0.75f);
             _shadowTransform = shadowGo.transform;
 
@@ -66,7 +66,7 @@ namespace HappyShoot.View.Gems
             glyphGo.transform.localScale = new Vector3(1.9f, 0.85f, 1f);
             _groundGlyphSr = glyphGo.AddComponent<SpriteRenderer>();
             _groundGlyphSr.sprite = VacuumOrbSpriteFactory.GetOrCreateGlyphSprite();
-            _groundGlyphSr.sortingOrder = 4;
+            SortingLayerHelper.ApplyLayer(_groundGlyphSr, SortingLayerHelper.GroundDecalId, 4);
             _groundGlyphSr.color = new Color(0.2f, 0.85f, 1.0f, 0.45f);
 
             // 3. Pulsing Neon Arcane Glow Aura
@@ -76,7 +76,7 @@ namespace HappyShoot.View.Gems
             auraGo.transform.localScale = Vector3.one * 2.8f;
             _glowAuraSr = auraGo.AddComponent<SpriteRenderer>();
             _glowAuraSr.sprite = VacuumOrbSpriteFactory.GetOrCreateAuraSprite();
-            _glowAuraSr.sortingOrder = 5;
+            SortingLayerHelper.ApplyLayer(_glowAuraSr, SortingLayerHelper.DropsId, 10);
             _glowAuraSr.color = new Color(0.15f, 0.85f, 1.0f, 0.65f);
 
             // 4. Dual Orbiting Arcane Rings (Cosmic Gyroscope Effect)
@@ -86,7 +86,7 @@ namespace HappyShoot.View.Gems
             ring1Go.transform.localRotation = Quaternion.Euler(0f, 0f, 25f);
             _outerRingSr = ring1Go.AddComponent<SpriteRenderer>();
             _outerRingSr.sprite = VacuumOrbSpriteFactory.GetOrCreateRingSprite();
-            _outerRingSr.sortingOrder = 6;
+            SortingLayerHelper.ApplyLayer(_outerRingSr, SortingLayerHelper.DropsId, 11);
             _outerRingSr.color = new Color(0.3f, 0.95f, 1.0f, 0.8f);
 
             var ring2Go = new GameObject("OrbitRingInner");
@@ -95,7 +95,7 @@ namespace HappyShoot.View.Gems
             ring2Go.transform.localRotation = Quaternion.Euler(0f, 0f, -25f);
             _innerRingSr = ring2Go.AddComponent<SpriteRenderer>();
             _innerRingSr.sprite = VacuumOrbSpriteFactory.GetOrCreateRingSprite();
-            _innerRingSr.sortingOrder = 6;
+            SortingLayerHelper.ApplyLayer(_innerRingSr, SortingLayerHelper.DropsId, 12);
             _innerRingSr.color = new Color(0.85f, 0.35f, 1.0f, 0.75f);
 
             // 5. Brilliant Crystal Core (Large & Shiny inside VisualRoot)
@@ -104,7 +104,7 @@ namespace HappyShoot.View.Gems
             coreGo.transform.localPosition = Vector3.zero;
             _coreSr = coreGo.AddComponent<SpriteRenderer>();
             _coreSr.sprite = VacuumOrbSpriteFactory.GetCoreSprite();
-            _coreSr.sortingOrder = 7;
+            SortingLayerHelper.ApplyLayer(_coreSr, SortingLayerHelper.DropsId, 14);
 
             // Disable root sprite renderer
             var rootSr = GetComponent<SpriteRenderer>();
@@ -116,7 +116,7 @@ namespace HappyShoot.View.Gems
             flareGo.transform.localScale = Vector3.one * 1.8f;
             _starFlareSr = flareGo.AddComponent<SpriteRenderer>();
             _starFlareSr.sprite = VacuumOrbSpriteFactory.GetOrCreateStarFlareSprite();
-            _starFlareSr.sortingOrder = 8;
+            SortingLayerHelper.ApplyLayer(_starFlareSr, SortingLayerHelper.DropsId, 16);
             _starFlareSr.color = new Color(1f, 1f, 1f, 0.9f);
 
             // 7. Orbiting Sparkle Motes (3 sparkling firefly glints)
@@ -131,7 +131,7 @@ namespace HappyShoot.View.Gems
                 _sparkleTransforms[i] = spGo.transform;
                 _sparkleSrs[i] = spGo.AddComponent<SpriteRenderer>();
                 _sparkleSrs[i].sprite = sparkleSprite;
-                _sparkleSrs[i].sortingOrder = 9;
+                SortingLayerHelper.ApplyLayer(_sparkleSrs[i], SortingLayerHelper.DropsId, 18);
                 _sparkleSrs[i].color = new Color(1f, 0.95f, 0.4f, 0.9f);
             }
         }

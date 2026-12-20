@@ -99,8 +99,10 @@ namespace HappyShoot.View.Bastion
             // 1. Spawn Arcane Core at (0, 0)
             SpawnArcaneCore();
 
-            // 2. Play alert sound
+            // 2. Play alert sound & switch to Act 2 Bastion Defense BGM
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BossSpawn, 1.2f));
+            _eventBus?.Publish(new PlayBgmEvent(BgmTrackType.Act2Bastion, 1.0f, 0.9f));
+            _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
             Debug.Log("[BastionDefenseController] Act 2: Bastion Defense (120s Arcane Core Defense) has started!");
         }
 
@@ -166,6 +168,7 @@ namespace HappyShoot.View.Bastion
                 {
                     _isFinalRushTriggered = true;
                     _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BossSpawn, 1.4f));
+                    _eventBus?.Publish(new SetBgmTensionEvent(true, 1.0f));
                     Debug.Log("[BastionDefenseController] Final Critical 10 Seconds Rush! Overcharge imminent!");
                 }
 
@@ -195,7 +198,8 @@ namespace HappyShoot.View.Bastion
                 ActiveCoreEntity.ForceSupernova(radius: 16.0f, damage: 99999f);
             }
 
-            // 2. Play Victory / Evolution sound
+            // 2. Play Victory / Evolution sound & reset tension
+            _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.5f));
 
             // 3. Smooth transition to Step 5: Carriage Escape
@@ -209,6 +213,7 @@ namespace HappyShoot.View.Bastion
 
             // Clean up Arcane Core view and detach core references so invisible core is never attacked during escape
             IsAct2Active = false;
+            _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
             _spawnerView?.SetActiveCore(null);
             _enemyProjManager?.SetActiveCore(null);
             _playerView?.Entity?.SetAuraBuff(false);
@@ -297,6 +302,7 @@ namespace HappyShoot.View.Bastion
             if (!IsAct2Active || _isAct2Cleared) return;
 
             IsAct2Active = false;
+            _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
             _spawnerView?.SetActiveCore(null);
             _enemyProjManager?.SetActiveCore(null);
             _playerView?.Entity?.SetAuraBuff(false);

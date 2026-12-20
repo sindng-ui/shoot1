@@ -45,6 +45,9 @@ namespace HappyShoot.View.Utils
             if (_attemptedFireballComet) return WizardSkillSpriteHelper.GetOrCreateFireballCometSprite();
             _attemptedFireballComet = true;
 
+            var atlas = SpriteAtlasProvider.TryGetSprite("fireball_comet_ready");
+            if (atlas != null) return _cachedFireballCometSprite = atlas;
+
             string[] res = { "skills/FireBall/fireball_comet_ready", "skills/Fireball/fireball_comet_ready", "skills/FireBall/fireball_comet" };
             string[] disk = {
                 Path.Combine(Application.dataPath, "Resources", "skills", "FireBall", "fireball_comet_ready.png"),
@@ -65,6 +68,9 @@ namespace HappyShoot.View.Utils
             if (_attemptedFireballExplosion) return WizardSkillSpriteHelper.GetOrCreateFireballExplosionSprite();
             _attemptedFireballExplosion = true;
 
+            var atlas = SpriteAtlasProvider.TryGetSprite("fireball_explosion_ready");
+            if (atlas != null) return _cachedFireballExplosionSprite = atlas;
+
             string[] res = { "skills/FireBall/fireball_explosion_ready", "skills/Fireball/fireball_explosion_ready", "skills/FireBall/fireball_explosion" };
             string[] disk = {
                 Path.Combine(Application.dataPath, "Resources", "skills", "FireBall", "fireball_explosion_ready.png"),
@@ -84,6 +90,9 @@ namespace HappyShoot.View.Utils
             if (_cachedFireballIconSprite != null) return _cachedFireballIconSprite;
             if (_attemptedFireballIcon) return null;
             _attemptedFireballIcon = true;
+
+            var atlas = SpriteAtlasProvider.TryGetSprite("icon_fireball_ready");
+            if (atlas != null) return _cachedFireballIconSprite = atlas;
 
             string[] res = { "skills/FireBall/icon_fireball_ready", "skills/Fireball/icon_fireball_ready", "skills/FireBall/icon_fireball" };
             string[] disk = {
@@ -109,6 +118,9 @@ namespace HappyShoot.View.Utils
             if (_attemptedFrostRing) return WizardSpriteHelper.GetOrCreateFrostNovaRingSprite();
             _attemptedFrostRing = true;
 
+            var atlas = SpriteAtlasProvider.TryGetSprite("frost_ring_ready");
+            if (atlas != null) return _cachedFrostRingSprite = atlas;
+
             string[] res = { "skills/FrostNova/frost_ring_ready", "Skills/FrostNova/frost_ring_ready", "skills/FrostNova/frost_ring" };
             string[] disk = {
                 Path.Combine(Application.dataPath, "Resources", "skills", "FrostNova", "frost_ring_ready.png"),
@@ -129,6 +141,9 @@ namespace HappyShoot.View.Utils
             if (_attemptedIceShard) return WizardSpriteHelper.GetOrCreateIceShardSprite();
             _attemptedIceShard = true;
 
+            var atlas = SpriteAtlasProvider.TryGetSprite("ice_shard_ready");
+            if (atlas != null) return _cachedIceShardSprite = atlas;
+
             string[] res = { "skills/FrostNova/ice_shard_ready", "Skills/FrostNova/ice_shard_ready", "skills/FrostNova/ice_shard" };
             string[] disk = {
                 Path.Combine(Application.dataPath, "Resources", "skills", "FrostNova", "ice_shard_ready.png"),
@@ -148,6 +163,9 @@ namespace HappyShoot.View.Utils
             if (_cachedFrostNovaIconSprite != null) return _cachedFrostNovaIconSprite;
             if (_attemptedFrostNovaIcon) return null;
             _attemptedFrostNovaIcon = true;
+
+            var atlas = SpriteAtlasProvider.TryGetSprite("icon_frost_nova_ready");
+            if (atlas != null) return _cachedFrostNovaIconSprite = atlas;
 
             string[] res = { "skills/FrostNova/icon_frost_nova_ready", "skills/FrostNova/ice_frost_nova" };
             string[] disk = {
@@ -172,6 +190,9 @@ namespace HappyShoot.View.Utils
             if (_attemptedChainLightning) return WizardSkillSpriteHelper.GetOrCreateLightningBeamSprite();
             _attemptedChainLightning = true;
 
+            var atlas = SpriteAtlasProvider.TryGetSprite("chainlightning_ready");
+            if (atlas != null) return _cachedChainLightningSprite = atlas;
+
             string[] res = { "skills/ChainLightning/chainlightning_ready", "Skills/ChainLightning/chainlightning_ready", "skills/ChainLightning/chainlightning" };
             string[] disk = {
                 Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "chainlightning_ready.png"),
@@ -192,6 +213,9 @@ namespace HappyShoot.View.Utils
             if (_attemptedLightningSpark) return WizardSkillSpriteHelper.GetOrCreateElectricSparkSprite();
             _attemptedLightningSpark = true;
 
+            var atlas = SpriteAtlasProvider.TryGetSprite("lightning_spark_ready");
+            if (atlas != null) return _cachedLightningSparkSprite = atlas;
+
             string[] res = { "skills/ChainLightning/lightning_spark_ready", "skills/ChainLightning/lightning_spark" };
             string[] disk = {
                 Path.Combine(Application.dataPath, "Resources", "skills", "ChainLightning", "lightning_spark_ready.png"),
@@ -210,6 +234,9 @@ namespace HappyShoot.View.Utils
             if (_cachedChainLightningIconSprite != null) return _cachedChainLightningIconSprite;
             if (_attemptedChainLightningIcon) return null;
             _attemptedChainLightningIcon = true;
+
+            var atlas = SpriteAtlasProvider.TryGetSprite("icon_chain_lightning_ready");
+            if (atlas != null) return _cachedChainLightningIconSprite = atlas;
 
             string[] res = { "skills/ChainLightning/icon_chain_lightning_ready", "skills/ChainLightning/icon_chain_lightning" };
             string[] disk = {
@@ -244,6 +271,7 @@ namespace HappyShoot.View.Utils
                 }
             }
 
+#if UNITY_EDITOR
             if (diskPaths != null)
             {
                 foreach (var diskPath in diskPaths)
@@ -260,6 +288,7 @@ namespace HappyShoot.View.Utils
                     }
                 }
             }
+#endif
 
             return null;
         }

@@ -32,7 +32,7 @@ namespace HappyShoot.View.Monsters
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _sparkSprite;
-                sr.sortingOrder = 22;
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 28);
                 go.SetActive(false);
 
                 _pool.Add(new DeathParticle

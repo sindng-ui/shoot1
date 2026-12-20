@@ -4,6 +4,7 @@ using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.View.Companion;
 using HappyShoot.View.Player;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Bastion
 {
@@ -62,7 +63,8 @@ namespace HappyShoot.View.Bastion
             chassisGo.transform.localPosition = Vector3.zero;
             _chassisRenderer = chassisGo.AddComponent<SpriteRenderer>();
             _chassisRenderer.sprite = DimensionalCarriageSpriteHelper.GetOrCreateChassisSprite();
-            _chassisRenderer.sortingOrder = 10;
+            HitFlashMaterialHelper.ApplyHitFlashMaterial(_chassisRenderer);
+            SortingLayerHelper.ApplyActorYSort(_chassisRenderer, transform.position.y, -2);
             transform.localScale = Vector3.one * 2.2f;
 
             // 2. Rear Wheel
@@ -73,7 +75,7 @@ namespace HappyShoot.View.Bastion
             _wheelRear = rearGo.transform;
             _wheelRearRenderer = rearGo.AddComponent<SpriteRenderer>();
             _wheelRearRenderer.sprite = DimensionalCarriageSpriteHelper.GetOrCreateWheelSprite();
-            _wheelRearRenderer.sortingOrder = 11;
+            SortingLayerHelper.ApplyActorYSort(_wheelRearRenderer, transform.position.y, -1);
 
             // 3. Front Wheel
             var frontGo = new GameObject("CarriageWheel_Front");
@@ -83,7 +85,7 @@ namespace HappyShoot.View.Bastion
             _wheelFront = frontGo.transform;
             _wheelFrontRenderer = frontGo.AddComponent<SpriteRenderer>();
             _wheelFrontRenderer.sprite = DimensionalCarriageSpriteHelper.GetOrCreateWheelSprite();
-            _wheelFrontRenderer.sortingOrder = 11;
+            SortingLayerHelper.ApplyActorYSort(_wheelFrontRenderer, transform.position.y, -1);
         }
 
         public void MountHeroes()
@@ -104,8 +106,11 @@ namespace HappyShoot.View.Bastion
             float dt = Time.deltaTime;
             Entity.Update(dt);
 
-            // Update world position
+            // Update world position & Y-sorting
             transform.position = new Vector3(Entity.Position.X, Entity.Position.Y, 0f);
+            SortingLayerHelper.ApplyActorYSort(_chassisRenderer, transform.position.y, -2);
+            SortingLayerHelper.ApplyActorYSort(_wheelRearRenderer, transform.position.y, -1);
+            SortingLayerHelper.ApplyActorYSort(_wheelFrontRenderer, transform.position.y, -1);
 
             // High-speed spinning wheels (600 deg/sec)
             float wheelRot = -620f * dt;
@@ -117,17 +122,19 @@ namespace HappyShoot.View.Bastion
             float rumbleY = Mathf.Sin(_rumbleTimer) * 0.035f;
             _chassisRenderer.transform.localPosition = new Vector3(0f, rumbleY, 0f);
 
-            // Flash effect recovery
+            // Flash effect recovery (LDR Hit-Flash shader + tint)
             if (_flashTimer > 0f)
             {
                 _flashTimer -= dt;
                 float t = Mathf.Clamp01(_flashTimer / 0.15f);
-                Color c = Color.Lerp(Color.white, new Color(1f, 0.2f, 0.2f, 1f), t);
+                Color c = Color.Lerp(Color.white, new Color(1f, 0.3f, 0.3f, 1f), t);
                 _chassisRenderer.color = c;
+                HitFlashMaterialHelper.SetFlash(_chassisRenderer, Color.white, t * 0.7f);
             }
             else
             {
                 _chassisRenderer.color = Color.white;
+                HitFlashMaterialHelper.ClearFlash(_chassisRenderer);
             }
 
             // Sync hero positions on the carriage deck
@@ -171,7 +178,7 @@ namespace HappyShoot.View.Bastion
         private void OnCarriageDamaged(CarriageDamagedEvent evt)
         {
             _flashTimer = 0.15f;
-            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.PlayerHurt, 1.2f));
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.CarriageImpact, 1.0f));
         }
 
         private void OnCarriageDestroyed(CarriageDestroyedEvent evt)

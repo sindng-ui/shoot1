@@ -52,7 +52,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _blastSprite;
-                sr.sortingOrder = 28; // On top of monsters and projectiles
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 18);
                 go.SetActive(false);
 
                 _blastPool.Add(new ActiveBlastBurst
@@ -123,7 +123,7 @@ namespace HappyShoot.View.Projectiles
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = _blastSprite;
-            sr.sortingOrder = 28;
+            Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 18);
 
             return new ActiveBlastBurst
             {

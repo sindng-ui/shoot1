@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Background
 {
@@ -23,8 +24,8 @@ namespace HappyShoot.View.Background
                 _spriteRenderer = GetComponent<SpriteRenderer>();
             }
 
-            // Ensure background tiles are strictly rendered behind everything else
-            _spriteRenderer.sortingOrder = -100;
+            // Ensure background tiles are strictly rendered on the Background layer behind everything
+            SortingLayerHelper.ApplyLayer(_spriteRenderer, SortingLayerHelper.BackgroundId, -100);
         }
 
         public void Initialize(int gridX, int gridY, int variationIndex)

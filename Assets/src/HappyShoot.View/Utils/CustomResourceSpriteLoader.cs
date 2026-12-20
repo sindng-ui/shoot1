@@ -48,6 +48,13 @@ namespace HappyShoot.View.Utils
             if (_cache.TryGetValue(key, out var cached) && cached != null)
                 return cached;
 
+            Sprite atlasSprite = SpriteAtlasProvider.TryGetSprite(fileName);
+            if (atlasSprite != null)
+            {
+                _cache[key] = atlasSprite;
+                return atlasSprite;
+            }
+
             Sprite sprite = LoadSpriteInternal(subFolder, fileName, pivot, ppu);
             if (sprite != null)
             {
@@ -60,7 +67,8 @@ namespace HappyShoot.View.Utils
         {
             Texture2D tex = null;
 
-            // 1. Direct disk loading for instant Editor/Runtime hot-reload
+#if UNITY_EDITOR
+            // 1. Editor-only disk hot-reload fallback
             string diskPath = Path.Combine(Application.dataPath, "Resources", "Resources", subFolder, $"{fileName}.png");
             if (File.Exists(diskPath))
             {
@@ -81,6 +89,7 @@ namespace HappyShoot.View.Utils
                     Debug.LogWarning($"[CustomResourceSpriteLoader] Failed loading {diskPath}: {ex.Message}");
                 }
             }
+#endif
 
             // 2. Fallback: Resources.Load
             if (tex == null)

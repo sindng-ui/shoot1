@@ -95,7 +95,7 @@ namespace HappyShoot.View.Projectiles
                 waveGo.transform.SetParent(rootGo.transform, false);
                 var waveSr = waveGo.AddComponent<SpriteRenderer>();
                 waveSr.sprite = waveSprite;
-                waveSr.sortingOrder = 6; // Floor shockwave crest layer
+                Utils.SortingLayerHelper.ApplyLayer(waveSr, Utils.SortingLayerHelper.VfxProjectilesId, 16);
 
                 var instance = new RuptureWaveInstance
                 {
@@ -113,7 +113,7 @@ namespace HappyShoot.View.Projectiles
                     chunkGo.transform.SetParent(rootGo.transform, false);
                     var chunkSr = chunkGo.AddComponent<SpriteRenderer>();
                     chunkSr.sprite = chunkSprite;
-                    chunkSr.sortingOrder = 5; // Under wave crest, above floor
+                    Utils.SortingLayerHelper.ApplyLayer(chunkSr, Utils.SortingLayerHelper.GroundDecalId, 8);
 
                     instance.Chunks.Add(new RockChunk
                     {
@@ -134,7 +134,7 @@ namespace HappyShoot.View.Projectiles
 
                     var rockSr = rockGo.AddComponent<SpriteRenderer>();
                     rockSr.sprite = rockSprite;
-                    rockSr.sortingOrder = 7;
+                    Utils.SortingLayerHelper.ApplyLayer(rockSr, Utils.SortingLayerHelper.VfxProjectilesId, 17);
                     rockGo.SetActive(false);
 
                     instance.DebrisList.Add(new RockDebris
@@ -208,6 +208,7 @@ namespace HappyShoot.View.Projectiles
         public void SpawnRuptureVisual(Vector2 position, Vector2 forwardDir, float radius, bool isEarthshaker = false)
         {
             CameraFollowView.Instance?.TriggerShake(isEarthshaker ? "earthshaker" : "ground_stomp", duration: 0.12f, intensity: isEarthshaker ? 0.26f : 0.18f);
+            Utils.HitStopManager.Instance?.TriggerTieredHitStop(Utils.HitStopTier.Heavy, isEarthshaker ? 0.05f : 0.038f, 0.12f);
 
             float forwardAngle = Mathf.Atan2(forwardDir.y, forwardDir.x) * Mathf.Rad2Deg;
 

@@ -92,7 +92,7 @@ namespace HappyShoot.View.Projectiles
                 var indSr = indicatorGo.AddComponent<SpriteRenderer>();
                 indSr.sprite = circleSprite;
                 indSr.color = new Color(0.2f, 0.8f, 0.4f, 0.25f);
-                indSr.sortingOrder = 1;
+                Utils.SortingLayerHelper.ApplyLayer(indSr, Utils.SortingLayerHelper.GroundDecalId, 5);
 
                 var zone = new RainZone
                 {
@@ -109,7 +109,7 @@ namespace HappyShoot.View.Projectiles
                     var sr = arrowGo.AddComponent<SpriteRenderer>();
                     sr.sprite = arrowSprite;
                     sr.color = new Color(0.3f, 0.95f, 0.5f, 1f);
-                    sr.sortingOrder = 5;
+                    Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 16);
                     arrowGo.SetActive(false);
 
                     zone.Arrows.Add(new FallingArrow

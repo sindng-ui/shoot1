@@ -18,7 +18,7 @@ namespace HappyShoot.View.Chests
         {
             _spriteRenderer = GetComponent<SpriteRenderer>();
             _spriteRenderer.sprite = SpriteHelper.GetOrCreateChestSprite();
-            _spriteRenderer.sortingOrder = 5;
+            SortingLayerHelper.ApplyLayer(_spriteRenderer, SortingLayerHelper.GroundDecalId, 15);
             transform.localScale = Vector3.one * 1.5f;
             _animTimer = Random.Range(0f, 5f);
         }

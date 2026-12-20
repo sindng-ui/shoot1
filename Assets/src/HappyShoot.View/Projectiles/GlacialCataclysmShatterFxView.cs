@@ -79,7 +79,7 @@ namespace HappyShoot.View.Projectiles
                 var flashSr = flashGo.AddComponent<SpriteRenderer>();
                 flashSr.sprite = _flashSprite;
                 flashSr.color = new Color(0.85f, 0.98f, 1f, 1f);
-                flashSr.sortingOrder = 30;
+                Utils.SortingLayerHelper.ApplyLayer(flashSr, Utils.SortingLayerHelper.VfxProjectilesId, 30);
                 instance.FlashTransform = flashGo.transform;
                 instance.FlashRenderer = flashSr;
 
@@ -89,7 +89,7 @@ namespace HappyShoot.View.Projectiles
                 var ringSr = ringGo.AddComponent<SpriteRenderer>();
                 ringSr.sprite = _shockwaveSprite;
                 ringSr.color = new Color(0.60f, 0.92f, 1f, 0.95f);
-                ringSr.sortingOrder = 29;
+                Utils.SortingLayerHelper.ApplyLayer(ringSr, Utils.SortingLayerHelper.VfxProjectilesId, 29);
                 instance.ShockwaveTransform = ringGo.transform;
                 instance.ShockwaveRenderer = ringSr;
 
@@ -101,7 +101,7 @@ namespace HappyShoot.View.Projectiles
                     var shardSr = shardGo.AddComponent<SpriteRenderer>();
                     shardSr.sprite = _icicleSprite;
                     shardSr.color = new Color(0.80f, 0.96f, 1f, 1f);
-                    shardSr.sortingOrder = 31;
+                    Utils.SortingLayerHelper.ApplyLayer(shardSr, Utils.SortingLayerHelper.VfxProjectilesId, 31);
 
                     instance.Shards.Add(new ShardItem
                     {

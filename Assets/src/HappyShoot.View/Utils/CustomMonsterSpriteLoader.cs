@@ -32,6 +32,18 @@ namespace HappyShoot.View.Utils
             if (_customCache.TryGetValue(type, out var cached) && cached != null)
                 return cached;
 
+            // 1. Primary: Check ArtPackCatalog / SpriteAtlas for ALL 21 monster archetypes (0-GC batched)
+            string atlasKey = GetAtlasKey(type);
+            if (!string.IsNullOrEmpty(atlasKey))
+            {
+                var atlasSprite = SpriteAtlasProvider.TryGetSprite(atlasKey);
+                if (atlasSprite != null)
+                {
+                    _customCache[type] = atlasSprite;
+                    return atlasSprite;
+                }
+            }
+
             string subFolder;
             string fileName;
             float ppu;
@@ -111,6 +123,35 @@ namespace HappyShoot.View.Utils
             return result;
         }
 
+        private static string GetAtlasKey(MonsterType type)
+        {
+            switch (type)
+            {
+                case MonsterType.Slime: return "slime";
+                case MonsterType.Bat: return "vampirebat";
+                case MonsterType.Skeleton: return "skeleton";
+                case MonsterType.FireImp: return "fireimp";
+                case MonsterType.ToxicSpider: return "toxicspider";
+                case MonsterType.DarkKnight: return "darknight";
+                case MonsterType.Golem: return "ancientrockgolem";
+                case MonsterType.Boss: return "boss1";
+                case MonsterType.Boss2: return "boss2";
+                case MonsterType.Boss3: return "lichking";
+                case MonsterType.Wraith: return "wraith";
+                case MonsterType.Necromancer: return "necromancer";
+                case MonsterType.Abomination: return "abomination";
+                case MonsterType.Reaper: return "reaper";
+                case MonsterType.BatteringRamGolem: return "battering_ram_golem";
+                case MonsterType.BomberGoblin: return "bomber_goblin";
+                case MonsterType.IroncladPhalanx: return "ironclad_phalanx";
+                case MonsterType.BoneMortar: return "bone_mortar";
+                case MonsterType.BossDreadJuggernaut: return "boss_dread_juggernaut";
+                case MonsterType.BossBerserkBalthazar: return "boss_berserk_balthazar";
+                case MonsterType.PursuitGargoyle: return "pursuit_gargoyle";
+                default: return null;
+            }
+        }
+
         public static void ClearCache()
         {
             _customCache.Clear();
@@ -121,7 +162,8 @@ namespace HappyShoot.View.Utils
             string resPath = $"{subFolder}/{fileName}";
             Texture2D tex = null;
 
-            // 1. In Editor or standalone runtime, direct disk loading ensures 100% instant hot-reload
+#if UNITY_EDITOR
+            // 1. Editor-only disk hot-reload fallback
             string diskPath = Path.Combine(Application.dataPath, "Resources", subFolder, $"{fileName}.png");
             if (File.Exists(diskPath))
             {
@@ -142,6 +184,7 @@ namespace HappyShoot.View.Utils
                     // Ignore and fallback to Resources.Load
                 }
             }
+#endif
 
             // 2. Fallback: Try loading Texture2D directly from Resources
             if (tex == null)

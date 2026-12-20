@@ -53,7 +53,7 @@
 | `CompanionTacticsEvents.cs` | `CompanionTacticsChangedEvent` | 🌟 **동료 전술 전환 알림 이벤트 (Assault vs DefendCore)** |
 | `CarriageEvents.cs` | `CarriageDamagedEvent`, `CarriageDestroyedEvent`, `CarriageProgressUpdatedEvent`, `CarriageEscapedEvent` | 🌟 **Act 2 Step 5 차원 마차 레일슈터 피격/파괴/진행도갱신/탈출완료 도메인 이벤트 집합** |
 | `GemStoneEvents.cs` | `GemStoneDroppedEvent`, `GemStoneCollectedEvent` | 보석 3종 필드 드랍 및 자석 수집 알림 도메인 이벤트 |
-| `AudioEvents.cs` | `PlaySoundEvent`, `PlayBgmEvent`, `StopBgmEvent`, `SoundEffectType` | 16종 SFX 및 BGM 재생 요청 도메인 이벤트 |
+| `AudioEvents.cs` | `BgmTrackType`, `SoundEffectType` (31종), `PlaySoundEvent`, `PlayBgmEvent` (`BgmTrackType`/페이드 오버로드 + 문자열 하위호환), `StopBgmEvent`, `SetBgmTensionEvent` | 🌟 **Phase 1 확장**: 31종 SFX, 8종 상황별 BGM 트랙 열거형, 긴장도(Low-HP/러시) 동적 오디오 이벤트 |
 | `MagicEvents.cs` | `FrostNovaExecutedEvent`, `BlizzardExecutedEvent` (`EnableVortex` 플래그 지원), `GlacialCataclysmExecutedEvent` (중력 흡인/거대 빙하창/파쇄 폭발), `ChainLightningExecutedEvent`, `FireballExplodedEvent`, `MeteorStrikeExecutedEvent`, `MonsterShatteredEvent` | 마법사 마법 발동(블리자드/글레이셜 카타클리즘 대빙하기 폭풍/서리폭발/연쇄번개/화염구/메테오) 및 폭발/빙결 파쇄 도메인 이벤트 집합 |
 | `PlayerEvents.cs` | `PlayerDamagedEvent`, `PlayerMovedEvent`, `PlayerSlashExecutedEvent` | 플레이어 이동, 피격 및 칼 휘두르기 궤적/각도/사거리 실행 이벤트 |
 | `MonsterEvents.cs` | `MonsterDamagedEvent`, `DamageType` (Default, Arrow, WindGlaive, StellarRain, Fireball, BurnDot, ShockDot, Ice, Lightning), `MonsterSpawnedEvent`, `MonsterDiedEvent` | 몬스터 피격/스폰/사망 이벤트 및 속성별 대미지 타입 열거형 |

@@ -60,6 +60,24 @@ namespace HappyShoot.View.Audio
                     return ProceduralSkillAudioHelper.GenerateBurnTick(0.045f);
                 case SoundEffectType.ShockTick:
                     return ProceduralSkillAudioHelper.GenerateShockTick(0.040f);
+                case SoundEffectType.DashWhoosh:
+                    return GenerateNoiseSweep(0.16f, 650f, 180f);
+                case SoundEffectType.UiClick:
+                    return GenerateChime(0.05f, 1200f, 1800f);
+                case SoundEffectType.TelegraphWarning:
+                    return GenerateSiren(0.24f, 680f, 920f);
+                case SoundEffectType.CritHit:
+                    return GenerateChime(0.14f, 1600f, 2400f);
+                case SoundEffectType.BossRoar:
+                    return GenerateSiren(0.75f, 90f, 180f);
+                case SoundEffectType.SupernovaBlast:
+                    return GenerateExplosion(0.65f);
+                case SoundEffectType.ShieldBlock:
+                    return GenerateMetallicPing(0.18f, 950f);
+                case SoundEffectType.CarriageImpact:
+                    return GeneratePunchHit(0.16f);
+                case SoundEffectType.HeartbeatLowHp:
+                    return GeneratePitchDrop(0.18f, 90f, 45f);
                 default:
                     return GeneratePunchHit(0.08f);
             }

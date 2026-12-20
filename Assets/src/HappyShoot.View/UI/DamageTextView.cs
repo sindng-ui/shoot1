@@ -34,8 +34,8 @@ namespace HappyShoot.View.UI
 
             if (_meshRenderer != null)
             {
-                // Ensure floating numbers render in front of monsters, projectiles, and ground
-                _meshRenderer.sortingOrder = 350;
+                // Render on dedicated WorldUi layer above all actors, projectiles, and VFX
+                Utils.SortingLayerHelper.ApplyLayer(_meshRenderer, Utils.SortingLayerHelper.WorldUiId, 50);
             }
 
             InitMaterialAndFont();

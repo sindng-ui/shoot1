@@ -105,7 +105,7 @@ namespace HappyShoot.View.Gems
             flashGo.transform.SetParent(transform, false);
             _flashSr = flashGo.AddComponent<SpriteRenderer>();
             _flashSr.sprite = Utils.SpriteHelper.GetOrCreateBlobShadowSprite(); // Clean circular smooth gradient
-            _flashSr.sortingOrder = 30; // Above all world entities
+            Utils.SortingLayerHelper.ApplyLayer(_flashSr, Utils.SortingLayerHelper.VfxProjectilesId, 45);
             _flashSr.color = Color.clear;
             flashGo.transform.localScale = Vector3.one * 35f; // Covers entire camera viewport
         }
@@ -129,7 +129,7 @@ namespace HappyShoot.View.Gems
             go.transform.localScale = Vector3.one * 0.70f;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = gemSprite;
-            sr.sortingOrder = 3;
+            Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.DropsId, 5);
 
             var view = go.AddComponent<ExpGemView>();
             go.SetActive(false);

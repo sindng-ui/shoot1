@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Bastion
 {
@@ -18,7 +19,7 @@ namespace HappyShoot.View.Bastion
         {
             _sr = gameObject.AddComponent<SpriteRenderer>();
             _sr.sprite = ArcaneCoreSpriteFactory.GetOrCreateAuraRingSprite();
-            _sr.sortingOrder = -5; // Beneath player & monsters, above ground tiles
+            SortingLayerHelper.ApplyLayer(_sr, SortingLayerHelper.GroundDecalId, -5);
             _sr.color = new Color(1f, 1f, 1f, _baseAlpha);
 
             // Scale to match 10m diameter (5m radius) with 2.5D perspective

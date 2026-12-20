@@ -53,7 +53,7 @@ namespace HappyShoot.View.SideScroll
                 transform.localScale = Vector3.one * 0.4f;
             }
 
-            _sr.sortingOrder = 13;
+            Utils.SortingLayerHelper.ApplyLayer(_sr, Utils.SortingLayerHelper.DropsId, 10);
         }
 
         private void Update()

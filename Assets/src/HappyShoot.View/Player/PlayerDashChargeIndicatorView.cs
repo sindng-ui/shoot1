@@ -70,7 +70,7 @@ namespace HappyShoot.View.Player
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _dotSprite;
-                sr.sortingOrder = 25; // Render cleanly above character and hat
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.WorldUiId, 30);
                 go.SetActive(false);
                 _dots.Add(sr);
             }

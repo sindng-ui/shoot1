@@ -2,10 +2,17 @@ using UnityEngine;
 
 namespace HappyShoot.View.Utils
 {
+    public enum HitStopTier
+    {
+        Light = 0,
+        Heavy = 1,
+        Dramatic = 2
+    }
+
     /// <summary>
-    /// Manages Juice Hit-Stop (Micro-freeze / Frame Pause) upon impactful hits, crits, and explosions.
-    /// Uses a pure zero-allocation Update loop timer (eliminates Coroutine and WaitForSecondsRealtime GC pressure).
-    /// Strictly modular and under 500 lines.
+    /// Tiered Zero-GC Hit-Stop (Micro-freeze / Frame Pause) coordinator.
+    /// Priority rules: higher tiers immediately override active lower tiers;
+    /// lower tiers never interrupt an active higher tier. Respects GameSettings.HitStopEnabled.
     /// </summary>
     public class HitStopManager : MonoBehaviour
     {
@@ -13,9 +20,13 @@ namespace HappyShoot.View.Utils
 
         private float _remainingHitStopTime = 0f;
         private bool _isHitStopping = false;
+        private HitStopTier _activeTier = HitStopTier.Light;
 
-        private float _lastHitStopTime = -1f;
-        private const float HitStopDebounceCooldown = 0.20f;
+        private float _lastLightTime = -10f;
+        private float _lastHeavyTime = -10f;
+
+        private const float LightDebounceCooldown = 0.18f;
+        private const float HeavyDebounceCooldown = 0.22f;
 
         private void Awake()
         {
@@ -43,49 +54,83 @@ namespace HappyShoot.View.Utils
         }
 
         /// <summary>
-        /// Triggers a micro freeze-frame hit-stop without any garbage collection.
+        /// Triggers a tiered hit-stop respecting priority and per-tier debounce.
         /// </summary>
-        /// <param name="duration">Real-time seconds to freeze/slowdown (typical: 0.02f - 0.05f)</param>
-        /// <param name="slowScale">Time scale during freeze (typical: 0.15f - 0.25f for smooth cinematic punch)</param>
-        public void TriggerHitStop(float duration = 0.035f, float slowScale = 0.20f)
+        public void TriggerTieredHitStop(HitStopTier tier, float customDuration = -1f, float customSlowScale = -1f)
         {
-            if (!gameObject.activeInHierarchy || duration <= 0f) return;
-            // Never trigger hit stop if game is paused (LevelUp / PauseMenu)
+            if (!gameObject.activeInHierarchy) return;
+            if (!Domain.Settings.GameSettings.HitStopEnabled) return;
             if (TimeScaleManager.IsPaused) return;
 
-            // Preserve a stronger/longer active freeze (e.g. TriggerDramaticFreeze)
-            if (_isHitStopping && _remainingHitStopTime > duration) return;
+            float duration;
+            float slowScale;
 
-            // Debounce to prevent lag from overlapping hit-stops
-            if (Time.unscaledTime - _lastHitStopTime < HitStopDebounceCooldown) return;
-            _lastHitStopTime = Time.unscaledTime;
+            switch (tier)
+            {
+                case HitStopTier.Dramatic:
+                    duration = customDuration > 0f ? customDuration : 0.115f;
+                    slowScale = customSlowScale > 0f ? customSlowScale : 0.02f;
+                    break;
+                case HitStopTier.Heavy:
+                    duration = customDuration > 0f ? customDuration : 0.048f;
+                    slowScale = customSlowScale > 0f ? customSlowScale : 0.10f;
+                    break;
+                case HitStopTier.Light:
+                default:
+                    duration = customDuration > 0f ? customDuration : 0.028f;
+                    slowScale = customSlowScale > 0f ? customSlowScale : 0.22f;
+                    break;
+            }
 
-            _remainingHitStopTime = duration;
+            if (duration <= 0f) return;
+
+            // Priority guard: never let a lower tier interrupt an active higher tier
+            if (_isHitStopping && tier < _activeTier) return;
+            if (_isHitStopping && tier == _activeTier && _remainingHitStopTime > duration) return;
+
+            float now = Time.unscaledTime;
+            if (tier == HitStopTier.Light)
+            {
+                if (now - _lastLightTime < LightDebounceCooldown) return;
+                _lastLightTime = now;
+            }
+            else if (tier == HitStopTier.Heavy)
+            {
+                if (now - _lastHeavyTime < HeavyDebounceCooldown) return;
+                _lastHeavyTime = now;
+            }
+            // Dramatic bypasses debounce
+
+            _activeTier = tier;
+            _remainingHitStopTime = Mathf.Max(_isHitStopping && tier == _activeTier ? _remainingHitStopTime : 0f, duration);
             _isHitStopping = true;
             TimeScaleManager.SetHitStopScale(slowScale);
         }
 
         /// <summary>
-        /// Forces a dramatic freeze (hit-stop) bypassing debounce cooldowns (e.g. Vacuum Orb pickup).
+        /// Backward-compatible Light hit-stop entry point.
+        /// </summary>
+        public void TriggerHitStop(float duration = 0.035f, float slowScale = 0.20f)
+        {
+            TriggerTieredHitStop(HitStopTier.Light, duration, slowScale);
+        }
+
+        /// <summary>
+        /// Backward-compatible Dramatic hit-stop entry point (Vacuum Orb, Boss Kill, Supernova).
         /// </summary>
         public void TriggerDramaticFreeze(float duration = 0.10f, float slowScale = 0.02f)
         {
-            if (!gameObject.activeInHierarchy || duration <= 0f) return;
-            if (TimeScaleManager.IsPaused) return;
-
-            _remainingHitStopTime = Mathf.Max(_remainingHitStopTime, duration);
-            _isHitStopping = true;
-            TimeScaleManager.SetHitStopScale(slowScale);
+            TriggerTieredHitStop(HitStopTier.Dramatic, duration, slowScale);
         }
 
         /// <summary>
         /// Immediately cancels any active hit-stop and restores timescale via TimeScaleManager.
-        /// Used by LevelUpUiView and Pause menus.
         /// </summary>
         public void CancelHitStop()
         {
             _remainingHitStopTime = 0f;
             _isHitStopping = false;
+            _activeTier = HitStopTier.Light;
             TimeScaleManager.ClearHitStopScale();
         }
 
@@ -93,21 +138,16 @@ namespace HappyShoot.View.Utils
         {
             if (!_isHitStopping) return;
 
-            // If game got paused externally (LevelUp or Pause Menu), abort hitstop immediately
             if (TimeScaleManager.IsPaused)
             {
-                _remainingHitStopTime = 0f;
-                _isHitStopping = false;
-                TimeScaleManager.ClearHitStopScale();
+                CancelHitStop();
                 return;
             }
 
             _remainingHitStopTime -= Time.unscaledDeltaTime;
             if (_remainingHitStopTime <= 0f)
             {
-                _remainingHitStopTime = 0f;
-                _isHitStopping = false;
-                TimeScaleManager.ClearHitStopScale();
+                CancelHitStop();
             }
         }
     }

@@ -1,0 +1,263 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77fb749bf82b9f54c9d759abb23b67be, type: 3}
+  m_Name: AudioPackCatalog
+  m_EditorClassIdentifier: HappyShoot.View::HappyShoot.View.Audio.AudioPackCatalogAsset
+  MasterMixer: {fileID: 24100000, guid: 9eff69d98008b9741bde61026f95fa2e, type: 2}
+  BgmGroup: {fileID: -826505411956154063, guid: 9eff69d98008b9741bde61026f95fa2e, type: 2}
+  SfxGroup: {fileID: -1644140775814354288, guid: 9eff69d98008b9741bde61026f95fa2e, type: 2}
+  UiGroup: {fileID: 3168379622650811541, guid: 9eff69d98008b9741bde61026f95fa2e, type: 2}
+  NormalSnapshot: {fileID: 24500006, guid: 9eff69d98008b9741bde61026f95fa2e, type: 2}
+  PausedSnapshot: {fileID: 2867280612055067504, guid: 9eff69d98008b9741bde61026f95fa2e, type: 2}
+  SfxEntries:
+  - Type: 0
+    Clip: {fileID: 8300000, guid: 42d52b9f5d76cb3459677e2adba88171, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 1
+    Clip: {fileID: 8300000, guid: 6dc14ca3ec55fbe488827da5eac5d285, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 2
+    Clip: {fileID: 8300000, guid: 0634078dc900f9e468dd37f7978cd9d3, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 3
+    Clip: {fileID: 8300000, guid: faac5b1e5d7f5ed4e929a8d3e08e7b77, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 4
+    Clip: {fileID: 8300000, guid: 40b4e80ff9f03f84b8b8e0f5f0b0ef88, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 5
+    Clip: {fileID: 8300000, guid: 43ea7891965281b4ca7d50181a5c3256, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 6
+    Clip: {fileID: 8300000, guid: 8bea156cf3a8186449590754a24c6e8e, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 7
+    Clip: {fileID: 8300000, guid: ce196f29b74ebcb4aba9b815c5a6e642, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 8
+    Clip: {fileID: 8300000, guid: 0d7b331df3a60274e820ff0302cc02c5, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 1
+  - Type: 9
+    Clip: {fileID: 8300000, guid: 35e285d83984c1d4db3b11576b195a76, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 1
+  - Type: 10
+    Clip: {fileID: 8300000, guid: 2b7e4cef3dd4f1949b01ae4344d792ab, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 11
+    Clip: {fileID: 8300000, guid: b535583ceef2bbe43ab06a2668832a9e, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 1
+  - Type: 12
+    Clip: {fileID: 8300000, guid: ef1ffd4302ac6f34f80becc9a356a1cf, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 13
+    Clip: {fileID: 8300000, guid: 6b2cb69f302b47a40bda1c46014378e3, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 1
+  - Type: 14
+    Clip: {fileID: 8300000, guid: 07278acc4b3e19143a8605bfd3e06260, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 1
+  - Type: 15
+    Clip: {fileID: 8300000, guid: 3174e1a104cb567468632e2bc5bf44eb, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 16
+    Clip: {fileID: 8300000, guid: 3d1bdea8201076e40a14c792e51e73e3, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 17
+    Clip: {fileID: 8300000, guid: 221d9cae2fa12de4ca9e273771f9891b, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 18
+    Clip: {fileID: 8300000, guid: c137189cb03922a408dce93c85fdadbf, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 19
+    Clip: {fileID: 8300000, guid: f659f5be49fbe07488fee7541d539d56, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 20
+    Clip: {fileID: 8300000, guid: 8f411dc79e94f2c4e9656b8cc53bdbfc, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 21
+    Clip: {fileID: 8300000, guid: 4d579ffae7bc9a8488e14c7bc0238d41, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 22
+    Clip: {fileID: 8300000, guid: f533136fdfcb0bd499b23e1c2cd955f0, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 23
+    Clip: {fileID: 8300000, guid: a1118a695aa0f494c8ca57406655d8ce, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 1
+  - Type: 24
+    Clip: {fileID: 8300000, guid: 83f3b7ca72650f741980c41c5576c802, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 25
+    Clip: {fileID: 8300000, guid: 9801497e61b357146897bb07dbddb506, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 26
+    Clip: {fileID: 8300000, guid: 1ed221849b7c71949bf1b3adc5d57615, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 27
+    Clip: {fileID: 8300000, guid: 7af01545536670b4b901a5738a86066b, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 28
+    Clip: {fileID: 8300000, guid: 41c6038daf2322f4c9753f44f5d46234, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 29
+    Clip: {fileID: 8300000, guid: 3b18ad7e831b7794b9324fae59b64ecb, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  - Type: 30
+    Clip: {fileID: 8300000, guid: 4a748e5d081ee4b4e956f35d4b8f5255, type: 3}
+    Variations: []
+    BaseVolume: 1
+    PitchMin: 0.94
+    PitchMax: 1.06
+    IsUi: 0
+  BgmEntries:
+  - TrackType: 0
+    Clip: {fileID: 8300000, guid: 0fe03e79c023be94288766ae3cea0e0f, type: 3}
+    BaseVolume: 0.9
+  - TrackType: 1
+    Clip: {fileID: 8300000, guid: 71c975cd357daee43a1ba035f5a2041d, type: 3}
+    BaseVolume: 0.95
+  - TrackType: 2
+    Clip: {fileID: 8300000, guid: 605a0ae4cc3d7454f8ea857157c66c22, type: 3}
+    BaseVolume: 1
+  - TrackType: 3
+    Clip: {fileID: 8300000, guid: 3122aca24f344444684525365916c387, type: 3}
+    BaseVolume: 0.98
+  - TrackType: 4
+    Clip: {fileID: 8300000, guid: d5155b03b4140d849893305a0db6a0f7, type: 3}
+    BaseVolume: 1
+  - TrackType: 5
+    Clip: {fileID: 8300000, guid: c0bc8bb62429b8540a4efad47c7b6354, type: 3}
+    BaseVolume: 0.98
+  - TrackType: 6
+    Clip: {fileID: 8300000, guid: 0fe03e79c023be94288766ae3cea0e0f, type: 3}
+    BaseVolume: 0.7
+  - TrackType: 7
+    Clip: {fileID: 8300000, guid: 0fe03e79c023be94288766ae3cea0e0f, type: 3}
+    BaseVolume: 0.65

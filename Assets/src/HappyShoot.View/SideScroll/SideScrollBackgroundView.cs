@@ -44,7 +44,7 @@ namespace HappyShoot.View.SideScroll
 
                 var sr = _backdropGo.AddComponent<SpriteRenderer>();
                 sr.sprite = GetOrCreateBackdropSprite();
-                sr.sortingOrder = -60;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.BackgroundId, -60);
             }
 
             // 1. Far Layer (Nebula & Deep Starry Space)
@@ -72,7 +72,7 @@ namespace HappyShoot.View.SideScroll
 
                 var sr = tileGo.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
-                sr.sortingOrder = sortingOrder;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.BackgroundId, sortingOrder);
             }
         }
 

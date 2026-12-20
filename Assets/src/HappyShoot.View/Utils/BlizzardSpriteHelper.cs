@@ -22,6 +22,8 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateBlizzardIcon(int size = 80)
         {
             if (_cachedIcon != null) return _cachedIcon;
+            var atlas = SpriteAtlasProvider.TryGetSprite("icon_blizzard_ready");
+            if (atlas != null) return _cachedIcon = atlas;
 
             string[] res = { "skills/Blizzard/icon_blizzard_ready", "skills/Blizzard/icon_blizzard" };
             string[] disk = {
@@ -43,6 +45,8 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateRuneCircleSprite()
         {
             if (_cachedRuneCircle != null) return _cachedRuneCircle;
+            var atlas = SpriteAtlasProvider.TryGetSprite("blizzard_rune_circle_ready");
+            if (atlas != null) return _cachedRuneCircle = atlas;
 
             string[] res = { "skills/Blizzard/blizzard_rune_circle_ready", "skills/Blizzard/blizzard_rune_circle" };
             string[] disk = {
@@ -64,6 +68,8 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateVortexSprite()
         {
             if (_cachedVortex != null) return _cachedVortex;
+            var atlas = SpriteAtlasProvider.TryGetSprite("blizzard_vortex_ready");
+            if (atlas != null) return _cachedVortex = atlas;
 
             string[] res = { "skills/Blizzard/blizzard_vortex_ready", "skills/Blizzard/blizzard_vortex" };
             string[] disk = {
@@ -85,6 +91,8 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateIcicleSprite()
         {
             if (_cachedIcicle != null) return _cachedIcicle;
+            var atlas = SpriteAtlasProvider.TryGetSprite("blizzard_icicle_ready");
+            if (atlas != null) return _cachedIcicle = atlas;
 
             string[] res = { "skills/Blizzard/blizzard_icicle_ready", "skills/Blizzard/blizzard_icicle" };
             string[] disk = {
@@ -113,6 +121,7 @@ namespace HappyShoot.View.Utils
 
         private static Texture2D LoadTexture(string[] resPaths, string[] diskPaths)
         {
+#if UNITY_EDITOR
             if (diskPaths != null)
             {
                 foreach (var disk in diskPaths)
@@ -134,6 +143,7 @@ namespace HappyShoot.View.Utils
                     }
                 }
             }
+#endif
 
             if (resPaths != null)
             {

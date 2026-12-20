@@ -62,7 +62,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _orbSprite;
-                sr.sortingOrder = 29;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 22);
                 go.SetActive(false);
 
                 _particlePool.Add(new ActiveBloodParticle { Root = go, Renderer = sr, IsActive = false });
@@ -75,7 +75,7 @@ namespace HappyShoot.View.Projectiles
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = _orbSprite;
-                sr.sortingOrder = 30;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 23);
                 go.SetActive(false);
 
                 _orbPool.Add(new ActiveLifeDrainOrb { Root = go, Renderer = sr, IsActive = false });

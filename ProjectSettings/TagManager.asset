@@ -41,3 +41,21 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Background
+    uniqueID: 1001001
+    locked: 0
+  - name: GroundDecal
+    uniqueID: 1001002
+    locked: 0
+  - name: Drops
+    uniqueID: 1001003
+    locked: 0
+  - name: Actors
+    uniqueID: 1001004
+    locked: 0
+  - name: VfxProjectiles
+    uniqueID: 1001005
+    locked: 0
+  - name: WorldUi
+    uniqueID: 1001006
+    locked: 0
