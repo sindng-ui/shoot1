@@ -47,7 +47,10 @@ namespace HappyShoot.Domain.Projectiles
             float explosionRadius = 0f,
             float explosionDamage = 0f,
             float critChance = 0f,
-            float critDamageMultiplier = 1.5f)
+            float critDamageMultiplier = 1.5f,
+            PlayerEntity caster = null,
+            Forge.RuneModifiers activeRune = default,
+            string skillId = null)
         {
             var projectile = _pool.Spawn();
             projectile.Initialize(
@@ -62,7 +65,10 @@ namespace HappyShoot.Domain.Projectiles
                 explosionDamage: explosionDamage,
                 critChance: critChance,
                 critDamageMultiplier: critDamageMultiplier,
-                eventBus: _eventBus
+                eventBus: _eventBus,
+                caster: caster,
+                activeRune: activeRune,
+                skillId: skillId
             );
 
             _activeProjectiles.Add(projectile);

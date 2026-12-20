@@ -68,6 +68,11 @@ namespace HappyShoot.Domain.Progression
         }
 
         /// <summary>
+        /// Gold cost to purchase 1 permanent gem (Ruby, Emerald, or Amethyst).
+        /// </summary>
+        public const int GoldPerGemCost = 200;
+
+        /// <summary>
         /// Exchange gems at 2:1 ratio. Spends 2 of sourceType, gains 1 of targetType.
         /// </summary>
         public bool TryExchangeGems(GemType sourceType, GemType targetType)
@@ -77,6 +82,21 @@ namespace HappyShoot.Domain.Progression
 
             _saveData.AddGems(sourceType, -2);
             _saveData.AddGems(targetType, 1);
+            Save();
+            return true;
+        }
+
+        /// <summary>
+        /// Purchases permanent gems using Gold at GoldPerGemCost (200G) per gem.
+        /// </summary>
+        public bool TryBuyGemWithGold(GemType targetType, int count = 1)
+        {
+            if (count <= 0) return false;
+            int totalCost = GoldPerGemCost * count;
+            if (_saveData.GetGold() < totalCost) return false;
+
+            _saveData.TrySpendGold(totalCost);
+            _saveData.AddGems(targetType, count);
             Save();
             return true;
         }

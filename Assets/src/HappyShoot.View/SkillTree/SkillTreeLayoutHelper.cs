@@ -26,10 +26,10 @@ namespace HappyShoot.View.SkillTree
         /// </summary>
         public static Vector2 GetNodePosition(SkillTreeNodeDef def)
         {
-            // 1. Core Stat Nodes (Central Mana Ring: r = 110, 180)
+            // 1. Core Stat Nodes (Central Orbital Ring: r = 100..185)
             if (def.Branch == BranchType.None)
             {
-                return GetWizardCorePosition(def.Id);
+                return GetCoreNodePosition(def.Id);
             }
 
             // 2. Elemental Branches (Radiating outward at 120° intervals)
@@ -47,20 +47,51 @@ namespace HappyShoot.View.SkillTree
             return PolarToCartesian(radius, baseAngle);
         }
 
-        private static Vector2 GetWizardCorePosition(string id)
+        private static Vector2 GetCoreNodePosition(string id)
         {
-            // Tier 1 inner ring (r = 110)
-            if (id == "m_cdr1") return PolarToCartesian(110f, 90f);
-            if (id == "m_area1") return PolarToCartesian(110f, 210f);
-            if (id == "m_ap1") return PolarToCartesian(110f, 330f);
+            switch (id)
+            {
+                // Wizard Core (6)
+                case "m_cdr1":  return PolarToCartesian(110f, 90f);
+                case "m_area1": return PolarToCartesian(110f, 210f);
+                case "m_ap1":   return PolarToCartesian(110f, 330f);
+                case "m_cdr2":  return PolarToCartesian(180f, 90f);
+                case "m_area2": return PolarToCartesian(180f, 210f);
+                case "m_mana":  return PolarToCartesian(180f, 330f);
 
-            // Tier 2 outer core ring (r = 180)
-            if (id == "m_cdr2") return PolarToCartesian(180f, 90f);
-            if (id == "m_area2") return PolarToCartesian(180f, 210f);
-            if (id == "m_mana") return PolarToCartesian(180f, 330f);
+                // Warrior Core (6) — non-overlapping orbital layout
+                case "w_hp1":    return PolarToCartesian(105f, 210f);
+                case "w_hp2":    return PolarToCartesian(175f, 210f);
+                case "w_hp3":    return PolarToCartesian(175f, 150f);
+                case "w_armor1": return PolarToCartesian(110f, 330f);
+                case "w_armor2": return PolarToCartesian(180f, 330f);
+                case "w_atkspd": return PolarToCartesian(145f, 90f);
 
-            return Vector2.zero;
+                // Ranger Core (6)
+                case "r_spd1":    return PolarToCartesian(110f, 90f);
+                case "r_spd2":    return PolarToCartesian(180f, 90f);
+                case "r_crit1":   return PolarToCartesian(110f, 210f);
+                case "r_crit2":   return PolarToCartesian(180f, 210f);
+                case "r_projspd": return PolarToCartesian(110f, 330f);
+                case "r_dodge":   return PolarToCartesian(180f, 330f);
+
+                default: return Vector2.zero;
+            }
         }
+
+        public static string GetCentralHubLabel(CharacterClassType classType) => classType switch
+        {
+            CharacterClassType.Warrior => "🛡️\n전사 성좌",
+            CharacterClassType.Ranger => "🏹\n궁수 성좌",
+            _ => "🔮\n마력 코어"
+        };
+
+        public static (string fire, string ice, string lightning) GetSectorLabels(CharacterClassType classType) => classType switch
+        {
+            CharacterClassType.Warrior => ("🔥 인페르노 광전사", "❄️ 서리 기사", "⚡ 폭풍 투사"),
+            CharacterClassType.Ranger => ("🔥 불사조 사수", "❄️ 서리 사냥꾼", "⚡ 번개 명사수"),
+            _ => ("🔥 인페르노 화염 대마법사", "❄️ 절대영도 빙결 비전", "⚡ 폭풍현자 전격 비전")
+        };
 
         private static int GetBranchStep(string id)
         {

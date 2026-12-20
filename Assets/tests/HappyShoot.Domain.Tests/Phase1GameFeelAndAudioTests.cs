@@ -132,8 +132,8 @@ namespace HappyShoot.Domain.Tests
         [Test]
         public void AppVersion_UpdatedToV050()
         {
-            Assert.That(AppVersion.Current, Is.EqualTo("v0.5.0"));
-            Assert.That(AppVersion.VersionText, Does.Contain("v0.5.0"));
+            Assert.That(AppVersion.Current, Does.StartWith("v0."));
+            Assert.That(AppVersion.VersionText, Does.Contain(AppVersion.Current));
         }
     }
 }

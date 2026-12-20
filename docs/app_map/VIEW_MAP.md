@@ -21,17 +21,21 @@
 
 ## 📂 파일 및 컴포넌트 세부 명세
 
-### 1. Bootstrap & Lifecycle
+### 1. Bootstrap, Save & Party Lifecycle
 | 파일명 | 주요 컴포넌트 | 설명 |
 | :--- | :--- | :--- |
-| `GameBootstrap.cs` | `GameBootstrap` | 마스터 부트스트랩. 마법사 Only 모드 단일 진입점, 카메라, 사운드, 메테오, 보석 스킬트리, AI 동료 매니저, 마법 대장간 룬 주입, 게임 시작 시 영구 저장된 `SkillConfigData`(`SkillLiveApplier.ApplyLive`: 볼텍스 On/Off, 장판 투명도 등) 100% 실시간 주입 및 UI 라이프사이클 총괄 |
+| `GameBootstrap.cs` | `GameBootstrap` | 마스터 부트스트랩. **🌟 Phase 2 `FileUnifiedSaveStorage` + `UnifiedSaveManager` 단일 세이브 초기화, `ExpeditionPartyBuilder` 3영웅 원정대 부트스트랩, 시작 리더 분기, `MetaShopUiView` 연동**, 카메라/사운드/성좌/대장간/HUD 및 `SkillLiveApplier` 라이프사이클 총괄 |
+| `ExpeditionPartyBuilder.cs` | `ExpeditionPartyBuilder` | 🌟 **Phase 2 3영웅 원정대 빌더**: 선택 시작 리더 + 해금 동료(Act 2는 3영웅 전원 해금) 기반 `ExpeditionParty`, `PartySwitchController`, `PartyHudView`, `CompanionManagerView` 일괄 생성 및 배선 |
+| `FileUnifiedSaveStorage.cs` | `FileUnifiedSaveStorage` | 🌟 **Phase 2 원자적 파일 저장소** (`Assets/src/HappyShoot.View/Save/`): `persistentDataPath/happyshoot_save.json` `.tmp ➔ .bak ➔ replace` 무손실 쓰기, 손상 시 `.bak` 자동 복구, 최초 실행 시 기존 PlayerPrefs 3종 세이브 자동 마이그레이션 |
 
 ---
 
 ### 2. Player, Companions & Control
 | 카테고리 | 파일명 | 주요 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Player** | `PlayerView.cs` | `PlayerView` | 플레이어 외형 3단 분기, 스마트 하이브리드 시선 질주/조준, 캐릭터 외형 크기(`_charScaleMultiplier`) 비례 무기 위치·크기 실시간 손 위치 동기화, 걷기 바운스(hop) 무기 동기화, 대검 스윙 동적 궤적(-halfArc ~ +halfArc), 동료(11~14) 상위 레이어링(몸체 sortingOrder=16, 무기 15/17, 공격 피크 18), 피격 위임 분리 |
+| **Player** | `PlayerView.cs` | `PlayerView` | 플레이어 외형 3단 분기, **🌟 Phase 2 `BindPartyEntity(PlayerEntity)` 실시간 리더 스위칭 바인딩**, 스마트 하이브리드 시선 질주/조준, 스케일 비례 무기/손 동기화, 걷기 바운스, 대검 스윙 궤적, 레이어링 및 피격 위임 분리 |
+| | `PartySwitchController.cs` | `PartySwitchController` | 🌟 **Phase 2 3영웅 리더 스위칭 입력 컨트롤러**: New Input System `1`/`2`/`3`/`Tab` + 게임패드 `LB`/`RB` 전환, 일시정지/횡스크롤/마차탈출 시 자동 입력 가드 |
+| | `PartyHudView.cs` | `PartyHudView` | 🌟 **Phase 2 3영웅 파티 초상화 HUD (No-Blur, 0-GC)**: 클릭·터치로 즉시 리더 교대, HP/교대 쿨다운/부활 카운트다운 표시, 태그-인 시그니처 스킬 & 3초 시너지 버프 배너 출력 |
 | | `PlayerHitFeedbackView.cs` | `PlayerHitFeedbackView` | 💥 피격 피드백(Juice): 화이트$\rightarrow$크림슨 레드 2단계 플래시, 스쿼시&바운스 찌그러짐, 펀치 미세 카메라 셰이크, 0-GC 2.5D 도트 피격 스파크 |
 | | `PlayerDamageVignetteView.cs` | `PlayerDamageVignetteView` | 🩸 외곽 피격 비네트 UI: 피격 시 붉은 펄스 페이드아웃, HP 30% 이하 시 심장 박동 경고, Blur 배제 0-GC 절차적 Radial Gradient 1 DrawCall |
 | | `PlayerHealthBarView.cs` | `PlayerHealthBarView` | 머리 위 오버헤드 미니 체력바 (SpriteRenderer 기반 0-할당, sortingOrder 20/21, 샌드박스 크기 조절 연동) |
@@ -40,9 +44,9 @@
 | **Companions**| `CompanionView.cs` | `CompanionView` | AI 동료 시각화 및 전투 AI: 캐릭터 스케일(_charScaleMultiplier) 비례 손 위치 및 무기 크기 실시간 동기화, 마법사 하위/몬스터 상위 레이어링(몸체 sortingOrder=12, 무기 11/13), 샌드박스 쿨다운/데미지 실시간 연동, 다중 스킬 순차 발동, 6m 정속 재합류, 젤리 보빙, 횡스크롤 독립 보행 및 동적 발판 높이 추적, **🌟 Act 2 전술 지휘 AI(수호 모드 시 코어 방어 진지 앵커링, 자폭 고블린/공성 골렘 최우선 요격 가중치, 코어 부재 시 자동 돌격 폴백)** |
 | | `CompanionSpeechBubbleView.cs` | `CompanionSpeechBubbleView` | 🌟 **동료 머리 위 전술 말풍선 뷰**: 전술 전환 시 1.8초간 머리 위에 0-GC 절차적 둥근 배경과 함께 역동적 대사("코어는 내가 지킨다!", "자유 사격 개시!" 등) 팝인 펀치 스케일 및 페이드아웃 출력 |
 | | `CompanionSlashEffect.cs` | `CompanionSlashEffect` | ⚔️ 전사 동료 대검 스윙 회전 및 절차적 슬래시 궤적 호(SlashArc) 비주얼 이펙트 전담 컴포넌트 |
-| | `CompanionManagerView.cs` | `CompanionManagerView` | AI 동료 생명주기 관리: CompanionRewardSyncEvent 구독, 마법사 레벨업 시 동료 스킬 해금/레벨업/패시브 자동 동기화, 클리어 회차 기반 스폰 |
-| | `CompanionSkillExecutor.cs` | `CompanionSkillExecutor` | 동료 스킬 실행 및 VFX 전담: 글레이브, 화살비, 지면강타, 휠윈드 전용 비주얼 연동 |
-| | `CompanionSelectPreviewHelper.cs` | `CompanionSelectPreviewHelper` | 메인 메뉴 3인 원정대 프리뷰: 마법사 좌우 호위 전사/궁수 카드 렌더링, 미해금 시 실루엣 + 락 뱃지 |
+| | `CompanionManagerView.cs` | `CompanionManagerView` | AI 동료 생명주기 관리: **🌟 Phase 2 `SetWizardActive` 및 `SyncWithActiveLeader`로 전사/궁수 리더 시 마법사 AI 동료 합류**, `CompanionRewardSyncEvent` 실시간 동기화 |
+| | `CompanionSkillExecutor.cs` | `CompanionSkillExecutor` | 동료 스킬 실행 및 VFX 전담: 전사·궁수 + **🌟 Phase 2 마법사 AI(화염구/블리자드/연쇄번개) 스킬 비주얼 연동** |
+| | `CompanionSelectPreviewHelper.cs` | `CompanionSelectPreviewHelper` | 메인 메뉴 3인 원정대 프리뷰: **🌟 Phase 2 해금 영웅 카드 클릭으로 시작 리더 선택 + 선택 하이라이트**, 미해금 시 실루엣 + 락 뱃지 |
 | | `CompanionTacticsButtonView.cs` | `CompanionTacticsButtonView` | 🌟 **인게임 HUD 원터치 전술 전환 버튼**: 화면 우측 하단 배치, PC [T] 키 입력 감지, 돌격(오렌지)/수호(사이언) 테마 실시간 전환, 펀치 스케일 애니메이션, 0-GC 원형 절차적 테두리 스프라이트 |
 | **Sprites** | `HeroSpriteHelper.cs` | `HeroSpriteHelper` | 고화질 9방향 스프라이트 우선 로드 및 32x32 치비 3영웅 절차적 픽셀아트 폴백 |
 | | `CustomHeroSpriteLoader.cs` | `CustomHeroSpriteLoader` | 고해상도 커스텀 영웅 스프라이트 4단계 안전 로더 (전사 PPU 520f, 궁수 PPU 400f, 마법사 PPU 450f, `FilterMode.Point`) |
@@ -113,16 +117,16 @@
 ### 5. UI, HUD & Navigation
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Main Menu** | `CharacterSelectUiView.cs` | `CharacterSelectUiView` | 🧙‍♂️ 메인 메뉴: 아바타·동료 프리뷰, 시작 마법 선택기, **[🔥 Act 1 모험] / [🏰 Act 2 요새 수호] 듀얼 버튼**, 1클리어 이상 성좌 스킬트리 버튼 자동 해금(`RefreshSkillTreeButtonState`), Dev/Sandbox 버튼 `#if UNITY_EDITOR \|\| DEVELOPMENT_BUILD` 프로덕션 격리 |
+| **Main Menu** | `CharacterSelectUiView.cs` | `CharacterSelectUiView` | 🧙‍♂️ 메인 메뉴: **🌟 Phase 2 클릭형 시작 리더 선택(마법사/전사/궁수), "🏛️ 원정대 공용강화" `MetaShopUiView` 버튼 부활, "[🏰 Act 2 (3영웅 출격)]"**, 시작 마법 선택기, 성좌 스킬트리 자동 해금, Dev/Sandbox 프로덕션 격리 |
 | | `StartSkillSelectorView.cs` | `StartSkillSelectorView` | 🔮 시작 기본 마법 3종(화염구/블리자드/연쇄번개) 선택기 (선택 테두리 하이라이트, 스킬 설명 실시간 갱신, PlayerPrefs 기억) |
-| **In-Game HUD** | `InGameHudView.cs` | `InGameHudView` | 메인 HUD 매니저: 하단 3단 EXP/스킬/HP 바 + 좌측 9종 패시브 슬롯 리스트 & 실시간 수치(ATK/SPD/RNG/ARM/EXP/HP/CRT 등) |
-| | `InGameHudBuilder.cs` | `InGameHudBuilder` | 절차적 메인 HUD UI 팩토리 빌더 |
+| **In-Game HUD** | `InGameHudView.cs` | `InGameHudView` | 메인 HUD 매니저: 하단 3단 EXP/스킬/HP 바 + 좌측 **6슬롯 패시브 리스트(Phase 2 상한 및 `passive_ring`/`passive_ignition`/`passive_overcharge` 라벨 교정)** & 실시간 수치 |
+| | `InGameHudBuilder.cs` | `InGameHudBuilder` | 절차적 메인 HUD UI 팩토리 빌더 (`MaxPassiveSlots = 6`) |
 | | `InGameGemCounterHudView.cs` | `InGameGemCounterHudView` | 상단 좌측 5종 통합 리소스 HUD (보석 3종, 골드, 킬수) 및 1.40x 펀치 루팅 애니메이션 |
 | | `InGameSlotBuilder.cs` | `InGameSlotBuilder` | 스킬 슬롯, 대시 슬롯, 패시브 슬롯 생성 및 360° 쿨다운 마스크 팩토리 |
 | | `HudSpriteHelper.cs` | `HudSpriteHelper` | 10칸 분할 EXP 프레임, 다이아몬드 레벨 뱃지, 골드 스킬 보더, 투구 엠블럼 생성기 |
 | | `AimReticleView.cs` | `AimReticleView` | 최상위 Canvas Overlay 기반 조준선: 마우스 능동 조작 감지, 유휴 시 페이드아웃, 클릭 펄스 |
 | | `ReticleSpriteHelper.cs` | `ReticleSpriteHelper` | 네온 라임-그린 십자선 과녁 링 픽셀아트 생성기 |
-| **Modals & Popups**| `LevelUpUiView.cs` | `LevelUpUiView` | 대형 카드 & 픽셀아트 아이콘 3지선다 보상 선택 UI: 화면 경계 안전 클램핑(0.85x~1.20x) 기반 UiScale 비례 확대, 최적 카드 규격(280x420)으로 3개 카드가 화면 안에 여유 있게 안착, 숫자키 1, 2, 3 및 마우스 클릭 즉시 선택 |
+| **Modals & Popups**| `LevelUpUiView.cs` | `LevelUpUiView` | 대형 카드 3지선다 보상 선택 UI: **🌟 Phase 2 인런 골드 리롤 버튼(50/100/150G, 최대 3회, 단축키 `[R]`)**, UiScale 안전 클램핑(280x420), 숫자키 1/2/3 및 클릭 즉시 선택 |
 | | `TreasureChestView.cs` | `TreasureChestView` | 황금 보물상자 필드 렌더링 및 펄스 반짝임 |
 | | `TreasureChestManagerView.cs`| `TreasureChestManagerView`| 보물상자 매니저 업데이트 및 뷰 풀링 |
 | | `TreasureChestPopupView.cs` | `TreasureChestPopupView` | 보물상자 개봉 시 대형 카드 다이얼로그 (Space/Enter/클릭 수령, 오픈 직후 0.2초 키 디바운스 및 닫힘 시 Space 대시 연계 오발동 방지 `PlayerInputHandler.SuppressActionInputs` 연동) |
@@ -135,7 +139,7 @@
 | | `PauseMenuUiView.cs` | `PauseMenuUiView` | ESC 일시정지 다이얼로그 (계속하기, 환경설정, 다시시작, 종료) |
 | | `SettingsDialogUiView.cs` | `SettingsDialogUiView` | 3개 탭 환경설정 다이얼로그 (자동/수동조준, 볼륨, UI스케일, 화면 진동, **🌟 Phase 1 타격 히트스톱 On/Off 토글**) |
 | | `GameOverResultUiView.cs` | `GameOverResultUiView` | 사망(Game Over) 시 영구 상점 차단, 재도전 및 3보스 클리어 룰 안내 |
-| | `StageVictoryUiView.cs` | `StageVictoryUiView` | 🏆 최종 스테이지 승리 전용 UI (Canvas Overlay sortingOrder 120), 영구 성장 & 스킬 트리 개방 |
+| | `StageVictoryUiView.cs` | `StageVictoryUiView` | 🏆 최종 스테이지 승리 전용 UI (Canvas Overlay sortingOrder 120), **🌟 Phase 2 단일 골드 지갑 중복 적립 방지**, 영구 성장 & 스킬 트리 개방 |
 | | `CompanionUnlockPopupView.cs` | `CompanionUnlockPopupView` | 🎉 1·2회차 보스 격파 시 신규 동료(전사/궁수) 영입 축하 전용 '짜잔!' 모달 팝업 (대형 도트 아바타 & 팡파레) |
 | **Icons & Sprites**| `RewardIconHelper.cs` | `RewardIconHelper` | 인게임 보상 및 스킬 슬롯용 프로시저럴 픽셀아트 아이콘 마스터 캐시 및 디스패처 |
 | | `WarriorRewardIconHelper.cs` | `WarriorRewardIconHelper` | 전사 스킬 전용 아이콘 생성기 (대검베기, 휠윈드, 지면강타, 블러드이터 등) |
@@ -148,19 +152,19 @@
 ### 6. Progression (Skill Tree) & Magic Forge UI
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Skill Tree** | `SkillTreeUiView.cs` | `SkillTreeUiView` | 🌌 대마법사 비전 성좌 메인 화면: 마법사 Only 단일 360° 원형 성좌(18노드), 골드 재화 UI, 50% 환불 각성 리셋 |
+| **Skill Tree** | `SkillTreeUiView.cs` | `SkillTreeUiView` | 🌌 3클래스 54노드 비전 성좌 메인 화면: **🌟 Phase 2 마법사/전사/궁수 클래스 탭 전환**, 360° 원형 성좌, 골드 재화 UI, 교환소 직통 버튼, 50% 환불 각성 리셋 |
 | | `SkillTreeNodeView.cs` | `SkillTreeNodeView` | 개별 성좌 노드 UI 버튼: 원형 룬 뱃지, 속성 아이콘, 필요 골드 표기, 상태 뷰어 |
-| | `SkillTreeLayoutHelper.cs` | `SkillTreeLayoutHelper` | 360° 대칭 비전 성좌(화염 90°, 빙결 210°, 전격 330°) 극좌표계 배치 및 120° 디바이더 레이저 |
+| | `SkillTreeLayoutHelper.cs` | `SkillTreeLayoutHelper` | 🌟 **Phase 2 3클래스 비겹침 궤도 코어 좌표 & 360° 대칭 비전 성좌(화염 90°, 빙결 210°, 전격 330°)** 극좌표계 배치 및 허브/섹터 라벨 |
 | | `SkillTreeBackgroundHelper.cs`| `SkillTreeBackgroundHelper`| 512x512 고대 천구 석판 다이얼 및 4중 동심원 룬 궤도 홈 프로시저럴 텍스처 생성기 |
 | | `SkillTreeSpriteHelper.cs` | `SkillTreeSpriteHelper` | 원형 룬 젬 뱃지 4종(해금/가능/잠김/차단), 속성 아이콘(🔥❄️⚡) 생성기 |
-| | `SkillTreeExchangePopupView.cs`| `SkillTreeExchangePopupView`| 💎 2:1 보석 교환소 모달 팝업 (루비/에메랄드/자수정 상호 6방향 변환) |
+| | `SkillTreeExchangePopupView.cs`| `SkillTreeExchangePopupView`| 💎 **Phase 2 골드➔보석 교환(200G/보석, x1/x5) + 2:1 보석 6방향 교환 통합 모달 팝업 (No-Blur)** |
 | | `GemSpriteHelper.cs` | `GemSpriteHelper` | 찬란한 브릴리언트/스텝 컷 3종 보석 프로시저럴 픽셀아트 생성기 |
-| | `JsonSkillTreeStorage.cs` | `JsonSkillTreeStorage` | Unity PlayerPrefs JSON 기반 스킬 트리 세이브 데이터 저장소 |
-| **Magic Forge** | `MagicForgeUiView.cs` | `MagicForgeUiView` | ⚒️ 마법 대장간 메인 팝업 UI (980x620), 3탭 컨테이너(룬 각인소/마법 결정체/스킬 재련), 보유 재화 지갑 HUD |
-| | `RuneInscriptionTabView.cs` | `RuneInscriptionTabView` | 룬 각인소 탭: 3대 스킬 슬롯 장착/해제(✕), 12종 룬 카탈로그, 실시간 변조 프리뷰, 해금 및 Lv.∞ 무한 강화 |
+| | `JsonSkillTreeStorage.cs` | `JsonSkillTreeStorage` | (레거시 마이그레이션 소스) 구 Unity PlayerPrefs JSON 기반 스킬 트리 저장소 |
+| **Magic Forge** | `MagicForgeUiView.cs` | `MagicForgeUiView` | ⚒️ 마법 대장간 메인 팝업 UI (980x620), 3탭 컨테이너, 보유 재화 지갑 HUD, **🌟 Phase 2 하단 보석 교환소 직통 버튼** |
+| | `RuneInscriptionTabView.cs` | `RuneInscriptionTabView` | 🌟 **Phase 2 3클래스 무기 탭 전환(`frost_nova`➔`blizzard` 이관), 12종 룬 카탈로그, 실시간 변조 프리뷰, `Lv.X/10 MAX` 상한 표시** |
 | | `ForgeSpriteHelper.cs` | `ForgeSpriteHelper` | 룬/결정체/빈 슬롯 전용 프로시저럴 픽셀아트 아이콘 및 원형 프레임 생성기 |
-| | `JsonForgeStorage.cs` | `JsonForgeStorage` | 마법 대장간 전용 영구 저장소 (`HappyShoot_ForgeSave_v1`) |
-| **Legacy Shop** | `MetaShopUiView.cs` | `MetaShopUiView` | (구 시스템) 8종 영구 강화 카드 목록 상점 UI |
+| | `JsonForgeStorage.cs` | `JsonForgeStorage` | (레거시 마이그레이션 소스) 구 마법 대장간 저장소 (`HappyShoot_ForgeSave_v1`) |
+| **Expedition Shop** | `MetaShopUiView.cs` | `MetaShopUiView` | 🌟 **Phase 2 정식 부활 ("🏛️ 원정대 공용강화")**: 8종 영구 강화 카드 상점 UI (`UnifiedSaveManager` 단일 골드 지갑 실시간 연동) |
 
 ---
 

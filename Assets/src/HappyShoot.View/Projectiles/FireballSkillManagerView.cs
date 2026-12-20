@@ -383,16 +383,21 @@ namespace HappyShoot.View.Projectiles
         {
             if (_spawnerView == null || _spawnerView.MonsterGrid == null) return;
 
+            var caster = _playerView?.Entity;
+            var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "fireball");
+            float burnDot = HappyShoot.Domain.Progression.ElementalAwakeningProcessor.ComputeBurnDot(caster, damage * 0.12f);
             var explosionOrigin = new HappyShoot.Domain.Spatial.Vector2D(pos.x, pos.y);
+            var sourcePos = caster != null ? caster.Position : explosionOrigin;
+
             int hitCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(explosionOrigin, radius, _damageHitBuffer);
             for (int i = 0; i < hitCount; i++)
             {
                 if (_damageHitBuffer[i] is HappyShoot.Domain.Entities.MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
-                    monster.ApplyBurn(duration: 7.0f, damagePerTick: damage * 0.12f);
-                    var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(damage) : (damage, false);
-                    var sourcePos = _playerView?.Entity != null ? _playerView.Entity.Position : explosionOrigin;
-                    monster.TakeDamage(hitDmg, isCrit, HappyShoot.Domain.Events.DamageType.Fireball, sourcePos);
+                    monster.ApplyBurn(duration: 7.0f, damagePerTick: burnDot);
+                    HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
+                        caster, monster, damage, HappyShoot.Domain.Events.DamageType.Fireball,
+                        sourcePos, _spawnerView.MonsterGrid, _eventBus, rune, "fireball");
                 }
             }
         }

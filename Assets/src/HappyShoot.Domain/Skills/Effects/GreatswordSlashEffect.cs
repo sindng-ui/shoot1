@@ -65,6 +65,12 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveRadius = Radius * context.AreaMultiplier;
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
 
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+            }
+
             // Minimum dot product for the arc sector (cos(halfAngle))
             float halfAngleRad = (ArcAngleDegrees * 0.5f) * ((float)Math.PI / 180f);
             float minDot = (float)Math.Cos(halfAngleRad);
@@ -90,8 +96,9 @@ namespace HappyShoot.Domain.Skills.Effects
                     // Point-blank enemies in center overlap are always hit
                     if (dist <= 0.25f)
                     {
-                        var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                        monster.TakeDamage(hitDmg, isCrit, DamageType.Default, context.CasterPosition);
+                        CombatHitResolver.ResolveHit(
+                            context.CasterEntity, monster, effectiveDamage, DamageType.Default,
+                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "slash");
                         continue;
                     }
 
@@ -102,8 +109,9 @@ namespace HappyShoot.Domain.Skills.Effects
                     // Hit if within arc angle or monster hitbox touches the swing sector
                     if (dot >= minDot)
                     {
-                        var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                        monster.TakeDamage(hitDmg, isCrit, DamageType.Default, context.CasterPosition);
+                        CombatHitResolver.ResolveHit(
+                            context.CasterEntity, monster, effectiveDamage, DamageType.Default,
+                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "slash");
                     }
                 }
             }

@@ -428,12 +428,15 @@ namespace HappyShoot.View.Projectiles
                         continue;
                     }
 
-                    // 1. Apply Slow / Chill (SlowFactor: e.g. 0.40f -> 60% slow)
+                    // 1. Apply Slow / Chill (SlowFactor: e.g. 0.40f -> 40% slow, 0.60f with m_ice1)
                     monster.ApplyChill(zone.ChillDuration, zone.SlowFactor);
 
-                    // 2. Roll Damage & Apply with DamageType.Ice (MonsterEntity triggers MonsterShatteredEvent on death!)
-                    var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(zone.DamagePerTick) : (zone.DamagePerTick, false);
-                    monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                    // 2. Resolve Damage via CombatHitResolver (supports Leech/Chain/Detonate & Ice Awakenings)
+                    var caster = _playerView?.Entity;
+                    var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "blizzard");
+                    HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
+                        caster, monster, zone.DamagePerTick, DamageType.Ice,
+                        center2D, _spawnerView.MonsterGrid, _eventBus, rune, "blizzard");
                 }
             }
         }

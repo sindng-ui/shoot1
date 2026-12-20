@@ -134,13 +134,37 @@ namespace HappyShoot.View.Player
             _classType = classType;
             Vector2D currentPos = _entity != null ? _entity.Position : new Vector2D(transform.position.x, transform.position.y);
             _entity = PlayerClassFactory.CreatePlayer(1, _classType, currentPos, _eventBus, startSkillId);
+            ResetVisualTimersAndRefresh();
+            IsGameStarted = true;
+        }
+
+        /// <summary>
+        /// Binds an existing persistent PlayerEntity from ExpeditionParty during real-time leader switching
+        /// without destroying/recreating the entity or clearing EventBus subscriptions.
+        /// </summary>
+        public void BindPartyEntity(PlayerEntity entity, bool isGameStarted = true)
+        {
+            if (entity == null) return;
+            _entity = entity;
+            _classType = entity.ClassType;
+            transform.position = new Vector3((float)entity.Position.X, (float)entity.Position.Y, transform.position.z);
+            _lastPos = transform.position;
+            ResetVisualTimersAndRefresh();
+            IsGameStarted = isGameStarted;
+        }
+
+        private void ResetVisualTimersAndRefresh()
+        {
             _slashVisualTimer = 0f;
             _rangerRecoilTimer = 0f;
             _wizardCastPulseTimer = 0f;
+            _cachedOrbitalLevel = -1;
+            _cachedOrbitalArea = -1f;
             if (_slashPivotGo != null) _slashPivotGo.SetActive(false);
             if (_weaponPivotGo != null) _weaponPivotGo.transform.rotation = Quaternion.identity;
+            if (_bodySr != null) _bodySr.color = _originalColor;
             ApplyClassVisuals();
-            IsGameStarted = true;
+            UpdateOrbitalBladesVisual();
         }
 
         public void ApplyCharacterScale(float scaleMultiplier)

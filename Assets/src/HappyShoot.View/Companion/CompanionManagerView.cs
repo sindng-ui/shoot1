@@ -25,26 +25,24 @@ namespace HappyShoot.View.Companion
 
         private CompanionView _warriorView;
         private CompanionView _rangerView;
+        private CompanionView _wizardView;
 
         public bool IsWarriorActive => _warriorView != null && _warriorView.gameObject.activeSelf;
         public bool IsRangerActive => _rangerView != null && _rangerView.gameObject.activeSelf;
-        public bool HasAnyCompanionActive => IsWarriorActive || IsRangerActive;
+        public bool IsWizardActive => _wizardView != null && _wizardView.gameObject.activeSelf;
+        public bool HasAnyCompanionActive => IsWarriorActive || IsRangerActive || IsWizardActive;
 
         public CompanionView WarriorView => _warriorView;
         public CompanionView RangerView => _rangerView;
+        public CompanionView WizardView => _wizardView;
 
         public event Action OnCompanionsChanged;
 
         public void SetTacticsModeForAll(CompanionTacticsMode mode)
         {
-            if (IsWarriorActive && _warriorView?.Entity != null)
-            {
-                _warriorView.Entity.SetTacticsMode(mode);
-            }
-            if (IsRangerActive && _rangerView?.Entity != null)
-            {
-                _rangerView.Entity.SetTacticsMode(mode);
-            }
+            if (IsWarriorActive && _warriorView?.Entity != null) _warriorView.Entity.SetTacticsMode(mode);
+            if (IsRangerActive && _rangerView?.Entity != null) _rangerView.Entity.SetTacticsMode(mode);
+            if (IsWizardActive && _wizardView?.Entity != null) _wizardView.Entity.SetTacticsMode(mode);
         }
 
         public void Initialize(
@@ -88,31 +86,15 @@ namespace HappyShoot.View.Companion
             {
                 case RewardCategory.NewActiveSkill:
                 case RewardCategory.EvolveSkill:
-                    // Companions learn a new random skill from their class pool
-                    if (IsWarriorActive && _warriorView?.Entity != null)
-                    {
-                        _warriorView.Entity.LearnNewSkillRandomly();
-                        Debug.Log($"[CompanionManager] Warrior learned new skill! Total: {_warriorView.Entity.Skills.Count}");
-                    }
-                    if (IsRangerActive && _rangerView?.Entity != null)
-                    {
-                        _rangerView.Entity.LearnNewSkillRandomly();
-                        Debug.Log($"[CompanionManager] Ranger learned new skill! Total: {_rangerView.Entity.Skills.Count}");
-                    }
+                    if (IsWarriorActive && _warriorView?.Entity != null) _warriorView.Entity.LearnNewSkillRandomly();
+                    if (IsRangerActive && _rangerView?.Entity != null) _rangerView.Entity.LearnNewSkillRandomly();
+                    if (IsWizardActive && _wizardView?.Entity != null) _wizardView.Entity.LearnNewSkillRandomly();
                     break;
 
                 case RewardCategory.UpgradeActiveSkill:
-                    // Companions upgrade one of their active skills
-                    if (IsWarriorActive && _warriorView?.Entity != null)
-                    {
-                        _warriorView.Entity.LevelUpRandomSkill();
-                        Debug.Log("[CompanionManager] Warrior upgraded an active skill!");
-                    }
-                    if (IsRangerActive && _rangerView?.Entity != null)
-                    {
-                        _rangerView.Entity.LevelUpRandomSkill();
-                        Debug.Log("[CompanionManager] Ranger upgraded an active skill!");
-                    }
+                    if (IsWarriorActive && _warriorView?.Entity != null) _warriorView.Entity.LevelUpRandomSkill();
+                    if (IsRangerActive && _rangerView?.Entity != null) _rangerView.Entity.LevelUpRandomSkill();
+                    if (IsWizardActive && _wizardView?.Entity != null) _wizardView.Entity.LevelUpRandomSkill();
                     break;
 
                 case RewardCategory.NewPassive:
@@ -169,21 +151,69 @@ namespace HappyShoot.View.Companion
             OnCompanionsChanged?.Invoke();
         }
 
+        public void SetWizardActive(bool active)
+        {
+            if (active)
+            {
+                if (_wizardView == null)
+                {
+                    _wizardView = CreateCompanion(CompanionType.Wizard);
+                }
+                _wizardView.gameObject.SetActive(true);
+            }
+            else if (_wizardView != null)
+            {
+                _wizardView.gameObject.SetActive(false);
+            }
+
+            OnCompanionsChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Synchronizes active AI companions with the current expedition leader.
+        /// The active leader is hidden as a companion while all other unlocked alive heroes fight as AI companions.
+        /// </summary>
+        public void SyncWithActiveLeader(
+            CharacterClassType activeLeader,
+            bool warriorUnlocked,
+            bool rangerUnlocked,
+            ExpeditionParty party = null)
+        {
+            bool showWizard = activeLeader != CharacterClassType.Wizard
+                && (party == null || !party.GetHero(CharacterClassType.Wizard).IsDead);
+            bool showWarrior = activeLeader != CharacterClassType.Warrior && warriorUnlocked
+                && (party == null || !party.GetHero(CharacterClassType.Warrior).IsDead);
+            bool showRanger = activeLeader != CharacterClassType.Ranger && rangerUnlocked
+                && (party == null || !party.GetHero(CharacterClassType.Ranger).IsDead);
+
+            SetWizardActive(showWizard);
+            SetWarriorActive(showWarrior);
+            SetRangerActive(showRanger);
+
+            if (party != null)
+            {
+                if (showWizard && _wizardView?.Entity != null)
+                    _wizardView.Entity.SyncSkillsFromPlayer(party.GetHero(CharacterClassType.Wizard));
+                if (showWarrior && _warriorView?.Entity != null)
+                    _warriorView.Entity.SyncSkillsFromPlayer(party.GetHero(CharacterClassType.Warrior));
+                if (showRanger && _rangerView?.Entity != null)
+                    _rangerView.Entity.SyncSkillsFromPlayer(party.GetHero(CharacterClassType.Ranger));
+            }
+
+            if (_playerView?.Entity != null)
+            {
+                RebindOwner(_playerView.Entity);
+            }
+        }
+
         /// <summary>
         /// Resets all companions: deactivates and destroys companion views immediately.
         /// </summary>
         public void ResetCompanions()
         {
-            if (_warriorView != null)
-            {
-                Destroy(_warriorView.gameObject);
-                _warriorView = null;
-            }
-            if (_rangerView != null)
-            {
-                Destroy(_rangerView.gameObject);
-                _rangerView = null;
-            }
+            if (_warriorView != null) { Destroy(_warriorView.gameObject); _warriorView = null; }
+            if (_rangerView != null) { Destroy(_rangerView.gameObject); _rangerView = null; }
+            if (_wizardView != null) { Destroy(_wizardView.gameObject); _wizardView = null; }
             OnCompanionsChanged?.Invoke();
         }
 
@@ -195,6 +225,7 @@ namespace HappyShoot.View.Companion
             if (newOwner == null) return;
             _warriorView?.Entity?.RebindOwner(newOwner);
             _rangerView?.Entity?.RebindOwner(newOwner);
+            _wizardView?.Entity?.RebindOwner(newOwner);
         }
 
         private CompanionView CreateCompanion(CompanionType type)

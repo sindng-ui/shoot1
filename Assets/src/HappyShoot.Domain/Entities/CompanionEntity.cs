@@ -8,7 +8,8 @@ namespace HappyShoot.Domain.Entities
     public enum CompanionType
     {
         Warrior,
-        Ranger
+        Ranger,
+        Wizard
     }
 
     /// <summary>
@@ -37,6 +38,7 @@ namespace HappyShoot.Domain.Entities
         // Class-specific full active skill pools
         public static readonly string[] WarriorSkillPool = { "slash", "ground_stomp", "whirlwind" };
         public static readonly string[] RangerSkillPool = { "bow", "glaive", "arrow_rain" };
+        public static readonly string[] WizardSkillPool = { "fireball", "blizzard", "chain_lightning" };
 
         public CompanionEntity(CompanionType type, PlayerEntity owner, Vector2D startPos, EventBus eventBus = null)
         {
@@ -46,9 +48,67 @@ namespace HappyShoot.Domain.Entities
             _eventBus = eventBus;
 
             // Initialize default starting skill (Level 1)
-            string startingSkillId = (type == CompanionType.Warrior) ? "slash" : "bow";
+            string startingSkillId = type switch
+            {
+                CompanionType.Warrior => "slash",
+                CompanionType.Ranger => "bow",
+                CompanionType.Wizard => "fireball",
+                _ => "slash"
+            };
             _skills.Add(new CompanionSkillInstance(startingSkillId, 1));
         }
+
+        /// <summary>
+        /// Synchronizes this companion's skill instances from a PlayerEntity when swapping from leader to AI companion.
+        /// </summary>
+        public void SyncSkillsFromPlayer(PlayerEntity heroEntity)
+        {
+            if (heroEntity == null || heroEntity.Skills == null || heroEntity.Skills.Count == 0) return;
+
+            var pool = GetSkillPool();
+            _skills.Clear();
+            for (int i = 0; i < heroEntity.Skills.Count; i++)
+            {
+                var skill = heroEntity.Skills[i];
+                if (skill == null) continue;
+                string mapped = MapEvolvedToBaseSkill(skill.Id);
+                for (int p = 0; p < pool.Length; p++)
+                {
+                    if (pool[p] == mapped && !HasSkill(mapped))
+                    {
+                        _skills.Add(new CompanionSkillInstance(mapped, Math.Clamp(skill.Level, 1, 5)));
+                        break;
+                    }
+                }
+            }
+
+            if (_skills.Count == 0)
+            {
+                _skills.Add(new CompanionSkillInstance(pool[0], 1));
+            }
+        }
+
+        private string[] GetSkillPool() => Type switch
+        {
+            CompanionType.Warrior => WarriorSkillPool,
+            CompanionType.Ranger => RangerSkillPool,
+            CompanionType.Wizard => WizardSkillPool,
+            _ => WarriorSkillPool
+        };
+
+        private static string MapEvolvedToBaseSkill(string id) => id switch
+        {
+            "blood_eater" => "slash",
+            "tempest_whirlwind" => "whirlwind",
+            "earthshaker" => "ground_stomp",
+            "storm_bow" => "bow",
+            "phantom_glaive" => "glaive",
+            "stellar_rain" => "arrow_rain",
+            "meteor_strike" => "fireball",
+            "glacial_cataclysm" => "blizzard",
+            "gigastorm_lightning" => "chain_lightning",
+            _ => id
+        };
 
         /// <summary>
         /// Rebinds the companion to a new active leader PlayerEntity (used on class switch or real-time party leader switching).
@@ -98,7 +158,7 @@ namespace HappyShoot.Domain.Entities
         public bool LearnNewSkillRandomly(Random random = null)
         {
             random ??= new Random();
-            var pool = (Type == CompanionType.Warrior) ? WarriorSkillPool : RangerSkillPool;
+            var pool = GetSkillPool();
 
             var unlearned = new List<string>();
             for (int i = 0; i < pool.Length; i++)

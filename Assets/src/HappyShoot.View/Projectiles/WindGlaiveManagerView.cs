@@ -128,6 +128,8 @@ namespace HappyShoot.View.Projectiles
             Vector2D pos2D = new Vector2D(currentPos.x, currentPos.y);
             float hitRadius = 0.65f * Mathf.Max(0.5f, bladeScale);
 
+            var caster = _playerView?.Entity;
+            var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "glaive");
             int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(pos2D, hitRadius, _hitBuffer);
             for (int i = 0; i < count; i++)
             {
@@ -137,15 +139,9 @@ namespace HappyShoot.View.Projectiles
                     if (!hitSet.Contains(monster.Id))
                     {
                         hitSet.Add(monster.Id);
-                        if (_playerView != null && _playerView.Entity != null)
-                        {
-                            var (hitDmg, isCrit) = _playerView.Entity.RollDamage(damage);
-                            monster.TakeDamage(hitDmg, isCrit, DamageType.WindGlaive);
-                        }
-                        else
-                        {
-                            monster.TakeDamage(damage, false, DamageType.WindGlaive);
-                        }
+                        HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
+                            caster, monster, damage, DamageType.WindGlaive,
+                            pos2D, _spawnerView.MonsterGrid, _eventBus, rune, "glaive");
                     }
                 }
             }

@@ -323,17 +323,18 @@ namespace HappyShoot.View.UI
 
         private string GetPassiveValueText(string passiveId, int level)
         {
+            var cfg = Config.SkillConfigRepository.Instance?.GetConfig()?.Passives;
             switch (passiveId)
             {
-                case "passive_fang": return $"+{level * 15}% ATK";
-                case "passive_feather": return $"+{level * 12}% SPD";
-                case "passive_rune": return $"+{level * 15}% RNG";
-                case "passive_armor": return $"+{level * 5} ARM";
-                case "passive_ring": return $"+{level * 10}% EXP";
-                case "passive_heart": return $"+{level * 20} HP";
-                case "passive_crit": return $"+{level * 8}% CRT";
-                case "passive_ignition": return "🔥 화염";
-                case "passive_overcharge": return "⚡ 감전";
+                case "passive_fang": return $"+{level * (cfg != null ? cfg.FangAttackPowerPercent : 15f):0}% ATK";
+                case "passive_feather": return $"+{level * (cfg != null ? cfg.FeatherProjSpeedPercent : 12f):0}% SPD";
+                case "passive_rune": return $"+{level * (cfg != null ? cfg.RuneAreaMultiplierPercent : 15f):0}% RNG";
+                case "passive_armor": return $"+{level * (cfg != null ? cfg.ArmorAmount : 5f):0} ARM";
+                case "passive_ring": return $"+{level * (cfg != null ? cfg.RingPickupRadius : 0.5f):0.0}m 자석";
+                case "passive_heart": return $"+{level * (cfg != null ? cfg.HeartMaxHp : 20f):0} HP";
+                case "passive_crit": return $"+{level * (cfg != null ? cfg.CritEyeChancePercent : 8f):0}% CRT";
+                case "passive_ignition": return $"+{level * 15}% 🔥";
+                case "passive_overcharge": return $"+{level * 15}% ⚡";
                 default: return $"Lv.{level}";
             }
         }

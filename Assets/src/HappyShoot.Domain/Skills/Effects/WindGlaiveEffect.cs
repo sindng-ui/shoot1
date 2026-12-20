@@ -48,8 +48,15 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveDistance = MaxDistance * context.AreaMultiplier;
             float effectiveSpeed = Speed * context.SpeedMultiplier;
 
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveDistance = context.ActiveRune.ApplyArea(effectiveDistance, context.Random);
+            }
+
             int extraProj = context.CasterEntity != null ? context.CasterEntity.Stats.ExtraProjectiles : 0;
-            int totalGlaives = Math.Max(1, GlaiveCount + extraProj);
+            int runeProj = context.ActiveRune.IsActive ? context.ActiveRune.ExtraProjectiles : 0;
+            int totalGlaives = Math.Max(1, GlaiveCount + extraProj + runeProj);
 
             for (int t = 0; t < targetPositions.Count; t++)
             {

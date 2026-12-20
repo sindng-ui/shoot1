@@ -32,12 +32,20 @@ namespace HappyShoot.Domain.Progression
             {
                 var def = kvp.Value;
                 if (def.ClassType != classType) continue;
-                if (def.Branch != BranchType.None) continue; // Only core nodes affect stats
 
                 int level = mgr.GetNodeLevel(def.Id);
                 if (level <= 0) continue;
 
                 float value = def.EffectValue * level;
+
+                // Branch capstone attack speed bonus (Warrior Lightning w_elec4)
+                if (def.EffectType == NodeEffectType.LightningThunderStrike)
+                {
+                    bonusAtkSpeed += value;
+                    continue;
+                }
+
+                if (def.Branch != BranchType.None) continue; // Only core nodes affect stats
 
                 switch (def.EffectType)
                 {
@@ -84,7 +92,7 @@ namespace HappyShoot.Domain.Progression
                 armor: baseStats.Armor + bonusArmor,
                 critChance: baseStats.CritChance + bonusCritChance,
                 critDamageMultiplier: baseStats.CritDamageMultiplier,
-                cooldownReduction: baseStats.CooldownReduction + bonusCdr,
+                cooldownReduction: baseStats.CooldownReduction + bonusCdr + bonusAtkSpeed,
                 areaMultiplier: baseStats.AreaMultiplier * (1f + bonusArea),
                 projectileSpeedMultiplier: baseStats.ProjectileSpeedMultiplier * (1f + bonusProjSpeed),
                 extraProjectiles: baseStats.ExtraProjectiles,

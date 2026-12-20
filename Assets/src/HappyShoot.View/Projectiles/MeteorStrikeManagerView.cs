@@ -428,14 +428,20 @@ namespace HappyShoot.View.Projectiles
             ISpatialGrid2D grid = _spawnerView != null ? _spawnerView.MonsterGrid : null;
             if (grid == null) return;
 
-            int hitCount = grid.QueryRadiusNonAlloc(new Vector2D(pos.x, pos.y), radius, _damageHitBuffer);
+            var caster = _playerView?.Entity;
+            var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "meteor_strike");
+            float burnDot = HappyShoot.Domain.Progression.ElementalAwakeningProcessor.ComputeBurnDot(caster, damage * 0.15f);
+            var origin = new Vector2D(pos.x, pos.y);
+
+            int hitCount = grid.QueryRadiusNonAlloc(origin, radius, _damageHitBuffer);
             for (int i = 0; i < hitCount; i++)
             {
                 if (_damageHitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
-                    monster.ApplyBurn(duration: 7.0f, damagePerTick: damage * 0.15f);
-                    var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(damage) : (damage, false);
-                    monster.TakeDamage(hitDmg, isCrit);
+                    monster.ApplyBurn(duration: 7.0f, damagePerTick: burnDot);
+                    HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
+                        caster, monster, damage, DamageType.Fireball,
+                        origin, grid, _eventBus, rune, "meteor_strike");
                 }
             }
         }

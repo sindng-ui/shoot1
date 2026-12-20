@@ -294,21 +294,17 @@ namespace HappyShoot.View.Projectiles
             Vector2D center = new Vector2D(landPos.x, landPos.y);
             float impactRadius = 0.85f; // Small localized splash per arrow impact
 
+            var caster = _playerView?.Entity;
+            var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "arrow_rain");
             int hitCount = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(center, impactRadius, _hitBuffer);
             for (int i = 0; i < hitCount; i++)
             {
                 var monster = _hitBuffer[i];
                 if (monster != null && monster.IsActive && !monster.IsDead)
                 {
-                    if (_playerView != null && _playerView.Entity != null)
-                    {
-                        var (hitDmg, isCrit) = _playerView.Entity.RollDamage(damage);
-                        monster.TakeDamage(hitDmg, isCrit, DamageType.StellarRain);
-                    }
-                    else
-                    {
-                        monster.TakeDamage(damage, false, DamageType.StellarRain);
-                    }
+                    HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
+                        caster, monster, damage, DamageType.StellarRain,
+                        center, _spawnerView.MonsterGrid, _eventBus, rune, "arrow_rain");
                 }
             }
         }

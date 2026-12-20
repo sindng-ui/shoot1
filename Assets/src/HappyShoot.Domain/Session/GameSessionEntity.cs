@@ -120,6 +120,19 @@ namespace HappyShoot.Domain.Session
             _eventBus?.Publish(new GoldGainedEvent(GoldEarned, amount));
         }
 
+        /// <summary>
+        /// Spends in-run session gold (e.g. Level-Up card rerolls) and updates HUD via GoldGainedEvent.
+        /// </summary>
+        public bool TrySpendGold(int amount)
+        {
+            if (amount <= 0) return true;
+            if (GoldEarned < amount) return false;
+
+            GoldEarned -= amount;
+            _eventBus?.Publish(new GoldGainedEvent(GoldEarned, -amount));
+            return true;
+        }
+
         public void ResetGold()
         {
             int oldGold = GoldEarned;

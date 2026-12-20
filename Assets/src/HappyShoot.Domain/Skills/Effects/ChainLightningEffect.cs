@@ -49,14 +49,17 @@ namespace HappyShoot.Domain.Skills.Effects
 
             if (context.ActiveRune.IsActive)
             {
-                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage);
-                effectiveJumpRadius = context.ActiveRune.ApplyArea(effectiveJumpRadius);
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveJumpRadius = context.ActiveRune.ApplyArea(effectiveJumpRadius, context.Random);
             }
 
-            // Bonus chain jumps from AreaMultiplier & Rune Pierce/Split
+            // Bonus chain jumps from AreaMultiplier, Wizard Lightning Awakening (+3), & Rune Pierce/Split
             int bonusChains = (int)((context.AreaMultiplier - 1.0f) * 6f + 0.5f);
             int runeExtraChains = context.ActiveRune.IsActive ? (context.ActiveRune.ExtraPierceCount + context.ActiveRune.ExtraProjectiles) : 0;
-            int totalChains = ChainCount + (bonusChains > 0 ? bonusChains : 0) + runeExtraChains;
+            int treeExtraChains = (context.CasterEntity != null && context.CasterEntity.ProgressionFlags.MElecChainCountBoost)
+                ? context.CasterEntity.ProgressionFlags.MElecExtraChainCount
+                : 0;
+            int totalChains = ChainCount + (bonusChains > 0 ? bonusChains : 0) + runeExtraChains + treeExtraChains;
 
             _hitMonsterIds.Clear();
             _hitPositions.Clear();
@@ -77,9 +80,11 @@ namespace HappyShoot.Domain.Skills.Effects
 
             if (currentMonster != null)
             {
-                currentMonster.ApplyShock(duration: 7.0f, damagePerTick: effectiveDamage * 0.10f);
-                var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                currentMonster.TakeDamage(hitDmg, isCrit, DamageType.Lightning, context.CasterPosition);
+                float shockDot = Progression.ElementalAwakeningProcessor.ComputeShockDot(context.CasterEntity, effectiveDamage * 0.10f);
+                currentMonster.ApplyShock(duration: 7.0f, damagePerTick: shockDot);
+                CombatHitResolver.ResolveHit(
+                    context.CasterEntity, currentMonster, effectiveDamage, DamageType.Lightning,
+                    context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "chain_lightning");
                 _hitMonsterIds.Add(currentMonster.Id);
                 _hitPositions.Add(currentMonster.Position);
                 currentOrigin = currentMonster.Position;
@@ -114,9 +119,11 @@ namespace HappyShoot.Domain.Skills.Effects
 
                 if (closestNext != null)
                 {
-                    closestNext.ApplyShock(duration: 7.0f, damagePerTick: effectiveDamage * 0.10f);
-                    var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                    closestNext.TakeDamage(hitDmg, isCrit, DamageType.Lightning, currentOrigin);
+                    float shockDot = Progression.ElementalAwakeningProcessor.ComputeShockDot(context.CasterEntity, effectiveDamage * 0.10f);
+                    closestNext.ApplyShock(duration: 7.0f, damagePerTick: shockDot);
+                    CombatHitResolver.ResolveHit(
+                        context.CasterEntity, closestNext, effectiveDamage, DamageType.Lightning,
+                        currentOrigin, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "chain_lightning");
                     _hitMonsterIds.Add(closestNext.Id);
                     _hitPositions.Add(closestNext.Position);
                     currentOrigin = closestNext.Position;

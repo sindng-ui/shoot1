@@ -38,6 +38,14 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
             float effectiveDistance = MaxDistance * context.AreaMultiplier;
             float effectiveSpeed = Speed * context.SpeedMultiplier;
+            int totalPhantoms = PhantomCount;
+
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveDistance = context.ActiveRune.ApplyArea(effectiveDistance, context.Random);
+                totalPhantoms += context.ActiveRune.ExtraProjectiles;
+            }
 
             Vector2D primaryTarget = targetPositions[0];
             Vector2D offset = primaryTarget - context.CasterPosition;
@@ -50,7 +58,7 @@ namespace HappyShoot.Domain.Skills.Effects
                 effectiveDamage,
                 effectiveDistance,
                 effectiveSpeed,
-                PhantomCount,
+                totalPhantoms,
                 BladeScale
             ));
 
@@ -73,8 +81,9 @@ namespace HappyShoot.Domain.Skills.Effects
                         float perpDistSq = (float)(toMonster.SqrMagnitude - projAlongDir * projAlongDir);
                         if (perpDistSq <= maxPerpDistSq)
                         {
-                            var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                            monster.TakeDamage(hitDmg, isCrit, DamageType.WindGlaive);
+                            CombatHitResolver.ResolveHit(
+                                context.CasterEntity, monster, effectiveDamage, DamageType.WindGlaive,
+                                context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "phantom_glaive");
                         }
                     }
                 }

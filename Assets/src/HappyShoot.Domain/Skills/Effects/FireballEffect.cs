@@ -54,10 +54,15 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
             float effectiveRadius = Radius * context.AreaMultiplier;
 
+            if (context.CasterEntity != null && context.CasterEntity.ProgressionFlags.MFireAreaBoost)
+            {
+                effectiveRadius *= (1f + context.CasterEntity.ProgressionFlags.MFireAreaMultiplier);
+            }
+
             if (context.ActiveRune.IsActive)
             {
-                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage);
-                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius);
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
             }
 
             int extraProj = context.CasterEntity != null ? context.CasterEntity.Stats.ExtraProjectiles : 0;

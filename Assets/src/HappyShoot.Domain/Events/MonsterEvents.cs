@@ -55,8 +55,20 @@ namespace HappyShoot.Domain.Events
         public readonly int GoldValue;
         public readonly Entities.MonsterType MonsterType;
         public readonly bool IsBoss;
+        public readonly bool WasBurning;
+        public readonly bool WasChilled;
+        public readonly bool WasShocked;
 
-        public MonsterDiedEvent(int monsterId, Vector2D position, int expValue, int goldValue, Entities.MonsterType monsterType = Entities.MonsterType.Slime, bool isBoss = false)
+        public MonsterDiedEvent(
+            int monsterId,
+            Vector2D position,
+            int expValue,
+            int goldValue,
+            Entities.MonsterType monsterType = Entities.MonsterType.Slime,
+            bool isBoss = false,
+            bool wasBurning = false,
+            bool wasChilled = false,
+            bool wasShocked = false)
         {
             MonsterId = monsterId;
             Position = position;
@@ -64,6 +76,21 @@ namespace HappyShoot.Domain.Events
             GoldValue = goldValue;
             MonsterType = monsterType;
             IsBoss = isBoss;
+            WasBurning = wasBurning;
+            WasChilled = wasChilled;
+            WasShocked = wasShocked;
+        }
+    }
+
+    public readonly struct MonsterThawedEvent : IDomainEvent
+    {
+        public readonly int MonsterId;
+        public readonly Vector2D Position;
+
+        public MonsterThawedEvent(int monsterId, Vector2D position)
+        {
+            MonsterId = monsterId;
+            Position = position;
         }
     }
 }

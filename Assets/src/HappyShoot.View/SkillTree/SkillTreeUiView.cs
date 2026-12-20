@@ -24,6 +24,9 @@ namespace HappyShoot.View.SkillTree
         private Text _goldText;
         private Text _awakeningStatusText;
         private Button _resetAwakeningBtn;
+        private SkillTreeExchangePopupView _exchangePopup;
+        private readonly Dictionary<CharacterClassType, Image> _classTabImages = new Dictionary<CharacterClassType, Image>(3);
+        private readonly Dictionary<CharacterClassType, Text> _classTabTexts = new Dictionary<CharacterClassType, Text>(3);
 
         // Detail panel
         private GameObject _detailPanel;
@@ -84,7 +87,8 @@ namespace HappyShoot.View.SkillTree
 
         public void Show(CharacterClassType defaultClass = CharacterClassType.Wizard)
         {
-            _selectedClass = CharacterClassType.Wizard;
+            _selectedClass = defaultClass;
+            _selectedNode = null;
             EnsureUiElements();
             _panelRoot.SetActive(true);
             RefreshAll();
@@ -103,11 +107,12 @@ namespace HappyShoot.View.SkillTree
         {
             if (_panelRoot == null || !_panelRoot.activeSelf) return;
 
-            // 1. Update Gold Wallet
+            // 1. Update Gold Wallet & Class Tab Highlights
             if (_goldText != null && _manager != null)
             {
-                _goldText.text = $"💰 보유 금화: {_manager.GetGoldCount():N0} G";
+                _goldText.text = $"💰 {_manager.GetGoldCount():N0} G  |  🔴{_manager.GetGemCount(GemType.Ruby)} 🟢{_manager.GetGemCount(GemType.Emerald)} 🟣{_manager.GetGemCount(GemType.Amethyst)}";
             }
+            RefreshClassTabs();
 
             // 2. Update Awakening Status
             UpdateAwakeningStatus();
@@ -157,11 +162,11 @@ namespace HappyShoot.View.SkillTree
             // 3. Spawn 3 Elemental Spire Labels
             CreateSectorLabels();
 
-            // 4. Spawn all Wizard Nodes across the 360° tree
+            // 4. Spawn all Nodes for the currently selected hero class
             foreach (var kvp in _manager.NodeDefs)
             {
                 var def = kvp.Value;
-                if (def.ClassType != CharacterClassType.Wizard) continue;
+                if (def.ClassType != _selectedClass) continue;
 
                 var nodeGo = new GameObject($"Node_{def.Id}");
                 nodeGo.transform.SetParent(_treeContainer, false);
@@ -227,18 +232,20 @@ namespace HappyShoot.View.SkillTree
             var img = hubGo.AddComponent<Image>();
             img.sprite = SkillTreeSpriteHelper.GetOrCreateCentralHubSprite(76);
 
-            var txt = CreateText(hubGo.transform, "🔮\n마력 코어", Vector2.zero, 12, new Color(0.20f, 0.15f, 0.05f));
+            var txt = CreateText(hubGo.transform, SkillTreeLayoutHelper.GetCentralHubLabel(_selectedClass), Vector2.zero, 12, new Color(0.20f, 0.15f, 0.05f));
             txt.fontStyle = FontStyle.Bold;
+            _activeLines.Add(hubGo);
         }
 
         private void CreateSectorLabels()
         {
+            var labels = SkillTreeLayoutHelper.GetSectorLabels(_selectedClass);
             // Fire Spire (Top: 90°)
-            CreateSectorLabel("🔥 인페르노 화염 대마법사", new Vector2(0, 485), new Color(1.0f, 0.50f, 0.40f));
+            CreateSectorLabel(labels.fire, new Vector2(0, 485), new Color(1.0f, 0.50f, 0.40f));
             // Ice Spire (Bottom-Left: 210°)
-            CreateSectorLabel("❄️ 절대영도 빙결 비전", new Vector2(-420, -250), new Color(0.50f, 0.85f, 1.0f));
+            CreateSectorLabel(labels.ice, new Vector2(-420, -250), new Color(0.50f, 0.85f, 1.0f));
             // Lightning Spire (Bottom-Right: 330°)
-            CreateSectorLabel("⚡ 폭풍현자 전격 비전", new Vector2(420, -250), new Color(0.92f, 0.65f, 1.0f));
+            CreateSectorLabel(labels.lightning, new Vector2(420, -250), new Color(0.92f, 0.65f, 1.0f));
         }
 
         private void CreateSectorLabel(string title, Vector2 pos, Color color)
@@ -252,6 +259,7 @@ namespace HappyShoot.View.SkillTree
             txt.color = color;
             txt.alignment = TextAnchor.MiddleCenter;
             txt.raycastTarget = false;
+            _activeLines.Add(go);
         }
 
         private void OnNodeClicked(SkillTreeNodeDef def)
@@ -353,37 +361,74 @@ namespace HappyShoot.View.SkillTree
             BuildHeader();
             BuildTreeArea();
             BuildDetailPanel();
+
+            var exGo = new GameObject("ExchangePopup");
+            _exchangePopup = exGo.AddComponent<SkillTreeExchangePopupView>();
+            _exchangePopup.Initialize(_manager, _panelRoot.transform, RefreshAll);
+        }
+
+        private void SelectClassTab(CharacterClassType classType)
+        {
+            if (_selectedClass == classType) return;
+            _selectedClass = classType;
+            _selectedNode = null;
+            RefreshAll();
+        }
+
+        private void RefreshClassTabs()
+        {
+            bool wUnlocked = _manager != null && _manager.IsWarriorUnlocked;
+            bool rUnlocked = _manager != null && _manager.IsRangerUnlocked;
+
+            foreach (var kvp in _classTabImages)
+            {
+                bool active = kvp.Key == _selectedClass;
+                kvp.Value.color = active
+                    ? new Color(0.42f, 0.26f, 0.72f, 1f)
+                    : new Color(0.16f, 0.19f, 0.28f, 1f);
+            }
+
+            if (_classTabTexts.TryGetValue(CharacterClassType.Warrior, out var wt))
+                wt.text = wUnlocked ? "🛡️ 전사 성좌" : "🛡️ 전사 (1회차 합류)";
+            if (_classTabTexts.TryGetValue(CharacterClassType.Ranger, out var rt))
+                rt.text = rUnlocked ? "🏹 궁수 성좌" : "🏹 궁수 (2회차 합류)";
         }
 
         private void BuildHeader()
         {
             // Back Button (Top-Left)
-            var backBtn = CreateButton(_panelRoot.transform, "◀ 뒤로 가기 (ESC)", new Vector2(-780, 470), new Vector2(210, 48), Hide);
+            var backBtn = CreateButton(_panelRoot.transform, "◀ 뒤로 (ESC)", new Vector2(-815, 470), new Vector2(170, 48), Hide);
             backBtn.image.color = new Color(0.22f, 0.28f, 0.40f, 1.0f);
 
-            // Title Bar (Top-Center y: 470)
-            var titleGo = CreateUiObject("TitleBar", _panelRoot.transform, new Vector2(-200, 470), new Vector2(400, 48));
-            var titleTxt = titleGo.AddComponent<Text>();
-            titleTxt.font = FontHelper.GetKoreanFont();
-            titleTxt.text = "🌌 대마법사 비전 성좌 (영구 성장)";
-            titleTxt.fontSize = 24;
-            titleTxt.fontStyle = FontStyle.Bold;
-            titleTxt.color = new Color(0.85f, 0.75f, 1.0f);
-            titleTxt.alignment = TextAnchor.MiddleCenter;
-            titleTxt.raycastTarget = false;
+            // 3-Hero Class Tabs (Top-Left-Center)
+            AddClassTab(CharacterClassType.Wizard, "🧙 마법사 성좌", new Vector2(-565, 470));
+            AddClassTab(CharacterClassType.Warrior, "🛡️ 전사 성좌", new Vector2(-365, 470));
+            AddClassTab(CharacterClassType.Ranger, "🏹 궁수 성좌", new Vector2(-165, 470));
 
-            // Gold Wallet Bar (Top-Right-Center y: 470)
-            var walletGo = CreateUiObject("GoldBar", _panelRoot.transform, new Vector2(300, 470), new Vector2(380, 48));
+            // Gold & Gems Wallet Bar
+            var walletGo = CreateUiObject("GoldBar", _panelRoot.transform, new Vector2(215, 470), new Vector2(460, 48));
             var walletBg = walletGo.AddComponent<Image>();
             walletBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             walletBg.color = new Color(0.12f, 0.14f, 0.22f, 0.95f);
 
-            _goldText = CreateText(walletGo.transform, "💰 보유 금화: 0 G", Vector2.zero, 20, new Color(1.0f, 0.88f, 0.35f));
+            _goldText = CreateText(walletGo.transform, "💰 0 G", Vector2.zero, 17, new Color(1.0f, 0.88f, 0.35f));
+            _goldText.rectTransform.sizeDelta = new Vector2(450, 42);
             _goldText.alignment = TextAnchor.MiddleCenter;
 
+            // Exchange Shop Button
+            var exBtn = CreateButton(_panelRoot.transform, "💱 보석 교환소", new Vector2(565, 470), new Vector2(180, 48), () => _exchangePopup?.Show());
+            exBtn.image.color = new Color(0.68f, 0.48f, 0.12f, 1.0f);
+
             // Close Button (Top-Right)
-            var closeBtn = CreateButton(_panelRoot.transform, "✕ 닫기 (ESC)", new Vector2(780, 470), new Vector2(160, 48), Hide);
+            var closeBtn = CreateButton(_panelRoot.transform, "✕ 닫기", new Vector2(785, 470), new Vector2(140, 48), Hide);
             closeBtn.image.color = new Color(0.70f, 0.20f, 0.25f, 1.0f);
+        }
+
+        private void AddClassTab(CharacterClassType classType, string label, Vector2 pos)
+        {
+            var btn = CreateButton(_panelRoot.transform, label, pos, new Vector2(188, 48), () => SelectClassTab(classType));
+            _classTabImages[classType] = btn.image;
+            _classTabTexts[classType] = btn.GetComponentInChildren<Text>();
         }
 
         private void BuildTreeArea()

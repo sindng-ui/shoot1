@@ -31,9 +31,12 @@ namespace HappyShoot.View.UI
         private GameObject _phaseBtnGo;
         private Text _phaseBtnText;
 
-        // Magic Forge UI callback (connected by GameBootstrap when Phase 2 is ready)
+        // Magic Forge & Meta Shop callbacks
         private Action _onMagicForgeCallback;
+        private Action _onMetaShopCallback;
         private SkillTreeManager _skillTreeManager;
+        private CharacterClassType _selectedStartingLeader = CharacterClassType.Wizard;
+        private Text _leaderBannerText;
         private CanvasScaler _scaler;
         private Button _skillTreeBtn;
         private Image _skillTreeBtnImg;
@@ -43,6 +46,13 @@ namespace HappyShoot.View.UI
         public void SetSkillTreeUiView(SkillTreeUiView treeView) { _skillTreeUiView = treeView; }
         public void SetSkillTreeManager(SkillTreeManager manager) { _skillTreeManager = manager; }
         public void SetMagicForgeCallback(Action callback) { _onMagicForgeCallback = callback; }
+        public void SetMetaShopCallback(Action callback) { _onMetaShopCallback = callback; }
+
+        public void SetSelectedStartingLeader(CharacterClassType classType)
+        {
+            _selectedStartingLeader = classType;
+            RefreshLeaderBanner();
+        }
 
         public void Initialize(Action<CharacterClassType, bool, bool, int, string> onSelectedCallback)
         {
@@ -98,16 +108,16 @@ namespace HappyShoot.View.UI
 
         private void StartGame()
         {
-            PlayerPrefs.SetInt("SelectedHeroClass", (int)CharacterClassType.Wizard);
+            PlayerPrefs.SetInt("SelectedHeroClass", (int)_selectedStartingLeader);
             PlayerPrefs.Save();
             HideSelectScreen();
 
             string startSkillId = _startSkillSelector != null ? _startSkillSelector.SelectedSkillId : "fireball";
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            _onSelectedCallback?.Invoke(CharacterClassType.Wizard, _isDevMode, _isSkillTestMode, _startPhase, startSkillId);
+            _onSelectedCallback?.Invoke(_selectedStartingLeader, _isDevMode, _isSkillTestMode, _startPhase, startSkillId);
 #else
             int releasePhase = (_startPhase == 4) ? 4 : 1;
-            _onSelectedCallback?.Invoke(CharacterClassType.Wizard, false, false, releasePhase, startSkillId);
+            _onSelectedCallback?.Invoke(_selectedStartingLeader, false, false, releasePhase, startSkillId);
 #endif
         }
 
@@ -211,11 +221,24 @@ namespace HappyShoot.View.UI
 
             BuildTitleSection();
             BuildWizardPreview();
-            CompanionSelectPreviewHelper.CreateCompanionPreviewCards(_panelRoot.transform, _skillTreeManager);
+            CompanionSelectPreviewHelper.CreateCompanionPreviewCards(_panelRoot.transform, _skillTreeManager, SetSelectedStartingLeader);
             BuildMainButtons();
             BuildDevToolsRow();
             BuildSkillTreeButton();
             BuildVersionLabel();
+            RefreshLeaderBanner();
+        }
+
+        private void RefreshLeaderBanner()
+        {
+            if (_leaderBannerText == null) return;
+            string name = _selectedStartingLeader switch
+            {
+                CharacterClassType.Warrior => "🛡️ 전사 (Warrior)",
+                CharacterClassType.Ranger => "🏹 궁수 (Ranger)",
+                _ => "🧙 대마법사 (Wizard)"
+            };
+            _leaderBannerText.text = $"★ 선발 리더: {name}  |  전투 중 [1/2/3/Tab] 실시간 스위칭!";
         }
 
         // ── Title Section ──
@@ -227,11 +250,11 @@ namespace HappyShoot.View.UI
                 new Vector2(0f, -50f), new Vector2(800f, 70f),
                 new Color(0.85f, 0.72f, 1f, 1f));
 
-            CreateText(_panelRoot.transform, "Subtitle", "마법사의 모험이 시작됩니다", 20,
+            _leaderBannerText = CreateText(_panelRoot.transform, "Subtitle", "★ 선발 리더: 🧙 대마법사  |  전투 중 [1/2/3/Tab] 실시간 스위칭!", 19,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -115f), new Vector2(600f, 30f),
-                new Color(0.70f, 0.78f, 0.92f, 0.8f));
+                new Vector2(0f, -115f), new Vector2(760f, 30f),
+                new Color(1.0f, 0.90f, 0.45f, 0.95f));
         }
 
         // ── Large Wizard Preview ──
@@ -246,7 +269,11 @@ namespace HappyShoot.View.UI
             cardRt.pivot = new Vector2(0.5f, 0.5f);
             cardRt.anchoredPosition = new Vector2(0f, 65f);
             cardRt.sizeDelta = new Vector2(440f, 570f);
-            cardGo.AddComponent<Image>().color = new Color(0.10f, 0.08f, 0.18f, 0.85f);
+            var cardBg = cardGo.AddComponent<Image>();
+            cardBg.color = new Color(0.10f, 0.08f, 0.18f, 0.85f);
+            var wizSelectBtn = cardGo.AddComponent<Button>();
+            wizSelectBtn.targetGraphic = cardBg;
+            wizSelectBtn.onClick.AddListener(() => SetSelectedStartingLeader(CharacterClassType.Wizard));
 
             // Purple accent border
             var borderGo = new GameObject("AccentBorder");
@@ -309,10 +336,21 @@ namespace HappyShoot.View.UI
         // ── Main Action Buttons ──
         private void BuildMainButtons()
         {
-            // ── ⚒️ Magic Forge Button (left) ──
+            // ── 🏛️ Expedition Shared Meta Shop Button (far-left) ──
+            var metaBtnGo = CreateButton(_panelRoot.transform, "BtnMetaShop",
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(-385f, 155f), new Vector2(215f, 64f),
+                new Color(0.22f, 0.46f, 0.72f, 1f));
+            metaBtnGo.GetComponent<Button>().onClick.AddListener(() => _onMetaShopCallback?.Invoke());
+            CreateText(metaBtnGo.transform, "BtnText", "🏛️ 원정대 공용강화", 19,
+                TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, Color.white);
+
+            // ── ⚒️ Magic Forge Button (mid-left) ──
             var forgeBtnGo = CreateButton(_panelRoot.transform, "BtnMagicForge",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(-280f, 155f), new Vector2(210f, 64f),
+                new Vector2(-150f, 155f), new Vector2(210f, 64f),
                 new Color(0.75f, 0.45f, 0.15f, 1f));
             forgeBtnGo.GetComponent<Button>().onClick.AddListener(OpenMagicForge);
             CreateText(forgeBtnGo.transform, "BtnText", "⚒️ 마법 대장간", 20,
@@ -320,10 +358,10 @@ namespace HappyShoot.View.UI
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, Color.white);
 
-            // ── 🔥 Act 1 Game Start Button (center) ──
+            // ── 🔥 Act 1 Game Start Button (mid-right) ──
             var startBtnGo = CreateButton(_panelRoot.transform, "BtnGameStart",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(-45f, 155f), new Vector2(230f, 64f),
+                new Vector2(90f, 155f), new Vector2(225f, 64f),
                 new Color(0.55f, 0.25f, 0.85f, 1f));
             startBtnGo.GetComponent<Button>().onClick.AddListener(StartGame);
             CreateText(startBtnGo.transform, "BtnText", "🔥 Act 1 모험", 22,
@@ -331,13 +369,13 @@ namespace HappyShoot.View.UI
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, Color.white);
 
-            // ── 🏰 Act 2 Bastion Defense Button (right) ──
+            // ── 🏰 Act 2 Bastion Defense Button (far-right, 3-Hero Expedition Ready!) ──
             var act2BtnGo = CreateButton(_panelRoot.transform, "BtnAct2Start",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(205f, 155f), new Vector2(240f, 64f),
+                new Vector2(345f, 155f), new Vector2(245f, 64f),
                 new Color(0.12f, 0.68f, 0.52f, 1f));
             act2BtnGo.GetComponent<Button>().onClick.AddListener(StartAct2Game);
-            CreateText(act2BtnGo.transform, "BtnText", "🏰 Act 2 요새 수호", 22,
+            CreateText(act2BtnGo.transform, "BtnText", "🏰 Act 2 (3영웅 출격)", 20,
                 TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, Color.white);

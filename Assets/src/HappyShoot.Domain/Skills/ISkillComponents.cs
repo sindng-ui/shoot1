@@ -23,6 +23,7 @@ namespace HappyShoot.Domain.Skills
         public Projectiles.ProjectileManager ProjectileManager { get; set; }
         public EventBus EventBus { get; set; }
         public Forge.RuneModifiers ActiveRune { get; set; } = Forge.RuneModifiers.None;
+        public System.Random Random { get; set; } = new System.Random();
 
         /// <summary>
         /// Rolls critical strike through CasterEntity or returns raw damage.

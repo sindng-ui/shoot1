@@ -27,6 +27,7 @@ namespace HappyShoot.View.UI
         public JsonForgeStorage ForgeStorage;
         public GameSessionEntity GameSession;
         public MetaShopManager MetaShopManager;
+        public HappyShoot.Domain.Save.UnifiedSaveManager UnifiedSaveManager;
     }
 
     /// <summary>
@@ -154,6 +155,10 @@ namespace HappyShoot.View.UI
         public void ExecuteReset()
         {
             // ── 1) All Currencies (Gold, Ruby, Emerald, Amethyst) to 0 & 3) Permanent Skill Tree Reset ──
+            if (_ctx?.UnifiedSaveManager != null)
+            {
+                _ctx.UnifiedSaveManager.ResetAllProgression();
+            }
             if (_ctx?.SkillTreeManager != null)
             {
                 _ctx.SkillTreeManager.ResetProgression();

@@ -81,11 +81,17 @@ namespace HappyShoot.Domain.Skills.Effects
 
             float effectiveRadius = Radius * context.AreaMultiplier;
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
+            float effectiveSlow = SlowFactor;
+
+            if (context.CasterEntity != null && context.CasterEntity.ProgressionFlags.MIceSlowBoost)
+            {
+                effectiveSlow = System.Math.Max(effectiveSlow, context.CasterEntity.ProgressionFlags.MIceSlowFactor);
+            }
 
             if (context.ActiveRune.IsActive)
             {
-                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage);
-                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius);
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
             }
 
             // Publish Audio & BlizzardExecutedEvent
@@ -96,7 +102,7 @@ namespace HappyShoot.Domain.Skills.Effects
                 Duration,
                 TickInterval,
                 effectiveDamage,
-                SlowFactor,
+                effectiveSlow,
                 ChillDuration,
                 EnableVortex));
         }

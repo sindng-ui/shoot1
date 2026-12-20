@@ -36,6 +36,9 @@ namespace HappyShoot.Domain.Entities
         public float ChillTimer { get; private set; }
         public float ChillSlowFactor { get; private set; }
 
+        public bool IsFrozen => FreezeTimer > 0f;
+        public float FreezeTimer { get; private set; }
+
         public bool IsBurning => BurnTimer > 0f;
         public float BurnTimer { get; private set; }
         private float _burnTickTimer;
@@ -45,6 +48,7 @@ namespace HappyShoot.Domain.Entities
         public float ShockTimer { get; private set; }
         private float _shockTickTimer;
         public float ShockDamagePerTick { get; private set; }
+        public float ShockDamageAmplify { get; private set; }
 
         // Ranged / Special attack state
         public bool IsRanged { get; private set; }
@@ -127,12 +131,14 @@ namespace HappyShoot.Domain.Entities
             Velocity = Vector2D.Zero;
             ChillTimer = 0f;
             ChillSlowFactor = 0f;
+            FreezeTimer = 0f;
             BurnTimer = 0f;
             _burnTickTimer = 0f;
             BurnDamagePerTick = 0f;
             ShockTimer = 0f;
             _shockTickTimer = 0f;
             ShockDamagePerTick = 0f;
+            ShockDamageAmplify = 0f;
             IsActive = true;
 
             if (IsBoss)
@@ -184,6 +190,8 @@ namespace HappyShoot.Domain.Entities
             SideScrollWaveAmplitude = 0f;
             _sideScrollTimer = 0f;
             TargetMode = MonsterTargetType.Player;
+            FreezeTimer = 0f;
+            ShockDamageAmplify = 0f;
             IsPrimingExplosion = false;
             ExplosionCountdown = 1.5f;
             HasExploded = false;
@@ -219,7 +227,18 @@ namespace HappyShoot.Domain.Entities
         public void ApplyChill(float duration, float slowFactor = 0.40f)
         {
             ChillTimer = Math.Max(ChillTimer, duration);
-            ChillSlowFactor = slowFactor;
+            ChillSlowFactor = Math.Max(ChillSlowFactor, slowFactor);
+        }
+
+        /// <summary>
+        /// Applies complete Freeze immobilization to the monster (bosses get 40% duration).
+        /// Publishes MonsterThawedEvent when freeze expires.
+        /// </summary>
+        public void ApplyFreeze(float duration)
+        {
+            if (duration <= 0f) return;
+            float effectiveDuration = IsBoss ? duration * 0.40f : duration;
+            FreezeTimer = Math.Max(FreezeTimer, effectiveDuration);
         }
 
         /// <summary>
@@ -233,15 +252,20 @@ namespace HappyShoot.Domain.Entities
 
         /// <summary>
         /// Applies Shock (Electric DoT) to the monster for duration (default 7s, ticks every 0.7s).
+        /// Optional damageAmplify increases incoming damage while shocked (e.g. 0.15 = +15%).
         /// </summary>
-        public void ApplyShock(float duration = 7.0f, float damagePerTick = 5.0f)
+        public void ApplyShock(float duration = 7.0f, float damagePerTick = 5.0f, float damageAmplify = 0f)
         {
             ShockTimer = Math.Max(ShockTimer, duration);
             ShockDamagePerTick = Math.Max(ShockDamagePerTick, damagePerTick);
+            if (damageAmplify > ShockDamageAmplify)
+            {
+                ShockDamageAmplify = damageAmplify;
+            }
         }
 
         /// <summary>
-        /// Updates active status effects (Chill, Burn, Shock DoT ticks).
+        /// Updates active status effects (Chill, Freeze, Burn, Shock DoT ticks).
         /// </summary>
         public void UpdateStatusEffects(float deltaTime)
         {
@@ -250,6 +274,17 @@ namespace HappyShoot.Domain.Entities
             if (ChillTimer > 0f)
             {
                 ChillTimer -= deltaTime;
+                if (ChillTimer <= 0f) ChillSlowFactor = 0f;
+            }
+
+            if (FreezeTimer > 0f)
+            {
+                FreezeTimer -= deltaTime;
+                if (FreezeTimer <= 0f)
+                {
+                    FreezeTimer = 0f;
+                    _eventBus?.Publish(new MonsterThawedEvent(Id, Position));
+                }
             }
 
             if (BurnTimer > 0f)
@@ -266,6 +301,10 @@ namespace HappyShoot.Domain.Entities
             if (ShockTimer > 0f)
             {
                 ShockTimer -= deltaTime;
+                if (ShockTimer <= 0f)
+                {
+                    ShockDamageAmplify = 0f;
+                }
                 _shockTickTimer += deltaTime;
                 if (_shockTickTimer >= 0.7f)
                 {
@@ -417,7 +456,7 @@ namespace HappyShoot.Domain.Entities
             if (!IsActive || IsDead || deltaTime <= 0f) return;
 
             UpdateStatusEffects(deltaTime);
-            if (IsDead) return;
+            if (IsDead || IsFrozen) return;
 
             float effectiveMoveSpeed = MoveSpeed * (IsChilled ? Math.Max(0.1f, 1f - ChillSlowFactor) : 1f);
 
@@ -541,7 +580,15 @@ namespace HappyShoot.Domain.Entities
                 damage *= 0.15f;
             }
 
-            bool wasChilled = IsChilled;
+            // Shock vulnerability amplification (Warrior w_elec1 / Ranger r_elec1)
+            if (IsShocked && ShockDamageAmplify > 0f && damageType != DamageType.ShockDot)
+            {
+                damage *= (1f + ShockDamageAmplify);
+            }
+
+            bool wasBurning = IsBurning;
+            bool wasChilled = IsChilled || IsFrozen;
+            bool wasShocked = IsShocked;
             CurrentHealth = Math.Max(0f, CurrentHealth - damage);
             _eventBus?.Publish(new MonsterDamagedEvent(Id, damage, CurrentHealth, MaxHealth, Position, isCritical, damageType));
 
@@ -552,7 +599,7 @@ namespace HappyShoot.Domain.Entities
 
             if (CurrentHealth <= 0f)
             {
-                _eventBus?.Publish(new MonsterDiedEvent(Id, Position, ExpValue, GoldValue, Type, IsBoss));
+                _eventBus?.Publish(new MonsterDiedEvent(Id, Position, ExpValue, GoldValue, Type, IsBoss, wasBurning, wasChilled, wasShocked));
 
                 if (wasChilled)
                 {

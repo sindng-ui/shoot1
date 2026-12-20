@@ -47,8 +47,16 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveExplosionDmg = ExplosionDamage * (context.BaseDamage / 10f);
             float effectiveRadius = ExplosionRadius * context.AreaMultiplier;
 
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveArrowDmg = context.ActiveRune.ApplyDamage(effectiveArrowDmg, context.Random);
+                effectiveExplosionDmg = context.ActiveRune.ApplyDamage(effectiveExplosionDmg, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+            }
+
             int extraProj = context.CasterEntity != null ? context.CasterEntity.Stats.ExtraProjectiles : 0;
-            int totalArrows = Math.Max(1, BaseArrowCount + extraProj);
+            int runeProj = context.ActiveRune.IsActive ? context.ActiveRune.ExtraProjectiles : 0;
+            int totalArrows = Math.Max(1, BaseArrowCount + extraProj + runeProj);
 
             float critChance = context.CasterEntity != null ? context.CasterEntity.Stats.CritChance : 0f;
             float critDmgMult = context.CasterEntity != null ? context.CasterEntity.Stats.CritDamageMultiplier : 1.5f;
@@ -79,7 +87,10 @@ namespace HappyShoot.Domain.Skills.Effects
                         explosionRadius: effectiveRadius,
                         explosionDamage: effectiveExplosionDmg,
                         critChance: critChance,
-                        critDamageMultiplier: critDmgMult
+                        critDamageMultiplier: critDmgMult,
+                        caster: context.CasterEntity,
+                        activeRune: context.ActiveRune,
+                        skillId: context.SkillId ?? "storm_bow"
                     );
                 }
             }

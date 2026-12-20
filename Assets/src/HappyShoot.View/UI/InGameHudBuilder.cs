@@ -12,7 +12,7 @@ namespace HappyShoot.View.UI
     public static class InGameHudBuilder
     {
         public const int MaxSkillSlots = 6;
-        public const int MaxPassiveSlots = 9;
+        public const int MaxPassiveSlots = 6;
 
         public struct HudComponents
         {
@@ -310,7 +310,7 @@ namespace HappyShoot.View.UI
             CreateResourceBadge(statsCapsuleGo.transform, "KillsBadge", 362f, HudSpriteHelper.GetOrCreateSkullIcon(24), new Color(1.0f, 0.65f, 0.65f), 76f, out _, out res.KillCountText);
 
             // =========================================================================
-            // LAYER 4 (Left Column): 9 Passive Buff Slots with Level & Value Display
+            // LAYER 4 (Left Column): 6 Passive Buff Slots (below PartyPortraitBar)
             // =========================================================================
             var passiveColGo = new GameObject("PassiveSlotsColumn");
             passiveColGo.transform.SetParent(canvasGo.transform, false);
@@ -318,8 +318,8 @@ namespace HappyShoot.View.UI
             passiveColRt.anchorMin = new Vector2(0f, 0.5f);
             passiveColRt.anchorMax = new Vector2(0f, 0.5f);
             passiveColRt.pivot = new Vector2(0f, 0.5f);
-            passiveColRt.anchoredPosition = new Vector2(24f, 20f);
-            passiveColRt.sizeDelta = new Vector2(160f, 420f);
+            passiveColRt.anchoredPosition = new Vector2(24f, -34f);
+            passiveColRt.sizeDelta = new Vector2(160f, 320f);
 
             float pSlotSize = 42f;
             float pSpacing = 50f;

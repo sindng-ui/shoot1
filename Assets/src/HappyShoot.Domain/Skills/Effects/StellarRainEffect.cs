@@ -34,10 +34,22 @@ namespace HappyShoot.Domain.Skills.Effects
 
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
             float effectiveRadius = Radius * context.AreaMultiplier;
+            int totalArrows = ArrowCount;
+
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+                if (context.ActiveRune.ExtraProjectiles > 0)
+                {
+                    totalArrows += (int)(ArrowCount * 0.25f * context.ActiveRune.ExtraProjectiles);
+                }
+            }
+
             Vector2D targetCenter = targetPositions[0];
 
             // Publish Domain Event for Presentation Manager
-            context.EventBus?.Publish(new StellarRainExecutedEvent(targetCenter, effectiveRadius, effectiveDamage, ArrowCount, Duration));
+            context.EventBus?.Publish(new StellarRainExecutedEvent(targetCenter, effectiveRadius, effectiveDamage, totalArrows, Duration));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot, volume: 0.95f));
 
             // Domain impact damage
@@ -46,8 +58,9 @@ namespace HappyShoot.Domain.Skills.Effects
             {
                 if (_hitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
-                    var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                    monster.TakeDamage(hitDmg, isCrit, DamageType.StellarRain);
+                    CombatHitResolver.ResolveHit(
+                        context.CasterEntity, monster, effectiveDamage, DamageType.StellarRain,
+                        targetCenter, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "stellar_rain");
                 }
             }
         }

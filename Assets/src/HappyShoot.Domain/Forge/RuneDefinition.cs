@@ -16,10 +16,13 @@ namespace HappyShoot.Domain.Forge
     /// </summary>
     public sealed class RuneDefinition
     {
+        public const int DefaultMaxLevel = 10;
+
         public readonly string Id;
         public readonly string Name;
         public readonly string Description;
         public readonly RuneGrade Grade;
+        public readonly int MaxLevel;
 
         // ── Unlock cost (one-time, in gems) ──
         public readonly int UnlockRubyCost;
@@ -59,12 +62,14 @@ namespace HappyShoot.Domain.Forge
             int extraProj = 0, int extraPierce = 0,
             float lifeSteal = 0f, float chainChance = 0f,
             float deathExplosion = 0f, int freecastN = 0,
-            float resonance = 0f, float chaosMin = 0f, float chaosMax = 0f)
+            float resonance = 0f, float chaosMin = 0f, float chaosMax = 0f,
+            int maxLevel = DefaultMaxLevel)
         {
             Id = id;
             Name = name;
             Description = description;
             Grade = grade;
+            MaxLevel = Math.Max(1, maxLevel);
             UnlockRubyCost = unlockRuby;
             UnlockEmeraldCost = unlockEmerald;
             UnlockAmethystCost = unlockAmethyst;
@@ -103,18 +108,16 @@ namespace HappyShoot.Domain.Forge
         {
             if (level <= 0) return RuneModifiers.None;
 
-            int bonusLevels = level - 1; // Lv.1 = base, Lv.2 = base + 1 bonus
-            float dmgMult = BaseDamageMultiplier + DamagePerLevel * bonusLevels;
-            float cdMult = BaseCooldownMultiplier + CooldownPerLevel * bonusLevels;
-            float areaMult = BaseAreaMultiplier + AreaPerLevel * bonusLevels;
-
-            // Clamp cooldown multiplier: minimum 0.25 (75% CDR cap)
-            if (cdMult < 0.25f) cdMult = 0.25f;
+            int clampedLevel = Math.Min(level, MaxLevel);
+            int bonusLevels = clampedLevel - 1; // Lv.1 = base, Lv.2 = base + 1 bonus
+            float dmgMult = Math.Clamp(BaseDamageMultiplier + DamagePerLevel * bonusLevels, 0.25f, 3.0f);
+            float cdMult = Math.Max(0.25f, BaseCooldownMultiplier + CooldownPerLevel * bonusLevels);
+            float areaMult = Math.Clamp(BaseAreaMultiplier + AreaPerLevel * bonusLevels, 0.40f, 2.5f);
 
             return new RuneModifiers
             {
                 RuneId = Id,
-                RuneLevel = level,
+                RuneLevel = clampedLevel,
                 DamageMultiplier = dmgMult,
                 CooldownMultiplier = cdMult,
                 AreaMultiplier = areaMult,

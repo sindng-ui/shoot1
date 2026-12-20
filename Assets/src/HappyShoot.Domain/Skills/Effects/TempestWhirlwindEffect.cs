@@ -33,6 +33,12 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
             float effectiveRadius = Radius * context.AreaMultiplier;
 
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+            }
+
             // Publish Domain Event for Dual Cyclone & 4-way Tempest Slashes
             context.EventBus?.Publish(new TempestWhirlwindExecutedEvent(context.CasterPosition, effectiveRadius, effectiveDamage, SlashWaveCount));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, volume: 0.95f));
@@ -42,8 +48,9 @@ namespace HappyShoot.Domain.Skills.Effects
             {
                 if (_hitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
-                    var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                    monster.TakeDamage(hitDmg, isCrit);
+                    CombatHitResolver.ResolveHit(
+                        context.CasterEntity, monster, effectiveDamage, DamageType.Default,
+                        context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "tempest_whirlwind");
                 }
             }
         }

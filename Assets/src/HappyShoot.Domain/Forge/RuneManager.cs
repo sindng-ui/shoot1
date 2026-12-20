@@ -46,8 +46,27 @@ namespace HappyShoot.Domain.Forge
             return def;
         }
 
+        private static readonly Dictionary<string, string> EvolvedToBaseSkillMap = new Dictionary<string, string>
+        {
+            { "meteor_strike", "fireball" },
+            { "glacial_cataclysm", "blizzard" },
+            { "blizzard_nova", "frost_nova" },
+            { "gigastorm_lightning", "chain_lightning" },
+            { "blood_eater", "slash" },
+            { "tempest_whirlwind", "whirlwind" },
+            { "earthshaker", "ground_stomp" },
+            { "storm_bow", "bow" },
+            { "phantom_glaive", "glaive" },
+            { "stellar_rain", "arrow_rain" }
+        };
+
         public bool IsUnlocked(string runeId) => _saveData.IsRuneUnlocked(runeId);
         public int GetLevel(string runeId) => _saveData.GetRuneLevel(runeId);
+        public bool IsMaxLevel(string runeId)
+        {
+            if (!_runeDefs.TryGetValue(runeId, out var def)) return false;
+            return _saveData.GetRuneLevel(runeId) >= def.MaxLevel;
+        }
         public string GetEquippedRuneId(string skillId) => _saveData.GetEquippedRuneId(skillId);
 
         /// <summary>
@@ -84,7 +103,7 @@ namespace HappyShoot.Domain.Forge
         {
             if (wallet == null || !_runeDefs.TryGetValue(runeId, out var def)) return false;
             int currentLevel = _saveData.GetRuneLevel(runeId);
-            if (currentLevel <= 0) return false;
+            if (currentLevel <= 0 || currentLevel >= def.MaxLevel) return false;
 
             int cost = def.GetUpgradeCost(currentLevel);
             if (wallet.GetGems(def.PrimaryGem) < cost)
@@ -135,6 +154,10 @@ namespace HappyShoot.Domain.Forge
             if (string.IsNullOrEmpty(skillId)) return RuneModifiers.None;
 
             string runeId = _saveData.GetEquippedRuneId(skillId);
+            if (string.IsNullOrEmpty(runeId) && EvolvedToBaseSkillMap.TryGetValue(skillId, out var baseSkillId))
+            {
+                runeId = _saveData.GetEquippedRuneId(baseSkillId);
+            }
             if (string.IsNullOrEmpty(runeId)) return RuneModifiers.None;
 
             if (!_runeDefs.TryGetValue(runeId, out var def)) return RuneModifiers.None;
@@ -157,8 +180,13 @@ namespace HappyShoot.Domain.Forge
 
                 if (matchCount >= 2)
                 {
-                    mods.DamageMultiplier *= mods.ResonanceMultiplier;
-                    mods.AreaMultiplier *= mods.ResonanceMultiplier;
+                    mods.DamageMultiplier = Math.Min(3.0f, mods.DamageMultiplier * mods.ResonanceMultiplier);
+                    mods.AreaMultiplier = Math.Min(2.5f, mods.AreaMultiplier * mods.ResonanceMultiplier);
+                    float cdReduction = Math.Max(0f, 1f - mods.CooldownMultiplier);
+                    if (cdReduction > 0f)
+                    {
+                        mods.CooldownMultiplier = Math.Max(0.25f, 1f - cdReduction * mods.ResonanceMultiplier);
+                    }
                 }
             }
 

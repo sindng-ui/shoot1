@@ -46,11 +46,17 @@ namespace HappyShoot.Domain.Skills.Effects
 
             float effectiveRadius = Radius * context.AreaMultiplier;
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
+            float effectiveSlow = 0.45f;
+
+            if (context.CasterEntity != null && context.CasterEntity.ProgressionFlags.MIceSlowBoost)
+            {
+                effectiveSlow = System.Math.Max(effectiveSlow, context.CasterEntity.ProgressionFlags.MIceSlowFactor);
+            }
 
             if (context.ActiveRune.IsActive)
             {
-                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage);
-                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius);
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
             }
 
             Vector2D center = context.CasterPosition;
@@ -59,22 +65,16 @@ namespace HappyShoot.Domain.Skills.Effects
             context.EventBus?.Publish(new FrostNovaExecutedEvent(center, effectiveRadius, effectiveDamage));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, volume: 0.85f));
 
-            float totalDamageDealt = 0f;
             int hitCount = context.TargetGrid.QueryRadiusNonAlloc(center, effectiveRadius, _hitBuffer);
             for (int i = 0; i < hitCount; i++)
             {
                 if (_hitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
-                    monster.ApplyChill(duration: ChillDuration, slowFactor: 0.45f);
-                    var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                    monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
-                    totalDamageDealt += hitDmg;
+                    monster.ApplyChill(duration: ChillDuration, slowFactor: effectiveSlow);
+                    CombatHitResolver.ResolveHit(
+                        context.CasterEntity, monster, effectiveDamage, DamageType.Ice,
+                        center, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "frost_nova");
                 }
-            }
-
-            if (context.ActiveRune.IsActive && context.ActiveRune.LifeStealPercent > 0f && totalDamageDealt > 0f)
-            {
-                context.CasterEntity?.Heal(totalDamageDealt * context.ActiveRune.LifeStealPercent);
             }
         }
     }

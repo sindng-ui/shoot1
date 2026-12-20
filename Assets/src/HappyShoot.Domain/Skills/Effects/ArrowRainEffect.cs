@@ -51,6 +51,17 @@ namespace HappyShoot.Domain.Skills.Effects
 
             float effectiveRadius = Radius * context.AreaMultiplier;
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
+            int totalArrows = ArrowCount;
+
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+                if (context.ActiveRune.ExtraProjectiles > 0)
+                {
+                    totalArrows += (int)(ArrowCount * 0.25f * context.ActiveRune.ExtraProjectiles);
+                }
+            }
 
             for (int t = 0; t < targetPositions.Count; t++)
             {
@@ -58,7 +69,7 @@ namespace HappyShoot.Domain.Skills.Effects
 
                 // Play Audio & Publish event with center, radius, duration, count, and damage per arrow
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot, volume: 0.85f));
-                context.EventBus?.Publish(new ArrowRainExecutedEvent(center, effectiveRadius, Duration, ArrowCount, effectiveDamage));
+                context.EventBus?.Publish(new ArrowRainExecutedEvent(center, effectiveRadius, Duration, totalArrows, effectiveDamage));
             }
         }
     }

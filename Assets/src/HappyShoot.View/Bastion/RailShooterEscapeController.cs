@@ -98,6 +98,7 @@ namespace HappyShoot.View.Bastion
             {
                 if (_companionManager.WarriorView != null) _companionManager.WarriorView.IsMountedOnCarriage = locked;
                 if (_companionManager.RangerView != null) _companionManager.RangerView.IsMountedOnCarriage = locked;
+                if (_companionManager.WizardView != null) _companionManager.WizardView.IsMountedOnCarriage = locked;
             }
         }
 

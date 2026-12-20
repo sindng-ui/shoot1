@@ -82,14 +82,23 @@ namespace HappyShoot.Domain.Skills.Effects
 
             float effectiveRadius = OrbitRadius * context.AreaMultiplier;
             float damage = BaseDamage * (context.BaseDamage / 10f);
-            float step = (float)(Math.PI * 2.0 / BladeCount);
+            int effectiveBlades = BladeCount;
+
+            if (context.ActiveRune.IsActive)
+            {
+                damage = context.ActiveRune.ApplyDamage(damage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+                effectiveBlades = Math.Max(1, BladeCount + context.ActiveRune.ExtraProjectiles);
+            }
+
+            float step = (float)(Math.PI * 2.0 / effectiveBlades);
             float bladeHitRadius = 0.65f; // Localized blade contact circle
             const float HitDebounce = 0.22f; // Minimum delay between hits from the same blade sweep
 
             bool hitAny = false;
 
             // 3. Query hit ONLY at each individual blade's current position
-            for (int b = 0; b < BladeCount; b++)
+            for (int b = 0; b < effectiveBlades; b++)
             {
                 float bladeAngle = _currentAngle + b * step;
                 float bx = context.CasterPosition.X + (float)Math.Cos(bladeAngle) * effectiveRadius;
@@ -103,8 +112,9 @@ namespace HappyShoot.Domain.Skills.Effects
                     {
                         if (!_monsterHitTimers.TryGetValue(monster.Id, out float timer) || timer <= 0f)
                         {
-                            var (hitDmg, isCrit) = context.RollDamage(damage);
-                            monster.TakeDamage(hitDmg, isCrit);
+                            CombatHitResolver.ResolveHit(
+                                context.CasterEntity, monster, damage, DamageType.Default,
+                                bladePos, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "orbital");
                             _monsterHitTimers[monster.Id] = HitDebounce;
                             hitAny = true;
                         }

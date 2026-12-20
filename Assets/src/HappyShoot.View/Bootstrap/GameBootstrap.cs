@@ -251,10 +251,14 @@ namespace HappyShoot.View.Bootstrap
             var timelineGo = new GameObject("WaveTimeline");
             timelineGo.AddComponent<WaveTimelineView>();
 
-            // 5. Setup Evolution Manager & Reward Manager & Magic Forge
+            // 5. Setup Unified Save Manager (Schema v2 + Legacy Auto-Migration), Evolution, Reward & Magic Forge
+            var unifiedStorage = new Save.FileUnifiedSaveStorage();
+            var unifiedSaveManager = new HappyShoot.Domain.Save.UnifiedSaveManager(unifiedStorage);
+            Save.FileUnifiedSaveStorage.MigrateLegacyPlayerPrefsIfNeeded(unifiedSaveManager);
+
             var forgeStorage = new HappyShoot.View.Forge.JsonForgeStorage();
-            var forgeData = forgeStorage.Load();
-            var runeManager = new HappyShoot.Domain.Forge.RuneManager(forgeData, () => forgeStorage.Save(forgeData));
+            var forgeData = unifiedSaveManager.Data.Forge;
+            var runeManager = new HappyShoot.Domain.Forge.RuneManager(forgeData, unifiedSaveManager.CreateForgeSaveCallback());
             HappyShoot.Domain.Forge.RuneRegistry.RegisterAll(runeManager);
 
             var evolutionManager = new SkillEvolutionManager(playerView.EventBus);
@@ -277,7 +281,6 @@ namespace HappyShoot.View.Bootstrap
             var levelSystem = new LevelSystem(playerView.EventBus, 1, expCfg);
             gemManagerView.DomainManager.Config = expCfg;
             spawnerView.SetLevelSystem(levelSystem);
-            levelUiView.Initialize(playerView, levelSystem, rewardManager);
 
             // Connect gem magnet collection to level system & audio feedback
             gemManagerView.DomainManager.OnExpCollected += (exp) =>
@@ -290,12 +293,17 @@ namespace HappyShoot.View.Bootstrap
             var evoPopupView = evoPopupGo.AddComponent<EvolutionPopupView>();
             evoPopupView.Initialize(playerView.EventBus);
 
-            // 6. Setup Game Session, Meta Skill Tree & InGame HUD / Pause / GameOver UI
-            var skillTreeStorage = new JsonSkillTreeStorage();
-            var skillTreeManager = new SkillTreeManager(skillTreeStorage);
+            // 6. Setup Game Session, Meta Skill Tree, Expedition Meta Shop & InGame HUD / Pause / GameOver UI
+            var skillTreeManager = new SkillTreeManager(unifiedSaveManager.CreateSkillTreeStorageAdapter());
             SkillTreeRegistry.RegisterAll(skillTreeManager);
 
-            // Apply permanent skill tree upgrades to player starting stats
+            var metaShopManager = new HappyShoot.Domain.Meta.MetaShopManager(unifiedSaveManager.CreateMetaShopStorageAdapter());
+            var metaShopGo = new GameObject("MetaShopUI");
+            var metaShopUiView = metaShopGo.AddComponent<Shop.MetaShopUiView>();
+            metaShopUiView.Initialize(metaShopManager);
+
+            // Apply permanent meta + skill tree upgrades to initial player preview stats
+            playerView.Entity.Stats = HappyShoot.Domain.Meta.MetaUpgradeApplier.ApplyUpgrades(playerView.Entity.Stats, metaShopManager.SaveData);
             playerView.Entity.Stats = SkillTreeApplier.ApplyStats(playerView.Entity.Stats, skillTreeManager, _selectedClass);
             playerView.Entity.ProgressionFlags = SkillTreeApplier.BuildFlags(skillTreeManager, _selectedClass);
 
@@ -313,6 +321,8 @@ namespace HappyShoot.View.Bootstrap
             skillTreeUiView.Initialize(skillTreeManager);
 
             _gameSession = new GameSessionEntity(playerView.EventBus);
+            levelUiView.Initialize(playerView, levelSystem, rewardManager, _gameSession);
+            rewardManager.OnBonusGoldGranted = gold => _gameSession.AddGold(gold);
             // Session transitions to GameState.Playing inside CharacterSelectUiView start callback (not on Title menu)
 
             var settingsGo = new GameObject("SettingsDialogUI");
@@ -375,7 +385,7 @@ namespace HappyShoot.View.Bootstrap
 
             var gameOverGo = new GameObject("GameOverUI");
             var gameOverView = gameOverGo.AddComponent<GameOverResultUiView>();
-            gameOverView.Initialize(_gameSession, playerView.EventBus, null, null, skillTreeManager, skillTreeUiView, gemCounterView);
+            gameOverView.Initialize(_gameSession, playerView.EventBus, metaShopManager, metaShopUiView, skillTreeManager, skillTreeUiView, gemCounterView);
 
             // 6.5. Exclusive Stage Victory UI & Celebratory Companion Unlock Popup
             var unlockPopupGo = new GameObject("CompanionUnlockUI");
@@ -384,21 +394,30 @@ namespace HappyShoot.View.Bootstrap
 
             var victoryGo = new GameObject("StageVictoryUI");
             var victoryView = victoryGo.AddComponent<UI.StageVictoryUiView>();
-            victoryView.Initialize(_gameSession, null, skillTreeManager, skillTreeUiView, gemCounterView, hudGo.transform, unlockPopupView);
+            victoryView.Initialize(_gameSession, metaShopManager, skillTreeManager, skillTreeUiView, gemCounterView, hudGo.transform, unlockPopupView);
             spawnerView.SetVictoryUiView(victoryView);
             spawnerView.SetSkillTreeManager(skillTreeManager);
 
-            // 6.8. AI Companion Manager (Escort & Combat Support)
+            // 6.8. AI Companion Manager & 3-Hero Real-Time Party Switch Controller
             var companionGo = new GameObject("CompanionManager");
             var companionManager = companionGo.AddComponent<CompanionManagerView>();
             companionManager.Initialize(playerView, spawnerView, projManagerView, playerView.EventBus, skillTreeManager);
 
-            // 6.8.1 Companion Tactics HUD Toggle Button (Assault vs DefendCore & 'T' Key)
+            var partySwitchGo = new GameObject("PartySwitchController");
+            var partySwitchCtrl = partySwitchGo.AddComponent<Player.PartySwitchController>();
+            partySwitchCtrl.Initialize(playerView, companionManager, spawnerView, projManagerView, soundView, hudView, playerView.EventBus);
+            companionManager.OnCompanionsChanged += partySwitchCtrl.SyncUnlockFromCompanions;
+
+            // 6.8.1 Companion Tactics Button & 3-Hero Party Portrait HUD
             if (hudCanvas != null)
             {
                 var tacticsBtnGo = new GameObject("CompanionTacticsButton");
                 var tacticsBtnView = tacticsBtnGo.AddComponent<UI.CompanionTacticsButtonView>();
                 tacticsBtnView.Initialize(hudCanvas, companionManager, playerView.EventBus, spawnerView);
+
+                var partyHudGo = new GameObject("PartyHudView");
+                var partyHudView = partyHudGo.AddComponent<UI.PartyHudView>();
+                partyHudView.Initialize(hudCanvas, partySwitchCtrl, playerView.EventBus);
             }
 
             // 6.9. Side-Scrolling Dimension Mode Controller
@@ -445,12 +464,14 @@ namespace HappyShoot.View.Bootstrap
                 CompanionManager = companionManager,
                 RuneManager = runeManager,
                 ForgeStorage = forgeStorage,
-                GameSession = _gameSession
+                GameSession = _gameSession,
+                MetaShopManager = metaShopManager,
+                UnifiedSaveManager = unifiedSaveManager
             });
             skillTuningView.Hide();
 #endif
 
-            // 8. Wizard-Only Main Menu (Game Start & Magic Forge entry)
+            // 8. 3-Hero Expedition Main Menu (Game Start, Magic Forge, Shared Meta Shop & Skill Tree)
             var forgeGo = new GameObject("MagicForgeUI");
             var magicForgeView = forgeGo.AddComponent<HappyShoot.View.Forge.MagicForgeUiView>();
             magicForgeView.Initialize(runeManager, skillTreeManager, forgeStorage);
@@ -461,28 +482,37 @@ namespace HappyShoot.View.Bootstrap
             charSelectView.SetSkillTreeUiView(skillTreeUiView);
             charSelectView.SetSkillTreeManager(skillTreeManager);
             charSelectView.SetMagicForgeCallback(() => magicForgeView.Show());
+            charSelectView.SetMetaShopCallback(() =>
+            {
+                unifiedSaveManager.SyncSkillTreeGoldToMeta();
+                metaShopUiView.ShowShop();
+            });
+            charSelectView.SetSelectedStartingLeader(unifiedSaveManager.GetSelectedStartingClass());
 
             charSelectView.Initialize((selectedClass, isDevMode, isSkillTestMode, startPhase, startSkillId) =>
             {
-                // Always force Wizard class (Wizard-Only mode) with selected starting magic skill
-                _selectedClass = CharacterClassType.Wizard;
-                playerView.SetClassType(CharacterClassType.Wizard, startSkillId);
-                soundView.BindPlayer(playerView.Entity);
-                companionManager.RebindOwner(playerView.Entity);
-                _gameSession.StartGame();
+                _selectedClass = selectedClass;
+                unifiedSaveManager.SetStartingPreferences(selectedClass, startSkillId);
 
-                // Re-apply wizard skill tree progression stats and elemental flags
-                playerView.Entity.Stats = HappyShoot.Domain.Progression.SkillTreeApplier.ApplyStats(playerView.Entity.Stats, skillTreeManager, CharacterClassType.Wizard);
-                playerView.Entity.ProgressionFlags = HappyShoot.Domain.Progression.SkillTreeApplier.BuildFlags(skillTreeManager, CharacterClassType.Wizard);
-                hudView.UpdateAllUi(immediate: true);
-                var config = SkillConfigRepository.Instance.GetConfig();
-                foreach (var s in playerView.Entity.Skills)
-                {
-                    SkillLiveApplier.ApplyLive(playerView.Entity, s.Id, config, false);
-                    SkillConfigRepository.Instance.ApplyConfigToSkillLevel(s, s.Level);
-                    SkillRegistryHelper.ApplyRuneToSkill(s, runeManager);
-                }
-                Debug.Log($"[GameBootstrap] Wizard Ready with Starting Skill '{startSkillId}'! (DevMode: {isDevMode}, SkillTest: {isSkillTestMode}, StartPhase: {startPhase})");
+                bool isAct2 = startPhase == 4;
+                var startPos = playerView.Entity != null ? playerView.Entity.Position : HappyShoot.Domain.Spatial.Vector2D.Zero;
+                var party = ExpeditionPartyBuilder.BuildParty(
+                    startPos,
+                    playerView.EventBus,
+                    skillTreeManager,
+                    metaShopManager,
+                    runeManager,
+                    startingLeader: selectedClass,
+                    wizardStartSkillId: startSkillId,
+                    unlockAllForAct2: isAct2);
+
+                rewardManager.OnPassiveApplied = (pId, pDef) => party.SyncSharedPassiveToAll(pId, pDef);
+                rewardManager.OnPartyHealRequested = ratio => party.HealAllMembers(ratio);
+
+                playerView.BindPartyEntity(party.ActiveLeader, isGameStarted: true);
+                partySwitchCtrl.BindParty(party);
+                _gameSession.StartGame();
+                Debug.Log($"[GameBootstrap] 3-Hero Expedition Ready! Leader: {party.ActiveLeaderClass}, WizardSkill: '{startSkillId}', Act2AllUnlocked: {isAct2}");
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if (isDevMode)

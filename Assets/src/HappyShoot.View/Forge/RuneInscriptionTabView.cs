@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Forge;
 using HappyShoot.Domain.Progression;
 
@@ -33,13 +34,30 @@ namespace HappyShoot.View.Forge
         private Transform _equipTargetButtonsRow;
 
         private string _selectedRuneId = "rune_rapid";
-        private readonly List<string> _activeSkills = new List<string> { "fireball", "frost_nova", "chain_lightning" };
+        private CharacterClassType _selectedClass = CharacterClassType.Wizard;
+        private readonly Dictionary<CharacterClassType, Image> _classFilterImages = new Dictionary<CharacterClassType, Image>(3);
+
+        private readonly Dictionary<CharacterClassType, string[]> _classSkills = new Dictionary<CharacterClassType, string[]>
+        {
+            { CharacterClassType.Wizard,  new[] { "fireball", "blizzard", "chain_lightning" } },
+            { CharacterClassType.Warrior, new[] { "slash", "ground_stomp", "whirlwind" } },
+            { CharacterClassType.Ranger,  new[] { "bow", "glaive", "arrow_rain" } }
+        };
+
         private readonly Dictionary<string, string> _skillDisplayNames = new Dictionary<string, string>
         {
             { "fireball", "🔥 화염구" },
-            { "frost_nova", "❄️ 서리 폭발" },
-            { "chain_lightning", "⚡ 연쇄 번개" }
+            { "blizzard", "❄️ 블리자드" },
+            { "chain_lightning", "⚡ 연쇄 번개" },
+            { "slash", "⚔️ 대검 베기" },
+            { "ground_stomp", "🌋 지면 강타" },
+            { "whirlwind", "🌪️ 휠윈드" },
+            { "bow", "🏹 관통 화살" },
+            { "glaive", "🌀 글레이브" },
+            { "arrow_rain", "🌧️ 화살비" }
         };
+
+        private string[] ActiveSkills => _classSkills[_selectedClass];
 
         public void Initialize(RuneManager runeManager, SkillTreeManager walletManager, Action onDataChanged)
         {
@@ -62,8 +80,14 @@ namespace HappyShoot.View.Forge
                 rootRt.sizeDelta = Vector2.zero;
             }
 
-            // ── Top: Equipped Skill Slots (Y: 250) ──
-            var slotsSection = CreatePanel(transform, "SlotsSection", new Vector2(0f, 250f), new Vector2(1520f, 110f));
+            // ── Top: Class Filter Bar (Y: 312) + Equipped Skill Slots (Y: 238) ──
+            var filterRow = CreatePanel(transform, "ClassFilterRow", new Vector2(0f, 312f), new Vector2(1520f, 40f));
+            filterRow.GetComponent<Image>().color = Color.clear;
+            CreateClassFilterButton(filterRow.transform, CharacterClassType.Wizard, "🧙 마법사 무기", -240f);
+            CreateClassFilterButton(filterRow.transform, CharacterClassType.Warrior, "🛡️ 전사 무기", 0f);
+            CreateClassFilterButton(filterRow.transform, CharacterClassType.Ranger, "🏹 궁수 무기", 240f);
+
+            var slotsSection = CreatePanel(transform, "SlotsSection", new Vector2(0f, 236f), new Vector2(1520f, 102f));
             _slotContainer = slotsSection.transform;
 
             // ── Middle-Left: Rune Catalog Grid (X: -330, Y: -65) ──
@@ -99,14 +123,36 @@ namespace HappyShoot.View.Forge
             _actionButtonText = CreateText(actionBtnGo.transform, "BtnText", "강화하기", 18, FontStyle.Bold,
                 Vector2.zero, new Vector2(560f, 56f), Color.white);
 
-            // Equip to Skill Slot buttons row
+            // Equip to Skill Slot buttons row (rebuilt dynamically when class tab changes)
             var equipRow = CreatePanel(detailGo.transform, "EquipRow", new Vector2(0f, -150f), new Vector2(560f, 44f));
             _equipTargetButtonsRow = equipRow.transform;
             equipRow.GetComponent<Image>().color = Color.clear;
+        }
 
-            for (int i = 0; i < _activeSkills.Count; i++)
+        private void CreateClassFilterButton(Transform parent, CharacterClassType classType, string label, float x)
+        {
+            var go = CreateButton(parent, $"Class_{classType}", new Vector2(x, 0f), new Vector2(220f, 36f), new Color(0.18f, 0.22f, 0.34f, 1f));
+            go.GetComponent<Button>().onClick.AddListener(() =>
             {
-                string sId = _activeSkills[i];
+                _selectedClass = classType;
+                Refresh();
+            });
+            CreateText(go.transform, "Label", label, 15, FontStyle.Bold, Vector2.zero, new Vector2(220f, 36f), Color.white);
+            _classFilterImages[classType] = go.GetComponent<Image>();
+        }
+
+        private void RebuildEquipButtons()
+        {
+            if (_equipTargetButtonsRow == null) return;
+            for (int i = _equipTargetButtonsRow.childCount - 1; i >= 0; i--)
+            {
+                Destroy(_equipTargetButtonsRow.GetChild(i).gameObject);
+            }
+
+            var skills = ActiveSkills;
+            for (int i = 0; i < skills.Length; i++)
+            {
+                string sId = skills[i];
                 float x = -190f + i * 190f;
                 var eqBtn = CreateButton(_equipTargetButtonsRow, $"Eq_{sId}", new Vector2(x, 0f), new Vector2(175f, 44f),
                     new Color(0.35f, 0.25f, 0.55f, 1f));
@@ -120,7 +166,15 @@ namespace HappyShoot.View.Forge
         {
             if (_runeManager == null) return;
 
+            foreach (var kvp in _classFilterImages)
+            {
+                kvp.Value.color = kvp.Key == _selectedClass
+                    ? new Color(0.40f, 0.28f, 0.72f, 1f)
+                    : new Color(0.16f, 0.18f, 0.26f, 1f);
+            }
+
             RefreshSlots();
+            RebuildEquipButtons();
             RefreshRuneGrid();
             RefreshDetail();
         }
@@ -132,9 +186,10 @@ namespace HappyShoot.View.Forge
                 Destroy(_slotContainer.GetChild(i).gameObject);
             }
 
-            for (int i = 0; i < _activeSkills.Count; i++)
+            var skills = ActiveSkills;
+            for (int i = 0; i < skills.Length; i++)
             {
-                string skillId = _activeSkills[i];
+                string skillId = skills[i];
                 string runeId = _runeManager.GetEquippedRuneId(skillId);
                 var runeDef = !string.IsNullOrEmpty(runeId) ? _runeManager.GetDefinition(runeId) : null;
                 int level = runeDef != null ? _runeManager.GetLevel(runeId) : 0;
@@ -213,7 +268,7 @@ namespace HappyShoot.View.Forge
                     RuneGrade.Rare => "◆ 희귀",
                     _ => "● 일반"
                 };
-                string subText = isUnlocked ? $"{gradeBadge} │ Lv.{level}" : $"{gradeBadge} │ 🔒 미해금";
+                string subText = isUnlocked ? $"{gradeBadge} │ Lv.{level}/{def.MaxLevel}" : $"{gradeBadge} │ 🔒 미해금";
                 Color subCol = isUnlocked ? new Color(0.9f, 0.9f, 0.9f) : new Color(0.6f, 0.6f, 0.6f);
                 CreateText(cardGo.transform, "Sub", subText, 13, FontStyle.Normal,
                     new Vector2(0f, -20f), new Vector2(185f, 26f), subCol);
@@ -237,25 +292,37 @@ namespace HappyShoot.View.Forge
                 _ => "<color=#77FF88>[일반 룬]</color>"
             };
 
-            _detailTitleText.text = $"{gradeBadge} {def.Name} {(isUnlocked ? $"<color=#FFD700>Lv.{level}</color>" : "<color=#888888>(잠김)</color>")}";
+            _detailTitleText.text = $"{gradeBadge} {def.Name} {(isUnlocked ? $"<color=#FFD700>Lv.{level}/{def.MaxLevel}</color>" : "<color=#888888>(잠김)</color>")}";
             _detailDescText.text = def.Description;
 
             if (isUnlocked)
             {
+                bool isMax = level >= def.MaxLevel;
                 var curMods = def.CalculateModifiers(level);
-                var nextMods = def.CalculateModifiers(level + 1);
-                _detailStatsText.text = $"현재: 쿨감 {(1f - curMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(curMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}%\n" +
-                                        $"다음: 쿨감 {(1f - nextMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(nextMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}%";
-
-                int cost = def.GetUpgradeCost(level);
-                string gemBadge = def.PrimaryGem switch
+                if (isMax)
                 {
-                    GemType.Ruby => $"<color=#FF5555>◆ 루비 {cost}개</color>",
-                    GemType.Emerald => $"<color=#44FF77>◆ 에메랄드 {cost}개</color>",
-                    _ => $"<color=#D477FF>◆ 아메시스트 {cost}개</color>"
-                };
-                _detailCostText.text = $"강화 비용: {gemBadge}";
-                _actionButtonText.text = $"🔨 Lv.{level + 1} 강화하기";
+                    _detailStatsText.text = $"최대 강화: 쿨감 {(1f - curMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(curMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}% │ 범위 {(curMods.AreaMultiplier - 1f) * 100f:+0.#;-0.#;0}%";
+                    _detailCostText.text = "<color=#66FF88>★ 최대 레벨 도달 (MAX)</color>";
+                    _actionButtonText.text = "★ 최대 강화 완료 (MAX)";
+                    _actionButton.interactable = false;
+                }
+                else
+                {
+                    var nextMods = def.CalculateModifiers(level + 1);
+                    _detailStatsText.text = $"현재: 쿨감 {(1f - curMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(curMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}% │ 범위 {(curMods.AreaMultiplier - 1f) * 100f:+0.#;-0.#;0}%\n" +
+                                            $"다음: 쿨감 {(1f - nextMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(nextMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}% │ 범위 {(nextMods.AreaMultiplier - 1f) * 100f:+0.#;-0.#;0}%";
+
+                    int cost = def.GetUpgradeCost(level);
+                    string gemBadge = def.PrimaryGem switch
+                    {
+                        GemType.Ruby => $"<color=#FF5555>◆ 루비 {cost}개</color>",
+                        GemType.Emerald => $"<color=#44FF77>◆ 에메랄드 {cost}개</color>",
+                        _ => $"<color=#D477FF>◆ 아메시스트 {cost}개</color>"
+                    };
+                    _detailCostText.text = $"강화 비용: {gemBadge}";
+                    _actionButtonText.text = $"🔨 Lv.{level + 1} 강화하기";
+                    _actionButton.interactable = true;
+                }
                 _equipTargetButtonsRow.gameObject.SetActive(true);
             }
             else
@@ -267,6 +334,7 @@ namespace HappyShoot.View.Forge
                 if (def.UnlockAmethystCost > 0) costStr += $"<color=#D477FF>◆ 아메시스트 {def.UnlockAmethystCost}개</color> ";
                 _detailCostText.text = $"해금 비용: {costStr}";
                 _actionButtonText.text = "🔓 룬 해금하기";
+                _actionButton.interactable = true;
                 _equipTargetButtonsRow.gameObject.SetActive(false);
             }
         }

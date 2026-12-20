@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Leveling;
+using HappyShoot.Domain.Session;
 using HappyShoot.View.Player;
 using HappyShoot.View.Utils;
 
@@ -24,19 +25,31 @@ namespace HappyShoot.View.UI
 
         private LevelSystem _levelSystem;
         private SkillRewardManager _rewardManager;
+        private GameSessionEntity _gameSession;
         private List<SkillRewardOption> _currentOptions;
         private readonly List<GameObject> _cardObjects = new List<GameObject>(3);
+        private readonly HashSet<string> _rerollExcludeBuffer = new HashSet<string>();
         private CanvasScaler _scaler;
         private GameObject _headerGo;
+        private Button _rerollButton;
+        private Text _rerollButtonText;
+        private int _rerollCountThisPopup;
+        private const int MaxRerollsPerPopup = 3;
+        private const int BaseRerollGoldCost = 50;
 
         public LevelSystem LevelSystem => _levelSystem;
         public SkillRewardManager RewardManager => _rewardManager;
 
-        public void Initialize(PlayerView playerView, LevelSystem levelSystem, SkillRewardManager rewardManager)
+        public void Initialize(
+            PlayerView playerView,
+            LevelSystem levelSystem,
+            SkillRewardManager rewardManager,
+            GameSessionEntity gameSession = null)
         {
             _playerView = playerView;
             _levelSystem = levelSystem;
             _rewardManager = rewardManager;
+            _gameSession = gameSession;
 
             if (_levelSystem != null)
             {
@@ -77,12 +90,14 @@ namespace HappyShoot.View.UI
             if (SideScroll.SideScrollModeController.Instance != null && SideScroll.SideScrollModeController.Instance.IsActive)
                 return;
 
+            _rerollCountThisPopup = 0;
             _currentOptions = _rewardManager.RollRewards(_playerView.Entity, count: 3);
             if (_currentOptions == null || _currentOptions.Count == 0)
                 return;
 
             EnsureUiElements();
             PopulateCards();
+            RefreshRerollButton();
 
             if (_panelRoot != null)
             {
@@ -282,6 +297,7 @@ namespace HappyShoot.View.UI
                 case RewardCategory.UpgradeActiveSkill: return new Color(0.14f, 0.26f, 0.24f, 0.95f);
                 case RewardCategory.NewPassive:
                 case RewardCategory.UpgradePassive: return new Color(0.25f, 0.22f, 0.12f, 0.95f);
+                case RewardCategory.ConsumableBonus: return new Color(0.18f, 0.28f, 0.16f, 0.95f);
                 default: return new Color(0.18f, 0.18f, 0.22f, 0.95f);
             }
         }
@@ -295,6 +311,7 @@ namespace HappyShoot.View.UI
                 case RewardCategory.UpgradeActiveSkill: return new Color(0.4f, 1f, 0.6f, 1f);
                 case RewardCategory.NewPassive:
                 case RewardCategory.UpgradePassive: return new Color(1f, 0.85f, 0.3f, 1f);
+                case RewardCategory.ConsumableBonus: return new Color(0.55f, 1f, 0.55f, 1f);
                 default: return Color.white;
             }
         }
@@ -308,6 +325,7 @@ namespace HappyShoot.View.UI
                 case RewardCategory.UpgradeActiveSkill: return $"[ 무기 강화 Lv.{opt.CurrentLevel + 1} ]";
                 case RewardCategory.NewPassive: return "[ 신규 패시브 획득 ]";
                 case RewardCategory.UpgradePassive: return $"[ 패시브 강화 Lv.{opt.CurrentLevel + 1} ]";
+                case RewardCategory.ConsumableBonus: return "[ ★ 원정대 특별 보급 ]";
                 default: return "[ 능력 강화 ]";
             }
         }
@@ -386,7 +404,86 @@ namespace HappyShoot.View.UI
             hlg.childForceExpandHeight = false;
 
             _cardsContainer = containerGo.transform;
+
+            // In-Run Gold Reroll Button (Bottom Center)
+            var rerollGo = new GameObject("RerollButton");
+            rerollGo.transform.SetParent(_panelRoot.transform, false);
+            var rRt = rerollGo.AddComponent<RectTransform>();
+            rRt.anchorMin = new Vector2(0.5f, 0f);
+            rRt.anchorMax = new Vector2(0.5f, 0f);
+            rRt.pivot = new Vector2(0.5f, 0f);
+            rRt.anchoredPosition = new Vector2(0f, 36f);
+            rRt.sizeDelta = new Vector2(340f, 52f);
+            var rImg = rerollGo.AddComponent<Image>();
+            rImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
+            rImg.color = new Color(0.62f, 0.42f, 0.12f, 0.98f);
+            var rOutline = rerollGo.AddComponent<Outline>();
+            rOutline.effectColor = new Color(1f, 0.85f, 0.25f, 0.9f);
+            rOutline.effectDistance = new Vector2(2f, -2f);
+            _rerollButton = rerollGo.AddComponent<Button>();
+            _rerollButton.targetGraphic = rImg;
+            _rerollButton.onClick.AddListener(TryRerollOptions);
+            _rerollButtonText = CreateTextChild(rerollGo.transform, "🎲 카드 리롤 (50 G) [R]", 18, Color.white, FontHelper.GetKoreanFont());
+
             ApplyUiScale();
+        }
+
+        private int GetCurrentRerollCost() => BaseRerollGoldCost * (_rerollCountThisPopup + 1);
+
+        private void RefreshRerollButton()
+        {
+            if (_rerollButton == null || _rerollButtonText == null) return;
+            if (_gameSession == null)
+            {
+                _rerollButton.gameObject.SetActive(false);
+                return;
+            }
+
+            _rerollButton.gameObject.SetActive(true);
+            int cost = GetCurrentRerollCost();
+            int remaining = MaxRerollsPerPopup - _rerollCountThisPopup;
+            bool canAfford = remaining > 0 && _gameSession.GoldEarned >= cost;
+
+            _rerollButton.interactable = canAfford;
+            if (remaining <= 0)
+            {
+                _rerollButtonText.text = "🎲 리롤 횟수 소진 (0/3)";
+                _rerollButtonText.color = new Color(0.65f, 0.65f, 0.65f);
+            }
+            else
+            {
+                _rerollButtonText.text = canAfford
+                    ? $"🎲 카드 리롤 ({cost} G | 보유 {_gameSession.GoldEarned} G) [R]"
+                    : $"💰 골드 부족 ({cost} G 필요 | 보유 {_gameSession.GoldEarned} G)";
+                _rerollButtonText.color = canAfford ? Color.white : new Color(0.85f, 0.55f, 0.55f);
+            }
+        }
+
+        public void TryRerollOptions()
+        {
+            if (_gameSession == null || _rewardManager == null || _playerView?.Entity == null) return;
+            if (_rerollCountThisPopup >= MaxRerollsPerPopup) return;
+
+            int cost = GetCurrentRerollCost();
+            if (!_gameSession.TrySpendGold(cost)) return;
+
+            _rerollExcludeBuffer.Clear();
+            if (_currentOptions != null)
+            {
+                for (int i = 0; i < _currentOptions.Count; i++)
+                {
+                    if (_currentOptions[i].Category != RewardCategory.EvolveSkill)
+                    {
+                        _rerollExcludeBuffer.Add(_currentOptions[i].Id);
+                    }
+                }
+            }
+
+            _rerollCountThisPopup++;
+            _currentOptions = _rewardManager.RollRewards(_playerView.Entity, count: 3, excludeIds: _rerollExcludeBuffer);
+            PopulateCards();
+            RefreshRerollButton();
+            _playerView.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.UiClick, 0.85f));
         }
 
         /// <summary>
@@ -431,6 +528,7 @@ namespace HappyShoot.View.UI
                 if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) key1 = true;
                 if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) key2 = true;
                 if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) key3 = true;
+                if (kb.rKey.wasPressedThisFrame) TryRerollOptions();
             }
 
             // 2. Legacy Input Fallback

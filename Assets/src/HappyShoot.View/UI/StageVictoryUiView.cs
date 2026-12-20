@@ -91,11 +91,17 @@ namespace HappyShoot.View.UI
                 if (_goldEarnedText != null)
                     _goldEarnedText.text = $"💰 획득한 전리품 골드: +{_gameSession.GoldEarned} G";
 
-                // Settle gold into permanent shop and SkillTree storage
+                // Settle gold into permanent unified wallet (avoid double-counting when SkillTree & MetaShop share UnifiedSaveManager)
                 if (_gameSession.GoldEarned > 0)
                 {
-                    if (_shopManager != null) _shopManager.AddGold(_gameSession.GoldEarned);
-                    if (_skillTreeManager != null) _skillTreeManager.AddGold(_gameSession.GoldEarned);
+                    if (_skillTreeManager != null)
+                    {
+                        _skillTreeManager.AddGold(_gameSession.GoldEarned);
+                    }
+                    else if (_shopManager != null)
+                    {
+                        _shopManager.AddGold(_gameSession.GoldEarned);
+                    }
                 }
 
                 // Settle gems into permanent SkillTree storage

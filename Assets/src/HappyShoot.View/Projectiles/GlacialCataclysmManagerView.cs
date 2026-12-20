@@ -603,15 +603,18 @@ namespace HappyShoot.View.Projectiles
             float splashRadius = 2.6f;
             int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(impact2D, splashRadius, _queryBuffer);
 
+            var caster = _playerView?.Entity;
+            var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "glacial_cataclysm");
             for (int i = 0; i < count; i++)
             {
                 var monster = _queryBuffer[i];
                 if (monster != null && monster.IsActive && !monster.IsDead)
                 {
                     // 100% Deep Freeze for 1.5 seconds!
-                    monster.ApplyChill(duration: 1.5f, slowFactor: 0.0f);
-                    var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(zone.GiantSpikeDamage) : (zone.GiantSpikeDamage, true);
-                    monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                    monster.ApplyFreeze(1.5f);
+                    HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
+                        caster, monster, zone.GiantSpikeDamage, DamageType.Ice,
+                        impact2D, _spawnerView.MonsterGrid, _eventBus, rune, "glacial_cataclysm");
                 }
             }
         }
@@ -628,6 +631,8 @@ namespace HappyShoot.View.Projectiles
             float invRx = 1f / rx;
             float invRy = 1f / ry;
 
+            var caster = _playerView?.Entity;
+            var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "glacial_cataclysm");
             for (int i = 0; i < hitCount; i++)
             {
                 var monster = _queryBuffer[i];
@@ -641,8 +646,9 @@ namespace HappyShoot.View.Projectiles
                     if ((normX * normX + normY * normY) <= 1.0f)
                     {
                         monster.ApplyChill(zone.ChillDuration, zone.SlowFactor);
-                        var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(zone.DamagePerTick) : (zone.DamagePerTick, false);
-                        monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                        HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
+                            caster, monster, zone.DamagePerTick, DamageType.Ice,
+                            center2D, _spawnerView.MonsterGrid, _eventBus, rune, "glacial_cataclysm");
                     }
                 }
             }
@@ -662,14 +668,17 @@ namespace HappyShoot.View.Projectiles
             Vector2D center2D = new Vector2D(zone.Center.x, zone.Center.y);
             int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(center2D, zone.Radius * 1.15f, _queryBuffer);
 
+            var caster = _playerView?.Entity;
+            var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "glacial_cataclysm");
             for (int i = 0; i < count; i++)
             {
                 var monster = _queryBuffer[i];
                 if (monster != null && monster.IsActive && !monster.IsDead)
                 {
-                    monster.ApplyChill(duration: 2.5f, slowFactor: 0.20f);
-                    var (hitDmg, isCrit) = _playerView != null ? _playerView.Entity.RollDamage(zone.ShatterDamage) : (zone.ShatterDamage, true);
-                    monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                    monster.ApplyChill(duration: 2.5f, slowFactor: 0.40f);
+                    HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
+                        caster, monster, zone.ShatterDamage, DamageType.Ice,
+                        center2D, _spawnerView.MonsterGrid, _eventBus, rune, "glacial_cataclysm");
                 }
             }
         }

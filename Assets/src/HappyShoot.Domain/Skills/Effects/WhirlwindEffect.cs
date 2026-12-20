@@ -40,6 +40,13 @@ namespace HappyShoot.Domain.Skills.Effects
 
             float effectiveRadius = Radius * context.AreaMultiplier;
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
+
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+            }
+
             Vector2D center = context.CasterPosition;
 
             // Audio & Event
@@ -52,8 +59,9 @@ namespace HappyShoot.Domain.Skills.Effects
             {
                 if (_hitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
-                    var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                    monster.TakeDamage(hitDmg, isCrit);
+                    CombatHitResolver.ResolveHit(
+                        context.CasterEntity, monster, effectiveDamage, DamageType.Default,
+                        center, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "whirlwind");
                 }
             }
         }

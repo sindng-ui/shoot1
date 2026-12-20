@@ -13,7 +13,8 @@ namespace HappyShoot.Domain.Leveling
         UpgradeActiveSkill,
         NewPassive,
         UpgradePassive,
-        EvolveSkill
+        EvolveSkill,
+        ConsumableBonus
     }
 
     public class SkillRewardOption
@@ -59,14 +60,22 @@ namespace HappyShoot.Domain.Leveling
         public string Description { get; }
         public int MaxLevel { get; }
         public Action<PlayerEntity, int> ApplyLevel { get; }
+        public string[] SynergySkillIds { get; }
 
-        public PassiveDefinition(string id, string title, string description, int maxLevel, Action<PlayerEntity, int> applyLevel)
+        public PassiveDefinition(
+            string id,
+            string title,
+            string description,
+            int maxLevel,
+            Action<PlayerEntity, int> applyLevel,
+            string[] synergySkillIds = null)
         {
             Id = id;
             Title = title;
             Description = description;
             MaxLevel = maxLevel;
             ApplyLevel = applyLevel;
+            SynergySkillIds = synergySkillIds ?? Array.Empty<string>();
         }
     }
 
@@ -89,6 +98,10 @@ namespace HappyShoot.Domain.Leveling
         public IReadOnlyDictionary<string, PassiveDefinition> AllPassives => _allPassives;
         public SkillEvolutionManager EvolutionManager => _evolutionManager;
         public Action<ISkill, int> SkillLevelHook { get; set; }
+        public Action<string, PassiveDefinition> OnPassiveApplied { get; set; }
+        public Action<int> OnBonusGoldGranted { get; set; }
+        public Action<float> OnPartyHealRequested { get; set; }
+        public int MaxPassiveSlots { get; set; } = 6;
 
         public SkillRewardManager(SkillEvolutionManager evolutionManager = null, int? seed = null)
         {
@@ -101,9 +114,15 @@ namespace HappyShoot.Domain.Leveling
             _allSkills[id] = (title, description, factory, allowedClasses);
         }
 
-        public void RegisterPassive(string id, string title, string description, int maxLevel, Action<PlayerEntity, int> applyLevel)
+        public void RegisterPassive(
+            string id,
+            string title,
+            string description,
+            int maxLevel,
+            Action<PlayerEntity, int> applyLevel,
+            string[] synergySkillIds = null)
         {
-            _allPassives[id] = new PassiveDefinition(id, title, description, maxLevel, applyLevel);
+            _allPassives[id] = new PassiveDefinition(id, title, description, maxLevel, applyLevel, synergySkillIds);
         }
 
         /// <summary>
@@ -172,8 +191,10 @@ namespace HappyShoot.Domain.Leveling
         /// <summary>
         /// Rolls a list of reward options (usually 3) for the player upon leveling up.
         /// Evolutions are prioritized first if conditions are met.
+        /// Enforces MaxPassiveSlots cap, applies 2.5x evolution-synergy weighting,
+        /// supports excludeIds for gold rerolls, and provides max-build fallback bonuses.
         /// </summary>
-        public List<SkillRewardOption> RollRewards(PlayerEntity player, int count = 3)
+        public List<SkillRewardOption> RollRewards(PlayerEntity player, int count = 3, ICollection<string> excludeIds = null)
         {
             if (player == null) throw new ArgumentNullException(nameof(player));
             _totalRollCount++;
@@ -204,7 +225,7 @@ namespace HappyShoot.Domain.Leveling
                 return result.Take(count).ToList();
             }
 
-            var pool = new List<SkillRewardOption>();
+            var weightedPool = new List<(SkillRewardOption option, float weight)>();
 
             // 2. Evaluate active skills with Class Restrictions
             foreach (var kvp in _allSkills)
@@ -212,7 +233,6 @@ namespace HappyShoot.Domain.Leveling
                 string skillId = kvp.Key;
                 var info = kvp.Value;
 
-                // Filter out skills not allowed for this player's class
                 if (info.allowedClasses != null && info.allowedClasses.Length > 0)
                 {
                     if (!info.allowedClasses.Contains(player.ClassType))
@@ -224,13 +244,12 @@ namespace HappyShoot.Domain.Leveling
                 var existingSkill = player.Skills.FirstOrDefault(s => s.Id == skillId);
                 if (existingSkill == null)
                 {
-                    // Exclude base skills that have already evolved into ultimate weapons
                     if (_evolutionManager != null && _evolutionManager.IsBaseSkillEvolved(player, skillId))
                     {
                         continue;
                     }
 
-                    pool.Add(new SkillRewardOption(
+                    weightedPool.Add((new SkillRewardOption(
                         id: skillId,
                         title: $"🗡️ {info.title}",
                         description: info.description,
@@ -238,11 +257,11 @@ namespace HappyShoot.Domain.Leveling
                         currentLevel: 0,
                         nextLevel: 1,
                         skillFactory: info.factory
-                    ));
+                    ), 1.3f));
                 }
                 else if (!existingSkill.IsMaxLevel)
                 {
-                    pool.Add(new SkillRewardOption(
+                    weightedPool.Add((new SkillRewardOption(
                         id: skillId,
                         title: $"🗡️ {info.title} (Lv.{existingSkill.Level + 1})",
                         description: $"{info.title}의 위력과 성능을 Lv.{existingSkill.Level + 1}(으)로 강화합니다.",
@@ -254,11 +273,12 @@ namespace HappyShoot.Domain.Leveling
                             existingSkill.LevelUp();
                             SkillLevelHook?.Invoke(existingSkill, existingSkill.Level);
                         }
-                    ));
+                    ), 1.4f));
                 }
             }
 
-            // 3. Evaluate passives
+            // 3. Evaluate passives (enforce MaxPassiveSlots cap + 2.5x evolution synergy weighting)
+            bool hasPassiveSlotRoom = player.PassiveLevels.Count < MaxPassiveSlots;
             foreach (var kvp in _allPassives)
             {
                 string passiveId = kvp.Key;
@@ -267,10 +287,16 @@ namespace HappyShoot.Domain.Leveling
 
                 if (currentLevel == 0)
                 {
-                    pool.Add(new SkillRewardOption(
+                    if (!hasPassiveSlotRoom) continue;
+
+                    bool isHighSynergy = HasHighLevelSynergySkill(player, def);
+                    float weight = isHighSynergy ? 2.5f : 1.0f;
+                    string desc = isHighSynergy ? $"[✨ 진화 재료] {def.Description}" : def.Description;
+
+                    weightedPool.Add((new SkillRewardOption(
                         id: passiveId,
                         title: $"🛡️ {def.Title}",
-                        description: def.Description,
+                        description: desc,
                         category: RewardCategory.NewPassive,
                         currentLevel: 0,
                         nextLevel: 1,
@@ -278,12 +304,13 @@ namespace HappyShoot.Domain.Leveling
                         {
                             int newLv = p.AddOrUpgradePassive(def.Id, def.MaxLevel);
                             def.ApplyLevel(p, newLv);
+                            OnPassiveApplied?.Invoke(def.Id, def);
                         }
-                    ));
+                    ), weight));
                 }
                 else if (currentLevel < def.MaxLevel)
                 {
-                    pool.Add(new SkillRewardOption(
+                    weightedPool.Add((new SkillRewardOption(
                         id: passiveId,
                         title: $"🛡️ {def.Title} (Lv.{currentLevel + 1})",
                         description: $"{def.Description} (현재 효과 강화)",
@@ -294,34 +321,129 @@ namespace HappyShoot.Domain.Leveling
                         {
                             int newLv = p.AddOrUpgradePassive(def.Id, def.MaxLevel);
                             def.ApplyLevel(p, newLv);
+                            OnPassiveApplied?.Invoke(def.Id, def);
                         }
-                    ));
+                    ), 1.15f));
+                }
+            }
+
+            // Apply excludeIds preference for rerolls (only filter when enough alternatives exist)
+            List<(SkillRewardOption option, float weight)> effectivePool = weightedPool;
+            if (excludeIds != null && excludeIds.Count > 0)
+            {
+                var filtered = weightedPool.Where(e => !excludeIds.Contains(e.option.Id)).ToList();
+                if (filtered.Count >= (count - result.Count))
+                {
+                    effectivePool = filtered;
                 }
             }
 
             // 4. Guarantee at least 1 Active Skill in the first 3 rolls (or when player has few skills)
             bool isEarlyRoll = _totalRollCount <= 3 || player.Skills.Count <= 1;
-            var activeOptions = pool.Where(o => o.Category == RewardCategory.NewActiveSkill || o.Category == RewardCategory.UpgradeActiveSkill).ToList();
-            var passiveOptions = pool.Where(o => o.Category == RewardCategory.NewPassive || o.Category == RewardCategory.UpgradePassive).ToList();
+            var activeEntries = effectivePool.Where(o => o.option.Category == RewardCategory.NewActiveSkill || o.option.Category == RewardCategory.UpgradeActiveSkill).ToList();
 
-            if (isEarlyRoll && activeOptions.Count > 0 && !result.Any(r => r.Category == RewardCategory.NewActiveSkill || r.Category == RewardCategory.UpgradeActiveSkill))
+            if (isEarlyRoll && activeEntries.Count > 0 && !result.Any(r => r.Category == RewardCategory.NewActiveSkill || r.Category == RewardCategory.UpgradeActiveSkill))
             {
-                // Force pick at least one random active skill
-                int pickIdx = _random.Next(activeOptions.Count);
-                var guaranteedActive = activeOptions[pickIdx];
-                result.Add(guaranteedActive);
-                activeOptions.RemoveAt(pickIdx);
+                int pickIdx = _random.Next(activeEntries.Count);
+                var picked = activeEntries[pickIdx];
+                result.Add(picked.option);
+                effectivePool.Remove(picked);
             }
 
-            // Pool together remaining candidates and fill up to count
-            var remainingPool = activeOptions.Concat(passiveOptions).OrderBy(_ => _random.Next()).ToList();
-            int needed = count - result.Count;
-            if (needed > 0)
+            // 5. Weighted random sampling without replacement
+            while (result.Count < count && effectivePool.Count > 0)
             {
-                result.AddRange(remainingPool.Take(needed));
+                int pickedIndex = PickWeightedIndex(effectivePool);
+                result.Add(effectivePool[pickedIndex].option);
+                effectivePool.RemoveAt(pickedIndex);
+            }
+
+            // 6. Max-build fallback bonuses when all skills & passives are maxed
+            if (result.Count < count)
+            {
+                AppendFallbackBonuses(result, count);
             }
 
             return result;
+        }
+
+        private bool HasHighLevelSynergySkill(PlayerEntity player, PassiveDefinition def)
+        {
+            if (def.SynergySkillIds != null && def.SynergySkillIds.Length > 0)
+            {
+                for (int i = 0; i < def.SynergySkillIds.Length; i++)
+                {
+                    var s = player.GetSkill(def.SynergySkillIds[i]);
+                    if (s != null && s.Level >= 3) return true;
+                }
+            }
+
+            if (_evolutionManager != null)
+            {
+                for (int i = 0; i < _evolutionManager.Recipes.Count; i++)
+                {
+                    var r = _evolutionManager.Recipes[i];
+                    if (r.RequiredPassiveId == def.Id)
+                    {
+                        var s = player.GetSkill(r.BaseSkillId);
+                        if (s != null && s.Level >= 3) return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private int PickWeightedIndex(List<(SkillRewardOption option, float weight)> entries)
+        {
+            float totalWeight = 0f;
+            for (int i = 0; i < entries.Count; i++) totalWeight += Math.Max(0.01f, entries[i].weight);
+
+            double roll = _random.NextDouble() * totalWeight;
+            float acc = 0f;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                acc += Math.Max(0.01f, entries[i].weight);
+                if (roll <= acc) return i;
+            }
+            return entries.Count - 1;
+        }
+
+        private void AppendFallbackBonuses(List<SkillRewardOption> result, int count)
+        {
+            SkillRewardOption[] fallbacks =
+            {
+                new SkillRewardOption(
+                    "bonus_heal", "❤️ 원정대 응급 회복", "모든 생존 원정대원의 체력을 30% 즉시 회복합니다.",
+                    RewardCategory.ConsumableBonus, 0, 1,
+                    customApplier: p =>
+                    {
+                        if (OnPartyHealRequested != null) OnPartyHealRequested.Invoke(0.30f);
+                        else p.Heal(p.Stats.MaxHealth * 0.30f);
+                    }),
+                new SkillRewardOption(
+                    "bonus_gold", "💰 황금 보급 상자", "즉시 세션 골드 +120 G를 획득합니다.",
+                    RewardCategory.ConsumableBonus, 0, 1,
+                    customApplier: _ => OnBonusGoldGranted?.Invoke(120)),
+                new SkillRewardOption(
+                    "bonus_might", "⚔️ 한계 돌파", "현재 런의 공격력이 영구적으로 +3% 증가합니다.",
+                    RewardCategory.ConsumableBonus, 0, 1,
+                    customApplier: p =>
+                    {
+                        var s = p.Stats;
+                        p.Stats = new CharacterStats(s.MaxHealth, s.HealthRegen, s.MoveSpeed, s.AttackPowerMultiplier + 0.03f,
+                            s.Armor, s.CritChance, s.CritDamageMultiplier, s.CooldownReduction, s.AreaMultiplier,
+                            s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
+                    })
+            };
+
+            for (int i = 0; i < fallbacks.Length && result.Count < count; i++)
+            {
+                if (!result.Any(r => r.Id == fallbacks[i].Id))
+                {
+                    result.Add(fallbacks[i]);
+                }
+            }
         }
 
         /// <summary>
@@ -333,7 +455,14 @@ namespace HappyShoot.Domain.Leveling
 
             if (selectedOption.Category == RewardCategory.EvolveSkill && selectedOption.EvolutionRecipe != null)
             {
-                _evolutionManager?.EvolveSkill(player, selectedOption.EvolutionRecipe);
+                if (_evolutionManager != null && _evolutionManager.EvolveSkill(player, selectedOption.EvolutionRecipe))
+                {
+                    var evolved = player.GetSkill(selectedOption.EvolutionRecipe.EvolvedSkillId);
+                    if (evolved != null)
+                    {
+                        SkillLevelHook?.Invoke(evolved, evolved.Level);
+                    }
+                }
             }
             else if (selectedOption.Category == RewardCategory.NewActiveSkill && selectedOption.SkillFactory != null)
             {

@@ -73,6 +73,13 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveRadius = StepRadius * context.AreaMultiplier;
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
 
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+                effectiveLength = context.ActiveRune.ApplyArea(effectiveLength, context.Random);
+            }
+
             Vector2D casterPos = context.CasterPosition;
             Vector2D mainDir = Vector2D.Right;
 
@@ -85,7 +92,8 @@ namespace HappyShoot.Domain.Skills.Effects
                 }
             }
 
-            int lineCount = Math.Max(1, LineCount);
+            int runeLines = context.ActiveRune.IsActive ? Math.Min(2, context.ActiveRune.ExtraProjectiles) : 0;
+            int lineCount = Math.Max(1, LineCount + runeLines);
             float baseAngle = (float)Math.Atan2(mainDir.Y, mainDir.X);
 
             _stepPositionsBuffer.Clear();
@@ -117,8 +125,9 @@ namespace HappyShoot.Domain.Skills.Effects
                         {
                             if (_hitMonsterIds.Add(monster.Id))
                             {
-                                var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                                monster.TakeDamage(hitDmg, isCrit);
+                                CombatHitResolver.ResolveHit(
+                                    context.CasterEntity, monster, effectiveDamage, DamageType.Default,
+                                    casterPos, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "ground_stomp");
                             }
                         }
                     }

@@ -1,0 +1,66 @@
+================================================================================
+HappyShoot Phase 2 Progression, Economy & 3-Hero Leader Switching Verification
+Date: 2026-12-20 | Version: v0.6.0 | Unity: 6000.7.1f1 (Batchmode) + Roslyn csc
+================================================================================
+
+[1] Unity 6000.7.1f1 Headless Batchmode Verification
+- Command ................................................. Unity.exe -batchmode -nographics -quit
+- Unity Exit Code ......................................... 0 (PASS)
+- Compiler Errors ......................................... 0
+- Missing .meta files (New Phase 2 scripts & folders) ..... 0
+- Orphan .meta files under Assets/ ........................ 0
+
+[2] Roslyn Compilation Checks (0 Errors Required)
+- HappyShoot.Domain.dll ................................... PASS (0 errors)
+- HappyShoot.View.dll (RELEASE: ENABLE_INPUT_SYSTEM) ...... PASS (0 errors)
+- HappyShoot.View.dll (UNITY_EDITOR;DEVELOPMENT_BUILD) .... PASS (0 errors)
+- HappyShoot.Domain.Tests.dll ............................. PASS (0 errors)
+
+[3] Domain Unit Tests (All 42 Test Files, NUnit [Test] & [TestCase])
+- FIXTURES: 42 | TOTAL: 218 | PASSED: 213 | FAILED: 5 | SKIPPED: 0
+- Regressions vs Phase 1 Baseline (193/198 PASS) .......... 0
+- Phase 2 New Tests (Phase2ProgressionAndPartyTests): 20 / 20 PASS
+   1. AppVersion_UpdatedToV060 ........................................... PASS
+   2. SkillTreeRegistry_Has54Nodes_Across3Classes ........................ PASS
+   3. SkillTreeManager_GoldToGemExchange_Deducts200GoldPerGem ............ PASS
+   4. ElementalAwakening_WizardFire_ExplodesAndSpreadsBurnOnDeath ........ PASS
+   5. ElementalAwakening_WizardIce_FreezesChilledTargetAndShatters ....... PASS
+   6. ElementalAwakening_WizardLightning_OverloadsShockedTarget .......... PASS
+   7. ElementalAwakening_WarriorAndRanger_ApplyBranchBonuses ............. PASS
+   8. RuneManager_CapsUpgradeAtMaxLevel10_AndSafetyClampsMultipliers ..... PASS
+   9. SkillEvolutionManager_InheritsActiveRuneToEvolvedSkill ............. PASS
+  10. CombatHitResolver_PierceRuneBypassesShield_AndLeechCapsAt15Percent . PASS
+  11. CombatHitResolver_ChainAndDetonateRunes_TriggerWithoutInfiniteLoop . PASS
+  12. ExpeditionParty_SwitchesLeader_TriggersTagInSkillAnd3sSynergyBuff .. PASS
+  13. ExpeditionParty_OffFieldHpRegen_AndDownedReviveTimer ............... PASS
+  14. ExpeditionParty_AutoSwapOnLeaderKO_AndGameOverOnlyOnPartyWipe ...... PASS
+  15. CompanionEntity_WizardType_HasWizardSkillPoolAndSyncsFromPlayer .... PASS
+  16. SkillRewardManager_Enforces6PassiveCap_AndSynergy25xWeight ......... PASS
+  17. SkillRewardManager_MaxBuildFallback_OffersConsumableBonuses ........ PASS
+  18. SkillRewardManager_RerollExcludesPreviousIds_AndSessionSpendsGold .. PASS
+  19. UnifiedSaveManager_RoundTripPersistsSingleGoldWalletAndMetaLevels .. PASS
+  20. UnifiedSaveManager_MigratesLegacySaves_AndRemapsFrostNovaToBlizzard  PASS
+- Phase 1 Regression Tests (Phase1GameFeelAndAudioTests): 6 / 6 PASS
+- Phase 0 Regression Tests (Phase0StabilizationTests): 6 / 6 PASS
+- Pre-existing Stale Legacy Test Failures (Unchanged since Phase 0; 0 Regressions): 5
+  - PassiveItemsTests.ApplyPassiveFang_IncreasesSlashSkillDamage_OnPlayer
+  - GreatswordSlashTests.Slash_WithWideArc_Over180Degrees_DamagesEnemiesInExtendedRange
+  - StatusEffectTests.MeteorStrike_DealsDamage_AndAppliesBurn_AndPublishes_MeteorStrikeExecutedEvent
+  - WarriorSkillsTests.BloodEaterEffect_WithCustomArcAngle_DealsDamageToExtendedArc
+  - WarriorSkillsTests.GroundStompEffect_DealsDamageAndPublishesGroundStompExecutedEvent
+
+[4] Performance, Architecture & Code Hygiene Checks
+- Max C# file line count (Assets/src & Assets/Editor) ..... 686 lines (GlacialCataclysmManagerView.cs)
+  - Top 5 largest files:
+    1. GlacialCataclysmManagerView.cs (686 lines)
+    2. SoundManagerView.cs (658 lines)
+    3. ElementalAwakeningProcessor.cs (648 lines)
+    4. MonsterEntity.cs (616 lines)
+    5. Phase1AssetPipelineTool.cs (584 lines)
+- Files over 900 lines .................................... 0
+- Blur UI components or shaders introduced ................ 0
+- Zero-GC hot path discipline ............................. Verified
+  (ElementalAwakeningProcessor, CombatHitResolver, ExpeditionParty, PartyHudView)
+- Save safety ............................................. Verified
+  (Atomic .tmp -> .bak -> replace write + .bak fallback + JsonUtility MetaUpgradeLevels mirror)
+================================================================================

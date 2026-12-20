@@ -60,7 +60,15 @@ namespace HappyShoot.Domain.Skills.Evolution
         {
             if (player == null || recipe == null) return false;
 
+            ISkill oldSkill = player.GetSkill(recipe.BaseSkillId);
             ISkill evolvedSkill = recipe.EvolvedSkillFactory.Invoke();
+
+            // Inherit inscribed rune modifiers from base skill onto evolved ultimate weapon
+            if (oldSkill is CompositeSkill oldComp && evolvedSkill is CompositeSkill evolvedComp && oldComp.Rune.IsActive)
+            {
+                evolvedComp.Rune = oldComp.Rune;
+            }
+
             bool replaced = player.ReplaceSkill(recipe.BaseSkillId, evolvedSkill);
 
             if (replaced)

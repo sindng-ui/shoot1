@@ -73,7 +73,7 @@ namespace HappyShoot.Domain.Skills
 
             // 2. Trigger new skill activations when cooldown/trigger is ready
             float playerCdr = context?.CasterEntity != null
-                ? Math.Clamp(context.CasterEntity.Stats.CooldownReduction, 0f, 0.75f)
+                ? context.CasterEntity.EffectiveCooldownReduction
                 : 0f;
             float runeScale = (Rune.IsActive && Rune.CooldownMultiplier > 0f) ? Rune.CooldownMultiplier : 1f;
             float effectiveCooldownScale = Math.Max(0.15f, (1f - playerCdr) * runeScale);

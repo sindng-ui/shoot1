@@ -3,7 +3,7 @@
 [🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
 
 > **경로**: `Assets/tests/`, `Assets/Editor/`, `.github/workflows/`  
-> **특징**: 총 146개 이상의 100% 무결점 NUnit 단위 테스트 스위트, 원클릭 크로스플랫폼 에디터 빌드 자동화 및 GitHub Actions CI/CD 파이프라인
+> **특징**: 총 218개(42개 파일) NUnit 단위 테스트 스위트(Phase 2 기준 213 PASS / 신규 20/20 PASS / 회귀 0건), 원클릭 크로스플랫폼 에디터 빌드 자동화 및 GitHub Actions CI/CD 파이프라인
 
 ---
 
@@ -18,10 +18,11 @@
 
 ## 📂 파일 및 세부 명세
 
-### 1. NUnit 단위 테스트 스위트 (41개 파일, 198개 케이스 — Phase 1 기준 193 PASS / 회귀 0건)
+### 1. NUnit 단위 테스트 스위트 (42개 파일, 218개 케이스 — Phase 2 기준 213 PASS / 회귀 0건)
 | 테스트 스위트 파일 | 대상 모듈 | 주요 검증 내용 |
 | :--- | :--- | :--- |
-| `Phase1GameFeelAndAudioTests.cs` | `AudioEvents`, `GameSettings`, `AppVersion` | 🌟 **Phase 1 전투 손맛 & 오디오 회귀 테스트 (6종 100% ALL PASS)**: 1) `PlayBgmEvent(BgmTrackType)` 오버로드, 2) 레거시 `string` 생성자 하위 호환, 3) `SetBgmTensionEvent` 발행/해제, 4) 신규 `SoundEffectType` 9종 발행, 5) `GameSettings.HitStopEnabled` 영속화 및 이벤트 발행, 6) `AppVersion v0.5.0` 동기화 (`docs/TEST_RESULTS_PHASE1_GAMEFEEL_AND_ASSETS.txt`) |
+| `Phase2ProgressionAndPartyTests.cs` | `SkillTreeRegistry`, `SkillTreeManager`, `ElementalAwakeningProcessor`, `RuneManager`, `SkillEvolutionManager`, `CombatHitResolver`, `ExpeditionParty`, `CompanionEntity`, `SkillRewardManager`, `GameSessionEntity`, `UnifiedSaveManager`, `AppVersion` | 🌟 **Phase 2 성장·경제 & 3영웅 리더 스위칭 테스트 (20종 100% ALL PASS)**: 1) `AppVersion v0.6.0`, 2) 3클래스 54노드 성좌 등록, 3) 200G➔보석 교환, 4~7) 마법사·전사·궁수 36 원소 각성(화염 확산/빙결 파쇄/감전 과부하/전사·궁수 분기), 8) 룬 `MaxLevel=10` 상한 & 안전 클램프, 9) 진화 룬 자동 승계, 10~11) `CombatHitResolver` 관통 방패 무시·흡혈 15%/s 캡·연쇄/폭발 무재귀, 12~14) `ExpeditionParty` 리더 스위칭·태그-인 스킬·3초 시너지 버프·오프필드 회복·20초 부활·KO 자동 교대·전멸 단일 게임오버, 15) `CompanionType.Wizard` 스킬풀 및 동기화, 16~18) 패시브 6슬롯·2.5x 시너지·풀빌드 폴백·리롤 제외 & 골드 차감, 19~20) `UnifiedSaveManager` 단일 골드 지갑 라운드트립 & 레거시 마이그레이션(`frost_nova`➔`blizzard`) (`docs/TEST_RESULTS_PHASE2_PROGRESSION_AND_PARTY.txt`) |
+| `Phase1GameFeelAndAudioTests.cs` | `AudioEvents`, `GameSettings`, `AppVersion` | 🌟 **Phase 1 전투 손맛 & 오디오 회귀 테스트 (6종 100% ALL PASS)**: 1) `PlayBgmEvent(BgmTrackType)` 오버로드, 2) 레거시 `string` 생성자 하위 호환, 3) `SetBgmTensionEvent` 발행/해제, 4) 신규 `SoundEffectType` 9종 발행, 5) `GameSettings.HitStopEnabled` 영속화 및 이벤트 발행, 6) `AppVersion` 버전 형식 동기화 (`docs/TEST_RESULTS_PHASE1_GAMEFEEL_AND_ASSETS.txt`) |
 | `Phase0StabilizationTests.cs` | `CompositeSkill`, `MonsterDefinition`, `MonsterEntity`, `MonsterSpawner`, `PlayerEntity`, `CompanionEntity`, `DimensionalCarriageEntity` | 🌟 **Phase 0 지혈 회귀 테스트 (6종 100% ALL PASS)**: 1) 플레이어 CDR 적용 및 75% 캡, 2) `FromConfig` Phase 3 4종+`PursuitGargoyle` 반환, 3) `IsBoss` 및 `SpawnBoss(Boss2)` 검증, 4) 피격/대시 i-frame 및 수호 오라 버프, 5) `CompanionEntity.RebindOwner` & 전술 이벤트, 6) 마차 0/음수 데미지 가드 (`docs/TEST_RESULTS_PHASE0_STABILIZATION.txt`) |
 | `DimensionalCarriageTests.cs` | `DimensionalCarriageEntity`, `CarriageEvents`, `MonsterType` | 🌟 **Act 2 Step 5 피날레 차원 마차 레일슈터 탈출전 검증 (6종 100% ALL PASS)**: 1) 차원 마차 초기 스탯(HP 3,000, Armor 10, Progress 0.0, Speed 1.0) 불변식 검증, 2) 방어력 기반 피해 감쇄 및 0.12s i-frame(무적시간) 연타 방지 검증, 3) 45초 탈출 진행도(`UpdateProgress`) 누적 및 1.0 도달 시 `CarriageEscapedEvent` 단일 발행 검증, 4) 치명상 피격 시 `CarriageDestroyedEvent` 발행 및 HP 0 클램핑 검증, 5) 3인 원정대(마법사/전사/궁수) 마운트 앵커 오프셋 추적 검증, 6) 추격 가고일(`PursuitGargoyle`) 마차 우선 돌진 및 하이브리드 타겟팅 스탯 검증 (`docs/TEST_RESULTS_ACT2_STEP5_WAGON.txt`) |
 | `BalthazarBossTests.cs` | `MonsterDefinition`, `MonsterEntity`, `EventBus` | 🌟 **Act 2 Step 4 보스 발타자르 2단 페이즈 검증 (4종 100% ALL PASS)**: 1) 공성 전차(HP 65,000, 속도 1.4, 피해 55, Core 타겟팅) & 광폭화 본체(HP 40,000, 속도 3.8, 피해 70, Hybrid 타겟팅) 스탯 불변식 검증, 2) 공성 전차 코어 우선 돌진 및 원거리 플레이어 무시 검증, 3) 광폭화 본체 하이브리드 거리 기반 최근접 타겟팅(플레이어 vs 코어) 검증, 4) 전차 파괴 시 `MonsterDiedEvent` 발행 검증 (`docs/TEST_RESULTS_ACT2_STEP4_BALTHAZAR.txt`) |

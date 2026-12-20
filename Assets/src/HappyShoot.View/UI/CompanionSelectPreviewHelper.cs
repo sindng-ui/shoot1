@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
@@ -9,11 +10,15 @@ namespace HappyShoot.View.UI
     /// <summary>
     /// Renders companion preview cards on the character selection screen (Main Menu).
     /// Displays unlocked companions flanking the Wizard or lock silhouettes with unlock requirements.
+    /// Supports clicking unlocked hero cards to select the starting expedition leader.
     /// Strictly modular and under 500 lines.
     /// </summary>
     public static class CompanionSelectPreviewHelper
     {
-        public static void CreateCompanionPreviewCards(Transform parent, SkillTreeManager skillTreeManager)
+        public static void CreateCompanionPreviewCards(
+            Transform parent,
+            SkillTreeManager skillTreeManager,
+            Action<CharacterClassType> onSelectStartingLeader = null)
         {
             bool warriorUnlocked = skillTreeManager != null && skillTreeManager.IsWarriorUnlocked;
             bool rangerUnlocked = skillTreeManager != null && skillTreeManager.IsRangerUnlocked;
@@ -25,9 +30,10 @@ namespace HappyShoot.View.UI
                 new Vector2(-340f, 65f),
                 CharacterClassType.Warrior,
                 "🛡️ 호위 전사",
-                "근접 대검 베기 호위\n(본체 공격력 1/3 연동)",
+                "근접 대검 베기 호위\n(클릭 시 선발 리더 지정)",
                 "🔒 1회차 클리어 시\n전사 동료 해금",
-                warriorUnlocked);
+                warriorUnlocked,
+                onSelectStartingLeader);
 
             // 2. Ranger Card (Right: x = 340, y = 65)
             CreateCompanionCard(
@@ -36,9 +42,10 @@ namespace HappyShoot.View.UI
                 new Vector2(340f, 65f),
                 CharacterClassType.Ranger,
                 "🏹 지원 궁수",
-                "원거리 관통 화살 지원\n(본체 공격력 1/3 연동)",
+                "원거리 관통 화살 지원\n(클릭 시 선발 리더 지정)",
                 "🔒 2회차 클리어 시\n궁수 동료 해금",
-                rangerUnlocked);
+                rangerUnlocked,
+                onSelectStartingLeader);
         }
 
         private static void CreateCompanionCard(
@@ -49,7 +56,8 @@ namespace HappyShoot.View.UI
             string title,
             string unlockedDesc,
             string lockedDesc,
-            bool isUnlocked)
+            bool isUnlocked,
+            Action<CharacterClassType> onSelectStartingLeader)
         {
             var cardGo = new GameObject(name);
             cardGo.transform.SetParent(parent, false);
@@ -65,6 +73,14 @@ namespace HappyShoot.View.UI
             bg.color = isUnlocked
                 ? new Color(0.12f, 0.14f, 0.22f, 0.88f)
                 : new Color(0.06f, 0.07f, 0.10f, 0.75f);
+
+            if (isUnlocked && onSelectStartingLeader != null)
+            {
+                var btn = cardGo.AddComponent<Button>();
+                btn.targetGraphic = bg;
+                var target = classType;
+                btn.onClick.AddListener(() => onSelectStartingLeader(target));
+            }
 
             var outline = cardGo.AddComponent<Outline>();
             outline.effectColor = isUnlocked

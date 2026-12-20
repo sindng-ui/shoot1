@@ -58,16 +58,28 @@ namespace HappyShoot.View.Companion
             _projManager = projManager;
             _eventBus = eventBus;
 
-            _formationOffset = (Entity.Type == CompanionType.Warrior)
-                ? new Vector2(-1.95f, 0.55f)   // Front-Left (Escort Guard - Widen spread)
-                : new Vector2(1.95f, -0.65f);  // Back-Right (Cover Archer - Widen spread)
+            _formationOffset = Entity.Type switch
+            {
+                CompanionType.Warrior => new Vector2(-1.95f, 0.55f),
+                CompanionType.Ranger => new Vector2(1.95f, -0.65f),
+                CompanionType.Wizard => new Vector2(0f, -1.85f),
+                _ => new Vector2(-1.95f, 0.55f)
+            };
 
             BuildVisuals();
         }
 
+        private CharacterClassType GetCompanionClassType() => Entity.Type switch
+        {
+            CompanionType.Warrior => CharacterClassType.Warrior,
+            CompanionType.Ranger => CharacterClassType.Ranger,
+            CompanionType.Wizard => CharacterClassType.Wizard,
+            _ => CharacterClassType.Warrior
+        };
+
         private void BuildVisuals()
         {
-            var charClass = (Entity.Type == CompanionType.Warrior) ? CharacterClassType.Warrior : CharacterClassType.Ranger;
+            var charClass = GetCompanionClassType();
 
             // 1. Root Body Visual (Scale 1.5x - Identical to PlayerView)
             _bodyVisualGo = new GameObject("BodyVisual");
@@ -129,7 +141,13 @@ namespace HappyShoot.View.Companion
         {
             var cfg = SkillConfigRepository.Instance.GetConfig()?.CharacterScale;
             if (cfg == null) return;
-            float mul = (Entity.Type == CompanionType.Warrior) ? cfg.WarriorScale : cfg.RangerScale;
+            float mul = Entity.Type switch
+            {
+                CompanionType.Warrior => cfg.WarriorScale,
+                CompanionType.Ranger => cfg.RangerScale,
+                CompanionType.Wizard => cfg.WizardScale,
+                _ => 1.0f
+            };
             ApplyCharacterScale(mul);
         }
 
@@ -167,12 +185,24 @@ namespace HappyShoot.View.Companion
 
             if (mode == CompanionTacticsMode.DefendCore)
             {
-                string msg = (Entity.Type == CompanionType.Warrior) ? "코어는 내가 지킨다!" : "코어 접근자부터 저격!";
+                string msg = Entity.Type switch
+                {
+                    CompanionType.Warrior => "코어는 내가 지킨다!",
+                    CompanionType.Ranger => "코어 접근자부터 저격!",
+                    CompanionType.Wizard => "마력 집중! 코어 방어!",
+                    _ => "코어 수호!"
+                };
                 _speechBubble.ShowMessage(msg, new Color(0.35f, 0.90f, 1.0f));
             }
             else
             {
-                string msg = (Entity.Type == CompanionType.Warrior) ? "적들을 쓸어버린다!" : "자유 사격 개시!";
+                string msg = Entity.Type switch
+                {
+                    CompanionType.Warrior => "적들을 쓸어버린다!",
+                    CompanionType.Ranger => "자유 사격 개시!",
+                    CompanionType.Wizard => "비전 마법 전개!",
+                    _ => "돌격 개시!"
+                };
                 _speechBubble.ShowMessage(msg, new Color(1.0f, 0.65f, 0.25f));
             }
         }
@@ -249,9 +279,13 @@ namespace HappyShoot.View.Companion
             {
                 anchorPos = new Vector3((float)activeCore.Position.X, (float)activeCore.Position.Y, 0f);
                 // Warrior guards front-right of the core; Ranger provides sniper overwatch from upper-left
-                formation = (Entity.Type == CompanionType.Warrior)
-                    ? new Vector2(1.8f, -0.4f)
-                    : new Vector2(-2.2f, 1.0f);
+                formation = Entity.Type switch
+                {
+                    CompanionType.Warrior => new Vector2(1.8f, -0.4f),
+                    CompanionType.Ranger => new Vector2(-2.2f, 1.0f),
+                    CompanionType.Wizard => new Vector2(0f, -2.0f),
+                    _ => new Vector2(1.8f, -0.4f)
+                };
             }
             else
             {
@@ -396,8 +430,7 @@ namespace HappyShoot.View.Companion
                 if (newDir != _currentViewDir || _bodySr.sprite == null)
                 {
                     _currentViewDir = newDir;
-                    var charClass = (Entity.Type == CompanionType.Warrior) ? CharacterClassType.Warrior : CharacterClassType.Ranger;
-                    _bodySr.sprite = HeroSpriteHelper.GetHeroSprite(charClass, _currentViewDir, 32);
+                    _bodySr.sprite = HeroSpriteHelper.GetHeroSprite(GetCompanionClassType(), _currentViewDir, 32);
                 }
             }
 
@@ -442,9 +475,12 @@ namespace HappyShoot.View.Companion
         {
             if (_spawnerView == null || Entity == null || Entity.Skills == null || Entity.Skills.Count == 0) return;
 
-            float range = (Entity.Type == CompanionType.Warrior)
-                ? (compCfg != null ? compCfg.WarriorEngageRange : 3.8f)
-                : (compCfg != null ? compCfg.RangerSnipingRange : 12.0f);
+            float range = Entity.Type switch
+            {
+                CompanionType.Warrior => (compCfg != null ? compCfg.WarriorEngageRange : 3.8f),
+                CompanionType.Wizard => 10.0f,
+                _ => (compCfg != null ? compCfg.RangerSnipingRange : 12.0f)
+            };
 
             bool protectWizard = compCfg != null && compCfg.PrioritizeProtectWizard;
             _currentTarget = FindClosestMonster(range, protectWizard);
@@ -487,6 +523,9 @@ namespace HappyShoot.View.Companion
             "bow" => cfg.Bow.Cooldown,
             "glaive" => cfg.Glaive.Cooldown,
             "arrow_rain" => cfg.ArrowRain.Cooldown,
+            "fireball" => cfg.Fireball.Cooldown,
+            "blizzard" => cfg.Blizzard.Cooldown,
+            "chain_lightning" => cfg.ChainLightning.Cooldown,
             _ => 1.0f
         };
 

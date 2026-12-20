@@ -47,6 +47,19 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
             float effectiveChainRange = ChainRange * context.AreaMultiplier;
             float effectiveSparkRadius = SparkRadius * context.AreaMultiplier;
+
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveChainRange = context.ActiveRune.ApplyArea(effectiveChainRange, context.Random);
+                effectiveSparkRadius = context.ActiveRune.ApplyArea(effectiveSparkRadius, context.Random);
+            }
+
+            int runeExtraChains = context.ActiveRune.IsActive ? (context.ActiveRune.ExtraPierceCount + context.ActiveRune.ExtraProjectiles) : 0;
+            int treeExtraChains = (context.CasterEntity != null && context.CasterEntity.ProgressionFlags.MElecChainCountBoost)
+                ? context.CasterEntity.ProgressionFlags.MElecExtraChainCount
+                : 0;
+            int totalChains = ChainCount + runeExtraChains + treeExtraChains;
             int forks = Math.Clamp(StreamCount, 1, 3);
 
             _hitMonsterIds.Clear();
@@ -86,14 +99,14 @@ namespace HappyShoot.Domain.Skills.Effects
                 var currentTarget = _startTargets[f];
                 _hitMonsterIds.Add(currentTarget.Id);
 
-                var struckPositions = new List<Vector2D>(ChainCount);
+                var struckPositions = new List<Vector2D>(totalChains);
                 Vector2D currentPos = currentTarget.Position;
                 struckPositions.Add(currentPos);
 
                 ApplyNodeDamageAndShock(context, currentTarget, effectiveDamage, effectiveSparkRadius);
 
                 // Chain to subsequent enemies
-                for (int chain = 1; chain < ChainCount; chain++)
+                for (int chain = 1; chain < totalChains; chain++)
                 {
                     _queryBuffer.Clear();
                     int nearCount = context.TargetGrid.QueryRadiusNonAlloc(currentPos, effectiveChainRange, _queryBuffer);
@@ -142,9 +155,11 @@ namespace HappyShoot.Domain.Skills.Effects
         private void ApplyNodeDamageAndShock(SkillContext context, MonsterEntity target, float damage, float sparkRadius)
         {
             // Inflict primary damage with Shock DoT
-            target.ApplyShock(duration: 7.0f, damagePerTick: damage * 0.18f);
-            var (hitDmg, isCrit) = context.RollDamage(damage);
-            target.TakeDamage(hitDmg, isCrit, DamageType.ShockDot);
+            float shockDot = Progression.ElementalAwakeningProcessor.ComputeShockDot(context.CasterEntity, damage * 0.18f);
+            target.ApplyShock(duration: 7.0f, damagePerTick: shockDot);
+            CombatHitResolver.ResolveHit(
+                context.CasterEntity, target, damage, DamageType.ShockDot,
+                context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "gigastorm_lightning");
 
             // Plasma splash discharge to adjacent enemies around the node
             if (sparkRadius > 0.5f)
@@ -157,9 +172,10 @@ namespace HappyShoot.Domain.Skills.Effects
                 {
                     if (_splashBuffer[s] is MonsterEntity splashMonster && splashMonster.IsActive && !splashMonster.IsDead && splashMonster.Id != target.Id)
                     {
-                        splashMonster.ApplyShock(duration: 4.0f, damagePerTick: splashDmg * 0.15f);
-                        var (sDmg, sCrit) = context.RollDamage(splashDmg);
-                        splashMonster.TakeDamage(sDmg, sCrit, DamageType.ShockDot);
+                        splashMonster.ApplyShock(duration: 4.0f, damagePerTick: Progression.ElementalAwakeningProcessor.ComputeShockDot(context.CasterEntity, splashDmg * 0.15f));
+                        CombatHitResolver.ResolveHit(
+                            context.CasterEntity, splashMonster, splashDmg, DamageType.ShockDot,
+                            target.Position, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "gigastorm_lightning", isBonusProc: true);
                     }
                 }
             }

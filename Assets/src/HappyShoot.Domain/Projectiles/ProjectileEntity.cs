@@ -34,6 +34,9 @@ namespace HappyShoot.Domain.Projectiles
         private readonly List<MonsterEntity> _splashBuffer = new List<MonsterEntity>(16);
         private readonly Random _random = new Random();
         private EventBus _eventBus;
+        private PlayerEntity _caster;
+        private Forge.RuneModifiers _activeRune;
+        private string _skillId;
 
         public ProjectileEntity()
         {
@@ -52,7 +55,10 @@ namespace HappyShoot.Domain.Projectiles
             float explosionDamage = 0f,
             float critChance = 0f,
             float critDamageMultiplier = 1.5f,
-            EventBus eventBus = null)
+            EventBus eventBus = null,
+            PlayerEntity caster = null,
+            Forge.RuneModifiers activeRune = default,
+            string skillId = null)
         {
             Id = id;
             Position = startPosition;
@@ -61,11 +67,15 @@ namespace HappyShoot.Domain.Projectiles
             Damage = damage;
             CritChance = critChance;
             CritDamageMultiplier = critDamageMultiplier;
-            RemainingPierce = Math.Max(1, pierceCount + 1);
+            int runePierce = activeRune.IsActive ? activeRune.ExtraPierceCount : 0;
+            RemainingPierce = pierceCount >= 900 ? pierceCount : Math.Max(1, pierceCount + 1 + runePierce);
             RemainingLifetime = Math.Max(0.1f, lifetime);
             ExplosionRadius = explosionRadius;
             ExplosionDamage = explosionDamage;
             _eventBus = eventBus;
+            _caster = caster;
+            _activeRune = activeRune;
+            _skillId = skillId;
             _hitMonsterIds.Clear();
             IsActive = true;
         }
@@ -78,6 +88,9 @@ namespace HappyShoot.Domain.Projectiles
         public void OnDespawn()
         {
             IsActive = false;
+            _caster = null;
+            _activeRune = Forge.RuneModifiers.None;
+            _skillId = null;
             _hitMonsterIds.Clear();
         }
 
@@ -107,11 +120,20 @@ namespace HappyShoot.Domain.Projectiles
                     var monster = queryBuffer[i];
                     if (monster.IsActive && !monster.IsDead && _hitMonsterIds.Add(monster.Id))
                     {
-                        // 1. Direct Pierce Damage with Critical Strike (pass projectile origin direction for IroncladPhalanx frontal guard)
+                        // 1. Direct Pierce Damage with Critical Strike, Rune & Elemental Awakening hooks
                         Vector2D hitOrigin = Position - Direction;
-                        bool isCrit = CritChance > 0f && (_random.NextDouble() < CritChance);
-                        float hitDmg = isCrit ? Damage * CritDamageMultiplier : Damage;
-                        monster.TakeDamage(hitDmg, isCrit, DamageType.Arrow, hitOrigin);
+                        if (_caster != null)
+                        {
+                            Skills.CombatHitResolver.ResolveHit(
+                                _caster, monster, Damage, DamageType.Arrow, hitOrigin,
+                                monsterGrid, _eventBus, _activeRune, _skillId ?? "bow");
+                        }
+                        else
+                        {
+                            bool isCrit = CritChance > 0f && (_random.NextDouble() < CritChance);
+                            float hitDmg = isCrit ? Damage * CritDamageMultiplier : Damage;
+                            monster.TakeDamage(hitDmg, isCrit, DamageType.Arrow, hitOrigin);
+                        }
 
                         // 2. Storm Bow Mini AoE Explosion at hit point!
                         if (HasExplosionOnHit)
@@ -123,9 +145,18 @@ namespace HappyShoot.Domain.Projectiles
                                 var splashTarget = _splashBuffer[s];
                                 if (splashTarget != null && splashTarget.IsActive && !splashTarget.IsDead && splashTarget.Id != monster.Id)
                                 {
-                                    bool isSplashCrit = CritChance > 0f && (_random.NextDouble() < CritChance);
-                                    float splashDmg = isSplashCrit ? ExplosionDamage * CritDamageMultiplier : ExplosionDamage;
-                                    splashTarget.TakeDamage(splashDmg, isSplashCrit, DamageType.Arrow, Position);
+                                    if (_caster != null)
+                                    {
+                                        Skills.CombatHitResolver.ResolveHit(
+                                            _caster, splashTarget, ExplosionDamage, DamageType.Arrow, Position,
+                                            monsterGrid, _eventBus, _activeRune, _skillId ?? "storm_bow", isBonusProc: true);
+                                    }
+                                    else
+                                    {
+                                        bool isSplashCrit = CritChance > 0f && (_random.NextDouble() < CritChance);
+                                        float splashDmg = isSplashCrit ? ExplosionDamage * CritDamageMultiplier : ExplosionDamage;
+                                        splashTarget.TakeDamage(splashDmg, isSplashCrit, DamageType.Arrow, Position);
+                                    }
                                 }
                             }
 

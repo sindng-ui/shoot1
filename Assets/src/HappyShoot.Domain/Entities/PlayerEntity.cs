@@ -32,6 +32,23 @@ namespace HappyShoot.Domain.Entities
 
         private readonly EventBus _eventBus;
         private readonly SkillContext _skillContext;
+        private ISpatialGrid2D _lastEnemyGrid;
+
+        public EventBus EventBus => _eventBus;
+        public Progression.ElementalAwakeningProcessor AwakeningProcessor { get; } = new Progression.ElementalAwakeningProcessor();
+
+        // Party / Tag-In / LifeSteal support
+        public bool SuppressDeathEvent { get; set; }
+        private float _tagBuffTimer;
+        private float _tagCdrBonus;
+        private float _tagArmorBonus;
+        private float _tagMoveSpeedBonus;
+        private float _tagCritBonus;
+        private float _lifeStealWindowTimer;
+        private float _lifeStealHealedInWindow;
+
+        public float EffectiveCooldownReduction => Math.Clamp(Stats.CooldownReduction + _tagCdrBonus, 0f, 0.75f);
+        public bool HasActiveTagSynergyBuff => _tagBuffTimer > 0f;
 
         public PlayerEntity(int id, CharacterStats stats, Vector2D startPosition, EventBus eventBus = null)
         {
@@ -49,8 +66,49 @@ namespace HappyShoot.Domain.Entities
                 BaseDamage = 10f * stats.AttackPowerMultiplier,
                 AreaMultiplier = stats.AreaMultiplier,
                 SpeedMultiplier = stats.ProjectileSpeedMultiplier,
-                EventBus = eventBus
+                EventBus = eventBus,
+                Random = _random
             };
+
+            _eventBus?.Subscribe<MonsterThawedEvent>(OnMonsterThawed);
+        }
+
+        private void OnMonsterThawed(MonsterThawedEvent evt)
+        {
+            if (IsDead || _lastEnemyGrid == null) return;
+            if (ProgressionFlags.MIceShardOnThaw)
+            {
+                AwakeningProcessor.OnMonsterThawed(this, evt.Position, _lastEnemyGrid, _eventBus);
+            }
+        }
+
+        public void SetTagSynergyBuff(float duration, float cdrBonus, float armorBonus, float moveSpeedBonus, float critBonus)
+        {
+            _tagBuffTimer = Math.Max(0f, duration);
+            _tagCdrBonus = cdrBonus;
+            _tagArmorBonus = armorBonus;
+            _tagMoveSpeedBonus = moveSpeedBonus;
+            _tagCritBonus = critBonus;
+        }
+
+        public void HealWithLifeStealCap(float amount)
+        {
+            if (IsDead || amount <= 0f) return;
+            float maxPerSec = Stats.MaxHealth * 0.15f;
+            float remainingBudget = Math.Max(0f, maxPerSec - _lifeStealHealedInWindow);
+            float actual = Math.Min(amount, remainingBudget);
+            if (actual > 0f)
+            {
+                _lifeStealHealedInWindow += actual;
+                Heal(actual);
+            }
+        }
+
+        public void Revive(float healthRatio = 0.35f)
+        {
+            float clamped = Math.Clamp(healthRatio, 0.1f, 1.0f);
+            CurrentHealth = Math.Max(1f, Stats.MaxHealth * clamped);
+            _eventBus?.Publish(new PlayerHealedEvent(Id, CurrentHealth, CurrentHealth, Stats.MaxHealth));
         }
 
         public bool IsGodMode { get; set; }
@@ -88,7 +146,7 @@ namespace HappyShoot.Domain.Entities
             Vector2D norm = direction.Normalized;
             if (norm.SqrMagnitude > 0f)
             {
-                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus);
+                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus + _tagMoveSpeedBonus);
                 Position += norm * (effectiveSpeed * deltaTime);
                 _skillContext.CasterPosition = Position;
                 _eventBus?.Publish(new PlayerMovedEvent(Id, Position));
@@ -121,7 +179,9 @@ namespace HappyShoot.Domain.Entities
                 }
             }
 
-            float damageToApply = Stats.CalculateMitigatedDamage(rawDamage);
+            float damageToApply = _tagArmorBonus > 0f
+                ? rawDamage * (100f / (100f + Stats.Armor + _tagArmorBonus))
+                : Stats.CalculateMitigatedDamage(rawDamage);
             CurrentHealth = Math.Max(0f, CurrentHealth - damageToApply);
 
             if (CurrentHealth > 0f && HitInvincibilityDuration > 0f)
@@ -131,7 +191,12 @@ namespace HappyShoot.Domain.Entities
 
             _eventBus?.Publish(new PlayerDamagedEvent(Id, damageToApply, CurrentHealth, Stats.MaxHealth));
 
-            if (CurrentHealth <= 0f)
+            if (CurrentHealth > 0f && _lastEnemyGrid != null)
+            {
+                AwakeningProcessor.OnPlayerDamaged(this, _lastEnemyGrid, _eventBus);
+            }
+
+            if (CurrentHealth <= 0f && !SuppressDeathEvent)
             {
                 _eventBus?.Publish(new PlayerDiedEvent(Id));
             }
@@ -163,7 +228,8 @@ namespace HappyShoot.Domain.Entities
         {
             if (rawDamage <= 0f) return (0f, false);
 
-            bool isCrit = Stats.CritChance > 0f && (_random.NextDouble() < Stats.CritChance);
+            float effectiveCrit = Stats.CritChance + _tagCritBonus;
+            bool isCrit = effectiveCrit > 0f && (_random.NextDouble() < effectiveCrit);
             float finalDmg = isCrit ? rawDamage * Stats.CritDamageMultiplier : rawDamage;
             return (finalDmg, isCrit);
         }
@@ -284,9 +350,31 @@ namespace HappyShoot.Domain.Entities
         {
             if (IsDead || deltaTime <= 0f) return;
 
+            _lastEnemyGrid = enemyGrid;
+
             if (_invincibilityTimer > 0f)
             {
                 _invincibilityTimer = Math.Max(0f, _invincibilityTimer - deltaTime);
+            }
+
+            if (_tagBuffTimer > 0f)
+            {
+                _tagBuffTimer -= deltaTime;
+                if (_tagBuffTimer <= 0f)
+                {
+                    _tagBuffTimer = 0f;
+                    _tagCdrBonus = 0f;
+                    _tagArmorBonus = 0f;
+                    _tagMoveSpeedBonus = 0f;
+                    _tagCritBonus = 0f;
+                }
+            }
+
+            _lifeStealWindowTimer += deltaTime;
+            if (_lifeStealWindowTimer >= 1.0f)
+            {
+                _lifeStealWindowTimer = 0f;
+                _lifeStealHealedInWindow = 0f;
             }
 
             // Health regen
@@ -294,6 +382,9 @@ namespace HappyShoot.Domain.Entities
             {
                 Heal(Stats.HealthRegen * deltaTime);
             }
+
+            // Periodic elemental awakening processor tick
+            AwakeningProcessor.Tick(this, deltaTime, enemyGrid, projectileManager, _eventBus);
 
             // Update skill context
             _skillContext.CasterPosition = Position;
@@ -305,6 +396,7 @@ namespace HappyShoot.Domain.Entities
             _skillContext.DeltaTime = deltaTime;
             _skillContext.TargetGrid = enemyGrid;
             _skillContext.ProjectileManager = projectileManager;
+            _skillContext.Random = _random;
 
             // Execute skills
             for (int i = 0; i < _skills.Count; i++)

@@ -73,13 +73,19 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
             float effectiveSpikeDamage = GiantSpikeDamage * (context.BaseDamage / 10f);
             float effectiveShatterDamage = ShatterDamage * (context.BaseDamage / 10f);
+            float effectiveSlow = SlowFactor;
+
+            if (context.CasterEntity != null && context.CasterEntity.ProgressionFlags.MIceSlowBoost)
+            {
+                effectiveSlow = System.Math.Max(effectiveSlow, context.CasterEntity.ProgressionFlags.MIceSlowFactor);
+            }
 
             if (context.ActiveRune.IsActive)
             {
-                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage);
-                effectiveSpikeDamage = context.ActiveRune.ApplyDamage(effectiveSpikeDamage);
-                effectiveShatterDamage = context.ActiveRune.ApplyDamage(effectiveShatterDamage);
-                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius);
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveSpikeDamage = context.ActiveRune.ApplyDamage(effectiveSpikeDamage, context.Random);
+                effectiveShatterDamage = context.ActiveRune.ApplyDamage(effectiveShatterDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
             }
 
             // Publish Audio & GlacialCataclysmExecutedEvent
@@ -90,7 +96,7 @@ namespace HappyShoot.Domain.Skills.Effects
                 Duration,
                 TickInterval,
                 effectiveDamage,
-                SlowFactor,
+                effectiveSlow,
                 ChillDuration,
                 PullForce,
                 effectiveSpikeDamage,

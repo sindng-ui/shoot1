@@ -38,8 +38,22 @@ namespace HappyShoot.Domain.Skills.Effects
             float effectiveRadius = ExplosionRadius * context.AreaMultiplier;
             float effectiveDamage = BaseDamage * (context.BaseDamage / 10f);
 
+            if (context.CasterEntity != null && context.CasterEntity.ProgressionFlags.MFireAreaBoost)
+            {
+                effectiveRadius *= (1f + context.CasterEntity.ProgressionFlags.MFireAreaMultiplier);
+            }
+
+            if (context.ActiveRune.IsActive)
+            {
+                effectiveDamage = context.ActiveRune.ApplyDamage(effectiveDamage, context.Random);
+                effectiveRadius = context.ActiveRune.ApplyArea(effectiveRadius, context.Random);
+            }
+
             int extraProj = context.CasterEntity != null ? context.CasterEntity.Stats.ExtraProjectiles : 0;
-            int totalFireballs = Math.Max(1, FireballCount + extraProj);
+            int runeProj = context.ActiveRune.IsActive ? context.ActiveRune.ExtraProjectiles : 0;
+            int runePierce = context.ActiveRune.IsActive ? context.ActiveRune.ExtraPierceCount : 0;
+            int totalFireballs = Math.Max(1, FireballCount + extraProj + runeProj);
+            int totalPierce = PierceCount + runePierce;
 
             Vector2D primaryTarget = targetPositions[0];
             Vector2D primaryOffset = primaryTarget - context.CasterPosition;
@@ -81,7 +95,7 @@ namespace HappyShoot.Domain.Skills.Effects
             for (int b = 0; b < targetsToBlast.Count; b++)
             {
                 Vector2D targetPos = targetsToBlast[b];
-                context.EventBus?.Publish(new MeteorStrikeLaunchedEvent(staffTipPos, targetPos, effectiveRadius, effectiveDamage, Speed, PierceCount));
+                context.EventBus?.Publish(new MeteorStrikeLaunchedEvent(staffTipPos, targetPos, effectiveRadius, effectiveDamage, Speed, totalPierce));
                 context.EventBus?.Publish(new MeteorStrikeExecutedEvent(targetPos, effectiveRadius, effectiveDamage));
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.Fireball, volume: 1.0f));
             }
