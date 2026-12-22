@@ -72,4 +72,84 @@ namespace HappyShoot.Domain.Events
             AddedGold = addedGold;
         }
     }
+
+    public enum GameAct
+    {
+        Act1 = 1,
+        Act2 = 2,
+        Act3 = 3,
+        Act4 = 4
+    }
+
+    public enum GamePlayMode
+    {
+        None = 0,
+        TopDownSurvival = 1,
+        SideScrollDimension = 2,
+        BastionDefense = 3,
+        CarriageEscape = 4,
+        Sandbox = 5,
+        Act3Volcano = 6,
+        Act4VoidCitadel = 7,
+        EndlessSurvival = 8
+    }
+
+    /// <summary>
+    /// Published when the session transitions between Acts or gameplay modes.
+    /// </summary>
+    public readonly struct GameModeChangedEvent : IDomainEvent
+    {
+        public GameAct PreviousAct { get; }
+        public GameAct NewAct { get; }
+        public GamePlayMode PreviousMode { get; }
+        public GamePlayMode NewMode { get; }
+
+        public GameModeChangedEvent(GameAct previousAct, GameAct newAct, GamePlayMode previousMode, GamePlayMode newMode)
+        {
+            PreviousAct = previousAct;
+            NewAct = newAct;
+            PreviousMode = previousMode;
+            NewMode = newMode;
+        }
+    }
+
+    /// <summary>
+    /// Published whenever a player's equipped skills or passives change so HUD updates event-driven (0-GC).
+    /// </summary>
+    public readonly struct PlayerLoadoutChangedEvent : IDomainEvent
+    {
+        public int PlayerId { get; }
+
+        public PlayerLoadoutChangedEvent(int playerId)
+        {
+            PlayerId = playerId;
+        }
+    }
+
+    /// <summary>
+    /// Published for non-blocking top-center cinematic battlefield announcements
+    /// (Act 3 magma eruptions, Act 4 void rifts, Endless boss rushes, act transitions).
+    /// </summary>
+    public readonly struct BattleBannerEvent : IDomainEvent
+    {
+        public string Title { get; }
+        public string Subtitle { get; }
+        public string IconKey { get; }
+        public float Duration { get; }
+        public int ColorTheme { get; }
+
+        public BattleBannerEvent(
+            string title,
+            string subtitle = "",
+            string iconKey = "warning",
+            float duration = 2.6f,
+            int colorTheme = 0)
+        {
+            Title = title ?? string.Empty;
+            Subtitle = subtitle ?? string.Empty;
+            IconKey = iconKey ?? string.Empty;
+            Duration = duration > 0.2f ? duration : 2.6f;
+            ColorTheme = colorTheme;
+        }
+    }
 }

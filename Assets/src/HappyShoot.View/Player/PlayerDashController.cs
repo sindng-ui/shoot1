@@ -27,7 +27,7 @@ namespace HappyShoot.View.Player
 
         private int _currentCharges = 1;
         private GameObject _ghostPoolRoot;
-        private readonly List<PlayerDashGhostTrail> _ghostPool = new List<PlayerDashGhostTrail>(16);
+        private readonly Queue<PlayerDashGhostTrail> _ghostRing = new Queue<PlayerDashGhostTrail>(16);
 
         public bool IsDashing => _isDashing;
         public int CurrentCharges => _currentCharges;
@@ -46,7 +46,7 @@ namespace HappyShoot.View.Player
             _currentCharges = MaxCharges;
             _cooldownTimer = 0f;
 
-            PrewarmGhostPool(12);
+            PrewarmGhostPool(16);
         }
 
         public void SetIndicatorView(PlayerDashChargeIndicatorView indicatorView)
@@ -70,13 +70,15 @@ namespace HappyShoot.View.Player
                 _ghostPoolRoot = new GameObject("DashGhostPool_WorldRoot");
             }
 
+            if (_ghostRing.Count > 0) return;
+
             for (int i = 0; i < count; i++)
             {
                 var go = new GameObject($"GhostTrail_{i}");
                 go.transform.SetParent(_ghostPoolRoot.transform, false);
                 var trail = go.AddComponent<PlayerDashGhostTrail>();
                 go.SetActive(false);
-                _ghostPool.Add(trail);
+                _ghostRing.Enqueue(trail);
             }
         }
 
@@ -191,23 +193,11 @@ namespace HappyShoot.View.Player
             var sr = _playerView.BodyRenderer;
             if (sr.sprite == null) return;
 
-            PlayerDashGhostTrail trail = null;
-            for (int i = 0; i < _ghostPool.Count; i++)
-            {
-                if (!_ghostPool[i].gameObject.activeSelf)
-                {
-                    trail = _ghostPool[i];
-                    break;
-                }
-            }
+            if (_ghostRing.Count == 0) PrewarmGhostPool(16);
 
-            if (trail == null)
-            {
-                var go = new GameObject($"GhostTrail_{_ghostPool.Count}");
-                go.transform.SetParent(_ghostPoolRoot != null ? _ghostPoolRoot.transform : null, false);
-                trail = go.AddComponent<PlayerDashGhostTrail>();
-                _ghostPool.Add(trail);
-            }
+            // O(1) ring buffer dequeue/re-enqueue (zero linear scan, zero runtime allocation)
+            var trail = _ghostRing.Dequeue();
+            _ghostRing.Enqueue(trail);
 
             trail.Spawn(transform.position, sr.sprite, sr.flipX, sr.transform.lossyScale, sr.sortingOrder, 0.38f);
         }

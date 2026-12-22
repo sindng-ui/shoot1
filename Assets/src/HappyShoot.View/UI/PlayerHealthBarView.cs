@@ -49,6 +49,15 @@ namespace HappyShoot.View.UI
             if (uiCfg != null) ApplyScale(uiCfg.PlayerHealthBarScale);
         }
 
+        private void OnDestroy()
+        {
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<PlayerDamagedEvent>(OnPlayerDamaged);
+                _eventBus.Unsubscribe<PlayerHealedEvent>(OnPlayerHealed);
+            }
+        }
+
         public void ApplyScale(float scale)
         {
             if (scale <= 0.01f) scale = 1.0f;

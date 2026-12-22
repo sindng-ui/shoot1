@@ -1,0 +1,71 @@
+================================================================================
+HappyShoot Phase 6 검증 결과 리포트 (Game Juice 타격감 대격변, v0.9.0 -> v0.9.5)
+================================================================================
+검증 일자: 2026-12-22
+대상 버전: v0.9.5 (ProjectSettings bundleVersion: 0.9.5, AndroidBundleVersionCode: 4)
+Unity 버전: 6000.7.1f1 (URP 17.7.0 2D RenderGraph)
+
+--------------------------------------------------------------------------------
+1. Fast-Track Static Guardrails & Pure C# Domain NUnit Suite
+   Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_domain_tests.ps1
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[FastNUnitRunner] Total: 309 | Passed: 309 | Failed: 0 | Skipped: 0
+=== [Fast-Track CI] ALL CHECKS PASSED ===
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 Headless URP Shockwave Feature Bake & Compile
+   Log: Logs/phase6_bake.log
+--------------------------------------------------------------------------------
+UnityBakeExitCode: 0
+- Registered ShockwaveDistortionRendererFeature onto Assets/Settings/Renderer2D.asset
+- Verified shader 'HappyShoot/ScreenShockwaveDistortion' (isSupported=True)
+- 0 C# compile errors, 0 shader errors
+
+--------------------------------------------------------------------------------
+3. Unity 6000.7.1f1 EditMode Test Runner (Full Domain + View + .meta Integrity)
+   XML Report: Logs/phase6_editmode_results.xml
+--------------------------------------------------------------------------------
+UnityTestExitCode: 0
+Result: Passed
+Total: 324 | Passed: 324 | Failed: 0 | Inconclusive: 0 | Skipped: 0
+Duration: 0.381s
+- HappyShoot.Domain.Tests: 309/309 PASS (신규 Phase6GameJuiceTests 18종 포함)
+  * AppVersion_UpdatedToV095
+  * GameJuiceConfig_ApplyPresets_SetsExpectedValues (Off/Subtle/Standard/Overdrive)
+  * HitWeightClassifier_ClassifiesDotLightMediumHeavyUltimateAndCritUpgrade
+  * MonsterEntity_ApplyHitImpact_AppliesDampedKnockbackAndStopsCleanly
+  * MonsterEntity_SideScrollMode_KnockbackOnlyAffectsXAxis
+  * MonsterEntity_WeightResistance_BossResistsKnockbackMuchMoreThanSlime
+  * MonsterEntity_Poise_HeavyMonsterAbsorbsLightHitsThenBreaksOnThreshold
+  * MonsterEntity_Poise_RegeneratesAfterDelay
+  * MonsterEntity_ShieldBlock_ReducesKnockbackAndSetsWasBlockedFlag
+  * MonsterSpawner_KnockbackBowling_DamagesAndPushesCollidedNeighbor
+  * MonsterSpawner_KnockbackBowling_RespectsCooldownAndFrameBudget
+  * MonsterEntity_LightArrowImpulse_DoesNotTriggerBowling
+  * MonsterEntity_TakeDamageWithImpact_PublishesHitDirectionAndKillingBlow
+  * MonsterEntity_LethalCrit_PublishesDeathImpulseAndIsEliteOnMonsterDiedEvent
+  * MonsterEntity_OnDespawn_ResetsKnockbackPoiseAndHitstun
+  * CombatHitResolver_AppliesKnockbackToMonsterAndSkipsDotKnockback
+  * DamageTextEntity_ParabolicBounce_RisesThenDeceleratesAndExpires
+  * GameSettings_ShockwaveAndJuiceIntensity_PersistAndFireEvent
+  * SkillConfigData_HeavySkillsHaveNonZeroDefaultShake_LightSkillsStayZero
+- HappyShoot.View.Tests: 15/15 PASS
+
+--------------------------------------------------------------------------------
+4. 성능 & 회귀 최종 점검 (Performance & Regression Audit)
+--------------------------------------------------------------------------------
+- 0-GC 핫패스: MonsterEntity.PhysicsAndPoise (정적 _bowlingQueryBuffer 재사용, 프레임당
+  최대 8회 볼링 예산 캡), ShockwaveDistortionState (4-슬롯 정적 배열 링 버퍼),
+  SoundTensionController (할당 없는 콤보 피치 카운터)
+- 유휴 0.00ms GPU 쇼크웨이브: ShockwaveDistortionRendererFeature는 활성 쇼크웨이브 0개
+  또는 설정 OFF 시 AddRenderPasses에서 즉시 리턴하여 중간 컬러 버퍼 복사/블릿 0회 보장;
+  활성 시에도 1-tap UV 방사형 굴절만 수행(Zero-Blur)
+- O(1) View 풀링: HitImpactParticleManagerView (96슬롯), CorpseLaunchAndDecalView
+  (잔상 24 + 데칼 32슬롯), MuzzleAndTracerVfxView (플래시 24 + 트레이서 32슬롯) 모두
+  PooledActiveList<T> 적용
+- Zero-Blur UI, View 전투 누수 0건, 전 .cs 파일 <= 500줄 100% 준수
+- 기존 Act 1~4 / 요새 수호 / 마차 탈출 / 횡스크롤 / 무한 모드 / 3영웅 스위칭 회귀 0건
+================================================================================

@@ -4,11 +4,14 @@ using HappyShoot.Domain.Events;
 namespace HappyShoot.Domain.Session
 {
     /// <summary>
-    /// Pure C# domain entity that manages the lifecycle, stats, and states of a single gameplay session run.
+    /// Pure C# domain entity that manages the lifecycle, Act/Mode state machine, stats, and states of a single gameplay session run.
     /// </summary>
     public class GameSessionEntity
     {
         public GameState CurrentState { get; private set; } = GameState.None;
+        public GameAct CurrentAct { get; private set; } = GameAct.Act1;
+        public GamePlayMode CurrentMode { get; private set; } = GamePlayMode.None;
+
         public float ElapsedTime { get; private set; }
         public int Minutes => (int)(ElapsedTime / 60f);
         public int Seconds => (int)(ElapsedTime % 60f);
@@ -21,8 +24,27 @@ namespace HappyShoot.Domain.Session
         public bool IsGameOver => CurrentState == GameState.GameOver;
         public bool IsVictory => CurrentState == GameState.Victory;
 
+        public bool IsTopDownSurvival => CurrentMode == GamePlayMode.TopDownSurvival;
+        public bool IsSideScrollMode => CurrentMode == GamePlayMode.SideScrollDimension;
+        public bool IsBastionDefense => CurrentMode == GamePlayMode.BastionDefense;
+        public bool IsCarriageEscape => CurrentMode == GamePlayMode.CarriageEscape;
+        public bool IsAct2Mode => CurrentAct == GameAct.Act2 || IsBastionDefense || IsCarriageEscape;
+        public bool IsAct3Mode => CurrentAct == GameAct.Act3 || CurrentMode == GamePlayMode.Act3Volcano;
+        public bool IsAct4Mode => CurrentAct == GameAct.Act4 || CurrentMode == GamePlayMode.Act4VoidCitadel;
+        public bool IsEndlessMode => CurrentMode == GamePlayMode.EndlessSurvival;
+        public bool IsSandboxMode => CurrentMode == GamePlayMode.Sandbox;
+        public bool AllowPartySwitching => IsPlaying && !IsSideScrollMode && !IsCarriageEscape;
+        public bool AllowStandardSpawning => IsPlaying && CurrentMode == GamePlayMode.TopDownSurvival;
+        public bool AllowFieldObjects => IsPlaying &&
+            (CurrentMode == GamePlayMode.TopDownSurvival ||
+             CurrentMode == GamePlayMode.Act3Volcano ||
+             CurrentMode == GamePlayMode.Act4VoidCitadel ||
+             CurrentMode == GamePlayMode.EndlessSurvival);
+
         private readonly EventBus _eventBus;
         private float _timeSyncTimer;
+        private int _cachedFormattedSeconds = -1;
+        private string _cachedFormattedTime = "00:00";
         private const float TimeSyncInterval = 0.5f; // Sync event every 0.5s for performance
 
         public GameSessionEntity(EventBus eventBus = null)
@@ -42,6 +64,45 @@ namespace HappyShoot.Domain.Session
 
         public void StartGame()
         {
+            if (CurrentMode == GamePlayMode.None)
+            {
+                SetMode(GameAct.Act1, GamePlayMode.TopDownSurvival);
+            }
+            SetState(GameState.Playing);
+        }
+
+        public void StartGame(GameAct act, GamePlayMode mode)
+        {
+            SetMode(act, mode);
+            SetState(GameState.Playing);
+        }
+
+        public void SetMode(GameAct act, GamePlayMode mode)
+        {
+            if (CurrentAct == act && CurrentMode == mode) return;
+
+            GameAct prevAct = CurrentAct;
+            GamePlayMode prevMode = CurrentMode;
+            CurrentAct = act;
+            CurrentMode = mode;
+            _eventBus?.Publish(new GameModeChangedEvent(prevAct, act, prevMode, mode));
+        }
+
+        public void EnterSideScrollMode() => SetMode(CurrentAct, GamePlayMode.SideScrollDimension);
+        public void ExitSideScrollMode() => SetMode(CurrentAct, GamePlayMode.TopDownSurvival);
+        public void StartBastionDefense() => SetMode(GameAct.Act2, GamePlayMode.BastionDefense);
+        public void StartCarriageEscape() => SetMode(GameAct.Act2, GamePlayMode.CarriageEscape);
+        public void StartAct3Volcano() => SetMode(GameAct.Act3, GamePlayMode.Act3Volcano);
+        public void StartAct4VoidCitadel() => SetMode(GameAct.Act4, GamePlayMode.Act4VoidCitadel);
+        public void StartEndlessSurvival() => SetMode(GameAct.Act1, GamePlayMode.EndlessSurvival);
+        public void EnterSandboxMode() => SetMode(GameAct.Act1, GamePlayMode.Sandbox);
+
+        /// <summary>
+        /// Seamlessly resumes an active run from Victory into the next campaign Act while preserving build stats, kills, gold, and level.
+        /// </summary>
+        public void ResumeForNextAct(GameAct nextAct, GamePlayMode nextMode)
+        {
+            SetMode(nextAct, nextMode);
             SetState(GameState.Playing);
         }
 
@@ -144,9 +205,12 @@ namespace HappyShoot.Domain.Session
         {
             ElapsedTime = 0f;
             _timeSyncTimer = 0f;
+            _cachedFormattedSeconds = 0;
+            _cachedFormattedTime = "00:00";
             KillCount = 0;
             GoldEarned = 0;
             PlayerLevel = 1;
+            SetMode(GameAct.Act1, GamePlayMode.TopDownSurvival);
             SetState(GameState.Playing);
         }
 
@@ -179,13 +243,19 @@ namespace HappyShoot.Domain.Session
         }
 
         /// <summary>
-        /// Formats elapsed time as MM:SS with zero allocation where possible.
+        /// Formats elapsed time as MM:SS with zero allocation when queried within the same second.
         /// </summary>
         public string GetFormattedTime()
         {
-            int m = Minutes;
-            int s = Seconds;
-            return $"{m:D2}:{s:D2}";
+            int totalSeconds = (int)ElapsedTime;
+            if (totalSeconds != _cachedFormattedSeconds)
+            {
+                _cachedFormattedSeconds = totalSeconds;
+                int m = totalSeconds / 60;
+                int s = totalSeconds % 60;
+                _cachedFormattedTime = $"{m:D2}:{s:D2}";
+            }
+            return _cachedFormattedTime;
         }
     }
 }

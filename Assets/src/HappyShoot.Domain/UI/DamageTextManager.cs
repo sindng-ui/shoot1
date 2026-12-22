@@ -35,13 +35,20 @@ namespace HappyShoot.Domain.UI
             float offsetY = ((evt.MonsterId % 3)) * 0.15f;
             Vector2D spawnPos = evt.Position + new Vector2D(offsetX, offsetY);
 
-            SpawnText(spawnPos, evt.Damage, isCritical: evt.IsCritical, damageType: evt.DamageType);
+            SpawnText(spawnPos, evt.Damage, isCritical: evt.IsCritical, damageType: evt.DamageType,
+                wasBlockedByShield: evt.WasBlockedByShield, weightTier: evt.WeightTier);
         }
 
-        public DamageTextEntity SpawnText(Vector2D position, float damage, bool isCritical = false, DamageType damageType = DamageType.Default)
+        public DamageTextEntity SpawnText(
+            Vector2D position,
+            float damage,
+            bool isCritical = false,
+            DamageType damageType = DamageType.Default,
+            bool wasBlockedByShield = false,
+            Combat.HitWeightTier weightTier = Combat.HitWeightTier.Light)
         {
             var textEntity = _pool.Spawn();
-            textEntity.Initialize(++_idCounter, position, damage, isCritical, damageType);
+            textEntity.Initialize(++_idCounter, position, damage, isCritical, damageType, wasBlockedByShield, weightTier);
             _activeTexts.Add(textEntity);
             OnTextSpawned?.Invoke(textEntity);
             return textEntity;

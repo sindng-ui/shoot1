@@ -1,0 +1,98 @@
+using UnityEngine;
+using HappyShoot.Domain.Leveling;
+using HappyShoot.View.Config;
+
+namespace HappyShoot.View.Monsters
+{
+    /// <summary>
+    /// Computes EXP-proportional monster count scaling, square-root soft-capped HP scaling,
+    /// wave spawn intervals, and directional rear-biased spawn angles.
+    /// Extracted from MonsterSpawnerView to keep classes focused and under 500 lines.
+    /// </summary>
+    public static class MonsterScalingCalculator
+    {
+        public static float GetBiasedSpawnAngle(Vector2 moveDir)
+        {
+            if (moveDir.sqrMagnitude < 0.01f) return Random.Range(0f, Mathf.PI * 2f);
+
+            float moveAngle = Mathf.Atan2(moveDir.y, moveDir.x);
+            if (Random.value < 0.10f)
+            {
+                return moveAngle + Random.Range(-60f, 60f) * Mathf.Deg2Rad;
+            }
+            return moveAngle + Random.Range(60f, 300f) * Mathf.Deg2Rad;
+        }
+
+        public static float GetExpGrowthScale(LevelSystem levelSystem)
+        {
+            var expCfg = SkillConfigRepository.Instance.GetConfig()?.Exp;
+            if (expCfg == null || !expCfg.EnableLevelExpScaling || levelSystem == null) return 1.0f;
+
+            int currentLevel = levelSystem.Level;
+            if (currentLevel <= 1) return 1.0f;
+
+            int baseExp = levelSystem.CalculateRequiredExp(1);
+            int currentReqExp = levelSystem.CalculateRequiredExp(currentLevel);
+            if (baseExp <= 0) return 1.0f;
+
+            float expIncrease = Mathf.Max(0f, ((float)currentReqExp / baseExp) - 1.0f);
+            return Mathf.Max(1.0f, 1.0f + (expIncrease * expCfg.MobScalingRatio));
+        }
+
+        public static float GetExpGrowthHpScale(LevelSystem levelSystem)
+        {
+            var expCfg = SkillConfigRepository.Instance.GetConfig()?.Exp;
+            if (expCfg == null || !expCfg.EnableLevelExpScaling || levelSystem == null) return 1.0f;
+
+            int currentLevel = levelSystem.Level;
+            if (currentLevel <= 1) return 1.0f;
+
+            int baseExp = levelSystem.CalculateRequiredExp(1);
+            int currentReqExp = levelSystem.CalculateRequiredExp(currentLevel);
+            if (baseExp <= 0) return 1.0f;
+
+            float expIncrease = Mathf.Max(0f, ((float)currentReqExp / baseExp) - 1.0f);
+            float maxCap = expCfg.MobHpMaxCapMultiplier > 1.0f ? expCfg.MobHpMaxCapMultiplier : 5.0f;
+            float effectiveScale = 1.0f + (Mathf.Sqrt(expIncrease) * expCfg.MobHpScalingRatio);
+            return Mathf.Clamp(effectiveScale, 1.0f, maxCap);
+        }
+
+        public static float GetSpawnInterval(float time, WavePhaseController phaseCtrl, LevelSystem levelSystem)
+        {
+            float baseInterval;
+            if (phaseCtrl.Boss1Defeated)
+            {
+                baseInterval = phaseCtrl.CurrentPhase == WavePhaseController.Phase.Phase2Wave1
+                    ? 0.35f
+                    : phaseCtrl.CurrentPhase == WavePhaseController.Phase.Phase2Wave2
+                        ? 0.22f
+                        : 0.12f;
+            }
+            else
+            {
+                if (time < 55f) baseInterval = Mathf.Max(0.12f, 0.8f * Mathf.Pow(0.965f, time));
+                else if (time < 70f) baseInterval = 0.55f;
+                else if (time < 175f) baseInterval = Mathf.Max(0.08f, 0.55f * Mathf.Pow(0.975f, time - 70f));
+                else baseInterval = 0.05f;
+            }
+
+            float speedMult = Mathf.Clamp(Mathf.Sqrt(GetExpGrowthScale(levelSystem)), 1.0f, 3.5f);
+            return Mathf.Max(0.03f, baseInterval / speedMult);
+        }
+
+        public static int GetMaxMonsters(float time, WavePhaseController phaseCtrl, LevelSystem levelSystem, int maxPoolCapacity)
+        {
+            int baseMax;
+            if (phaseCtrl.Boss1Defeated) baseMax = 380;
+            else if (time < 55f) baseMax = 250;
+            else if (time < 70f) baseMax = 180;
+            else if (time < 175f) baseMax = 400;
+            else baseMax = 500;
+
+            var expCfg = SkillConfigRepository.Instance.GetConfig()?.Exp;
+            int capLimit = Mathf.Clamp(expCfg != null ? expCfg.MaxMonsterCapLimit : maxPoolCapacity, 100, maxPoolCapacity);
+            int scaledMax = Mathf.RoundToInt(baseMax * GetExpGrowthScale(levelSystem));
+            return Mathf.Clamp(scaledMax, baseMax, capLimit);
+        }
+    }
+}

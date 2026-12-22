@@ -3,10 +3,14 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using HappyShoot.Domain.Achievements;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Meta;
 using HappyShoot.Domain.Progression;
+using HappyShoot.Domain.Save;
 using HappyShoot.Domain.Session;
+using HappyShoot.Domain.Stats;
+using HappyShoot.View.Modes;
 using HappyShoot.View.Shop;
 using HappyShoot.View.SkillTree;
 using HappyShoot.View.UI.Core;
@@ -36,7 +40,22 @@ namespace HappyShoot.View.UI
         private SkillTreeUiView _skillTreeUiView;
         private InGameGemCounterHudView _gemCounter;
         private TMP_Text _gemsEarnedText;
+        private TMP_Text _endlessRecordText;
+        private GameObject _summaryGroup;
+        private DamageMeterPanelView _damageMeterPanel;
+        private Image _tabSummaryBg;
+        private Image _tabMeterBg;
+        private UnifiedSaveManager _saveManager;
+        private AchievementManager _achievementManager;
+        private DamageMeterTracker _damageMeter;
         private bool _hasSettled = false;
+
+        public void ConfigurePhase5(UnifiedSaveManager saveManager, AchievementManager achievementManager, DamageMeterTracker damageMeter)
+        {
+            _saveManager = saveManager;
+            _achievementManager = achievementManager;
+            _damageMeter = damageMeter;
+        }
 
         public void Initialize(
             GameSessionEntity gameSession,
@@ -128,6 +147,33 @@ namespace HappyShoot.View.UI
                 {
                     _gemsEarnedText.text = $"{gemTag} 획득 보석: {rubyTag}+0  {emeraldTag}+0  {amethystTag}+0";
                 }
+
+                _saveManager?.RecordRunSummary(_gameSession.ElapsedTime, _gameSession.KillCount);
+                if (_endlessRecordText != null)
+                {
+                    if (_gameSession.IsEndlessMode)
+                    {
+                        int wave = EndlessModeController.Instance != null ? EndlessModeController.Instance.CurrentWave : 1;
+                        bool isNewBest = _saveManager != null && _saveManager.RecordEndlessRun(_gameSession.ElapsedTime, wave, _gameSession.KillCount);
+                        _endlessRecordText.gameObject.SetActive(true);
+                        _endlessRecordText.text = isNewBest
+                            ? $"{UiIconRichText.Tag(UiIconRichText.Trophy)} 무한 Wave {wave} 도달! — 신기록 달성!"
+                            : $"{UiIconRichText.Tag(UiIconRichText.Skull)} 무한 Wave {wave} 도달";
+                        EndlessModeController.Instance?.StopEndlessMode();
+                    }
+                    else
+                    {
+                        _endlessRecordText.gameObject.SetActive(false);
+                    }
+                }
+
+                _achievementManager?.EvaluateProgress(_gameSession, _damageMeter ?? DamageMeterTracker.ActiveTracker);
+                if (_damageMeterPanel != null)
+                {
+                    var tracker = _damageMeter ?? DamageMeterTracker.ActiveTracker;
+                    if (tracker != null) _damageMeterPanel.BindReport(tracker.BuildReport(_gameSession.ElapsedTime));
+                }
+                SwitchTab(showMeter: false);
             }
 
             Utils.HitStopManager.Instance?.CancelHitStop();
@@ -181,7 +227,7 @@ namespace HappyShoot.View.UI
             var dialogRt = dialogGo.GetComponent<RectTransform>();
             dialogRt.anchorMin = new Vector2(0.5f, 0.5f);
             dialogRt.anchorMax = new Vector2(0.5f, 0.5f);
-            dialogRt.sizeDelta = new Vector2(560f, 660f);
+            dialogRt.sizeDelta = new Vector2(760f, 670f);
             var dialogImg = dialogGo.AddComponent<Image>();
             dialogImg.sprite = Utils.SpriteHelper.GetOrCreateWhiteSprite();
             dialogImg.color = new Color(0.18f, 0.12f, 0.15f, 0.98f);
@@ -191,18 +237,42 @@ namespace HappyShoot.View.UI
 
             string skull = UiIconRichText.Tag(UiIconRichText.Skull);
             UiTextFactory.Create(
-                dialogGo.transform, "Title", $"{skull} 게임 오버 {skull}", 38f, TextAlignmentOptions.Center,
+                dialogGo.transform, "Title", $"{skull} 게임 오버 {skull}", 36f, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -50f), new Vector2(460f, 56f),
+                new Vector2(0f, -24f), new Vector2(480f, 50f),
                 new Color(1f, 0.3f, 0.3f, 1f), FontStyles.Bold, withOutline: true);
 
-            _survivalTimeText = UiTextFactory.CreateCentered(dialogGo.transform, "TimeText", "", 24f, new Vector2(0f, 110f), new Vector2(460f, 40f), Color.white, TextAlignmentOptions.MidlineLeft);
-            _killCountText = UiTextFactory.CreateCentered(dialogGo.transform, "KillsText", "", 24f, new Vector2(0f, 62f), new Vector2(460f, 40f), Color.white, TextAlignmentOptions.MidlineLeft);
-            _levelReachedText = UiTextFactory.CreateCentered(dialogGo.transform, "LevelText", "", 24f, new Vector2(0f, 14f), new Vector2(460f, 40f), Color.white, TextAlignmentOptions.MidlineLeft);
-            _goldEarnedText = UiTextFactory.CreateCentered(dialogGo.transform, "GoldText", "", 24f, new Vector2(0f, -34f), new Vector2(460f, 40f), new Color(1f, 0.85f, 0.3f, 1f), TextAlignmentOptions.MidlineLeft);
-            _gemsEarnedText = UiTextFactory.CreateCentered(dialogGo.transform, "GemsText", "", 22f, new Vector2(0f, -82f), new Vector2(460f, 40f), new Color(0.9f, 0.6f, 1f, 1f), TextAlignmentOptions.MidlineLeft);
+            var sumTabGo = CreateButton(dialogGo.transform, "TabSummary", "전투 요약", new Vector2(-115f, 224f), new Color(0.45f, 0.25f, 0.72f, 1f), () => SwitchTab(false));
+            sumTabGo.GetComponent<RectTransform>().sizeDelta = new Vector2(210f, 44f);
+            _tabSummaryBg = sumTabGo.GetComponent<Image>();
+            var metTabGo = CreateButton(dialogGo.transform, "TabMeter", UiIconRichText.WithIcon(UiIconRichText.Crit, "딜 미터기"), new Vector2(115f, 224f), new Color(0.22f, 0.22f, 0.30f, 0.9f), () => SwitchTab(true));
+            metTabGo.GetComponent<RectTransform>().sizeDelta = new Vector2(210f, 44f);
+            _tabMeterBg = metTabGo.GetComponent<Image>();
 
-            _retryButton = CreateButton(dialogGo.transform, "RetryBtn", UiIconRichText.WithIcon(UiIconRichText.Restart, "다시 도전하기"), new Vector2(0f, -195f), new Color(0.2f, 0.7f, 0.4f, 1f), OnRetryClicked);
+            _summaryGroup = new GameObject("SummaryGroup", typeof(RectTransform));
+            _summaryGroup.transform.SetParent(dialogGo.transform, false);
+            var sumRt = _summaryGroup.GetComponent<RectTransform>();
+            sumRt.anchorMin = Vector2.zero; sumRt.anchorMax = Vector2.one; sumRt.sizeDelta = Vector2.zero;
+
+            _survivalTimeText = UiTextFactory.CreateCentered(_summaryGroup.transform, "TimeText", "", 22f, new Vector2(0f, 140f), new Vector2(520f, 36f), Color.white, TextAlignmentOptions.MidlineLeft);
+            _killCountText = UiTextFactory.CreateCentered(_summaryGroup.transform, "KillsText", "", 22f, new Vector2(0f, 96f), new Vector2(520f, 36f), Color.white, TextAlignmentOptions.MidlineLeft);
+            _levelReachedText = UiTextFactory.CreateCentered(_summaryGroup.transform, "LevelText", "", 22f, new Vector2(0f, 52f), new Vector2(520f, 36f), Color.white, TextAlignmentOptions.MidlineLeft);
+            _goldEarnedText = UiTextFactory.CreateCentered(_summaryGroup.transform, "GoldText", "", 22f, new Vector2(0f, 8f), new Vector2(520f, 36f), new Color(1f, 0.85f, 0.3f, 1f), TextAlignmentOptions.MidlineLeft);
+            _gemsEarnedText = UiTextFactory.CreateCentered(_summaryGroup.transform, "GemsText", "", 20f, new Vector2(0f, -36f), new Vector2(520f, 36f), new Color(0.9f, 0.6f, 1f, 1f), TextAlignmentOptions.MidlineLeft);
+            _endlessRecordText = UiTextFactory.CreateCentered(_summaryGroup.transform, "EndlessRecordText", "", 21f, new Vector2(0f, -84f), new Vector2(560f, 36f), new Color(1.0f, 0.88f, 0.32f, 1f), TextAlignmentOptions.Center);
+            _endlessRecordText.gameObject.SetActive(false);
+
+            _damageMeterPanel = new DamageMeterPanelView(dialogGo.transform, new Vector2(0f, 20f), new Vector2(710f, 336f));
+
+            _retryButton = CreateButton(dialogGo.transform, "RetryBtn", UiIconRichText.WithIcon(UiIconRichText.Restart, "다시 도전하기"), new Vector2(0f, -242f), new Color(0.2f, 0.7f, 0.4f, 1f), OnRetryClicked);
+        }
+
+        private void SwitchTab(bool showMeter)
+        {
+            if (_summaryGroup != null) _summaryGroup.SetActive(!showMeter);
+            _damageMeterPanel?.SetVisible(showMeter);
+            if (_tabSummaryBg != null) _tabSummaryBg.color = !showMeter ? new Color(0.55f, 0.22f, 0.30f, 1f) : new Color(0.22f, 0.18f, 0.24f, 0.9f);
+            if (_tabMeterBg != null) _tabMeterBg.color = showMeter ? new Color(0.55f, 0.22f, 0.30f, 1f) : new Color(0.22f, 0.18f, 0.24f, 0.9f);
         }
 
         private Button CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Color btnColor, UnityEngine.Events.UnityAction onClick)

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Leveling;
 using HappyShoot.Domain.Projectiles;
 using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.Domain.Stats;
 
 namespace HappyShoot.Domain.Entities
 {
@@ -59,6 +61,63 @@ namespace HappyShoot.Domain.Entities
             int desiredSlot = ClassToIndex(startingLeader);
             _activeSlotIndex = _unlocked[desiredSlot] ? desiredSlot : 0;
 
+            RefreshDeathSuppressionFlags();
+            for (int i = 0; i < 3; i++)
+            {
+                _heroes[i].OnTagResonanceTriggered += HandleHeroTagResonance;
+            }
+        }
+
+        private void HandleHeroTagResonance()
+        {
+            ReduceSwitchCooldown(ElementalReactionResolver.TagResonanceCooldownRefund);
+        }
+
+        public void ReduceSwitchCooldown(float seconds)
+        {
+            if (seconds <= 0f) return;
+            _switchCooldownRemaining = Math.Max(0f, _switchCooldownRemaining - seconds);
+        }
+
+        public void ResetAllTagInCooldowns()
+        {
+            for (int i = 0; i < 3; i++) _tagInCooldowns[i] = 0f;
+        }
+
+        public void ReduceDownedReviveTimers(float seconds)
+        {
+            if (seconds <= 0f) return;
+            for (int i = 0; i < 3; i++)
+            {
+                if (_unlocked[i] && _heroes[i] != null && _heroes[i].IsDead)
+                {
+                    _reviveTimers[i] += seconds;
+                    if (_reviveTimers[i] >= DownedReviveDuration)
+                    {
+                        _reviveTimers[i] = 0f;
+                        _heroes[i].Revive(0.35f);
+                        RefreshDeathSuppressionFlags();
+                        _eventBus?.Publish(new PartyMemberRevivedEvent(IndexToClass(i)));
+                    }
+                }
+            }
+        }
+
+        public void UnlockAllAndFullHealForNextAct()
+        {
+            _unlocked[0] = true;
+            _unlocked[1] = true;
+            _unlocked[2] = true;
+            _partyWipedPublished = false;
+            for (int i = 0; i < 3; i++)
+            {
+                if (_heroes[i] == null) continue;
+                if (_heroes[i].IsDead) _heroes[i].Revive(1.0f);
+                else _heroes[i].Heal(_heroes[i].Stats.MaxHealth);
+                _reviveTimers[i] = 0f;
+                _tagInCooldowns[i] = 0f;
+            }
+            _switchCooldownRemaining = 0f;
             RefreshDeathSuppressionFlags();
         }
 
@@ -154,6 +213,7 @@ namespace HappyShoot.Domain.Entities
             }
 
             RefreshDeathSuppressionFlags();
+            DamageMeterTracker.ActiveTracker?.RecordLeaderSwitched();
             _eventBus?.Publish(new LeaderSwitchedEvent(prevClass, targetClass, tagInFired, swapPos, tagInName));
             return true;
         }

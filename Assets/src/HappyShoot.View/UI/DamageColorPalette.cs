@@ -28,6 +28,11 @@ namespace HappyShoot.View.UI
         public static readonly Color CriticalIce = new Color(0.40f, 0.95f, 1.0f, 1.0f);     // Diamond Ice White-Cyan
         public static readonly Color CriticalLightning = new Color(1.0f, 1.0f, 0.30f, 1.0f); // Ultra Neon Spark Yellow
 
+        // 6. Elemental Reaction Combos (Phase 5)
+        public static readonly Color ReactionMelt = new Color(1.0f, 0.36f, 0.84f, 1.0f);          // #FF5CD6 Vivid Steam Magenta
+        public static readonly Color ReactionOverload = new Color(1.0f, 0.23f, 0.19f, 1.0f);      // #FF3B30 Blast Crimson
+        public static readonly Color ReactionSuperconduct = new Color(0.36f, 0.88f, 1.0f, 1.0f);  // #5CE1FF Electric Cryo Cyan
+
         /// <summary>
         /// Resolves the optimal graphic text color based on damage type and critical status.
         /// </summary>
@@ -48,6 +53,15 @@ namespace HappyShoot.View.UI
                     case DamageType.ShockDot:
                         return CriticalLightning;
 
+                    case DamageType.ReactionMelt:
+                        return ReactionMelt;
+
+                    case DamageType.ReactionOverload:
+                        return ReactionOverload;
+
+                    case DamageType.ReactionSuperconduct:
+                        return ReactionSuperconduct;
+
                     default:
                         return CriticalDefault;
                 }
@@ -65,6 +79,15 @@ namespace HappyShoot.View.UI
                 case DamageType.Lightning:
                 case DamageType.ShockDot:
                     return Lightning;
+
+                case DamageType.ReactionMelt:
+                    return ReactionMelt;
+
+                case DamageType.ReactionOverload:
+                    return ReactionOverload;
+
+                case DamageType.ReactionSuperconduct:
+                    return ReactionSuperconduct;
 
                 default:
                     return Normal;

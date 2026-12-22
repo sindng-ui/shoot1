@@ -1,4 +1,6 @@
 using UnityEngine;
+using HappyShoot.Domain.Combat;
+using HappyShoot.Domain.Settings;
 
 namespace HappyShoot.View.Utils
 {
@@ -10,9 +12,10 @@ namespace HappyShoot.View.Utils
     }
 
     /// <summary>
-    /// Tiered Zero-GC Hit-Stop (Micro-freeze / Frame Pause) coordinator.
-    /// Priority rules: higher tiers immediately override active lower tiers;
-    /// lower tiers never interrupt an active higher tier. Respects GameSettings.HitStopEnabled.
+    /// Tiered Zero-GC Hit-Stop (Micro-freeze) and Finishing-Blow Slow Motion coordinator.
+    /// Priority rules: higher hit-stop tiers immediately override active lower tiers;
+    /// Slow Motion runs cleanly beneath Hit-Stop and eases back smoothly to 1.0x.
+    /// Respects GameSettings.HitStopEnabled and GameJuiceRuntime.ActiveConfig.
     /// </summary>
     public class HitStopManager : MonoBehaviour
     {
@@ -22,11 +25,18 @@ namespace HappyShoot.View.Utils
         private bool _isHitStopping = false;
         private HitStopTier _activeTier = HitStopTier.Light;
 
+        private bool _isSlowMoActive = false;
+        private float _slowMoElapsed = 0f;
+        private float _slowMoDuration = 0.35f;
+        private float _slowMoTargetScale = 0.25f;
+        private float _lastSlowMoTime = -10f;
+
         private float _lastLightTime = -10f;
         private float _lastHeavyTime = -10f;
 
         private const float LightDebounceCooldown = 0.18f;
         private const float HeavyDebounceCooldown = 0.22f;
+        private const float FinisherSlowMoCooldown = 3.0f;
 
         private void Awake()
         {
@@ -42,11 +52,8 @@ namespace HappyShoot.View.Utils
 
         private void OnDestroy()
         {
-            if (_isHitStopping)
-            {
-                _isHitStopping = false;
-                TimeScaleManager.ClearHitStopScale();
-            }
+            CancelHitStop();
+            CancelSlowMotion();
             if (Instance == this)
             {
                 Instance = null;
@@ -54,12 +61,14 @@ namespace HappyShoot.View.Utils
         }
 
         /// <summary>
-        /// Triggers a tiered hit-stop respecting priority and per-tier debounce.
+        /// Triggers a tiered hit-stop respecting priority, GameJuice scaling, and per-tier debounce.
         /// </summary>
         public void TriggerTieredHitStop(HitStopTier tier, float customDuration = -1f, float customSlowScale = -1f)
         {
             if (!gameObject.activeInHierarchy) return;
-            if (!Domain.Settings.GameSettings.HitStopEnabled) return;
+            if (!GameSettings.HitStopEnabled) return;
+            var juice = GameJuiceRuntime.ActiveConfig;
+            if (!juice.EnableHitStop || juice.HitStopScale <= 0.01f) return;
             if (TimeScaleManager.IsPaused) return;
 
             float duration;
@@ -82,9 +91,10 @@ namespace HappyShoot.View.Utils
                     break;
             }
 
+            float intensityScale = juice.GetIntensityScaleFromSetting(GameSettings.GameJuiceIntensity);
+            duration = Mathf.Clamp(duration * juice.HitStopScale * intensityScale, 0.01f, 0.45f);
             if (duration <= 0f) return;
 
-            // Priority guard: never let a lower tier interrupt an active higher tier
             if (_isHitStopping && tier < _activeTier) return;
             if (_isHitStopping && tier == _activeTier && _remainingHitStopTime > duration) return;
 
@@ -99,7 +109,6 @@ namespace HappyShoot.View.Utils
                 if (now - _lastHeavyTime < HeavyDebounceCooldown) return;
                 _lastHeavyTime = now;
             }
-            // Dramatic bypasses debounce
 
             _activeTier = tier;
             _remainingHitStopTime = Mathf.Max(_isHitStopping && tier == _activeTier ? _remainingHitStopTime : 0f, duration);
@@ -108,24 +117,38 @@ namespace HappyShoot.View.Utils
         }
 
         /// <summary>
-        /// Backward-compatible Light hit-stop entry point.
+        /// Triggers a cinematic Finishing-Blow Slow Motion with smooth ease-out time recovery.
         /// </summary>
+        public void TriggerFinisherSlowMo(float slowScale = -1f, float duration = 0.35f, bool bypassCooldown = false)
+        {
+            if (!gameObject.activeInHierarchy) return;
+            if (!GameSettings.HitStopEnabled) return;
+            var juice = GameJuiceRuntime.ActiveConfig;
+            if (!juice.EnableFinisherSlowMo) return;
+            if (TimeScaleManager.IsPaused) return;
+
+            float now = Time.unscaledTime;
+            if (!bypassCooldown && (now - _lastSlowMoTime < FinisherSlowMoCooldown)) return;
+            _lastSlowMoTime = now;
+
+            float resolvedScale = slowScale > 0f ? slowScale : juice.FinisherSlowMoScale;
+            _slowMoTargetScale = Mathf.Clamp(resolvedScale, 0.10f, 0.70f);
+            _slowMoDuration = Mathf.Clamp(duration, 0.10f, 0.85f);
+            _slowMoElapsed = 0f;
+            _isSlowMoActive = true;
+            TimeScaleManager.SetSlowMotionScale(_slowMoTargetScale);
+        }
+
         public void TriggerHitStop(float duration = 0.035f, float slowScale = 0.20f)
         {
             TriggerTieredHitStop(HitStopTier.Light, duration, slowScale);
         }
 
-        /// <summary>
-        /// Backward-compatible Dramatic hit-stop entry point (Vacuum Orb, Boss Kill, Supernova).
-        /// </summary>
         public void TriggerDramaticFreeze(float duration = 0.10f, float slowScale = 0.02f)
         {
             TriggerTieredHitStop(HitStopTier.Dramatic, duration, slowScale);
         }
 
-        /// <summary>
-        /// Immediately cancels any active hit-stop and restores timescale via TimeScaleManager.
-        /// </summary>
         public void CancelHitStop()
         {
             _remainingHitStopTime = 0f;
@@ -134,20 +157,53 @@ namespace HappyShoot.View.Utils
             TimeScaleManager.ClearHitStopScale();
         }
 
+        public void CancelSlowMotion()
+        {
+            _isSlowMoActive = false;
+            _slowMoElapsed = 0f;
+            TimeScaleManager.ClearSlowMotionScale();
+        }
+
         private void Update()
         {
-            if (!_isHitStopping) return;
+            if (!_isHitStopping && !_isSlowMoActive) return;
 
             if (TimeScaleManager.IsPaused)
             {
-                CancelHitStop();
+                if (_isHitStopping) CancelHitStop();
+                if (_isSlowMoActive) CancelSlowMotion();
                 return;
             }
 
-            _remainingHitStopTime -= Time.unscaledDeltaTime;
-            if (_remainingHitStopTime <= 0f)
+            float udt = Time.unscaledDeltaTime;
+
+            if (_isHitStopping)
             {
-                CancelHitStop();
+                _remainingHitStopTime -= udt;
+                if (_remainingHitStopTime <= 0f)
+                {
+                    CancelHitStop();
+                }
+            }
+
+            if (_isSlowMoActive && !_isHitStopping)
+            {
+                _slowMoElapsed += udt;
+                float t = Mathf.Clamp01(_slowMoElapsed / _slowMoDuration);
+                if (t >= 1f)
+                {
+                    CancelSlowMotion();
+                }
+                else if (t > 0.45f)
+                {
+                    float easeT = (t - 0.45f) / 0.55f;
+                    float smooth = easeT * easeT * (3f - 2f * easeT);
+                    TimeScaleManager.SetSlowMotionScale(Mathf.Lerp(_slowMoTargetScale, 1.0f, smooth));
+                }
+                else
+                {
+                    TimeScaleManager.SetSlowMotionScale(_slowMoTargetScale);
+                }
             }
         }
     }

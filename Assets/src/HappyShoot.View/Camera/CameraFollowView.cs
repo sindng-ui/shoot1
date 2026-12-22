@@ -74,18 +74,22 @@ namespace HappyShoot.View.Cameras
             transform.position = _basePosition;
         }
 
-        public void TriggerShake(string skillId = null, float duration = 0.15f, float intensity = 0.2f)
+        public void TriggerShake(string skillId = null, float duration = 0.15f, float intensity = 0.2f, bool isHeavy = true)
         {
             if (!Domain.Settings.GameSettings.ScreenShake) return;
+            var juice = Domain.Combat.GameJuiceRuntime.ActiveConfig;
+            if (!juice.EnableScreenShake || juice.ShakeIntensityMultiplier <= 0.001f) return;
+            if (!isHeavy && juice.HeavyShakeOnly) return;
 
             float skillScale = GetSkillShakeScale(skillId);
             float masterScale = GetMasterShakeScale();
-            float finalIntensity = intensity * (skillScale / 100f) * (masterScale / 100f);
+            float juiceScale = juice.ShakeIntensityMultiplier * juice.GetIntensityScaleFromSetting(Domain.Settings.GameSettings.GameJuiceIntensity);
+            float finalIntensity = intensity * (skillScale / 100f) * (masterScale / 100f) * juiceScale;
 
             if (finalIntensity <= 0.001f) return;
 
             // Map legacy intensity (0.05..0.50) to normalized trauma [0..1]
-            float clampedIntensity = Mathf.Min(0.42f, finalIntensity);
+            float clampedIntensity = Mathf.Min(0.46f, finalIntensity);
             float addedTrauma = Mathf.Sqrt(clampedIntensity / _maxShakeMagnitude);
             _trauma = Mathf.Clamp01(Mathf.Max(_trauma, addedTrauma));
 
@@ -98,10 +102,13 @@ namespace HappyShoot.View.Cameras
         public void TriggerDirectionalKick(Vector2 direction, float magnitude = 0.18f, float recoverSpeed = 14f)
         {
             if (!Domain.Settings.GameSettings.ScreenShake) return;
+            var juice = Domain.Combat.GameJuiceRuntime.ActiveConfig;
+            if (!juice.EnableScreenShake || juice.ShakeIntensityMultiplier <= 0.001f) return;
             if (direction.sqrMagnitude < 0.0001f) return;
 
             Vector2 norm = direction.normalized;
-            float clampedMag = Mathf.Min(0.32f, magnitude * (GetMasterShakeScale() / 100f));
+            float juiceScale = juice.ShakeIntensityMultiplier * juice.GetIntensityScaleFromSetting(Domain.Settings.GameSettings.GameJuiceIntensity);
+            float clampedMag = Mathf.Min(0.35f, magnitude * (GetMasterShakeScale() / 100f) * juiceScale);
             _kickOffset = new Vector3(norm.x * clampedMag, norm.y * clampedMag, 0f);
             _kickRecoverSpeed = Mathf.Max(6f, recoverSpeed);
         }

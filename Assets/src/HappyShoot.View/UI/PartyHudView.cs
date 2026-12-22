@@ -27,6 +27,9 @@ namespace HappyShoot.View.UI
             public TMP_Text StatusBadge;
             public Button Button;
             public int CachedStateKey;
+            public float CachedHpFill;
+            public float CachedCdFill;
+            public int CachedHpColorTier;
         }
 
         private readonly HeroSlotUi[] _slots = new HeroSlotUi[3];
@@ -34,6 +37,7 @@ namespace HappyShoot.View.UI
         private EventBus _eventBus;
         private TMP_Text _tagBannerText;
         private float _tagBannerTimer;
+        private bool _slotsDirty = true;
 
         private static readonly Color ActiveBorderColor = new Color(1.0f, 0.86f, 0.25f, 1.0f);
         private static readonly Color UnlockedBorderColor = new Color(0.45f, 0.62f, 0.85f, 0.75f);
@@ -48,12 +52,19 @@ namespace HappyShoot.View.UI
             BuildUi();
             _eventBus?.Subscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             _eventBus?.Subscribe<TagInSkillExecutedEvent>(OnTagInExecuted);
+            _eventBus?.Subscribe<PartyMemberRevivedEvent>(OnPartyMemberRevived);
+            _eventBus?.Subscribe<PlayerDamagedEvent>(OnHealthEvent);
+            _eventBus?.Subscribe<PlayerHealedEvent>(OnHealthEvent);
+            _slotsDirty = true;
         }
 
         private void OnDestroy()
         {
             _eventBus?.Unsubscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             _eventBus?.Unsubscribe<TagInSkillExecutedEvent>(OnTagInExecuted);
+            _eventBus?.Unsubscribe<PartyMemberRevivedEvent>(OnPartyMemberRevived);
+            _eventBus?.Unsubscribe<PlayerDamagedEvent>(OnHealthEvent);
+            _eventBus?.Unsubscribe<PlayerHealedEvent>(OnHealthEvent);
         }
 
         private void BuildUi()
@@ -183,6 +194,18 @@ namespace HappyShoot.View.UI
                 new Vector2(-4f, -3f), new Vector2(56f, 18f),
                 ActiveBorderColor, FontStyles.Bold, withOutline: false);
 
+            (string roleLabel, Color roleColor) = classType switch
+            {
+                CharacterClassType.Warrior => ("탱커", new Color(1.0f, 0.76f, 0.30f)),
+                CharacterClassType.Ranger => ("딜러", new Color(1.0f, 0.48f, 0.72f)),
+                _ => ("서폿", new Color(0.45f, 0.92f, 1.0f))
+            };
+            UiTextFactory.Create(
+                go.transform, "RoleBadge", roleLabel, 10f, TextAlignmentOptions.BottomLeft,
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
+                new Vector2(5f, 14f), new Vector2(40f, 16f),
+                roleColor, FontStyles.Bold, withOutline: false);
+
             return new HeroSlotUi
             {
                 ClassType = classType,
@@ -194,14 +217,27 @@ namespace HappyShoot.View.UI
                 CooldownMask = cdMask,
                 StatusBadge = statusTxt,
                 Button = btn,
-                CachedStateKey = -1
+                CachedStateKey = -1,
+                CachedHpFill = -1f,
+                CachedCdFill = -1f,
+                CachedHpColorTier = -1
             };
         }
 
         private void OnLeaderSwitched(LeaderSwitchedEvent evt)
         {
             for (int i = 0; i < 3; i++) _slots[i].CachedStateKey = -1;
+            _slotsDirty = true;
         }
+
+        private void OnPartyMemberRevived(PartyMemberRevivedEvent evt)
+        {
+            for (int i = 0; i < 3; i++) _slots[i].CachedStateKey = -1;
+            _slotsDirty = true;
+        }
+
+        private void OnHealthEvent(PlayerDamagedEvent evt) => _slotsDirty = true;
+        private void OnHealthEvent(PlayerHealedEvent evt) => _slotsDirty = true;
 
         private void OnTagInExecuted(TagInSkillExecutedEvent evt)
         {
@@ -236,6 +272,30 @@ namespace HappyShoot.View.UI
                 ? Mathf.Clamp01(party.SwitchCooldownRemaining / ExpeditionParty.SwitchCooldownDuration)
                 : 0f;
 
+            bool anyTimerActive = cdRatio > 0f;
+            if (!_slotsDirty && !anyTimerActive)
+            {
+                // Also refresh if any hero is downed (revive countdown) or unlocked state changed
+                bool hasDownedOrChanged = false;
+                for (int i = 0; i < 3; i++)
+                {
+                    var cls = _slots[i].ClassType;
+                    var hero = party.GetHero(cls);
+                    bool unlocked = party.IsUnlocked(cls);
+                    bool isActive = party.ActiveLeaderClass == cls;
+                    bool isDead = hero != null && hero.IsDead;
+                    int key = (unlocked ? 1 : 0) | (isActive ? 2 : 0) | (isDead ? 4 : 0);
+                    if (isDead || _slots[i].CachedStateKey != key)
+                    {
+                        hasDownedOrChanged = true;
+                        break;
+                    }
+                }
+                if (!hasDownedOrChanged) return;
+            }
+
+            _slotsDirty = false;
+
             for (int i = 0; i < 3; i++)
             {
                 ref var slot = ref _slots[i];
@@ -250,20 +310,37 @@ namespace HappyShoot.View.UI
                     ? Mathf.Clamp01(hero.CurrentHealth / hero.Stats.MaxHealth)
                     : 0f;
 
+                float targetHpFill = unlocked ? hpRatio : 0f;
+                int colorTier = hpRatio < 0.30f ? 0 : (isActive ? 1 : 2);
                 if (slot.HpFill != null)
                 {
-                    slot.HpFill.fillAmount = unlocked ? hpRatio : 0f;
-                    slot.HpFill.color = hpRatio < 0.30f
-                        ? new Color(0.95f, 0.25f, 0.25f, 1f)
-                        : (isActive ? new Color(0.30f, 0.95f, 0.45f, 1f) : new Color(0.28f, 0.72f, 0.88f, 1f));
+                    if (Mathf.Abs(slot.CachedHpFill - targetHpFill) > 0.002f)
+                    {
+                        slot.CachedHpFill = targetHpFill;
+                        slot.HpFill.fillAmount = targetHpFill;
+                    }
+                    if (slot.CachedHpColorTier != colorTier)
+                    {
+                        slot.CachedHpColorTier = colorTier;
+                        slot.HpFill.color = colorTier == 0
+                            ? new Color(0.95f, 0.25f, 0.25f, 1f)
+                            : (colorTier == 1 ? new Color(0.30f, 0.95f, 0.45f, 1f) : new Color(0.28f, 0.72f, 0.88f, 1f));
+                    }
                 }
 
                 if (slot.CooldownMask != null)
                 {
-                    if (!unlocked) slot.CooldownMask.fillAmount = 1f;
-                    else if (isDead) slot.CooldownMask.fillAmount = 1f - Mathf.Clamp01(party.GetReviveTimerRemaining(slot.ClassType) / ExpeditionParty.DownedReviveDuration);
-                    else if (!isActive) slot.CooldownMask.fillAmount = cdRatio;
-                    else slot.CooldownMask.fillAmount = 0f;
+                    float targetCdFill;
+                    if (!unlocked) targetCdFill = 1f;
+                    else if (isDead) targetCdFill = 1f - Mathf.Clamp01(party.GetReviveTimerRemaining(slot.ClassType) / ExpeditionParty.DownedReviveDuration);
+                    else if (!isActive) targetCdFill = cdRatio;
+                    else targetCdFill = 0f;
+
+                    if (Mathf.Abs(slot.CachedCdFill - targetCdFill) > 0.002f)
+                    {
+                        slot.CachedCdFill = targetCdFill;
+                        slot.CooldownMask.fillAmount = targetCdFill;
+                    }
                 }
 
                 int stateKey = (unlocked ? 1 : 0) | (isActive ? 2 : 0) | (isDead ? 4 : 0);

@@ -1,0 +1,70 @@
+================================================================================
+HappyShoot Phase 4 (v0.8.0) 테스트 및 빌드 검증 리포트
+아키텍처 현대화 & 60fps 최적화
+검증 일시: 2026-12-21
+대상 엔진: Unity 6000.7.1f1 (IL2CPP ARM64 / .NET 10.0.303 SDK)
+================================================================================
+
+[1] 정적 아키텍처 & 성능 가드레일 검증 (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- 실행 명령: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\ci_run_domain_tests.ps1
+- 종료 코드: 0 (ALL CHECKS PASSED, 실행 시간 ~8~10초)
+- 500줄 파일 제한: [PASS] Assets/ 하위 전 .cs 파일 <= 500줄 (초과 0건)
+  * 최대 파일 Top 5:
+    1. Assets\src\HappyShoot.View\Utils\WizardSpriteHelper.cs (500줄)
+    2. Assets\src\HappyShoot.View\UI\InGameHudView.cs (497줄)
+    3. Assets\src\HappyShoot.View\Utils\HudSpriteHelper.cs (493줄)
+    4. Assets\src\HappyShoot.View\UI\SkillTuningUiBuilder.cs (488줄)
+    5. Assets\src\HappyShoot.Domain\Leveling\SkillRewardManager.cs (481줄)
+  * 분할 완료 대형 파일: 18개 (GlacialCataclysmManagerView, CompanionView,
+    MonsterSpawnerView, SoundManagerView, ElementalAwakeningProcessor,
+    MonsterEntity, GameBootstrap, LevelUpUiView, MonsterView, PlayerView,
+    SkillConfigModels, SkillTuningUiView, SkillTuningRowConfigurator,
+    SkillLiveApplier, Phase3UiIconGenerator, Phase1AssetPipelineTool,
+    Phase3UiAssetPipelineTool, Phase2ProgressionAndPartyTests)
+- View 전투/상태이상 직접 호출 누수: [PASS] 0건 (18곳 전부 HappyShoot.Domain/Combat 7대 리졸버로 이관)
+- Blur UI 금지 규칙: [PASS] 0건 (PerformanceDiagnosticsHudView 포함 Zero Blur 유지)
+- HUD 0-GC 검증: [PASS] InGameHudView/PartyHudView 등 이벤트 기반 갱신 + UiZeroGcFormatHelper + TMP_Text.SetText
+- 풀링 O(1) 검증: [PASS] PooledActiveList<T> (Stack<T> + Swap-Back) 28개 View 풀 적용 & TreasureChestManagerView 중복 Bind 해소
+- .meta 무결성 감사: [PASS] 누락 0건, 고아 .meta 0건
+
+[2] Fast-Track PR CI Pure C# Domain NUnit 스위트 (라이선스 불필요)
+--------------------------------------------------------------------------------
+- 실행기: scripts/ci_run_domain_tests.ps1 (Unity 내장 .NET 10.0.303 SDK + nunit.framework.dll)
+- 결과: Total: 260 | Passed: 260 | Failed: 0 | Skipped: 0 (100% ALL PASS)
+- 신규 Phase 4 테스트 (26종 100% PASS):
+  * Phase4SpatialAndSessionTests.cs (13종): SpatialGrid2D 버킷 풀 재사용/상한 512/빈 셀 프루닝/O(1) 스왑-백/멱등 Register/Clear, GameSessionEntity Act/Mode 상태 전이/AllowPartySwitching/AllowStandardSpawning/GetFormattedTime 0-GC, PlayerLoadoutChangedEvent, AppVersion v0.8.0
+  * Phase4DomainCombatTests.cs (13종): SkillCombatResolver, CompanionCombatResolver, BastionCombatResolver, BastionTimelineSimulation, EnemyProjectileSimulation, BossCombatResolver, SideScrollCombatResolver 전수 검증
+- 레거시 실패 테스트 수정 완료 (5종):
+  * GreatswordSlashEffect / BloodEaterEffect 경계 오차(1e-4f) 보정
+  * StatusEffectTests: SkillCombatResolver.ResolveMeteorExplosion 연동
+  * WarriorSkillsTests: monsterFar 거리 좌표(12.0f, 0f) 보정
+  * PassiveItemsTests: 가산 방패/치명타 결정론(critChance: 0f) 보정
+
+[3] Unity 6000.7.1f1 배치모드 컴파일 & EditMode 전체 테스트 러너
+--------------------------------------------------------------------------------
+- 컴파일 오류: 0건 (HappyShoot.Domain, HappyShoot.View, HappyShoot.Editor, Tests 전 타겟 클린)
+- EditMode Test Runner 결과 (editmode_results.xml):
+  * Total: 275 | Passed: 275 | Failed: 0 | Skipped: 0 (100% ALL PASS!)
+  * HappyShoot.Domain.Tests: 260 / 260 PASS
+  * HappyShoot.View.Tests:    15 / 15 PASS (WizardStaffPlacementTests.cs 최신 기본값 동기화 완료)
+
+[4] 로컬 Android Release APK 빌드 검증 (IL2CPP ARM64)
+--------------------------------------------------------------------------------
+- 실행 명령: Unity.exe -batchmode -nographics -quit -buildTarget Android -executeMethod HappyShoot.Editor.BuildScript.BuildAndroid
+- 빌드 설정: Version=0.8.0, VersionCode=2, Backend=IL2CPP, Arch=ARM64, AAB=False
+- 릴리즈 컴파일 검증: #if UNITY_EDITOR || DEVELOPMENT_BUILD 분기(PerformanceDiagnosticsHudView 등) 릴리즈 빌드 오류 0건
+- Burst ARM64 컴파일: 성공 (Compiled x8)
+- IL2CPP libil2cpp.so 네이티브 컴파일 & Gradle APK 패키징: 성공
+- BuildScript 소요 시간: 622.9s (최초 Android 타겟 전환 및 ASTC 임포트 포함 전체 프로세스 816.2s)
+- 최종 산출물: Builds/Android/HappyShoot.apk (52.06 MB, 종료 코드 0)
+
+[5] GitHub Actions CI/CD 파이프라인 구성 완료
+--------------------------------------------------------------------------------
+- .github/workflows/ci-tests.yml: 라이선스 불필요 Fast-Track Domain PR CI (~30s) + Unity 6000.7.1f1 EditMode 자동 테스트
+- .github/workflows/build.yml: domain-tests 통과 후 Windows 64-bit + Android IL2CPP ARM64 (apk/aab) 자동 빌드 및 v* 태그 릴리스
+- scripts/ci_run_domain_tests.ps1 & scripts/ci_run_domain_tests.sh: Windows/Linux 크로스플랫폼 지원
+
+================================================================================
+최종 판정: PHASE 4 (v0.8.0) 전 항목 100% 검증 완료 (ALL PASS)
+================================================================================

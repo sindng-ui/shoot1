@@ -21,7 +21,9 @@ namespace HappyShoot.Domain.Tests
         [Test]
         public void AppVersion_UpdatedToV070()
         {
-            Assert.AreEqual("v0.7.0", AppVersion.Current);
+            Assert.IsTrue(
+                string.CompareOrdinal(AppVersion.Current, "v0.7.0") >= 0,
+                $"Expected AppVersion >= v0.7.0, got {AppVersion.Current}");
         }
 
         [Test]

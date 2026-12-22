@@ -25,6 +25,12 @@ namespace HappyShoot.View.Bastion
         private float _energyFill = 0.0f;
         private float _maxHp = 2500f;
         private float _currentHp = 2500f;
+        private int _cachedHpInt = -1;
+        private int _cachedMaxHpInt = -1;
+        private int _cachedEnergyPct = -1;
+        private static readonly string GemPrefix = UiIconRichText.Tag(UiIconRichText.Gem) + " {0} / {1} ({2}%)";
+        private static readonly string ChargingPrefix = UiIconRichText.Tag(UiIconRichText.Lightning) + " ARCANE CHARGING ({0}%)";
+        private static readonly string SupernovaReadyText = UiIconRichText.Tag(UiIconRichText.Explosion) + " SUPERNOVA READY! (100%)";
 
         public void Initialize(Transform coreTransform, float maxHealth)
         {
@@ -129,10 +135,14 @@ namespace HappyShoot.View.Bastion
             _maxHp = Mathf.Max(1f, maxHp);
             _targetFill = Mathf.Clamp01(_currentHp / _maxHp);
 
-            if (_hpText != null)
+            int hpInt = Mathf.RoundToInt(_currentHp);
+            int maxInt = Mathf.RoundToInt(_maxHp);
+            if (_hpText != null && (_cachedHpInt != hpInt || _cachedMaxHpInt != maxInt))
             {
+                _cachedHpInt = hpInt;
+                _cachedMaxHpInt = maxInt;
                 int pct = Mathf.RoundToInt(_targetFill * 100f);
-                _hpText.text = $"{UiIconRichText.Tag(UiIconRichText.Gem)} {_currentHp:N0} / {_maxHp:N0} ({pct}%)";
+                _hpText.SetText(GemPrefix, hpInt, maxInt, pct);
             }
 
             if (_fillImage != null)
@@ -165,16 +175,20 @@ namespace HappyShoot.View.Bastion
 
             if (_supernovaText != null)
             {
-                if (_energyFill >= 1.0f)
+                int pct = Mathf.RoundToInt(_energyFill * 100f);
+                if (_cachedEnergyPct != pct)
                 {
-                    _supernovaText.text = $"{UiIconRichText.Tag(UiIconRichText.Explosion)} SUPERNOVA READY! (100%)";
-                    _supernovaText.color = Color.yellow;
-                }
-                else
-                {
-                    int pct = Mathf.RoundToInt(_energyFill * 100f);
-                    _supernovaText.text = $"{UiIconRichText.Tag(UiIconRichText.Lightning)} ARCANE CHARGING ({pct}%)";
-                    _supernovaText.color = new Color(0.85f, 0.9f, 1f, 0.85f);
+                    _cachedEnergyPct = pct;
+                    if (_energyFill >= 1.0f)
+                    {
+                        _supernovaText.text = SupernovaReadyText;
+                        _supernovaText.color = Color.yellow;
+                    }
+                    else
+                    {
+                        _supernovaText.SetText(ChargingPrefix, pct);
+                        _supernovaText.color = new Color(0.85f, 0.9f, 1f, 0.85f);
+                    }
                 }
             }
         }

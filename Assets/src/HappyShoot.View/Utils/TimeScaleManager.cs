@@ -14,6 +14,8 @@ namespace HappyShoot.View.Utils
         private static float _baseTimeScale = 1.0f;
         private static bool _isHitStopActive = false;
         private static float _hitStopScale = 1.0f;
+        private static bool _isSlowMoActive = false;
+        private static float _slowMoScale = 1.0f;
         private static bool _sceneHookRegistered = false;
 
         public static bool IsPaused => _pauseReasons.Count > 0;
@@ -76,12 +78,30 @@ namespace HappyShoot.View.Utils
             Apply();
         }
 
+        public static void SetSlowMotionScale(float slowScale)
+        {
+            if (IsPaused) return;
+            _isSlowMoActive = true;
+            _slowMoScale = Mathf.Clamp(slowScale, 0.08f, 1.0f);
+            Apply();
+        }
+
+        public static void ClearSlowMotionScale()
+        {
+            if (!_isSlowMoActive) return;
+            _isSlowMoActive = false;
+            _slowMoScale = 1.0f;
+            Apply();
+        }
+
         public static void ResetAll()
         {
             _pauseReasons.Clear();
             _baseTimeScale = 1.0f;
             _isHitStopActive = false;
             _hitStopScale = 1.0f;
+            _isSlowMoActive = false;
+            _slowMoScale = 1.0f;
             Time.timeScale = 1.0f;
         }
 
@@ -94,6 +114,10 @@ namespace HappyShoot.View.Utils
             else if (_isHitStopActive)
             {
                 Time.timeScale = _hitStopScale;
+            }
+            else if (_isSlowMoActive)
+            {
+                Time.timeScale = _slowMoScale;
             }
             else
             {

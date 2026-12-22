@@ -1,7 +1,7 @@
-using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Effects
 {
@@ -22,7 +22,8 @@ namespace HappyShoot.View.Effects
             public bool IsActive;
         }
 
-        private readonly List<CritVfxItem> _pool = new List<CritVfxItem>(32);
+        private const int MaxPoolCapacity = 64;
+        private readonly PooledActiveList<CritVfxItem> _pool = new PooledActiveList<CritVfxItem>(32);
         private EventBus _eventBus;
         private static Sprite _sparkSprite;
 
@@ -33,15 +34,10 @@ namespace HappyShoot.View.Effects
 
             if (_sparkSprite == null)
             {
-                _sparkSprite = Utils.SpriteAtlasProvider.TryGetSprite("vfx_crit_starburst") ?? CreateCritSparkSprite();
+                _sparkSprite = SpriteAtlasProvider.TryGetSprite("vfx_crit_starburst") ?? CreateCritSparkSprite();
             }
 
-            // Prewarm 32 items
-            for (int i = 0; i < 32; i++)
-            {
-                var item = CreateNewItem(i);
-                _pool.Add(item);
-            }
+            _pool.Prewarm(32, CreateNewItem);
         }
 
         private void OnDestroy()
@@ -51,7 +47,7 @@ namespace HappyShoot.View.Effects
 
         private void OnMonsterDamaged(MonsterDamagedEvent evt)
         {
-            if (evt.IsCritical)
+            if (evt.IsCritical || evt.IsPoiseBreak)
             {
                 SpawnCritVfx(evt.Position);
 
@@ -60,36 +56,23 @@ namespace HappyShoot.View.Effects
                 {
                     float duration = expCfg != null ? expCfg.HitStopDuration : 0.04f;
                     float slowScale = expCfg != null ? expCfg.HitStopSlowScale : 0.05f;
-                    Utils.HitStopManager.Instance?.TriggerHitStop(duration, slowScale);
+                    var tier = evt.IsPoiseBreak ? Utils.HitStopTier.Heavy : Utils.HitStopTier.Light;
+                    Utils.HitStopManager.Instance?.TriggerTieredHitStop(tier, duration, slowScale);
+                }
+
+                if (evt.IsKillingBlow && evt.IsCritical && evt.WeightTier >= Domain.Combat.HitWeightTier.Heavy)
+                {
+                    Utils.HitStopManager.Instance?.TriggerFinisherSlowMo(-1f, 0.18f, bypassCooldown: false);
                 }
             }
         }
 
         public void SpawnCritVfx(Vector2D position)
         {
-            CritVfxItem item = null;
-            for (int i = 0; i < _pool.Count; i++)
-            {
-                if (!_pool[i].IsActive)
-                {
-                    item = _pool[i];
-                    break;
-                }
-            }
-
-            if (item == null)
-            {
-                if (_pool.Count < 64)
-                {
-                    item = CreateNewItem(_pool.Count);
-                    _pool.Add(item);
-                }
-                else
-                {
-                    // Fallback to oldest
-                    item = _pool[0];
-                }
-            }
+            var item = _pool.TotalCreated < MaxPoolCapacity
+                ? _pool.Acquire(CreateNewItem)
+                : _pool.Acquire(recycleOldestWhenFull: true);
+            if (item == null) return;
 
             item.Transform.position = new Vector3(position.X, position.Y, -0.5f);
             item.Transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
@@ -105,27 +88,24 @@ namespace HappyShoot.View.Effects
         private void Update()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            if (dt <= 0f || _pool.ActiveCount == 0) return;
 
-            for (int i = 0; i < _pool.Count; i++)
+            for (int i = _pool.ActiveCount - 1; i >= 0; i--)
             {
                 var item = _pool[i];
-                if (!item.IsActive) continue;
-
                 item.RemainingTime -= dt;
                 if (item.RemainingTime <= 0f)
                 {
                     item.IsActive = false;
                     item.GameObject.SetActive(false);
+                    _pool.ReleaseAt(i);
                     continue;
                 }
 
-                float progress = 1f - (item.RemainingTime / item.Duration); // 0 -> 1
-                // Fast pop in (0 -> 0.3) then fade out (0.3 -> 1.0)
+                float progress = 1f - (item.RemainingTime / item.Duration);
                 float scale = progress < 0.3f
                     ? Mathf.Lerp(item.BaseScale * 0.4f, item.BaseScale * 1.35f, progress / 0.3f)
                     : Mathf.Lerp(item.BaseScale * 1.35f, item.BaseScale * 0.9f, (progress - 0.3f) / 0.7f);
-
                 float alpha = progress < 0.2f ? 1f : Mathf.Lerp(1f, 0f, (progress - 0.2f) / 0.8f);
 
                 item.Transform.localScale = Vector3.one * scale;

@@ -37,8 +37,9 @@ namespace HappyShoot.Domain.Entities
         public EventBus EventBus => _eventBus;
         public Progression.ElementalAwakeningProcessor AwakeningProcessor { get; } = new Progression.ElementalAwakeningProcessor();
 
-        // Party / Tag-In / LifeSteal support
+        // Party / Tag-In / LifeSteal / Companion Role & Field Object Buffs
         public bool SuppressDeathEvent { get; set; }
+        public event Action OnTagResonanceTriggered;
         private float _tagBuffTimer;
         private float _tagCdrBonus;
         private float _tagArmorBonus;
@@ -46,9 +47,21 @@ namespace HappyShoot.Domain.Entities
         private float _tagCritBonus;
         private float _lifeStealWindowTimer;
         private float _lifeStealHealedInWindow;
+        private float _companionAegisReduction;
+        private float _arcaneSurgeTimer;
+        private float _arcaneSurgeCdrBonus;
+        private float _arcaneSurgeAttackBonus;
+        private float _pylonBuffTimer;
+        private float _pylonAttackBonus;
+        private float _pylonCdrBonus;
+        private float _pylonMoveSpeedBonus;
 
-        public float EffectiveCooldownReduction => Math.Clamp(Stats.CooldownReduction + _tagCdrBonus, 0f, 0.75f);
+        public float EffectiveCooldownReduction => Math.Clamp(
+            Stats.CooldownReduction + _tagCdrBonus + _arcaneSurgeCdrBonus + _pylonCdrBonus, 0f, 0.75f);
         public bool HasActiveTagSynergyBuff => _tagBuffTimer > 0f;
+        public bool HasCompanionAegis => _companionAegisReduction > 0f;
+        public bool HasArcaneSurgeBuff => _arcaneSurgeTimer > 0f;
+        public bool HasFieldPylonBuff => _pylonBuffTimer > 0f;
 
         public PlayerEntity(int id, CharacterStats stats, Vector2D startPosition, EventBus eventBus = null)
         {
@@ -89,6 +102,30 @@ namespace HappyShoot.Domain.Entities
             _tagArmorBonus = armorBonus;
             _tagMoveSpeedBonus = moveSpeedBonus;
             _tagCritBonus = critBonus;
+        }
+
+        public void NotifyTagResonanceTriggered() => OnTagResonanceTriggered?.Invoke();
+
+        public void SetCompanionAegis(bool active, float damageReduction = 0.12f)
+        {
+            _companionAegisReduction = active ? Math.Clamp(damageReduction, 0f, 0.50f) : 0f;
+        }
+
+        public void SetCompanionArcaneSurge(float duration, float cdrBonus = 0.10f, float attackBonus = 0.15f)
+        {
+            if (duration <= 0f) return;
+            _arcaneSurgeTimer = Math.Max(_arcaneSurgeTimer, duration);
+            _arcaneSurgeCdrBonus = Math.Max(_arcaneSurgeCdrBonus, cdrBonus);
+            _arcaneSurgeAttackBonus = Math.Max(_arcaneSurgeAttackBonus, attackBonus);
+        }
+
+        public void SetFieldPylonBuff(float duration, float attackBonus = 0.30f, float cdrBonus = 0.20f, float moveSpeedBonus = 0.15f)
+        {
+            if (duration <= 0f) return;
+            _pylonBuffTimer = Math.Max(_pylonBuffTimer, duration);
+            _pylonAttackBonus = Math.Max(_pylonAttackBonus, attackBonus);
+            _pylonCdrBonus = Math.Max(_pylonCdrBonus, cdrBonus);
+            _pylonMoveSpeedBonus = Math.Max(_pylonMoveSpeedBonus, moveSpeedBonus);
         }
 
         public void HealWithLifeStealCap(float amount)
@@ -146,7 +183,7 @@ namespace HappyShoot.Domain.Entities
             Vector2D norm = direction.Normalized;
             if (norm.SqrMagnitude > 0f)
             {
-                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus + _tagMoveSpeedBonus);
+                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus + _tagMoveSpeedBonus + _pylonMoveSpeedBonus);
                 Position += norm * (effectiveSpeed * deltaTime);
                 _skillContext.CasterPosition = Position;
                 _eventBus?.Publish(new PlayerMovedEvent(Id, Position));
@@ -182,6 +219,10 @@ namespace HappyShoot.Domain.Entities
             float damageToApply = _tagArmorBonus > 0f
                 ? rawDamage * (100f / (100f + Stats.Armor + _tagArmorBonus))
                 : Stats.CalculateMitigatedDamage(rawDamage);
+            if (_companionAegisReduction > 0f)
+            {
+                damageToApply *= (1f - _companionAegisReduction);
+            }
             CurrentHealth = Math.Max(0f, CurrentHealth - damageToApply);
 
             if (CurrentHealth > 0f && HitInvincibilityDuration > 0f)
@@ -234,6 +275,11 @@ namespace HappyShoot.Domain.Entities
             return (finalDmg, isCrit);
         }
 
+        public void NotifyLoadoutChanged()
+        {
+            _eventBus?.Publish(new PlayerLoadoutChangedEvent(Id));
+        }
+
         /// <summary>
         /// Equips a skill to the player.
         /// </summary>
@@ -243,6 +289,7 @@ namespace HappyShoot.Domain.Entities
             if (!_skills.Contains(skill))
             {
                 _skills.Add(skill);
+                NotifyLoadoutChanged();
             }
         }
 
@@ -283,6 +330,7 @@ namespace HappyShoot.Domain.Entities
                 if (_skills[i].Id == skillId)
                 {
                     _skills.RemoveAt(i);
+                    NotifyLoadoutChanged();
                     return true;
                 }
             }
@@ -301,6 +349,7 @@ namespace HappyShoot.Domain.Entities
                 if (_skills[i].Id == oldSkillId)
                 {
                     _skills[i] = newSkill;
+                    NotifyLoadoutChanged();
                     return true;
                 }
             }
@@ -320,11 +369,13 @@ namespace HappyShoot.Domain.Entities
                 {
                     currentLevel++;
                     _passiveLevels[passiveId] = currentLevel;
+                    NotifyLoadoutChanged();
                 }
                 return currentLevel;
             }
 
             _passiveLevels[passiveId] = 1;
+            NotifyLoadoutChanged();
             return 1;
         }
 
@@ -335,7 +386,9 @@ namespace HappyShoot.Domain.Entities
         public bool RemovePassive(string passiveId)
         {
             if (string.IsNullOrEmpty(passiveId)) return false;
-            return _passiveLevels.Remove(passiveId);
+            bool removed = _passiveLevels.Remove(passiveId);
+            if (removed) NotifyLoadoutChanged();
+            return removed;
         }
 
         public int GetPassiveLevel(string passiveId)
@@ -370,6 +423,29 @@ namespace HappyShoot.Domain.Entities
                 }
             }
 
+            if (_arcaneSurgeTimer > 0f)
+            {
+                _arcaneSurgeTimer -= deltaTime;
+                if (_arcaneSurgeTimer <= 0f)
+                {
+                    _arcaneSurgeTimer = 0f;
+                    _arcaneSurgeCdrBonus = 0f;
+                    _arcaneSurgeAttackBonus = 0f;
+                }
+            }
+
+            if (_pylonBuffTimer > 0f)
+            {
+                _pylonBuffTimer -= deltaTime;
+                if (_pylonBuffTimer <= 0f)
+                {
+                    _pylonBuffTimer = 0f;
+                    _pylonAttackBonus = 0f;
+                    _pylonCdrBonus = 0f;
+                    _pylonMoveSpeedBonus = 0f;
+                }
+            }
+
             _lifeStealWindowTimer += deltaTime;
             if (_lifeStealWindowTimer >= 1.0f)
             {
@@ -390,7 +466,7 @@ namespace HappyShoot.Domain.Entities
             _skillContext.CasterPosition = Position;
             _skillContext.AimDirection = AimDirection;
             _skillContext.AimTargetPosition = AimTargetPosition;
-            _skillContext.BaseDamage = 10f * Stats.AttackPowerMultiplier * (1f + _auraAttackBonus);
+            _skillContext.BaseDamage = 10f * Stats.AttackPowerMultiplier * (1f + _auraAttackBonus + _arcaneSurgeAttackBonus + _pylonAttackBonus);
             _skillContext.AreaMultiplier = Stats.AreaMultiplier;
             _skillContext.SpeedMultiplier = Stats.ProjectileSpeedMultiplier;
             _skillContext.DeltaTime = deltaTime;

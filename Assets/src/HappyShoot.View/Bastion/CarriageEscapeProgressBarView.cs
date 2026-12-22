@@ -23,6 +23,12 @@ namespace HappyShoot.View.Bastion
         private float _currentProgress = 0f;
         private float _currentHp = 3000f;
         private float _maxHp = 3000f;
+        private int _cachedProgressPct = -1;
+        private int _cachedRemTenths = -1;
+        private int _cachedHpInt = -1;
+        private int _cachedMaxHpInt = -1;
+        private static readonly string ProgressFormat = UiIconRichText.Tag(UiIconRichText.Lightning) + " 차원 탈출 작전: {0}% (남은 시간: {1:1}s)";
+        private static readonly string HealthFormat = UiIconRichText.Tag(UiIconRichText.Shield) + " 마차 내구도: {0} / {1} ({2}%)";
 
         public void Initialize(EventBus eventBus, Transform canvasTransform)
         {
@@ -154,7 +160,13 @@ namespace HappyShoot.View.Bastion
             if (_progressText != null)
             {
                 int pct = Mathf.RoundToInt(_currentProgress * 100f);
-                _progressText.text = $"{UiIconRichText.Tag(UiIconRichText.Lightning)} 차원 탈출 작전: {pct}% (남은 시간: {evt.RemainingTime:F1}s)";
+                int remTenths = Mathf.RoundToInt(evt.RemainingTime * 10f);
+                if (_cachedProgressPct != pct || _cachedRemTenths != remTenths)
+                {
+                    _cachedProgressPct = pct;
+                    _cachedRemTenths = remTenths;
+                    _progressText.SetText(ProgressFormat, pct, evt.RemainingTime);
+                }
             }
         }
 
@@ -162,11 +174,15 @@ namespace HappyShoot.View.Bastion
         {
             _currentHp = evt.CurrentHealth;
             _maxHp = evt.MaxHealth;
-            if (_healthText != null)
+            int hpInt = Mathf.CeilToInt(_currentHp);
+            int maxInt = Mathf.CeilToInt(_maxHp);
+            if (_healthText != null && (_cachedHpInt != hpInt || _cachedMaxHpInt != maxInt))
             {
+                _cachedHpInt = hpInt;
+                _cachedMaxHpInt = maxInt;
                 float ratio = _maxHp > 0f ? _currentHp / _maxHp : 0f;
                 int pct = Mathf.RoundToInt(ratio * 100f);
-                _healthText.text = $"{UiIconRichText.Tag(UiIconRichText.Shield)} 마차 내구도: {Mathf.CeilToInt(_currentHp):N0} / {Mathf.CeilToInt(_maxHp):N0} ({pct}%)";
+                _healthText.SetText(HealthFormat, hpInt, maxInt, pct);
                 _healthText.color = ratio > 0.5f ? new Color(0.4f, 0.9f, 0.5f, 1f) :
                                    ratio > 0.25f ? new Color(0.95f, 0.75f, 0.2f, 1f) :
                                    new Color(0.95f, 0.25f, 0.25f, 1f);

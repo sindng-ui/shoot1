@@ -42,6 +42,9 @@ namespace HappyShoot.View.SideScroll
         private float _startX;
         private float _currentDistance;
         private float _bannerOverrideTimer;
+        private int _cachedDisplayMeters = -1;
+        private int _cachedDisplayLives = -1;
+        private bool _cachedReachedTarget;
         private bool _hasSavedPreOverdriveStats;
         private Domain.Entities.CharacterStats _preOverdriveStats;
         private float _savedOrthoSize = 9.0f;
@@ -84,6 +87,10 @@ namespace HappyShoot.View.SideScroll
         {
             if (_isActive || _playerView == null) return;
             _isActive = true;
+            _cachedDisplayMeters = -1;
+            _cachedDisplayLives = -1;
+            _cachedReachedTarget = false;
+            _gameSession?.EnterSideScrollMode();
 
             Debug.Log("[SideScrollModeController] 🌀 Entering Side-Scrolling Dimension Mode!");
 
@@ -253,16 +260,29 @@ namespace HappyShoot.View.SideScroll
             if (_bannerOverrideTimer > 0f)
             {
                 _bannerOverrideTimer -= Time.deltaTime;
+                if (_bannerOverrideTimer <= 0f)
+                {
+                    _cachedDisplayMeters = -1;
+                }
             }
             else if (_distanceText != null)
             {
-                string heart = UiIconRichText.Tag(UiIconRichText.Heart);
-                string broken = UiIconRichText.Tag(UiIconRichText.HeartBroken);
-                string lifeIcons = _currentLives >= 2 ? $"{heart}{heart}" : $"{heart}{broken}";
-                if (_currentDistance >= TargetDistance)
-                    _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Sword)} [{lifeIcons} 차원의 핵 출현!] 차원 핵을 파괴하여 탈출하세요!";
-                else
-                    _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Portal)} [{lifeIcons} 차원 돌파]: {_currentDistance:F0}m / {TargetDistance:F0}m ({UiIconRichText.Tag(UiIconRichText.Lightning)} 쿨다운 -50% 폭주!)";
+                int meters = Mathf.FloorToInt(_currentDistance);
+                bool reachedTarget = _currentDistance >= TargetDistance;
+                if (meters != _cachedDisplayMeters || _currentLives != _cachedDisplayLives || reachedTarget != _cachedReachedTarget)
+                {
+                    _cachedDisplayMeters = meters;
+                    _cachedDisplayLives = _currentLives;
+                    _cachedReachedTarget = reachedTarget;
+
+                    string heart = UiIconRichText.Tag(UiIconRichText.Heart);
+                    string broken = UiIconRichText.Tag(UiIconRichText.HeartBroken);
+                    string lifeIcons = _currentLives >= 2 ? $"{heart}{heart}" : $"{heart}{broken}";
+                    if (reachedTarget)
+                        _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Sword)} [{lifeIcons} 차원의 핵 출현!] 차원 핵을 파괴하여 탈출하세요!";
+                    else
+                        _distanceText.text = $"{UiIconRichText.Tag(UiIconRichText.Portal)} [{lifeIcons} 차원 돌파]: {meters}m / {TargetDistance:F0}m ({UiIconRichText.Tag(UiIconRichText.Lightning)} 쿨다운 -50% 폭주!)";
+                }
             }
 
             if (_progressBarFill != null)
@@ -359,6 +379,7 @@ namespace HappyShoot.View.SideScroll
             }
 
             _isActive = false;
+            _gameSession?.ExitSideScrollMode();
 
             // Restore top-down systems cleanly (including original 9.0f ortho size)
             if (_cameraFollow != null)

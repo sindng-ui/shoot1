@@ -474,6 +474,8 @@ namespace HappyShoot.Domain.Leveling
             {
                 selectedOption.CustomApplier.Invoke(player);
             }
+
+            player.NotifyLoadoutChanged();
         }
     }
 }

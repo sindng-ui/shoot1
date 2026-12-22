@@ -27,9 +27,18 @@ namespace HappyShoot.Domain.Entities
         public float PassiveScale { get; set; } = 0.3333333f;     // Configurable via Sandbox
 
         public CompanionType Type { get; }
+        public CompanionRole Role => Type switch
+        {
+            CompanionType.Warrior => CompanionRole.Tank,
+            CompanionType.Ranger => CompanionRole.Dps,
+            CompanionType.Wizard => CompanionRole.Support,
+            _ => CompanionRole.Tank
+        };
         public PlayerEntity Owner { get; private set; }
         public Vector2D Position { get; set; }
         public CompanionTacticsMode TacticsMode { get; private set; } = CompanionTacticsMode.Assault;
+        public float RoleAbilityCooldownRemaining { get; private set; }
+        public bool IsRoleAbilityReady => RoleAbilityCooldownRemaining <= 0f;
 
         private readonly EventBus _eventBus;
         private readonly List<CompanionSkillInstance> _skills = new List<CompanionSkillInstance>();
@@ -132,8 +141,17 @@ namespace HappyShoot.Domain.Entities
                 : CompanionTacticsMode.Assault);
         }
 
+        public void TriggerRoleAbilityCooldown(float cooldownSeconds)
+        {
+            RoleAbilityCooldownRemaining = Math.Max(0.5f, cooldownSeconds);
+        }
+
         public void Update(float deltaTime)
         {
+            if (RoleAbilityCooldownRemaining > 0f)
+            {
+                RoleAbilityCooldownRemaining = Math.Max(0f, RoleAbilityCooldownRemaining - deltaTime);
+            }
             for (int i = 0; i < _skills.Count; i++)
             {
                 _skills[i].Tick(deltaTime);

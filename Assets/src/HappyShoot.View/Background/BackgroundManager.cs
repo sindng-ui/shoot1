@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.Domain.Events;
 
 namespace HappyShoot.View.Background
 {
@@ -27,6 +28,34 @@ namespace HappyShoot.View.Background
         {
             _autoScrollVelocity = worldUnitsPerSec;
             _ambientDustView?.SetScrollVelocity(worldUnitsPerSec * 1.35f);
+        }
+
+        /// <summary>
+        /// Zero-GC biome tint switch across Acts 1~4 (applied once per mode change).
+        /// </summary>
+        public void SetBiomeTheme(GameAct act)
+        {
+            Color tileTint = act switch
+            {
+                GameAct.Act2 => new Color(0.84f, 0.98f, 0.92f, 1.0f),
+                GameAct.Act3 => new Color(1.0f, 0.62f, 0.48f, 1.0f),
+                GameAct.Act4 => new Color(0.68f, 0.56f, 0.98f, 1.0f),
+                _ => Color.white
+            };
+            for (int i = 0; i < _tiles.Length; i++)
+            {
+                _tiles[i]?.SetBiomeTint(tileTint);
+            }
+            if (_mainCamera != null)
+            {
+                _mainCamera.backgroundColor = act switch
+                {
+                    GameAct.Act2 => new Color(0.08f, 0.16f, 0.15f, 1.0f),
+                    GameAct.Act3 => new Color(0.20f, 0.08f, 0.06f, 1.0f),
+                    GameAct.Act4 => new Color(0.09f, 0.05f, 0.18f, 1.0f),
+                    _ => new Color(0.12f, 0.14f, 0.18f, 1.0f)
+                };
+            }
         }
 
         private void Awake()

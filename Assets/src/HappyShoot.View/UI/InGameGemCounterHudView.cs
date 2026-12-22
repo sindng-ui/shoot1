@@ -141,11 +141,27 @@ namespace HappyShoot.View.UI
 
         private void OnGoldGained(GoldGainedEvent evt) => RunGoldCount = evt.TotalGold;
 
+        private int _cachedRuby = -1;
+        private int _cachedEmerald = -1;
+        private int _cachedAmethyst = -1;
+
         private void UpdateCounters()
         {
-            if (_rubyText != null) _rubyText.text = RunRubyCount.ToString();
-            if (_emeraldText != null) _emeraldText.text = RunEmeraldCount.ToString();
-            if (_amethystText != null) _amethystText.text = RunAmethystCount.ToString();
+            if (_cachedRuby != RunRubyCount)
+            {
+                _cachedRuby = RunRubyCount;
+                Core.UiZeroGcFormatHelper.SetIntegerText(_rubyText, RunRubyCount);
+            }
+            if (_cachedEmerald != RunEmeraldCount)
+            {
+                _cachedEmerald = RunEmeraldCount;
+                Core.UiZeroGcFormatHelper.SetIntegerText(_emeraldText, RunEmeraldCount);
+            }
+            if (_cachedAmethyst != RunAmethystCount)
+            {
+                _cachedAmethyst = RunAmethystCount;
+                Core.UiZeroGcFormatHelper.SetIntegerText(_amethystText, RunAmethystCount);
+            }
         }
 
         public void ResetRun()

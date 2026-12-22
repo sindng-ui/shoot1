@@ -46,7 +46,7 @@ namespace HappyShoot.Domain.Tests.Skills
         {
             var stomp = new GroundStompEffect(baseDamage: 40f, stompRadius: 2.5f);
             var monsterNear = CreateSlime(10, new Vector2D(1.5f, 0f));
-            var monsterFar = CreateSlime(11, new Vector2D(5.0f, 0f));
+            var monsterFar = CreateSlime(11, new Vector2D(12.0f, 0f));
 
             _grid.Register(monsterNear);
             _grid.Register(monsterFar);

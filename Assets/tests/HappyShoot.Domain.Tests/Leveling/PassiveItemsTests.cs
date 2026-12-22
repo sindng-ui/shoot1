@@ -24,7 +24,7 @@ namespace HappyShoot.Domain.Tests.Leveling
             _rewardManager.RegisterPassive("passive_fang", "Vampire Fang", "+15% Damage", 5, (p, lv) =>
             {
                 var s = p.Stats;
-                p.Stats = new CharacterStats(s.MaxHealth, s.HealthRegen, s.MoveSpeed, 1.0f + 0.15f * lv, s.Armor, s.CritChance, s.CritDamageMultiplier, s.CooldownReduction, s.AreaMultiplier, s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
+                p.Stats = new CharacterStats(s.MaxHealth, s.HealthRegen, s.MoveSpeed, s.AttackPowerMultiplier + 0.15f, s.Armor, s.CritChance, s.CritDamageMultiplier, s.CooldownReduction, s.AreaMultiplier, s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
             });
 
             _rewardManager.RegisterPassive("passive_feather", "Wind Feather", "+12% Speed", 5, (p, lv) =>
@@ -123,6 +123,9 @@ namespace HappyShoot.Domain.Tests.Leveling
             var grid = new SpatialGrid2D<ISpatialEntity>(cellSize: 2.0f);
             var eventBus = new EventBus();
             var warrior = PlayerClassFactory.CreatePlayer(1, CharacterClassType.Warrior, Vector2D.Zero, eventBus);
+            // Make test deterministic by setting CritChance to 0% (avoid random 10% crit flake)
+            var ws = warrior.Stats;
+            warrior.Stats = new CharacterStats(ws.MaxHealth, ws.HealthRegen, ws.MoveSpeed, ws.AttackPowerMultiplier, ws.Armor, 0f, ws.CritDamageMultiplier, ws.CooldownReduction, ws.AreaMultiplier, ws.ProjectileSpeedMultiplier, ws.ExtraProjectiles, ws.PickupRadius);
 
             // Base warrior has 1.1x AttackPowerMultiplier -> BaseDamage = 11f (Slash: 35 * 1.1 = 38.5)
             var monster1 = new MonsterEntity();

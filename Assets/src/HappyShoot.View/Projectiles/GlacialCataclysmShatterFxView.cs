@@ -43,7 +43,7 @@ namespace HappyShoot.View.Projectiles
 
         private const int PoolSize = 4;
         private const int ShardsPerInstance = 16;
-        private readonly List<ShatterInstance> _pool = new List<ShatterInstance>(PoolSize);
+        private readonly PooledActiveList<ShatterInstance> _pool = new PooledActiveList<ShatterInstance>(PoolSize);
 
         private Sprite _icicleSprite;
         private Sprite _shockwaveSprite;
@@ -60,7 +60,7 @@ namespace HappyShoot.View.Projectiles
 
         private void PrewarmPool()
         {
-            for (int i = 0; i < PoolSize; i++)
+            _pool.Prewarm(PoolSize, i =>
             {
                 var instGo = new GameObject($"ShatterInstance_{i}");
                 instGo.transform.SetParent(transform, false);
@@ -73,27 +73,24 @@ namespace HappyShoot.View.Projectiles
                     MaxDuration = 0.55f
                 };
 
-                // 1. Central Diamond Flash
                 var flashGo = new GameObject("CoreFlash");
                 flashGo.transform.SetParent(instGo.transform, false);
                 var flashSr = flashGo.AddComponent<SpriteRenderer>();
                 flashSr.sprite = _flashSprite;
                 flashSr.color = new Color(0.85f, 0.98f, 1f, 1f);
-                Utils.SortingLayerHelper.ApplyLayer(flashSr, Utils.SortingLayerHelper.VfxProjectilesId, 30);
+                SortingLayerHelper.ApplyLayer(flashSr, SortingLayerHelper.VfxProjectilesId, 30);
                 instance.FlashTransform = flashGo.transform;
                 instance.FlashRenderer = flashSr;
 
-                // 2. Expanding Ice Nova Shockwave Ring
                 var ringGo = new GameObject("ShockwaveRing");
                 ringGo.transform.SetParent(instGo.transform, false);
                 var ringSr = ringGo.AddComponent<SpriteRenderer>();
                 ringSr.sprite = _shockwaveSprite;
                 ringSr.color = new Color(0.60f, 0.92f, 1f, 0.95f);
-                Utils.SortingLayerHelper.ApplyLayer(ringSr, Utils.SortingLayerHelper.VfxProjectilesId, 29);
+                SortingLayerHelper.ApplyLayer(ringSr, SortingLayerHelper.VfxProjectilesId, 29);
                 instance.ShockwaveTransform = ringGo.transform;
                 instance.ShockwaveRenderer = ringSr;
 
-                // 3. 16 Flying Shards
                 for (int s = 0; s < ShardsPerInstance; s++)
                 {
                     var shardGo = new GameObject($"Shard_{s}");
@@ -101,33 +98,19 @@ namespace HappyShoot.View.Projectiles
                     var shardSr = shardGo.AddComponent<SpriteRenderer>();
                     shardSr.sprite = _icicleSprite;
                     shardSr.color = new Color(0.80f, 0.96f, 1f, 1f);
-                    Utils.SortingLayerHelper.ApplyLayer(shardSr, Utils.SortingLayerHelper.VfxProjectilesId, 31);
-
-                    instance.Shards.Add(new ShardItem
-                    {
-                        Transform = shardGo.transform,
-                        Renderer = shardSr,
-                        BaseScale = 1.8f
-                    });
+                    SortingLayerHelper.ApplyLayer(shardSr, SortingLayerHelper.VfxProjectilesId, 31);
+                    instance.Shards.Add(new ShardItem { Transform = shardGo.transform, Renderer = shardSr, BaseScale = 1.8f });
                 }
 
                 instGo.SetActive(false);
-                _pool.Add(instance);
-            }
+                return instance;
+            });
         }
 
         public void PlayShatter(Vector3 center, float radius)
         {
-            ShatterInstance target = null;
-            for (int i = 0; i < _pool.Count; i++)
-            {
-                if (!_pool[i].IsActive)
-                {
-                    target = _pool[i];
-                    break;
-                }
-            }
-            if (target == null) target = _pool[0]; // Recycle oldest
+            var target = _pool.Acquire(recycleOldestWhenFull: true);
+            if (target == null) return;
 
             target.IsActive = true;
             target.Timer = 0f;
@@ -172,13 +155,11 @@ namespace HappyShoot.View.Projectiles
         private void Update()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            if (dt <= 0f || _pool.ActiveCount == 0) return;
 
-            for (int i = 0; i < _pool.Count; i++)
+            for (int i = _pool.ActiveCount - 1; i >= 0; i--)
             {
                 var inst = _pool[i];
-                if (!inst.IsActive) continue;
-
                 inst.Timer += dt;
                 float t = inst.Timer / inst.MaxDuration;
 
@@ -186,6 +167,7 @@ namespace HappyShoot.View.Projectiles
                 {
                     inst.IsActive = false;
                     inst.RootGo.SetActive(false);
+                    _pool.ReleaseAt(i);
                     continue;
                 }
 

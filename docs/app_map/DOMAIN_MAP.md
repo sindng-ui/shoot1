@@ -15,7 +15,8 @@
 - **Progression & Skill Tree**: 3클래스 54노드 360° 비전 성좌(원소 각성 36노드 `ElementalAwakeningProcessor`), 3종 보석 및 골드 경제 시스템(200G➔보석 교환)
 - **Magic Forge & Combat Hit Pipeline**: 12종 룬 인스크립션(Lv.10 상한, 진화 승계), 제로할당 수정자(`RuneModifiers`), 중앙 타격 파이프라인(`CombatHitResolver`)
 - **Unified Save, Expedition Party & UI/UX Core**: Schema v2 통합 세이브(`UnifiedSaveManager`, `TutorialCompleted`), 3영웅 실시간 리더 스위칭(`ExpeditionParty`), SafeArea 정규화(`SafeAreaCalculator`), 다중 레벨업 큐(`LevelUpQueue`), 30초 4단계 온보딩 튜토리얼(`OnboardingTutorialTracker`)
-- **Spatial & Pool**: 0-GC 공간 분할 해시 그리드(`SpatialGrid2D`) 및 제네릭 무할당 풀러
+- **Combat Resolvers & Phase 5 Systems**: 7대 Phase 4 리졸버 + **Phase 5 원소 반응 콤보(`ElementalReactionResolver`), 동료 탱/딜/서폿 역할(`CompanionRoleResolver`), 필드 오브젝트 4종(`FieldObjectManager`), 0-GC 딜 미터기(`DamageMeterTracker`), 도전과제 15종(`AchievementManager`), 무한 모드(`EndlessModeSimulation`), Act 3 화산(`Act3VolcanoSimulation`) & Act 4 공허(`Act4VoidSimulation`)**
+- **Spatial & Pool**: O(1) 내부 버킷 풀링(`Stack<List<T>>`, cap 512) & 빈 셀 즉시 프루닝 + 스왑-백 공간 분할 해시 그리드(`SpatialGrid2D`) 및 제네릭 무할당 풀러
 
 ---
 
@@ -24,14 +25,14 @@
 ### 1. Entities & Characters
 | 카테고리 | 파일명 | 주요 클래스 / 인터페이스 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Player** | `PlayerEntity.cs` | `PlayerEntity`, `ISpatialEntity` | 플레이어 순수 도메인 엔티티. 이동, 스탯/패시브 보유, 피격/대시 무적, 수호 오라 버프, 크리티컬 롤러, **🌟 Phase 2: `AwakeningProcessor`, `SuppressDeathEvent`, 3초 태그 시너지 버프(`SetTagSynergyBuff`), 흡혈 캡 회복(`HealWithLifeStealCap`), 부활(`Revive`), `EffectiveCooldownReduction`, `MonsterThawedEvent` 훅** |
+| **Player** | `PlayerEntity.cs` | `PlayerEntity`, `ISpatialEntity` | 플레이어 순수 도메인 엔티티. 이동, 스탯/패시브 보유, 피격/대시 무적, 수호 오라 버프, 크리티컬 롤러, **🌟 Phase 2: `AwakeningProcessor`, `SuppressDeathEvent`, 3초 태그 시너지 버프(`SetTagSynergyBuff`), 흡혈 캡 회복(`HealWithLifeStealCap`), 부활(`Revive`), `EffectiveCooldownReduction`, `MonsterThawedEvent` 훅 / Phase 4: 로드아웃 변경 시 `PlayerLoadoutChangedEvent` 발행** |
 | **Party** | `ExpeditionParty.cs` | `ExpeditionParty` | 🌟 **Phase 2 3영웅 실시간 리더 스위칭 매니저**: 마법사·전사·궁수 영속 `PlayerEntity` 3슬롯, 2.5초 교대 쿨다운, 6초 태그-인 시그니처 스킬 + **3초 태그 시너지 버프**, 오프필드 2.5%/s HP 자연 회복, 20초 부활 타이머, KO 자동 긴급 교대, 전멸 시 단일 `PlayerDiedEvent` 발행, `SyncSharedPassiveToAll` / `HealAllMembers` |
 | **Stats** | `CharacterStats.cs` | `CharacterStats` | 기본 크리티컬 확률 10%(0.10f), 치명타 배율(1.5x), 이동속도, 공격력, 방어력, 쿨다운 감소 등 캐릭터 종합 스탯 모델 |
 | **Factory** | `PlayerClassFactory.cs` | `PlayerClassFactory`, `CharacterClassType` | 마법사/전사/궁수 생성 팩토리 (피격 무적 `0.45f` 기본 부여, 시작 스킬 분기 및 영웅별 기본 스탯 설정) |
 | **Companions** | `CompanionEntity.cs` | `CompanionEntity`, `CompanionType` | AI 동료 순수 도메인 엔티티. **🌟 Phase 2: `CompanionType.Wizard` & `WizardSkillPool` 추가, `SyncSkillsFromPlayer` 동기화**, `RebindOwner(PlayerEntity)`, 패시브 1/3 스케일링, Act 2 전술 지휘 모드(`Assault` / `DefendCore`) |
 | | `CompanionTacticsMode.cs` | `CompanionTacticsMode` | 🌟 **동료 전술 지휘 열거형**: `Assault`(플레이어 호위 및 돌격) vs `DefendCore`(아케인 코어 거점 방어 및 공성몹 요격) |
 | | `CompanionSkillInstance.cs` | `CompanionSkillInstance` | 컴패니언 개별 스킬 인스턴스 (Lv.1~5 레벨 및 독립 쿨다운 타이머 관리) |
-| **Monsters** | `MonsterEntity.cs` | `MonsterEntity` | 몬스터 순수 도메인 엔티티. 이동 AI, 피격(`TakeDamage`, 전방 방패 판정 & 관통 무시 지원), `IsBoss`, **🌟 Phase 2: 완전 동결(`FreezeTimer`/`IsFrozen`/`ApplyFreeze` 보스 40% 감쇄 + `MonsterThawedEvent`), 감전 피해 증폭(`ShockDamageAmplify`)**, 횡스크롤/Act 2 듀얼 타겟팅 AI, 자폭·전방 가드 |
+| **Monsters** | `MonsterEntity.cs` + `MonsterEntity.AiAndStatus.cs` + `MonsterEntity.PhysicsAndPoise.cs` | `MonsterEntity` (`partial class`) | 몬스터 순수 도메인 엔티티 (**Phase 4~6 3분할 <= 500줄**: 코어/피격 vs AI·상태이상 vs **🌟 Phase 6 물리 감쇠 넉백·무게 저항·포이즈 강인도·경직·넉백 볼링 연쇄 충돌**). `TakeDamageWithImpact`, 횡스크롤 X축 전용 넉백 보호, 포이즈 파괴/3초 재생 |
 | | `MonsterType.cs` | `MonsterType`, `MonsterDefinition`, `MonsterTargetType` | 7종 일반 + Phase 3 4종 + 3대 보스 + Act 2 공성 4종 + 발타자르 2페이즈 + `PursuitGargoyle` 정의 (`FromConfig` 전 아키타입 정상 매핑) |
 | | `MonsterTuningConfig.cs` | `MonsterTuningConfigData`, `BossStatConfig` | 일반 몬스터 7종 및 전체 4대 보스(고블린 킹, 드래곤 핀드, 아크리치 말라카르, 차원의 핵) 스탯 및 광선/장판 패턴 튜닝 데이터 정의 |
 | | `MonsterSpawner.cs` | `MonsterSpawner` | 도메인 몬스터 스포너. 1,280 오브젝트 풀링, `SpawnBoss` (`Boss`/`Boss2`/`Boss3` 분기), SpatialGrid2D 공간분할 쿼리, `ActiveCore` 듀얼 타겟팅 지원 |
@@ -59,15 +60,15 @@
 | `MagicEvents.cs` | `FrostNovaExecutedEvent`, `BlizzardExecutedEvent` (`EnableVortex` 플래그 지원), `GlacialCataclysmExecutedEvent` (중력 흡인/거대 빙하창/파쇄 폭발), `ChainLightningExecutedEvent`, `FireballExplodedEvent`, `MeteorStrikeExecutedEvent`, `MonsterShatteredEvent` | 마법사 마법 발동(블리자드/글레이셜 카타클리즘 대빙하기 폭풍/서리폭발/연쇄번개/화염구/메테오) 및 폭발/빙결 파쇄 도메인 이벤트 집합 |
 | `PlayerEvents.cs` | `PlayerDamagedEvent`, `PlayerMovedEvent`, `PlayerSlashExecutedEvent` | 플레이어 이동, 피격 및 칼 휘두르기 궤적/각도/사거리 실행 이벤트 |
 | `PartyEvents.cs` | `LeaderSwitchedEvent`, `TagInSkillExecutedEvent`, `PartyMemberRevivedEvent` | 🌟 **Phase 2 3영웅 리더 스위칭, 태그-인 시그니처 스킬 발동, 동료 부활 도메인 이벤트 집합** |
-| `MonsterEvents.cs` | `MonsterDamagedEvent`, `DamageType`, `MonsterSpawnedEvent`, `MonsterDiedEvent` (`wasBurning`/`wasChilled`/`wasShocked`), `MonsterThawedEvent` | 몬스터 피격/스폰/사망(상태이상 플래그 포함)/빙결 해동 이벤트 및 속성별 대미지 타입 열거형 |
-| `DamageTextEntity.cs` | `DamageTextEntity` | Pure C# 부유 대미지 숫자 엔티티 (데미지 수치, 크리티컬 여부, DamageType 속성, 수명, 알파 페이드) |
+| `MonsterEvents.cs` | `MonsterDamagedEvent`, `DamageType`, `MonsterSpawnedEvent`, `MonsterDiedEvent`, `MonsterThawedEvent` | 몬스터 피격/스폰/사망/해동 이벤트 (**🌟 Phase 6 확장**: `HitDirection`, `WasBlockedByShield`, `IsPoiseBreak`, `IsKillingBlow`, `WeightTier`, `DeathImpulseDir`, `WasCriticalKill`, `IsElite`) |
+| `DamageTextEntity.cs` | `DamageTextEntity` | Pure C# 부유 대미지 숫자 엔티티 (**🌟 Phase 6**: 포물선 팝업 물리 속도/중력, `WasBlockedByShield`, `WeightTier`, 알파 페이드) |
 | `DamageTextManager.cs` | `DamageTextManager` | 0-Alloc 오브젝트 풀링 기반 부유 대미지 텍스트 스폰, 위치 오프셋, 수명 수명주기 관리자 |
 | `BossEvents.cs` | `BossSpawnedEvent`, `BossHealthUpdatedEvent`, `BossDiedEvent` | 보스 스폰/체력 갱신/처치 이벤트 |
 | `ChestEvents.cs` | `TreasureChestSpawnedEvent`, `TreasureChestOpenedEvent` | 보물상자 스폰 및 보상 지급 이벤트 |
 | `ArcaneCoreEvents.cs` | `ArcaneCoreDamagedEvent`, `ArcaneCoreDestroyedEvent`, `ArcaneCoreHealedEvent`, `ArcaneCoreEnergyChangedEvent`, `ArcaneCoreSupernovaEvent` | 🌟 **Act 2 요새 수호 마법 수정 피격/파괴/회복 및 마력 에너지 충전/초신성 광역 방출 도메인 이벤트 집합** |
 | `EvolutionEvents.cs`| `SkillEvolvedEvent` | 9대 스킬 진화 발생 알림 이벤트 |
 | `LevelEvents.cs` | `PlayerLevelUpEvent`, `ExpGainedEvent` | 경험치 획득 및 레벨업 이벤트 |
-| `SessionEvents.cs` | `GameStateChangedEvent`, `SurvivalTimeUpdatedEvent`, `KillCountUpdatedEvent`, `GoldGainedEvent` | 게임 상태 및 타이머/통계 이벤트 |
+| `SessionEvents.cs` | `GameAct`, `GamePlayMode`, `GameModeChangedEvent`, `PlayerLoadoutChangedEvent`, `GameStateChangedEvent`, `SurvivalTimeUpdatedEvent`, `KillCountUpdatedEvent`, `GoldGainedEvent` | 🌟 **Phase 4 Act/Mode 상태 전이 & 로드아웃 변경 이벤트 신설** + 게임 상태/타이머/통계 이벤트 |
 
 ---
 
@@ -80,8 +81,8 @@
 | | `AlwaysTrigger.cs` / `CooldownTrigger.cs` | `AlwaysTrigger`, `CooldownTrigger` | 상시 발동 / 쿨다운 기반 스킬 트리거 구현체 |
 | | `ClosestEnemyTargeter.cs` / `SelfTargeter.cs` | `ClosestEnemyTargeter`, `SelfTargeter` | 최근접 적 타겟팅(수동/자동) 및 자기 위치 타겟팅 구현체 |
 | | `ArcaneExplosionEffect.cs` / `MultiShotEffect.cs` | 레거시 스텁 / 다중 사격 이펙트 | 구형 호환/보존 이펙트 파일 |
-| | `SkillConfigModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig` (`EnableVortex`, `DecalOpacity`), `GlacialCataclysmConfig` (14종 세부 튜닝), `UiScaleConfig`, `WizardStaffOffsetsConfig` & `WizardStaffDirectionOffset` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (공격력, 반경, 쿨다운, 지속시간, 틱주기, 감속강도, 볼텍스 On/Off, 장판 투명도, 투사체 크기/속도, 피격 이펙트 투명도/지속시간, UI/폰트 상세 크기 `UiScaleConfig`, **마법사 지팡이 8방향 정밀 위치/회전/크기/반전/소팅오더 튜닝 모델 `WizardStaffOffsetsConfig`**) |
-| | `SkillRewardManager.cs` | `SkillRewardManager`, `SkillRewardOption`, `RewardCategory` (`ConsumableBonus`), `PassiveDefinition` | 🌟 **Phase 2 리밸런싱 & Phase 3 이모지 제거**: 패시브 6슬롯 상한(`MaxPassiveSlots = 6`), 진화 시너지 패시브 **2.5배 가중치**, 리롤 제외(`excludeIds`), 풀빌드 폴백 보상(파티 회복/보너스 골드), 타이틀/설명 Raw Unicode 이모지 0건 정리 |
+| | `SkillConfigModels.cs` + `SkillTuningAuxiliaryModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig`, `GlacialCataclysmConfig`, `UiScaleConfig`, `WizardStaffOffsetsConfig`, `CharacterScaleConfig`, `ExpConfig` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (**Phase 4 500줄 이하 분할: 스킬 코어 모델 vs 보조 튜닝 모델 `SkillTuningAuxiliaryModels.cs`**) |
+| | `SkillRewardManager.cs` | `SkillRewardManager`, `SkillRewardOption`, `RewardCategory` (`ConsumableBonus`), `PassiveDefinition` | 🌟 **Phase 2 리밸런싱 & Phase 3 이모지 제거 & Phase 4 `PlayerLoadoutChangedEvent` 발행**: 패시브 6슬롯 상한(`MaxPassiveSlots = 6`), 진화 시너지 패시브 **2.5배 가중치**, 리롤 제외(`excludeIds`), 풀빌드 폴백 보상(파티 회복/보너스 골드), 타이틀/설명 Raw Unicode 이모지 0건 정리 |
 | | `SkillEvolutionManager.cs` | `SkillEvolutionManager` | Lv.5 무기 + 필수 패시브 결합 시 진화 교체 및 **🌟 Phase 2 기존 무기 룬(`oldSkill.Rune`) 자동 승계** |
 | | `SkillEvolutionRecipe.cs` | `SkillEvolutionRecipe` | 9대 스킬 진화 레시피 불변 정의 (`glacial_cataclysm` = `blizzard` + `passive_heart`) |
 | | `SkillRegistryHelper.cs` | `SkillRegistryHelper` | 스킬, 패시브, 9대 진화 레시피 등록 전담 모듈 (프로스트 노바 보상풀 비활성화, 블리자드 대체 등록) |
@@ -130,28 +131,49 @@
 | `SkillTreeManager.cs` | `SkillTreeManager`, `ISkillTreeStorage` | 골드 기반 노드 해금, 50% 골드 환불 각성 리셋, **🌟 Phase 2 골드➔보석 교환(`GoldPerGemCost = 200`, `TryBuyGemWithGold`)**, 진행도 선택 초기화 매니저 |
 | `SkillTreeRegistry.cs` | `SkillTreeRegistry` | 🌟 **Phase 2 3클래스 54노드 완전 등록**: 마법사(18) + 전사(18) + 궁수(18) 노드 및 골드 비용 밸런싱(코어 150~500G, 분기 300~1,500G) |
 | `SkillTreeApplier.cs` | `SkillTreeApplier` | 해금된 성좌 노드를 `CharacterStats`(공격속도 및 전사 번개 각성 CDR 연동 포함) 및 `PlayerProgressionFlags`로 변환 |
-| `ElementalAwakeningProcessor.cs` | `ElementalAwakeningProcessor` | 🌟 **Phase 2 0-GC 원소 각성 프로세서**: 마법사·전사·궁수 36개 원소 각성 노드 효과(화염 확산/폭발, 빙결/파쇄, 감전 과부하/연쇄 등) 및 `ComputeBurnDot`/`ComputeShockDot`(`passive_ignition`/`passive_overcharge` +15%/lv) 중앙 처리 |
+| `ElementalAwakeningProcessor.cs` + `ElementalAwakeningProcessor.OnHit.cs` | `ElementalAwakeningProcessor` (`partial class`) | 🌟 **Phase 2 0-GC 원소 각성 프로세서 & Phase 4 500줄 이하 분할**: 마법사·전사·궁수 36개 원소 각성 노드 효과(화염 확산/폭발, 빙결/파쇄, 감전 과부하/연쇄 등) 및 `ComputeBurnDot`/`ComputeShockDot`(`passive_ignition`/`passive_overcharge` +15%/lv) 중앙 처리 |
 | `OnboardingTutorialTracker.cs` | `OnboardingTutorialTracker`, `OnboardingTutorialStep` | 🌟 **Phase 3 30초 4단계 온보딩 튜토리얼 상태 머신**: 이동(Move) ➔ 대시(Dash) ➔ 리더 교대(SwitchLeader) ➔ 전술 전환(ToggleTactics) 4단계, 일시정지 중 타이머 정지, 액션 트리거 즉시 완료, 자동 30초 완주, `Skip()` / `Reset()` 지원 |
 
 ---
 
-### 6. Unified Save, Meta Shop & Systems
+### 6. Pure C# Domain Combat Resolvers (`Assets/src/HappyShoot.Domain/Combat`, Phase 4 신설)
+| 파일명 | 주요 클래스 / 구조체 | 설명 |
+| :--- | :--- | :--- |
+| `SkillCombatResolver.cs` | `SkillCombatResolver` | 🌟 **Phase 4 스킬 전투 리졸버**: 메테오 폭발·화상, 블리자드/글레이셜 카타클리즘 틱·중력 흡인·거대 빙하창 동결·파쇄 폭발, 화살비/스텔라 레인, 윈드/팬텀 글레이브, 폭풍의 활 충격파를 Pure C# Domain(`CombatHitResolver` 경유)으로 완전 이관 |
+| `CompanionCombatResolver.cs` | `CompanionCombatResolver` | 🌟 **Phase 4 동료 전투/타겟팅 리졸버**: 전술 지휘(`Assault`/`DefendCore`) 가중치 기반 최우선 타겟 선택 및 전사·궁수·마법사 동료 스킬 타격 판정 중앙화 |
+| `BastionCombatResolver.cs` | `BastionCombatResolver` | 🌟 **Phase 4 요새 수호 & 마차 탈출 전투 리졸버**: 아케인 코어 공전 포탑 타격, 5.5m 수호 오라 버프 적용/해제, 슈퍼노바 광역/전멸 데미지 및 바깥 넉백, 차원 마차 추격 몬스터 접촉 피격 판정 |
+| `BastionTimelineSimulation.cs` | `BastionTimelineSimulation` | 🌟 **Phase 4 Act 2 120초 요새 수호 시뮬레이터**: 공성 웨이브 스폰 타임라인, 처치 영혼 마력 충전, 120초 최종 초신성 트리거 순수 도메인 상태머신 |
+| `EnemyProjectileSimulation.cs` | `EnemyProjectileSimulation` | 🌟 **Phase 4 적 투사체 시뮬레이션**: 해골 화살·암흑 검기·공성 박격포탄의 이동/수명/플레이어·아케인 코어·차원 마차 충돌 판정 0-GC 처리 |
+| `BossCombatResolver.cs` | `BossCombatResolver` | 🌟 **Phase 4 보스 패턴 전투 리졸버**: 마그마 장판 틱 피해, 아크리치 영혼 탄막/참격파, 발타자르 화염방사·저격 레이저(바디블록 분산)·지진파 도약·휠윈드 돌진 타격 중앙화 |
+| `SideScrollCombatResolver.cs` | `SideScrollCombatResolver` | 🌟 **Phase 4 횡스크롤 차원 모드 전투 리졸버**: 불안정 공허 수정 연쇄 폭발, 피버 가속 링 로드킬 충격파, 차원 핵 근접 접촉 타격 판정 |
+| `ElementalReactionResolver.cs` + `ElementalReactionEvents.cs` | `ElementalReactionResolver`, `ElementalReactionType`, `ElementalReactionTriggeredEvent` | 🌟 **Phase 5 원소 반응 콤보 + 보너스 ① 공명 태그**: 융해(화염+빙결, +65% & 3s 취약), 과부하(화염+전격, 3.5m 폭발/넉백/방패병 가드파쇄), 초전도(빙결+전격, 4체 동결/감전 연쇄 & +25% 증폭), 1.0s ICD, 태그 시너지 버프 중 공명(+35% 피해 & 교대 쿨 -1.0s) |
+| `CompanionRole.cs` + `CompanionRoleResolver.cs` | `CompanionRole`, `CompanionRoleAbilityTriggeredEvent`, `CompanionRoleResolver` | 🌟 **Phase 5 동료 트라이니티 역할**: 전사 탱커(도발 함성 5.5m 3.5s + 5m 수호 방패막 -12%), 궁수 딜러(약점 표식 +25% + 보스 우선 + HP 30% 이하 처형 +40%), 마법사 서폿(비전 가속 CDR+10%/AP+15%/8% 회복 + 주변 오한/감전 원소 각인) |
+| `FieldObjectEvents.cs` + `FieldObjectEntity.cs` + `FieldObjectManager.cs` | `FieldObjectType`, `FieldObjectEntity`, `FieldObjectManager` | 🌟 **Phase 5 필드 인터랙션 오브젝트 4종 (16슬롯 0-GC 풀)**: 폭발 화약통(연쇄기폭 + 5s 화상 + 원소 반응 유도), 회복 성소(파티 35% 회복 + 부활 -8s), 마력 증폭 토템(10s 7m 오라), 황금 자석 수정탑(+80G + 전역 진공 흡인) |
+| `DamageMeterTracker.cs` | `DamageMeterTracker`, `DamageMeterReport`, `SkillDamageSummary`, `HeroContributionSummary` | 🌟 **Phase 5 0-GC 결과창 딜 미터기 + 보너스 ③ MVP/칭호**: 32슬롯 고정 배열로 스킬별 누적 피해/DPS/점유율/치명타, 3영웅 기여도, 원소 반응 통계, MVP 영웅 및 자동 플레이 스타일 칭호 집계 |
+| `AchievementModels.cs` + `AchievementRegistry.cs` + `AchievementManager.cs` | `AchievementDefinition`, `AchievementRegistry`, `AchievementManager`, `AchievementUnlockedEvent` | 🌟 **Phase 5 도전과제 15종**: 전투·원소 반응·리더 스위칭·필드 오브젝트·Act 1~4 정복·무한 5/10분·50만 딜 마일스톤, 이벤트 기반 감지 및 통합 지갑 개별/일괄 수령 |
+| `EndlessModeSimulation.cs` | `EndlessModeSimulation`, `EndlessStepResult` | 🌟 **Phase 5 무한 생존 모드**: 30초마다 웨이브/다항 스케일링 상승, Act 1~4 혼합 몬스터 로스터, 60초마다 5대 보스 순환 러시 |
+| `GameJuiceConfig.cs` | `GameJuicePreset`, `HitWeightTier`, `HitImpactSpec`, `GameJuiceConfigData`, `GameJuiceRuntime`, `HitWeightClassifier` | 🌟 **Phase 6 타격감(Game Juice) 마스터 도메인 설정 & 무게 분류기**: 4단 프리셋(`Off`/`Subtle`/`Standard`/`Overdrive`), 23종 실시간 파라미터, 스킬/속성/크리티컬별 타격 무게·넉백 임펄스·포이즈 피해 분류 |
+| `Act3VolcanoSimulation.cs` + `Act4VoidSimulation.cs` | `Act3VolcanoSimulation`, `Act4VoidSimulation`, `VoidRiftAnchor` | 🌟 **Phase 5 Act 3 화산 심연 & Act 4 공허 성채 시뮬레이션**: Act 3 14s 용암 분출(몬스터 화상 역이용) + 화산 군주 이그니스 50% 폭주 / Act 4 16s 파괴 가능 공허 균열(파괴 시 전원 태그-인 쿨 초기화 + 충격파) + 공허 황제 오블리비온 2페이즈 차원 붕괴 |
+
+---
+
+### 7. Unified Save, Meta Shop & Systems
 | 파일명 | 주요 클래스 | 설명 |
 | :--- | :--- | :--- |
-| `UnifiedSaveData.cs` | `UnifiedSaveData` | 🌟 **Phase 2~3 통합 세이브 Schema v2 모델**: 스킬트리·대장간·메타샵(`SerializableDict MetaUpgradeLevels` 미러)·단일 골드 지갑 + **Phase 3 `TutorialCompleted` 영속화** (`Assets/src/HappyShoot.Domain/Save/`) |
+| `UnifiedSaveData.cs` | `UnifiedSaveData` | 🌟 **Phase 2~5 통합 세이브 Schema v3 모델**: 스킬트리·대장간·메타샵·단일 골드 지갑 + `TutorialCompleted` + **Phase 5 `HighestClearedAct`, `Act1~4ClearCount`, `EndlessBest*`, `UnlockedAchievementIds`, `ClaimedAchievementIds`, 누적 통계** (`Assets/src/HappyShoot.Domain/Save/`) |
 | `IUnifiedSaveStorage.cs` | `IUnifiedSaveStorage`, `MemoryUnifiedSaveStorage` | 🌟 **Phase 2 통합 세이브 스토리지 추상 인터페이스 및 메모리 테스트 구현체** |
-| `UnifiedSaveManager.cs` | `UnifiedSaveManager` | 🌟 **Phase 2~3 통합 세이브 매니저**: 단일 골드 지갑 어댑터, 레거시 3종 마이그레이션(`frost_nova`➔`blizzard`), **Phase 3 `IsTutorialCompleted` / `MarkTutorialCompleted()` / `ResetTutorial()` 및 베테랑 세이브(`ClearCount >= 1 || TotalRunsPlayed >= 2`) 자동 완료 스킵** |
+| `UnifiedSaveManager.cs` | `UnifiedSaveManager` | 🌟 **Phase 2~5 통합 세이브 매니저**: 단일 골드 지갑 어댑터, v2➔v3 베테랑 세이브 자동 마이그레이션(`ClearCount >= 1` 시 Act 2·무한 즉시 개방), `IsActUnlocked`/`RecordActClear`/`RecordEndlessRun`, 튜토리얼 상태 관리 |
 | `SafeAreaCalculator.cs` | `SafeAreaCalculator`, `SafeAreaSimPreset`, `SafeAreaRect`, `SafeAreaAnchors` | 🌟 **Phase 3 Pure C# SafeArea 정규화 & 노치 시뮬레이터 계산기** (`Assets/src/HappyShoot.Domain/UI/`): 0/음수 해상도 안전 폴백, iPhone Notch / Galaxy PunchHole 프리셋 인셋 계산 |
 | `LevelUpQueue.cs` | `LevelUpQueue` | 🌟 **Phase 3 무손실 다중 레벨업 사전 할당 FIFO 큐** (`Assets/src/HappyShoot.Domain/Leveling/`): 동시 다중 레벨업 시 `Enqueue`/`BeginNext`/`CompleteCurrent`/`PendingCount`/`Clear` 무유실 순차 소비 |
-| `GameSessionEntity.cs` | `GameSessionEntity` | 인런 세션 상태·타이머·킬·골드 관리 (**🌟 Phase 2 `TrySpendGold` 인런 골드 리롤 소비 지원**) |
+| `GameSessionEntity.cs` | `GameSessionEntity` | 인런 세션 상태·타이머·킬·골드 관리 (**🌟 Phase 4~5 Act/Mode 상태 머신: `Act3Volcano`/`Act4VoidCitadel`/`EndlessSurvival`, `AllowFieldObjects`, `ResumeForNextAct(...)` 빌드 유지 연속 전이** + 0-GC `GetFormattedTime()`) |
 | `MetaShopManager.cs` | `MetaShopManager` | 8종 원정대 공용 영구 강화 구매, 100% 무료 환불 및 `UnifiedSaveManager` 단일 골드 지갑 연동 |
 | `MetaUpgradeDefinition.cs` | `MetaUpgradeDefinition`, `MetaUpgradeSaveData` | 8종 영구 강화 항목 정의 및 세이브 데이터 모델 |
 | `MetaUpgradeApplier.cs` | `MetaUpgradeApplier` | 세이브 데이터를 읽어 플레이어 시작 스탯에 영구 증강 적용 |
-| `SpatialGrid2D.cs` / `SpatialTypes.cs` | `SpatialGrid2D<T>`, `Vector2D`, `ISpatialEntity` | 2D 공간 분할 해시 그리드 및 순수 C# 2D 벡터/공간 인터페이스 |
+| `SpatialGrid2D.cs` / `SpatialTypes.cs` | `SpatialGrid2D<T>`, `Vector2D`, `ISpatialEntity` | 🌟 **Phase 4 보너스 ① O(1) 내부 `Stack<List<T>>` 버킷 풀(cap 512) + 빈 셀 즉시 프루닝 + O(1) 스왑-백 제거 + 멱등 `Register` + `OccupiedCellCount`/`PooledBucketCount`/`PruneEmptyCells()`** 공간 분할 해시 그리드 및 순수 C# 2D 벡터/공간 인터페이스 |
 | `ObjectPool.cs` / `IPoolable.cs` | `ObjectPool<T>`, `IPoolable` | 제네릭 무할당 메모리 풀러 및 풀 라이프사이클 인터페이스 |
 | `ISaveStorage.cs` | `ISaveStorage` | 메타 세이브 스토리지 추상 인터페이스 |
-| `GameSettings.cs` | `GameSettings`, `ISettingsStorage` | 음량/음소거/자동조준/데미지텍스트/화면흔들림/UI스케일 등 게임 환경 설정 도메인 모델 |
-| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (`v0.7.0`, `2026-12-20`) |
+| `GameSettings.cs` | `GameSettings`, `ISettingsStorage` | 음량/음소거/자동조준/데미지텍스트/화면흔들림/히트스톱/UI스케일 + **🌟 Phase 6 `ShockwaveEnabled` & `GameJuiceIntensity`(0~2)** 영속 설정 도메인 모델 |
+| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (**`v0.9.5`**, `2026-12-22`) |
 | `ITimeProvider.cs` / `VirtualTimeProvider.cs` | `ITimeProvider`, `VirtualTimeProvider` | 단위 테스트 및 결정적 시간 제어를 위한 가상 시간 공급자 |
 | `WaveStep.cs` | `WaveStep` | 시간축 웨이브 스텝 데이터 모델 |
 | `SkillConfigModels.cs` | `ExpConfig`, `SkillConfigData`, `CharacterScaleConfig` | 경험치/몬스터 스탯, 자석 오브 드롭 확률(`VacuumDropChanceDenominator`), 순간 정지 시간(`VacuumFreezeDuration`), 배너 텍스트(`VacuumBannerText`), 캐릭터 3종 외형 크기 설정 직렬화 모델 |

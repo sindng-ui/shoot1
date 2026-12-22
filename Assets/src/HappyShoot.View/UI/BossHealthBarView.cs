@@ -1,4 +1,3 @@
-using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,8 +19,9 @@ namespace HappyShoot.View.UI
 
         private float _targetFill;
         private float _currentFill;
+        private int _cachedHpCur = -1;
+        private int _cachedHpMax = -1;
         private EventBus _eventBus;
-        private readonly StringBuilder _sb = new StringBuilder(32);
 
         public void Initialize(EventBus eventBus)
         {
@@ -92,11 +92,13 @@ namespace HappyShoot.View.UI
 
         private void UpdateHpText(float current, float max)
         {
-            if (_healthText != null)
+            int curInt = (int)current;
+            int maxInt = (int)max;
+            if (_healthText != null && (_cachedHpCur != curInt || _cachedHpMax != maxInt))
             {
-                _sb.Clear();
-                _sb.Append((int)current).Append(" / ").Append((int)max);
-                _healthText.text = _sb.ToString();
+                _cachedHpCur = curInt;
+                _cachedHpMax = maxInt;
+                UiZeroGcFormatHelper.SetRatioText(_healthText, curInt, maxInt);
             }
         }
 

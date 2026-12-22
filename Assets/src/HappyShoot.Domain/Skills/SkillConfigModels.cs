@@ -80,40 +80,9 @@ namespace HappyShoot.Domain.Skills
 
         // 14. UI & Font Scale Tuning
         public UiScaleConfig UiScale = new UiScaleConfig();
-    }
 
-    [Serializable]
-    public class CharacterScaleConfig
-    {
-        public float WarriorScale = 1.0f;
-        public float RangerScale = 1.0f;
-        public float WizardScale = 1.0f;
-        public bool IsCustom = false;
-    }
-
-    [Serializable]
-    public class CompanionTuningConfig
-    {
-        public float FinalDamageScale = 0.3333333f;
-        public float PassiveScale = 0.3333333f;
-        public float RegroupRadius = 5.0f;
-        public float RegroupArrivalDistance = 2.6f;
-        public float MoveSpeedMultiplier = 1.0f;
-        public float WarriorEngageRange = 3.8f;
-        public float RangerSnipingRange = 12.0f;
-        public bool PrioritizeProtectWizard = false;
-    }
-
-    [Serializable]
-    public class CritStatConfig
-    {
-        public float CritChance = 0.10f;
-        public float CritDamageMultiplier = 1.50f;
-        public float AttackPowerMultiplier = 1.00f;
-        public float MoveSpeed = 5.00f;
-        public float Armor = 0f;
-        public float CooldownReduction = 0f;
-        public bool IsCustom = false;
+        // 15. Game Juice (Hit Feel) Master Tuning
+        public Combat.GameJuiceConfigData GameJuice = new Combat.GameJuiceConfigData();
     }
 
     [Serializable]
@@ -123,7 +92,7 @@ namespace HappyShoot.Domain.Skills
         public float Radius = 2.5f;
         public float ArcAngle = 150f;
         public float Cooldown = 1.2f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 22f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -135,7 +104,7 @@ namespace HappyShoot.Domain.Skills
         public float Radius = 0.70f;
         public int LineCount = 1;
         public float Cooldown = 1.4f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 45f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -145,7 +114,7 @@ namespace HappyShoot.Domain.Skills
         public float Damage = 30f;
         public float Radius = 2.2f;
         public float Cooldown = 1.8f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 18f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -169,7 +138,7 @@ namespace HappyShoot.Domain.Skills
         public float Distance = 8.5f;
         public int GlaiveCount = 1;
         public float Cooldown = 2.0f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 12f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -196,7 +165,7 @@ namespace HappyShoot.Domain.Skills
         public float ProjectileScale = 0.50f;
         public float HitEffectOpacity = 1.0f;
         public float HitEffectDuration = 0.26f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 35f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -209,7 +178,7 @@ namespace HappyShoot.Domain.Skills
         public float Cooldown = 1.8f;
         public float HitEffectOpacity = 0.95f;
         public float HitEffectDuration = 0.40f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 30f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -238,7 +207,7 @@ namespace HappyShoot.Domain.Skills
         public float Cooldown = 2.0f;
         public float HitEffectOpacity = 0.70f;
         public float HitEffectDuration = 0.20f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 18f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -262,7 +231,7 @@ namespace HappyShoot.Domain.Skills
         public float ArcAngle = 150f;
         public float HealAmount = 2.0f;
         public float Cooldown = 0.85f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 38f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -276,7 +245,7 @@ namespace HappyShoot.Domain.Skills
         public int ArrowCount = 5;
         public float SpreadAngle = 36f;
         public float Cooldown = 1.6f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 28f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -289,7 +258,7 @@ namespace HappyShoot.Domain.Skills
         public int FireballCount = 3;
         public int PierceCount = 1;
         public float Cooldown = 1.4f;
-        public float CameraShakeScale = 50f;
+        public float CameraShakeScale = 55f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -300,7 +269,7 @@ namespace HappyShoot.Domain.Skills
         public float Radius = 4.2f;
         public int SlashWaveCount = 4;
         public float Cooldown = 1.1f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 32f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -311,7 +280,7 @@ namespace HappyShoot.Domain.Skills
         public float Radius = 4.8f;
         public int FissureCount = 4;
         public float Cooldown = 1.6f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 62f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -324,7 +293,7 @@ namespace HappyShoot.Domain.Skills
         public float BladeScale = 1.0f;
         public int PhantomCount = 2;
         public float Cooldown = 1.3f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 20f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -336,7 +305,7 @@ namespace HappyShoot.Domain.Skills
         public float Duration = 2.0f;
         public int ArrowCount = 60;
         public float Cooldown = 2.2f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 22f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -349,7 +318,7 @@ namespace HappyShoot.Domain.Skills
         public float SparkRadius = 2.2f;
         public float Cooldown = 1.2f;
         public int StreamCount = 1;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 35f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
     }
 
@@ -360,7 +329,7 @@ namespace HappyShoot.Domain.Skills
         public float Radius = 5.2f;
         public int ShardCount = 8;
         public float Cooldown = 1.8f;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 34f;
     }
 
     [Serializable]
@@ -380,145 +349,7 @@ namespace HappyShoot.Domain.Skills
         public float DecalOpacity = 0.35f;
         public bool EnableVortex = false;
         public bool EnableShatter = false;
-        public float CameraShakeScale = 0f;
+        public float CameraShakeScale = 48f;
         public bool EnableCameraShake { get => CameraShakeScale > 0.001f; set => CameraShakeScale = value ? 100f : 0f; }
-    }
-
-    [Serializable]
-    public class WizardStaffDirectionOffset
-    {
-        public float OffsetX = 0.26f;
-        public float OffsetY = -0.16f;
-        public float RotationZ = -22f;
-        public int SortingOrder = 17;
-        public float Scale = 1.25f;
-        public bool FlipX = false;
-
-        public WizardStaffDirectionOffset Clone()
-        {
-            return new WizardStaffDirectionOffset
-            {
-                OffsetX = this.OffsetX,
-                OffsetY = this.OffsetY,
-                RotationZ = this.RotationZ,
-                SortingOrder = this.SortingOrder,
-                Scale = this.Scale,
-                FlipX = this.FlipX
-            };
-        }
-    }
-
-    [Serializable]
-    public class WizardStaffOffsetsConfig
-    {
-        // 8 Directions (East: 0°, SouthEast: -45°, South: -90°, SouthWest: -135°, West: 180°, NorthWest: 135°, North: 90°, NorthEast: 45°)
-        public WizardStaffDirectionOffset East = new WizardStaffDirectionOffset { OffsetX = 0.22f, OffsetY = -0.16f, RotationZ = -22f, SortingOrder = 17, Scale = 1.25f, FlipX = false };
-        public WizardStaffDirectionOffset SouthEast = new WizardStaffDirectionOffset { OffsetX = 0.26f, OffsetY = -0.16f, RotationZ = -22f, SortingOrder = 17, Scale = 1.25f, FlipX = false };
-        public WizardStaffDirectionOffset South = new WizardStaffDirectionOffset { OffsetX = 0.28f, OffsetY = -0.16f, RotationZ = -22f, SortingOrder = 17, Scale = 1.25f, FlipX = false };
-        public WizardStaffDirectionOffset SouthWest = new WizardStaffDirectionOffset { OffsetX = -0.26f, OffsetY = -0.16f, RotationZ = 22f, SortingOrder = 17, Scale = 1.25f, FlipX = true };
-        public WizardStaffDirectionOffset West = new WizardStaffDirectionOffset { OffsetX = -0.22f, OffsetY = -0.16f, RotationZ = 22f, SortingOrder = 17, Scale = 1.25f, FlipX = true };
-        public WizardStaffDirectionOffset NorthWest = new WizardStaffDirectionOffset { OffsetX = -0.26f, OffsetY = -0.14f, RotationZ = 22f, SortingOrder = 15, Scale = 1.25f, FlipX = true };
-        public WizardStaffDirectionOffset North = new WizardStaffDirectionOffset { OffsetX = 0.28f, OffsetY = -0.14f, RotationZ = -22f, SortingOrder = 15, Scale = 1.25f, FlipX = false };
-        public WizardStaffDirectionOffset NorthEast = new WizardStaffDirectionOffset { OffsetX = 0.26f, OffsetY = -0.14f, RotationZ = -22f, SortingOrder = 15, Scale = 1.25f, FlipX = false };
-
-        public bool IsCustom = false;
-
-        public WizardStaffDirectionOffset GetOffsetByDirectionIndex(int dirIdx) => dirIdx switch
-        {
-            0 => East,
-            1 => SouthEast,
-            2 => South,
-            3 => SouthWest,
-            4 => West,
-            5 => NorthWest,
-            6 => North,
-            7 => NorthEast,
-            _ => SouthEast
-        };
-    }
-
-    [Serializable]
-    public class ExpConfig
-    {
-        public float GemExpMultiplier = 1.0f; // 경험치 알 하나당 획득 경험치 배율
-        public int BaseRequiredExp = 4;       // 1레벨업 기본 필요 경험치
-        public float ExpGrowthFactor = 0.85f; // 레벨별 필요 경험치 증가율
-        public bool EnableLevelExpScaling = true; // 레벨업 경험치 증가율 비례 최대 몹 수 증가 활성화
-        public float MobScalingRatio = 0.30f;     // 경험치 증가량 중 몹 수 반영 비율 (30%)
-        public float MobHpScalingRatio = 0.10f;    // 경험치 증가량 중 몹 체력 감쇠 반영 비율 (0%~50%, 기본 10%)
-        public float MobHpMaxCapMultiplier = 5.0f; // 몹 최대 체력 배율 상한선 (1.0x ~ 10.0x, 기본 5.0x)
-        public int MaxMonsterCapLimit = 1200; // 최대 몬스터 수 상한선 (기본 1200)
-
-        // Juice & Game Feel Tuning
-        public bool EnableHitStop = true;         // 타격 역경직(Hit-Stop) 활성화
-        public float HitStopDuration = 0.035f;    // 역경직 지속 시간 (초, 0.00~0.15s)
-        public float HitStopSlowScale = 0.20f;    // 역경직 슬로우 강도 (0.00~0.50, 부드러운 슬로우 모션)
-        public float MasterCameraShakeScale = 100f; // 📳 마스터 카메라 셰이크 강도 배율 (0~100%)
-
-        // Vacuum Magnet Orb Tuning
-        public int VacuumDropChanceDenominator = 200; // 🧲 자석 오브 드롭 확률 (1/N 몹 처치시 드롭, 기본 200)
-        public float VacuumFreezeDuration = 0.10f;    // ⏱️ 자석 오브 순간 정지 지속 시간 (초, 0.00~0.50s, 기본 0.10s)
-        public string VacuumBannerText = "VACUUM!";   // 💬 자석 오브 습득 시 표시할 팝업 텍스트
-    }
-
-    [Serializable]
-    public class PassiveConfigData
-    {
-        // 1. Vampire Fang (흡혈귀의 이빨)
-        public float FangAttackPowerPercent = 15f; // Lv당 +15%
-
-        // 2. Wind Feather (바람의 깃털)
-        public float FeatherMoveSpeed = 0.6f; // Lv당 +0.6m/s
-        public float FeatherProjSpeedPercent = 15f; // Lv당 +15%
-
-        // 3. Mana Rune (마나 룬)
-        public float RuneCooldownReductionPercent = 10f; // Lv당 +10%
-        public float RuneAreaMultiplierPercent = 15f; // Lv당 +15%
-
-        // 4. Iron Armor (강철 갑옷)
-        public float ArmorAmount = 5f; // Lv당 +5
-
-        // 5. Golden Ring (황금 반지)
-        public float RingPickupRadius = 1.5f; // Lv당 +1.5m
-
-        // 6. Heart Pendant (생명의 펜던트)
-        public float HeartMaxHp = 30f; // Lv당 +30
-        public float HeartHpRegen = 1.5f; // Lv당 +1.5 HP/s
-
-        // 7. Ignition Flame (발화의 불꽃)
-        public float IgnitionAttackPowerPercent = 10f; // Lv당 +10%
-
-        // 8. Overcharge Core (과전류의 핵)
-        public float OverchargeCooldownReductionPercent = 6f; // Lv당 +6%
-
-        // 9. Hawk's Eye (치명타의 눈)
-        public float CritEyeChancePercent = 8f; // Lv당 +8%
-        public float CritEyeDamageMultiplierPercent = 5f; // Lv당 +5%
-    }
-
-    [Serializable]
-    public class UiScaleConfig
-    {
-        // 1. 첫화면
-        public float TitleScale = 1.0f;
-        public float TitleFontScale = 1.0f;
-
-        // 2. 게임중 화면
-        public float HudMasterScale = 1.0f;
-        public float CurrencyScale = 1.0f;
-        public float PlayerHealthBarScale = 1.0f;
-        public float ExpBarScale = 1.0f;
-        public float HudHpBarScale = 1.0f;
-
-        // 3. 3지 선다 선택창
-        public float LevelUpCardScale = 1.0f;
-        public float LevelUpHeaderScale = 1.0f;
-
-        // 4. 각 폰트 등
-        public float HudFontScale = 1.0f;
-        public float LevelUpFontScale = 1.0f;
-        public float DamageTextScale = 1.0f;
-
-        public bool IsCustom = false;
     }
 }

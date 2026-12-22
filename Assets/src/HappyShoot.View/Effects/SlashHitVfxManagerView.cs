@@ -1,7 +1,7 @@
-using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Effects
 {
@@ -25,7 +25,7 @@ namespace HappyShoot.View.Effects
 
         private const int InitialPoolCapacity = 32;
         private const int MaxPoolCapacity = 64;
-        private readonly List<SlashVfxItem> _pool = new List<SlashVfxItem>(InitialPoolCapacity);
+        private readonly PooledActiveList<SlashVfxItem> _pool = new PooledActiveList<SlashVfxItem>(InitialPoolCapacity);
         private EventBus _eventBus;
         private static Sprite _slashCutSprite;
 
@@ -36,15 +36,10 @@ namespace HappyShoot.View.Effects
 
             if (_slashCutSprite == null)
             {
-                _slashCutSprite = Utils.SpriteAtlasProvider.TryGetSprite("vfx_slash_spark") ?? CreateSlashCutSprite();
+                _slashCutSprite = SpriteAtlasProvider.TryGetSprite("vfx_slash_spark") ?? CreateSlashCutSprite();
             }
 
-            // Prewarm 32 items
-            for (int i = 0; i < InitialPoolCapacity; i++)
-            {
-                var item = CreateNewItem(i);
-                _pool.Add(item);
-            }
+            _pool.Prewarm(InitialPoolCapacity, CreateNewItem);
         }
 
         private void OnDestroy()
@@ -60,43 +55,21 @@ namespace HappyShoot.View.Effects
 
         public void SpawnSlashHitVfx(Vector2D position, bool isCritical = false)
         {
-            SlashVfxItem item = null;
-            for (int i = 0; i < _pool.Count; i++)
-            {
-                if (!_pool[i].IsActive)
-                {
-                    item = _pool[i];
-                    break;
-                }
-            }
+            var item = _pool.TotalCreated < MaxPoolCapacity
+                ? _pool.Acquire(CreateNewItem)
+                : _pool.Acquire(recycleOldestWhenFull: true);
+            if (item == null) return;
 
-            if (item == null)
-            {
-                if (_pool.Count < MaxPoolCapacity)
-                {
-                    item = CreateNewItem(_pool.Count);
-                    _pool.Add(item);
-                }
-                else
-                {
-                    // Fallback to oldest item in pool
-                    item = _pool[0];
-                }
-            }
-
-            item.Transform.position = new Vector3((float)position.X, (float)position.Y, -0.4f);
-            // Random diagonal cut angle (-45 deg +- 35 deg) or reverse slash (+45 deg +- 35 deg)
+            item.Transform.position = new Vector3(position.X, position.Y, -0.4f);
             float baseAngle = Random.value > 0.5f ? -45f : 45f;
             item.Transform.rotation = Quaternion.Euler(0f, 0f, baseAngle + Random.Range(-25f, 25f));
-            
+
             item.Duration = isCritical ? 0.14f : 0.10f;
             item.RemainingTime = item.Duration;
             item.BaseScale = isCritical ? Random.Range(1.8f, 2.3f) : Random.Range(1.2f, 1.6f);
             item.Transform.localScale = Vector3.one * (item.BaseScale * 0.4f);
-
-            // Radiant gold/amber for critical, sharp energetic steel white/cyan for regular hits
-            item.Renderer.color = isCritical 
-                ? new Color(1.0f, 0.95f, 0.40f, 1f) 
+            item.Renderer.color = isCritical
+                ? new Color(1.0f, 0.95f, 0.40f, 1f)
                 : new Color(1.0f, 1.0f, 0.95f, 1f);
 
             item.GameObject.SetActive(true);
@@ -106,26 +79,23 @@ namespace HappyShoot.View.Effects
         private void Update()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            if (dt <= 0f || _pool.ActiveCount == 0) return;
 
-            for (int i = 0; i < _pool.Count; i++)
+            for (int i = _pool.ActiveCount - 1; i >= 0; i--)
             {
                 var item = _pool[i];
-                if (!item.IsActive) continue;
-
                 item.RemainingTime -= dt;
                 if (item.RemainingTime <= 0f)
                 {
                     item.IsActive = false;
                     item.GameObject.SetActive(false);
+                    _pool.ReleaseAt(i);
                     continue;
                 }
 
-                float progress = 1f - (item.RemainingTime / item.Duration); // 0 -> 1
-                // Snappy stretch along X (blade cut direction) and quick fade
+                float progress = 1f - (item.RemainingTime / item.Duration);
                 float scaleX = Mathf.Lerp(item.BaseScale * 0.3f, item.BaseScale * 1.4f, progress);
                 float scaleY = Mathf.Lerp(item.BaseScale * 1.2f, item.BaseScale * 0.2f, progress);
-
                 float alpha = progress < 0.25f ? 1f : Mathf.Lerp(1f, 0f, (progress - 0.25f) / 0.75f);
 
                 item.Transform.localScale = new Vector3(scaleX, scaleY, 1f);

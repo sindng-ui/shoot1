@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using HappyShoot.Domain.Common;
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Forge;
 using HappyShoot.Domain.Meta;
 using HappyShoot.Domain.Progression;
@@ -44,6 +46,16 @@ namespace HappyShoot.Domain.Save
             if (_data.Forge.RuneLevels == null) _data.Forge.RuneLevels = new SerializableDict();
             if (_data.Forge.RuneSlotBindings == null) _data.Forge.RuneSlotBindings = new SerializableStringDict();
             if (_data.MetaUpgradeLevels == null) _data.MetaUpgradeLevels = new SerializableDict();
+            if (_data.UnlockedAchievementIds == null) _data.UnlockedAchievementIds = new List<string>();
+            if (_data.ClaimedAchievementIds == null) _data.ClaimedAchievementIds = new List<string>();
+
+            // Schema v2 -> v3 forward migration: veteran saves with ClearCount >= 1 retain Act 2 & Endless unlock
+            if (_data.SkillTree.ClearCount >= 1)
+            {
+                if (_data.HighestClearedAct < 1) _data.HighestClearedAct = 1;
+                if (_data.Act1ClearCount < _data.SkillTree.ClearCount)
+                    _data.Act1ClearCount = _data.SkillTree.ClearCount;
+            }
 
             // Migrate legacy frost_nova rune binding -> blizzard if blizzard is unbound
             string legacyFrostRune = _data.Forge.GetEquippedRuneId("frost_nova");
@@ -201,6 +213,75 @@ namespace HappyShoot.Domain.Save
             return string.IsNullOrEmpty(_data.SelectedWizardStartSkill) ? "fireball" : _data.SelectedWizardStartSkill;
         }
 
+        public bool IsEndlessUnlocked => _data != null && (_data.HighestClearedAct >= 1 || _data.SkillTree.ClearCount >= 1);
+
+        public bool IsActUnlocked(GameAct act)
+        {
+            if (_data == null) return act == GameAct.Act1;
+            int cleared = Math.Max(_data.HighestClearedAct, _data.SkillTree.ClearCount >= 1 ? 1 : 0);
+            return act switch
+            {
+                GameAct.Act1 => true,
+                GameAct.Act2 => cleared >= 1,
+                GameAct.Act3 => cleared >= 2,
+                GameAct.Act4 => cleared >= 3,
+                _ => true
+            };
+        }
+
+        public int GetActClearCount(GameAct act)
+        {
+            if (_data == null) return 0;
+            return act switch
+            {
+                GameAct.Act1 => _data.Act1ClearCount,
+                GameAct.Act2 => _data.Act2ClearCount,
+                GameAct.Act3 => _data.Act3ClearCount,
+                GameAct.Act4 => _data.Act4ClearCount,
+                _ => 0
+            };
+        }
+
+        public void RecordActClear(GameAct act)
+        {
+            if (_data == null) return;
+            switch (act)
+            {
+                case GameAct.Act1: _data.Act1ClearCount++; break;
+                case GameAct.Act2: _data.Act2ClearCount++; break;
+                case GameAct.Act3: _data.Act3ClearCount++; break;
+                case GameAct.Act4: _data.Act4ClearCount++; break;
+            }
+            if ((int)act > _data.HighestClearedAct)
+            {
+                _data.HighestClearedAct = (int)act;
+            }
+            Save();
+        }
+
+        public bool RecordEndlessRun(float survivalSeconds, int waveReached, int kills)
+        {
+            if (_data == null) return false;
+            bool isNewBest = false;
+            if (survivalSeconds > _data.EndlessBestTimeSeconds)
+            {
+                _data.EndlessBestTimeSeconds = survivalSeconds;
+                isNewBest = true;
+            }
+            if (waveReached > _data.EndlessBestWave)
+            {
+                _data.EndlessBestWave = waveReached;
+                isNewBest = true;
+            }
+            if (kills > _data.EndlessBestKills)
+            {
+                _data.EndlessBestKills = kills;
+                isNewBest = true;
+            }
+            Save();
+            return isNewBest;
+        }
+
         public bool IsTutorialCompleted => _data != null && _data.TutorialCompleted;
 
         public void MarkTutorialCompleted()
@@ -255,6 +336,20 @@ namespace HappyShoot.Domain.Save
             _data.TotalKillsLifetime = 0;
             _data.BestSurvivalTimeSeconds = 0f;
             _data.TutorialCompleted = false;
+            _data.HighestClearedAct = 0;
+            _data.Act1ClearCount = 0;
+            _data.Act2ClearCount = 0;
+            _data.Act3ClearCount = 0;
+            _data.Act4ClearCount = 0;
+            _data.EndlessBestTimeSeconds = 0f;
+            _data.EndlessBestWave = 0;
+            _data.EndlessBestKills = 0;
+            _data.UnlockedAchievementIds.Clear();
+            _data.ClaimedAchievementIds.Clear();
+            _data.TotalReactionsLifetime = 0;
+            _data.TotalBossesDefeated = 0;
+            _data.TotalFieldObjectsActivated = 0;
+            _data.TotalSwitchCount = 0;
 
             Save();
         }

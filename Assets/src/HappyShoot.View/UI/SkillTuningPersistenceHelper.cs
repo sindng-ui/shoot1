@@ -17,7 +17,7 @@ namespace HappyShoot.View.UI
         {
             if (player != null)
             {
-                if (selectedSkillId != "exp_tuning" && selectedSkillId != "monster_tuning" && selectedSkillId != "crit_tuning")
+                if (selectedSkillId != "exp_tuning" && selectedSkillId != "monster_tuning" && selectedSkillId != "crit_tuning" && selectedSkillId != "game_juice_tuning")
                 {
                     var activeSkill = player.GetSkill(selectedSkillId);
                     if (activeSkill != null && activeSkill.Level == 1)
@@ -72,6 +72,9 @@ namespace HappyShoot.View.UI
                 var c = config.CritStat;
                 player.Stats = new CharacterStats(s.MaxHealth, s.HealthRegen, c.MoveSpeed, c.AttackPowerMultiplier, c.Armor, c.CritChance, c.CritDamageMultiplier, c.CooldownReduction, s.AreaMultiplier, s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
             }
+
+            if (config.GameJuice == null) config.GameJuice = new Domain.Combat.GameJuiceConfigData();
+            Domain.Combat.GameJuiceRuntime.ActiveConfig = config.GameJuice;
 
             return config;
         }

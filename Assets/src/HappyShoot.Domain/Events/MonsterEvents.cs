@@ -1,3 +1,4 @@
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Spatial;
 
 namespace HappyShoot.Domain.Events
@@ -15,7 +16,10 @@ namespace HappyShoot.Domain.Events
         BurnDot,      // Fire burn tick (sizzling crackle)
         ShockDot,     // Lightning shock tick (zapping electric spark)
         Ice,          // Frost Nova, Blizzard Nova (crisp ice shatter)
-        Lightning     // Chain Lightning, Gigastorm direct strike (electric zap)
+        Lightning,    // Chain Lightning, Gigastorm direct strike (electric zap)
+        ReactionMelt,         // Fire + Ice Melt combo reaction
+        ReactionOverload,     // Fire + Lightning Overload explosion combo
+        ReactionSuperconduct  // Ice + Lightning Superconduct cryo-arc combo
     }
 
     public readonly struct MonsterDamagedEvent : IDomainEvent
@@ -27,6 +31,11 @@ namespace HappyShoot.Domain.Events
         public readonly Vector2D Position;
         public readonly bool IsCritical;
         public readonly DamageType DamageType;
+        public readonly Vector2D HitDirection;
+        public readonly bool WasBlockedByShield;
+        public readonly bool IsPoiseBreak;
+        public readonly bool IsKillingBlow;
+        public readonly HitWeightTier WeightTier;
 
         public MonsterDamagedEvent(
             int monsterId,
@@ -35,7 +44,12 @@ namespace HappyShoot.Domain.Events
             float maxHealth,
             Vector2D position,
             bool isCritical = false,
-            DamageType damageType = DamageType.Default)
+            DamageType damageType = DamageType.Default,
+            Vector2D hitDirection = default,
+            bool wasBlockedByShield = false,
+            bool isPoiseBreak = false,
+            bool isKillingBlow = false,
+            HitWeightTier weightTier = HitWeightTier.Light)
         {
             MonsterId = monsterId;
             Damage = damage;
@@ -44,6 +58,11 @@ namespace HappyShoot.Domain.Events
             Position = position;
             IsCritical = isCritical;
             DamageType = damageType;
+            HitDirection = hitDirection;
+            WasBlockedByShield = wasBlockedByShield;
+            IsPoiseBreak = isPoiseBreak;
+            IsKillingBlow = isKillingBlow;
+            WeightTier = weightTier;
         }
     }
 
@@ -58,6 +77,9 @@ namespace HappyShoot.Domain.Events
         public readonly bool WasBurning;
         public readonly bool WasChilled;
         public readonly bool WasShocked;
+        public readonly Vector2D DeathImpulseDir;
+        public readonly bool WasCriticalKill;
+        public readonly bool IsElite;
 
         public MonsterDiedEvent(
             int monsterId,
@@ -68,7 +90,10 @@ namespace HappyShoot.Domain.Events
             bool isBoss = false,
             bool wasBurning = false,
             bool wasChilled = false,
-            bool wasShocked = false)
+            bool wasShocked = false,
+            Vector2D deathImpulseDir = default,
+            bool wasCriticalKill = false,
+            bool isElite = false)
         {
             MonsterId = monsterId;
             Position = position;
@@ -79,6 +104,9 @@ namespace HappyShoot.Domain.Events
             WasBurning = wasBurning;
             WasChilled = wasChilled;
             WasShocked = wasShocked;
+            DeathImpulseDir = deathImpulseDir;
+            WasCriticalKill = wasCriticalKill;
+            IsElite = isElite;
         }
     }
 

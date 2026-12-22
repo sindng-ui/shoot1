@@ -127,21 +127,36 @@ namespace HappyShoot.Domain.Tests.Skills
         [Test]
         public void MeteorStrike_DealsDamage_AndAppliesBurn_AndPublishes_MeteorStrikeExecutedEvent()
         {
-            var meteor = new MeteorStrikeEffect(baseDamage: 120f, explosionRadius: 5.0f);
+            var meteor = new MeteorStrikeEffect(baseDamage: 120f, explosionRadius: 5.0f, fireballCount: 1);
             var monster = CreateMonster(101, new Vector2D(3f, 0f), maxHealth: 200f);
             _grid.Register(monster);
 
-            bool eventReceived = false;
+            bool executedEventReceived = false;
+            bool launchedEventReceived = false;
+            MeteorStrikeLaunchedEvent launchedEvt = default;
+
             _eventBus.Subscribe<MeteorStrikeExecutedEvent>(e =>
             {
-                eventReceived = true;
+                executedEventReceived = true;
                 Assert.That(e.TargetPosition.X, Is.EqualTo(3f));
                 Assert.That(e.Damage, Is.EqualTo(120f));
+            });
+            _eventBus.Subscribe<MeteorStrikeLaunchedEvent>(e =>
+            {
+                launchedEventReceived = true;
+                launchedEvt = e;
             });
 
             meteor.ApplyEffect(_context, new List<Vector2D> { new Vector2D(3f, 0f) });
 
-            Assert.That(eventReceived, Is.True);
+            Assert.That(executedEventReceived, Is.True);
+            Assert.That(launchedEventReceived, Is.True);
+
+            // Resolve comet detonation via Pure C# Domain SkillCombatResolver
+            HappyShoot.Domain.Combat.SkillCombatResolver.ResolveMeteorExplosion(
+                null, launchedEvt.TargetPosition, launchedEvt.Radius, launchedEvt.Damage,
+                _grid, _eventBus);
+
             Assert.That(monster.CurrentHealth, Is.EqualTo(80f)); // 200 - 120
             Assert.That(monster.IsBurning, Is.True); // 7-second Burn DoT applied
         }

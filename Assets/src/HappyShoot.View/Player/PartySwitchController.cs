@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Session;
 using HappyShoot.View.Audio;
 using HappyShoot.View.Bastion;
 using HappyShoot.View.Cameras;
@@ -29,8 +30,11 @@ namespace HappyShoot.View.Player
         private SoundManagerView _soundView;
         private InGameHudView _hudView;
         private EventBus _eventBus;
+        private GameSessionEntity _gameSession;
 
         public ExpeditionParty Party => _party;
+
+        public void SetGameSession(GameSessionEntity session) => _gameSession = session;
 
         public void Initialize(
             PlayerView playerView,
@@ -92,6 +96,10 @@ namespace HappyShoot.View.Player
 
         private bool IsSwitchingBlockedByMode()
         {
+            if (_gameSession != null)
+            {
+                return !_gameSession.AllowPartySwitching;
+            }
             if (SideScrollModeController.Instance != null && SideScrollModeController.Instance.IsActive) return true;
             if (RailShooterEscapeController.Instance != null && RailShooterEscapeController.Instance.IsEscapeActive) return true;
             return false;

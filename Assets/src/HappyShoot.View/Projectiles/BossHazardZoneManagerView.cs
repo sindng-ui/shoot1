@@ -1,7 +1,8 @@
-using System.Collections.Generic;
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
 using HappyShoot.View.Player;
 using HappyShoot.View.Utils;
@@ -9,9 +10,8 @@ using HappyShoot.View.Utils;
 namespace HappyShoot.View.Projectiles
 {
     /// <summary>
-    /// Ultra high-performance 0-allocation pooled manager for Boss Hazard AoE Zones.
-    /// Manages large telegraph warning rings (1.2s) followed by fiery magma hazard detonation (2.0s).
-    /// Strictly modular and under 240 lines (500-line architecture rule).
+    /// Presentation View for Boss Hazard AoE Zones using O(1) Stack-backed PooledActiveList.
+    /// Delegates hazard damage ticks to Domain BossCombatResolver.
     /// </summary>
     public class BossHazardZoneManagerView : MonoBehaviour
     {
@@ -23,8 +23,11 @@ namespace HappyShoot.View.Projectiles
             FadeOut = 3
         }
 
-        private struct HazardZone
+        private sealed class HazardZone
         {
+            public GameObject Root;
+            public Transform Transform;
+            public SpriteRenderer Renderer;
             public Vector2 Position;
             public float Radius;
             public float Damage;
@@ -35,19 +38,15 @@ namespace HappyShoot.View.Projectiles
         }
 
         private const int PoolCapacity = 16;
-        private readonly HazardZone[] _zones = new HazardZone[PoolCapacity];
-        private readonly GameObject[] _gameObjects = new GameObject[PoolCapacity];
-        private readonly Transform[] _transforms = new Transform[PoolCapacity];
-        private readonly SpriteRenderer[] _renderers = new SpriteRenderer[PoolCapacity];
-
         private const float TelegraphDuration = 1.2f;
         private const float ActiveDuration = 2.0f;
         private const float FadeDuration = 0.35f;
         private const float DamageTickInterval = 0.20f;
 
+        private readonly PooledActiveList<HazardZone> _zonePool = new PooledActiveList<HazardZone>(PoolCapacity);
+
         private Sprite _warningSprite;
         private Sprite _magmaSprite;
-
         private EventBus _eventBus;
         private PlayerView _playerView;
         private MonsterEntity _boss;
@@ -63,44 +62,43 @@ namespace HappyShoot.View.Projectiles
             _playerView = playerView;
             _warningSprite = SpriteHelper.GetOrCreateWarningCircleSprite(64);
             _magmaSprite = SpriteHelper.GetOrCreateHazardMagmaSprite(64);
-            _fireTimer = 2.5f; // First hazard fires early for dynamic pacing
+            _fireTimer = 2.5f;
 
-            for (int i = 0; i < PoolCapacity; i++)
+            _zonePool.Prewarm(PoolCapacity, i =>
             {
                 var go = new GameObject($"BossHazard_{i + 1}");
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.GroundDecalId, 10);
                 go.SetActive(false);
-
-                _gameObjects[i] = go;
-                _transforms[i] = go.transform;
-                _renderers[i] = sr;
-                _zones[i] = default;
-            }
+                return new HazardZone { Root = go, Transform = go.transform, Renderer = sr, State = ZoneState.Inactive };
+            });
         }
 
         public void SetActiveBoss(MonsterEntity boss)
         {
             _boss = boss;
-            var cfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters?.Boss;
-            if (cfg != null)
-            {
-                _fireInterval = cfg.HazardInterval > 0.5f ? cfg.HazardInterval : 6.5f;
-                _hazardDamage = cfg.HazardDamage > 0f ? cfg.HazardDamage : 18.0f;
-                _hazardRadius = cfg.HazardRadius > 0.5f ? cfg.HazardRadius : 2.8f;
-            }
+            RefreshBossHazardConfig();
             _fireTimer = 2.5f;
         }
 
         public void ClearBoss()
         {
             _boss = null;
-            for (int i = 0; i < PoolCapacity; i++)
+            _zonePool.ReleaseAll(z =>
             {
-                _zones[i].State = ZoneState.Inactive;
-                if (_gameObjects[i] != null) _gameObjects[i].SetActive(false);
-            }
+                z.State = ZoneState.Inactive;
+                if (z.Root != null) z.Root.SetActive(false);
+            });
+        }
+
+        private void RefreshBossHazardConfig()
+        {
+            var cfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters?.Boss;
+            if (cfg == null) return;
+            _fireInterval = cfg.HazardInterval > 0.5f ? cfg.HazardInterval : 6.5f;
+            _hazardDamage = cfg.HazardDamage > 0f ? cfg.HazardDamage : 18.0f;
+            _hazardRadius = cfg.HazardRadius > 0.5f ? cfg.HazardRadius : 2.8f;
         }
 
         private void Update()
@@ -108,18 +106,10 @@ namespace HappyShoot.View.Projectiles
             if (_boss == null || _boss.IsDead || !_boss.IsActive) return;
 
             float dt = Time.deltaTime;
-
-            // Hazard spawn timer
             _fireTimer -= dt;
             if (_fireTimer <= 0f)
             {
-                var cfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters?.Boss;
-                if (cfg != null)
-                {
-                    _fireInterval = cfg.HazardInterval > 0.5f ? cfg.HazardInterval : 6.5f;
-                    _hazardDamage = cfg.HazardDamage > 0f ? cfg.HazardDamage : 18.0f;
-                    _hazardRadius = cfg.HazardRadius > 0.5f ? cfg.HazardRadius : 2.8f;
-                }
+                RefreshBossHazardConfig();
                 _fireTimer = _fireInterval;
                 SpawnHazardAtPlayer();
             }
@@ -131,112 +121,89 @@ namespace HappyShoot.View.Projectiles
         {
             if (_playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead) return;
 
+            var zone = _zonePool.Acquire();
+            if (zone == null) return;
+
             Vector2 targetPos = _playerView.transform.position;
-            // Add slight predictive offset based on player movement
             if (_playerView.CurrentMoveDirection.sqrMagnitude > 0.01f)
             {
                 targetPos += _playerView.CurrentMoveDirection * 0.8f;
             }
 
-            for (int i = 0; i < PoolCapacity; i++)
-            {
-                if (_zones[i].State == ZoneState.Inactive)
-                {
-                    _zones[i].State = ZoneState.Telegraph;
-                    _zones[i].Position = targetPos;
-                    _zones[i].Radius = _hazardRadius;
-                    _zones[i].Damage = _hazardDamage;
-                    _zones[i].Timer = TelegraphDuration;
-                    _zones[i].MaxTimer = TelegraphDuration;
-                    _zones[i].TickTimer = 0f;
+            zone.State = ZoneState.Telegraph;
+            zone.Position = targetPos;
+            zone.Radius = _hazardRadius;
+            zone.Damage = _hazardDamage;
+            zone.Timer = TelegraphDuration;
+            zone.MaxTimer = TelegraphDuration;
+            zone.TickTimer = 0f;
 
-                    var tf = _transforms[i];
-                    tf.position = new Vector3(targetPos.x, targetPos.y, 0f);
-                    float diameter = _hazardRadius * 2.0f;
-                    tf.localScale = new Vector3(diameter, diameter, 1f);
+            zone.Transform.position = new Vector3(targetPos.x, targetPos.y, 0f);
+            float diameter = _hazardRadius * 2.0f;
+            zone.Transform.localScale = new Vector3(diameter, diameter, 1f);
 
-                    var sr = _renderers[i];
-                    sr.sprite = _warningSprite;
-                    sr.color = new Color(1f, 0.2f, 0.1f, 0.7f);
-                    SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.GroundDecalId, 10);
-
-                    _gameObjects[i].SetActive(true);
-                    return;
-                }
-            }
+            zone.Renderer.sprite = _warningSprite;
+            zone.Renderer.color = new Color(1f, 0.2f, 0.1f, 0.7f);
+            SortingLayerHelper.ApplyLayer(zone.Renderer, SortingLayerHelper.GroundDecalId, 10);
+            zone.Root.SetActive(true);
         }
 
         private void UpdateActiveZones(float dt)
         {
-            if (_playerView == null || _playerView.Entity == null) return;
-            var playerPos = (Vector2)_playerView.transform.position;
-            var entity = _playerView.Entity;
-            const float playerRadius = 0.45f;
+            if (_zonePool.ActiveCount == 0) return;
+            var entity = _playerView?.Entity;
 
-            for (int i = 0; i < PoolCapacity; i++)
+            for (int i = _zonePool.ActiveCount - 1; i >= 0; i--)
             {
-                if (_zones[i].State == ZoneState.Inactive) continue;
+                var z = _zonePool[i];
+                z.Timer -= dt;
 
-                _zones[i].Timer -= dt;
-
-                if (_zones[i].State == ZoneState.Telegraph)
+                if (z.State == ZoneState.Telegraph)
                 {
-                    // Telegraph Phase: Warning pulse
-                    float progress = 1f - Mathf.Clamp01(_zones[i].Timer / _zones[i].MaxTimer);
+                    float progress = 1f - Mathf.Clamp01(z.Timer / z.MaxTimer);
                     float pulse = 0.5f + 0.45f * Mathf.PingPong(progress * 7f, 1f);
-                    _renderers[i].color = new Color(1.0f, 0.15f, 0.10f, pulse);
+                    z.Renderer.color = new Color(1.0f, 0.15f, 0.10f, pulse);
 
-                    if (_zones[i].Timer <= 0f)
+                    if (z.Timer <= 0f)
                     {
-                        // Transition to Active Hazard (Magma blast)
-                        _zones[i].State = ZoneState.ActiveHazard;
-                        _zones[i].Timer = ActiveDuration;
-                        _zones[i].MaxTimer = ActiveDuration;
-                        _zones[i].TickTimer = 0f;
-
-                        _renderers[i].sprite = _magmaSprite;
-                        _renderers[i].color = Color.white;
-                        SortingLayerHelper.ApplyLayer(_renderers[i], SortingLayerHelper.GroundDecalId, 12);
+                        z.State = ZoneState.ActiveHazard;
+                        z.Timer = ActiveDuration;
+                        z.MaxTimer = ActiveDuration;
+                        z.TickTimer = 0f;
+                        z.Renderer.sprite = _magmaSprite;
+                        z.Renderer.color = Color.white;
+                        SortingLayerHelper.ApplyLayer(z.Renderer, SortingLayerHelper.GroundDecalId, 12);
                         CameraFollowView.Instance?.TriggerShake("hazard", 0.08f, 0.15f);
                     }
                 }
-                else if (_zones[i].State == ZoneState.ActiveHazard)
+                else if (z.State == ZoneState.ActiveHazard)
                 {
-                    // Active Hazard Phase: Magma burn & damage tick
-                    float progress = 1f - Mathf.Clamp01(_zones[i].Timer / _zones[i].MaxTimer);
-                    float flamePulse = 0.85f + 0.15f * Mathf.Sin(progress * 24f);
-                    _renderers[i].color = new Color(1.0f, 1.0f, 1.0f, flamePulse);
+                    float progress = 1f - Mathf.Clamp01(z.Timer / z.MaxTimer);
+                    z.Renderer.color = new Color(1.0f, 1.0f, 1.0f, 0.85f + 0.15f * Mathf.Sin(progress * 24f));
 
-                    _zones[i].TickTimer -= dt;
-                    if (_zones[i].TickTimer <= 0f && !entity.IsDead)
+                    z.TickTimer -= dt;
+                    if (z.TickTimer <= 0f)
                     {
-                        _zones[i].TickTimer = DamageTickInterval;
-                        float dist = (playerPos - _zones[i].Position).magnitude;
-                        if (dist <= _zones[i].Radius + playerRadius)
-                        {
-                            float tickDmg = _zones[i].Damage * DamageTickInterval;
-                            entity.TakeDamage(tickDmg);
-                        }
+                        z.TickTimer = DamageTickInterval;
+                        BossCombatResolver.ResolveBossHazardTick(
+                            new Vector2D(z.Position.x, z.Position.y), z.Radius, z.Damage, DamageTickInterval, entity);
                     }
 
-                    if (_zones[i].Timer <= 0f)
+                    if (z.Timer <= 0f)
                     {
-                        // Transition to FadeOut
-                        _zones[i].State = ZoneState.FadeOut;
-                        _zones[i].Timer = FadeDuration;
-                        _zones[i].MaxTimer = FadeDuration;
+                        z.State = ZoneState.FadeOut;
+                        z.Timer = FadeDuration;
+                        z.MaxTimer = FadeDuration;
                     }
                 }
-                else if (_zones[i].State == ZoneState.FadeOut)
+                else if (z.State == ZoneState.FadeOut)
                 {
-                    // FadeOut Phase
-                    float alpha = Mathf.Clamp01(_zones[i].Timer / FadeDuration);
-                    _renderers[i].color = new Color(1f, 1f, 1f, alpha);
-
-                    if (_zones[i].Timer <= 0f)
+                    z.Renderer.color = new Color(1f, 1f, 1f, Mathf.Clamp01(z.Timer / FadeDuration));
+                    if (z.Timer <= 0f)
                     {
-                        _zones[i].State = ZoneState.Inactive;
-                        _gameObjects[i].SetActive(false);
+                        z.State = ZoneState.Inactive;
+                        z.Root.SetActive(false);
+                        _zonePool.ReleaseAt(i);
                     }
                 }
             }

@@ -58,7 +58,11 @@ namespace HappyShoot.View.Projectiles
         }
 
         private const int PoolCapacity = 48;
-        private readonly List<RuptureWaveInstance> _pool = new List<RuptureWaveInstance>(PoolCapacity);
+        private PooledActiveList<RuptureWaveInstance> _pool;
+        private int _createdCount;
+        private Sprite _waveSprite;
+        private Sprite _chunkSprite;
+        private Sprite _rockSprite;
         private readonly List<PendingRupture> _pendingQueue = new List<PendingRupture>(64);
         private EventBus _eventBus;
 
@@ -79,75 +83,74 @@ namespace HappyShoot.View.Projectiles
 
         private void PrewarmPool()
         {
-            if (_pool.Count > 0) return;
+            if (_pool != null) return;
 
-            var waveSprite = SpriteHelper.GetOrCreateUpheavalWaveSprite();
-            var chunkSprite = SpriteHelper.GetOrCreateUpheavalChunkSprite();
-            var rockSprite = SpriteHelper.GetOrCreateWhiteSprite();
+            _waveSprite = SpriteHelper.GetOrCreateUpheavalWaveSprite();
+            _chunkSprite = SpriteHelper.GetOrCreateUpheavalChunkSprite();
+            _rockSprite = SpriteHelper.GetOrCreateWhiteSprite();
+            _pool = new PooledActiveList<RuptureWaveInstance>(PoolCapacity, CreateWaveInstance, maxCapacity: PoolCapacity * 2);
+            _pool.Prewarm(PoolCapacity);
+        }
 
-            for (int i = 0; i < PoolCapacity; i++)
+        private RuptureWaveInstance CreateWaveInstance()
+        {
+            var rootGo = new GameObject($"UpheavalWaveNode_{++_createdCount}");
+            rootGo.transform.SetParent(transform, false);
+
+            var waveGo = new GameObject("ShockwaveCrest");
+            waveGo.transform.SetParent(rootGo.transform, false);
+            var waveSr = waveGo.AddComponent<SpriteRenderer>();
+            waveSr.sprite = _waveSprite;
+            Utils.SortingLayerHelper.ApplyLayer(waveSr, Utils.SortingLayerHelper.VfxProjectilesId, 16);
+
+            var instance = new RuptureWaveInstance
             {
-                var rootGo = new GameObject($"UpheavalWaveNode_{i + 1}");
-                rootGo.transform.SetParent(transform, false);
+                GameObject = rootGo,
+                Transform = rootGo.transform,
+                WaveRenderer = waveSr,
+                WaveTransform = waveGo.transform,
+                IsActive = false
+            };
 
-                // 1. Forward-facing V-Shape Earth Shockwave Crest
-                var waveGo = new GameObject("ShockwaveCrest");
-                waveGo.transform.SetParent(rootGo.transform, false);
-                var waveSr = waveGo.AddComponent<SpriteRenderer>();
-                waveSr.sprite = waveSprite;
-                Utils.SortingLayerHelper.ApplyLayer(waveSr, Utils.SortingLayerHelper.VfxProjectilesId, 16);
+            for (int c = 0; c < 2; c++)
+            {
+                var chunkGo = new GameObject($"EarthChunk_{c + 1}");
+                chunkGo.transform.SetParent(rootGo.transform, false);
+                var chunkSr = chunkGo.AddComponent<SpriteRenderer>();
+                chunkSr.sprite = _chunkSprite;
+                Utils.SortingLayerHelper.ApplyLayer(chunkSr, Utils.SortingLayerHelper.GroundDecalId, 8);
 
-                var instance = new RuptureWaveInstance
+                instance.Chunks.Add(new RockChunk
                 {
-                    GameObject = rootGo,
-                    Transform = rootGo.transform,
-                    WaveRenderer = waveSr,
-                    WaveTransform = waveGo.transform,
-                    IsActive = false
-                };
-
-                // 2. Heavy fractured rock slabs lifting on both sides
-                for (int c = 0; c < 2; c++)
-                {
-                    var chunkGo = new GameObject($"EarthChunk_{c + 1}");
-                    chunkGo.transform.SetParent(rootGo.transform, false);
-                    var chunkSr = chunkGo.AddComponent<SpriteRenderer>();
-                    chunkSr.sprite = chunkSprite;
-                    Utils.SortingLayerHelper.ApplyLayer(chunkSr, Utils.SortingLayerHelper.GroundDecalId, 8);
-
-                    instance.Chunks.Add(new RockChunk
-                    {
-                        GameObject = chunkGo,
-                        Transform = chunkGo.transform,
-                        Renderer = chunkSr,
-                        BaseLocalPos = Vector3.zero,
-                        TargetScale = Vector3.one
-                    });
-                }
-
-                // 3. Fast flying rock fragments & magma embers
-                for (int d = 0; d < 8; d++)
-                {
-                    var rockGo = new GameObject($"Debris_{d + 1}");
-                    rockGo.transform.SetParent(rootGo.transform, false);
-                    rockGo.transform.localScale = Vector3.one * Random.Range(0.09f, 0.16f);
-
-                    var rockSr = rockGo.AddComponent<SpriteRenderer>();
-                    rockSr.sprite = rockSprite;
-                    Utils.SortingLayerHelper.ApplyLayer(rockSr, Utils.SortingLayerHelper.VfxProjectilesId, 17);
-                    rockGo.SetActive(false);
-
-                    instance.DebrisList.Add(new RockDebris
-                    {
-                        Transform = rockGo.transform,
-                        Renderer = rockSr,
-                        IsActive = false
-                    });
-                }
-
-                rootGo.SetActive(false);
-                _pool.Add(instance);
+                    GameObject = chunkGo,
+                    Transform = chunkGo.transform,
+                    Renderer = chunkSr,
+                    BaseLocalPos = Vector3.zero,
+                    TargetScale = Vector3.one
+                });
             }
+
+            for (int d = 0; d < 8; d++)
+            {
+                var rockGo = new GameObject($"Debris_{d + 1}");
+                rockGo.transform.SetParent(rootGo.transform, false);
+                rockGo.transform.localScale = Vector3.one * Random.Range(0.09f, 0.16f);
+
+                var rockSr = rockGo.AddComponent<SpriteRenderer>();
+                rockSr.sprite = _rockSprite;
+                Utils.SortingLayerHelper.ApplyLayer(rockSr, Utils.SortingLayerHelper.VfxProjectilesId, 17);
+                rockGo.SetActive(false);
+
+                instance.DebrisList.Add(new RockDebris
+                {
+                    Transform = rockGo.transform,
+                    Renderer = rockSr,
+                    IsActive = false
+                });
+            }
+
+            rootGo.SetActive(false);
+            return instance;
         }
 
         private void OnGroundStompExecuted(GroundStompExecutedEvent evt)
@@ -207,87 +210,86 @@ namespace HappyShoot.View.Projectiles
 
         public void SpawnRuptureVisual(Vector2 position, Vector2 forwardDir, float radius, bool isEarthshaker = false)
         {
+            if (_pool == null) PrewarmPool();
+
             CameraFollowView.Instance?.TriggerShake(isEarthshaker ? "earthshaker" : "ground_stomp", duration: 0.12f, intensity: isEarthshaker ? 0.26f : 0.18f);
+            CameraFollowView.Instance?.TriggerDirectionalKick(forwardDir, isEarthshaker ? 0.16f : 0.12f);
             Utils.HitStopManager.Instance?.TriggerTieredHitStop(Utils.HitStopTier.Heavy, isEarthshaker ? 0.05f : 0.038f, 0.12f);
+
+            var fx = _pool.Rent();
+            if (fx == null) return;
 
             float forwardAngle = Mathf.Atan2(forwardDir.y, forwardDir.x) * Mathf.Rad2Deg;
 
-            for (int i = 0; i < _pool.Count; i++)
+            fx.IsActive = true;
+            fx.Transform.position = position;
+            fx.Timer = 0f;
+            fx.Duration = 0.32f;
+
+            float waveScale = (radius / 0.70f) * 1.15f;
+            fx.WaveTargetScale = new Vector3(waveScale * 1.15f, waveScale * 1.05f, 1f);
+            fx.WaveTransform.localScale = fx.WaveTargetScale * 0.5f;
+            fx.WaveTransform.rotation = Quaternion.Euler(0f, 0f, forwardAngle);
+            fx.WaveRenderer.color = Color.white;
+
+            Vector2 perp = new Vector2(-forwardDir.y, forwardDir.x);
+            for (int c = 0; c < fx.Chunks.Count; c++)
             {
-                var fx = _pool[i];
-                if (!fx.IsActive)
-                {
-                    fx.IsActive = true;
-                    fx.Transform.position = position;
-                    fx.Timer = 0f;
-                    fx.Duration = 0.32f; // Punchy crisp shockwave duration
+                var chunk = fx.Chunks[c];
+                chunk.GameObject.SetActive(true);
 
-                    // 1. Forward-facing V-Shape Earth Shockwave Crest (scales 1:1 with radius)
-                    float waveScale = (radius / 0.70f) * 1.15f;
-                    fx.WaveTargetScale = new Vector3(waveScale * 1.15f, waveScale * 1.05f, 1f);
-                    fx.WaveTransform.localScale = fx.WaveTargetScale * 0.5f; // Starts fast-expanding
-                    fx.WaveTransform.rotation = Quaternion.Euler(0f, 0f, forwardAngle);
-                    fx.WaveRenderer.color = Color.white;
+                float flankOffset = (c == 0 ? -0.38f : 0.38f) * (radius / 0.70f);
+                chunk.BaseLocalPos = (Vector3)(perp * flankOffset);
+                chunk.Transform.localPosition = chunk.BaseLocalPos;
 
-                    // 2. Heavy fractured rock slabs lifting on left and right flanks
-                    Vector2 perp = new Vector2(-forwardDir.y, forwardDir.x);
-                    for (int c = 0; c < fx.Chunks.Count; c++)
-                    {
-                        var chunk = fx.Chunks[c];
-                        chunk.GameObject.SetActive(true);
+                float chunkRot = forwardAngle + (c == 0 ? -25f : 25f);
+                chunk.Transform.rotation = Quaternion.Euler(0f, 0f, chunkRot);
 
-                        float flankOffset = (c == 0 ? -0.38f : 0.38f) * (radius / 0.70f);
-                        chunk.BaseLocalPos = (Vector3)(perp * flankOffset);
-                        chunk.Transform.localPosition = chunk.BaseLocalPos;
-
-                        float chunkRot = forwardAngle + (c == 0 ? -25f : 25f);
-                        chunk.Transform.rotation = Quaternion.Euler(0f, 0f, chunkRot);
-
-                        float cScale = Random.Range(0.60f, 0.85f) * (radius / 0.70f);
-                        chunk.TargetScale = new Vector3(cScale, cScale * 0.9f, 1f);
-                        chunk.Transform.localScale = Vector3.zero;
-                        chunk.Renderer.color = Color.white;
-                    }
-
-                    // 3. Fast flying rock fragments
-                    for (int d = 0; d < fx.DebrisList.Count; d++)
-                    {
-                        var debris = fx.DebrisList[d];
-                        debris.IsActive = true;
-                        debris.Transform.localPosition = Vector3.zero;
-                        debris.MaxLifetime = Random.Range(0.18f, 0.28f);
-                        debris.Lifetime = debris.MaxLifetime;
-                        debris.Gravity = Random.Range(22.0f, 32.0f);
-
-                        float sprayAngle = (Random.Range(-35f, 35f) + forwardAngle) * Mathf.Deg2Rad;
-                        float speed = Random.Range(3.5f, 6.0f);
-                        debris.Velocity = new Vector3(Mathf.Cos(sprayAngle) * speed, Mathf.Sin(sprayAngle) * speed + Random.Range(1.5f, 3.5f), 0f);
-
-                        debris.Renderer.color = (d % 2 == 0)
-                            ? new Color(1.0f, 0.85f, 0.30f, 1f) // Blazing amber gold
-                            : new Color(0.36f, 0.18f, 0.08f, 1f); // Dark basalt rock
-                        debris.Transform.gameObject.SetActive(true);
-                    }
-
-                    fx.GameObject.SetActive(true);
-                    return;
-                }
+                float cScale = Random.Range(0.60f, 0.85f) * (radius / 0.70f);
+                chunk.TargetScale = new Vector3(cScale, cScale * 0.9f, 1f);
+                chunk.Transform.localScale = Vector3.zero;
+                chunk.Renderer.color = Color.white;
             }
+
+            for (int d = 0; d < fx.DebrisList.Count; d++)
+            {
+                var debris = fx.DebrisList[d];
+                debris.IsActive = true;
+                debris.Transform.localPosition = Vector3.zero;
+                debris.MaxLifetime = Random.Range(0.18f, 0.28f);
+                debris.Lifetime = debris.MaxLifetime;
+                debris.Gravity = Random.Range(22.0f, 32.0f);
+
+                float sprayAngle = (Random.Range(-35f, 35f) + forwardAngle) * Mathf.Deg2Rad;
+                float speed = Random.Range(3.5f, 6.0f);
+                debris.Velocity = new Vector3(Mathf.Cos(sprayAngle) * speed, Mathf.Sin(sprayAngle) * speed + Random.Range(1.5f, 3.5f), 0f);
+
+                debris.Renderer.color = (d % 2 == 0)
+                    ? new Color(1.0f, 0.85f, 0.30f, 1f)
+                    : new Color(0.36f, 0.18f, 0.08f, 1f);
+                debris.Transform.gameObject.SetActive(true);
+            }
+
+            fx.GameObject.SetActive(true);
         }
 
         private void Update()
         {
+            if (_pendingQueue.Count == 0 && (_pool == null || _pool.ActiveCount == 0)) return;
+
             float dt = Time.deltaTime;
 
-            // 1. Process pending sequential shockwaves (30ms per step)
+            // 1. Process pending sequential shockwaves (O(1) swap-back removal)
             for (int q = _pendingQueue.Count - 1; q >= 0; q--)
             {
                 var item = _pendingQueue[q];
                 item.DelayTimer -= dt;
                 if (item.DelayTimer <= 0f)
                 {
+                    int last = _pendingQueue.Count - 1;
+                    if (q != last) _pendingQueue[q] = _pendingQueue[last];
+                    _pendingQueue.RemoveAt(last);
                     SpawnRuptureVisual(item.Position, item.ForwardDir, item.Radius, item.IsEarthshaker);
-                    _pendingQueue.RemoveAt(q);
                 }
                 else
                 {
@@ -295,44 +297,36 @@ namespace HappyShoot.View.Projectiles
                 }
             }
 
-            // 2. Animate active shockwave crests, rock chunks & debris
-            for (int i = 0; i < _pool.Count; i++)
-            {
-                var fx = _pool[i];
-                if (!fx.IsActive) continue;
+            if (_pool == null || _pool.ActiveCount == 0) return;
 
+            // 2. Animate active shockwave crests, rock chunks & debris (O(active))
+            var activeItems = _pool.ActiveItems;
+            for (int i = activeItems.Count - 1; i >= 0; i--)
+            {
+                var fx = activeItems[i];
                 fx.Timer += dt;
                 float progress = Mathf.Clamp01(fx.Timer / fx.Duration);
 
-                // Wave crest fast forward slam surge (0 -> 1 in 45ms)
                 float waveT = Mathf.Clamp01(fx.Timer / 0.045f);
                 float surge = Mathf.Sin(waveT * Mathf.PI * 0.5f);
                 fx.WaveTransform.localScale = Vector3.Lerp(fx.WaveTargetScale * 0.5f, fx.WaveTargetScale, surge);
 
-                // Fade out wave crest
                 Color wc = fx.WaveRenderer.color;
                 wc.a = progress > 0.45f ? Mathf.Clamp01((1.0f - progress) / 0.55f) : 1.0f;
                 fx.WaveRenderer.color = wc;
 
-                // Animate fracturing rock chunks lifting and settling
                 float chunkT = Mathf.Clamp01(fx.Timer / 0.06f);
                 float chunkRise = Mathf.Sin(chunkT * Mathf.PI * 0.5f);
+                float chunkAlpha = progress > 0.45f ? Mathf.Clamp01((1.0f - progress) / 0.55f) : 1.0f;
                 for (int c = 0; c < fx.Chunks.Count; c++)
                 {
                     var chunk = fx.Chunks[c];
-                    float alpha = 1.0f;
-                    if (progress > 0.45f)
-                    {
-                        alpha = Mathf.Clamp01((1.0f - progress) / 0.55f);
-                    }
-
                     chunk.Transform.localScale = Vector3.Lerp(Vector3.zero, chunk.TargetScale, chunkRise);
                     Color cc = chunk.Renderer.color;
-                    cc.a = alpha;
+                    cc.a = chunkAlpha;
                     chunk.Renderer.color = cc;
                 }
 
-                // Update flying debris physics
                 for (int d = 0; d < fx.DebrisList.Count; d++)
                 {
                     var debris = fx.DebrisList[d];
@@ -359,6 +353,7 @@ namespace HappyShoot.View.Projectiles
                 {
                     fx.IsActive = false;
                     fx.GameObject.SetActive(false);
+                    _pool.ReturnAt(i);
                 }
             }
         }

@@ -30,11 +30,18 @@ graph TD
         GB --> SV[SoundManagerView (AudioMixer 4-Bus, AudioPackCatalog, 32+4 Pool, Tension Audio)]
         SV --> BGMP[BgmCrossfadePlayer (Dual-Source Equal-Power Crossfade)]
         GB --> PAH[ProceduralAudioHelper]
-        GB --> TSM[TimeScaleManager (Pause Stack & HitStop Coordinator)]
+        GB --> TSM[TimeScaleManager (Pause Stack, HitStop & SlowMotion Coordinator)]
+        GB --> SWM[ShockwaveDistortionManagerView & URP ShockwaveDistortionRendererFeature (Zero-Blur 1-tap UV)]
+        GB --> HIP[HitImpactParticleManagerView (96-Slot Directional Sparks)]
+        GB --> CLD[CorpseLaunchAndDecalView (24 Corpse Launch + 32 Ground Decals)]
+        GB --> MTV[MuzzleAndTracerVfxView (24 Muzzle Flashes + 32 Arrow Tracers)]
         GB --> UCM[UiCanvasManager (4-Tier Master Overlay: Hud/Popup/Overlay/System + Notch Guide)]
         UCM --> SAF[SafeAreaFitter (0-GC Screen.safeArea + Sim Presets)]
         UCM --> UTF[UiTextFactory & UiIconProvider/UiIconRichText (TMP KR SDF + 52 Sprite Icons)]
         UCM --> IDPH[InputDevicePromptHelper (PC Keyboard/Mouse <-> Mobile Touch Auto-Switch)]
+        UCM --> UZGF[UiZeroGcFormatHelper (0-GC Pre-Cached HUD Formatters)]
+        UCM --> PDHUD[PerformanceDiagnosticsHudView (Dev/Editor F3 Zero-Blur Telemetry)]
+        GB --> VOP[ViewObjectPool (PooledActiveList O(1) Stack + Swap-Back)]
         GB --> OTV[OnboardingTutorialUiView (Non-Blocking 30s 4-Step Tutorial)]
         GB --> ATM[AttackTelegraphManagerView (0-GC Circle/Line/Cone Pools)]
         GB --> SLH[SortingLayerHelper (6-Tier Layers & 5cm Y-Sorting)]
@@ -67,6 +74,7 @@ graph TD
         STU --> STMHEC[SkillTuningMagicHitEffectConfigurator]
         STU --> STUSC[SkillTuningUiScaleConfigurator]
         STU --> STMC[SkillTuningMagnetConfigurator (Vacuum Drop Rate)]
+        STU --> STGJ[SkillTuningGameJuiceConfigurator (Game Juice Lab 4-Presets + 23 Controls)]
         STU --> STPH[SkillTuningPersistenceHelper (Save & Load)]
         STU --> STRC[SkillTuningResetController (Data Reset)]
         GB --> DSU[DevSkillSelectorUiView]
@@ -96,6 +104,16 @@ graph TD
         ACV --> ACHB[ArcaneCoreHealthBarView (HP + Purple Supernova Mana Gauge & 100% Blink Alert)]
         HUD --> ACWV[ArcaneCoreWarningVignetteView (Core HP < 30% Warning Siren 0-GC Radial Glow)]
         GB --> RSEC[RailShooterEscapeController (Moving Rail-Shooter Escape Finale)]
+        GB --> P5F[GameBootstrapPhase5Factory (Reactions/FieldObjects/Meter/Achievements/Endless/Act3-4)]
+        P5F --> ERV[ElementalReactionVfxManagerView (Melt/Overload/Superconduct/Resonance)]
+        P5F --> FOMV[FieldObjectManagerView (Barrel/Shrine/Pylon/Obelisk O(1) Pool)]
+        P5F --> BBNV[BattleBannerNotificationView (0-GC SafeArea Overlay Banner)]
+        P5F --> AUI[AchievementToastView & AchievementDialogUiView (15 Milestones)]
+        P5F --> EMC[EndlessModeController & EndlessHudView (Wave/5-Boss Rush)]
+        P5F --> A34C[Act3Act4CampaignController (Volcano Ignis & Void Oblivion)]
+        SVU --> DMP[DamageMeterPanelView (Top 6 Skills, Hero Split, MVP & Titles)]
+        GOR --> DMP
+        CSU --> MMAS[MainMenuActSelectorHelper (Act 1-4 / Endless / Achievements)]
         BDC -.->|120s Supernova Wipeout| RSEC
         RSEC --> DCV[DimensionalCarriageView (Animated Wheels, Rumble, Hero Mount)]
         DCV --> DCSH[DimensionalCarriageSpriteHelper (32x24 Chassis, 12x12 Wheels, SpeedLines)]
@@ -108,13 +126,13 @@ graph TD
     end
 
     subgraph Pure C# Domain [HappyShoot.Domain]
-        GSE[GameSessionEntity]
+        GSE[GameSessionEntity (Act/Mode State Machine & 0-GC Time Format)]
         EP[ExpeditionParty (3-Hero Leader Switching, Tag-In & 3s Synergy)]
         PE[PlayerEntity & Passives]
         CE[CompanionEntity (Warrior/Ranger/Wizard) & CompanionTacticsMode]
         ACE[ArcaneCoreEntity (HP 3000, Armor 12, Aura 5.5m, Supernova Energy Gauge 0~1.0, TryReleaseSupernova, ForceSupernova)]
         DCE[DimensionalCarriageEntity (HP 3000, Armor 10, Progress 45s)]
-        ME[MonsterEntity & Status Effects]
+        ME[MonsterEntity & Status Effects & Damped Knockback/Poise/Bowling]
         BDEF[MonsterDefinition: Dread Juggernaut, Berserk Balthazar & Pursuit Gargoyle]
         MS[MonsterSpawner]
         TCE[TreasureChestEntity]
@@ -126,9 +144,17 @@ graph TD
         EAP[ElementalAwakeningProcessor (36 Elemental Nodes, 0-GC)]
         RNM[RuneManager (12 Runes, Lv.10 Cap, Evo Fallback)]
         RNMOD[RuneModifiers (Zero-Alloc Struct)]
-        CHR[CombatHitResolver (Central Crit/Pierce/Leech/Chain/Detonate Pipeline)]
+        CHR[CombatHitResolver (Central Crit/Pierce/Leech/Chain/Detonate/HitWeight Pipeline)]
+        GJC[GameJuiceConfig & HitWeightClassifier (4-Preset Game Juice Runtime)]
+        DCR[7x Pure C# Combat Resolvers (Skill/Companion/Bastion/Timeline/EnemyProj/Boss/SideScroll)]
+        ERR[ElementalReactionResolver (Melt/Overload/Superconduct + Tag Resonance)]
+        CRR[CompanionRoleResolver (Tank Taunt/Aegis, DPS Mark/Execute, Support Surge/Prime)]
+        FOM[FieldObjectManager (16-Slot Pool: Barrel/Shrine/Pylon/Obelisk)]
+        DMT[DamageMeterTracker (0-GC Skill/Hero/Reaction/MVP Analytics)]
+        ACHM[AchievementManager & Registry (15 Milestones, Unified Wallet)]
+        A34S[EndlessModeSimulation, Act3VolcanoSimulation & Act4VoidSimulation]
         FSD[ForgeSaveData]
-        SG[SpatialGrid2D]
+        SG[SpatialGrid2D (O(1) Bucket Pool cap 512, Empty-Cell Pruning & Swap-Back)]
         CS[CompositeSkill]
         LS[LevelSystem]
         LUQ[LevelUpQueue (Lossless Multi-Level-Up FIFO)]
@@ -153,10 +179,10 @@ graph TD
 
 | 레이어 | 서브 문서 링크 | 주요 관리 내용 |
 | :--- | :--- | :--- |
-| **🌐 Domain Layer** | [**`docs/app_map/DOMAIN_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/DOMAIN_MAP.md) | • **UI·모바일·튜토리얼 & 큐 (Phase 3)**: **`SafeAreaCalculator` (`SafeAreaSimPreset`), `LevelUpQueue` (무손실 다중 레벨업 FIFO), `OnboardingTutorialTracker` (30초 4단계 상태 머신), `UnifiedSaveData.TutorialCompleted` & `UnifiedSaveManager` (베테랑 자동 스킵/리셋), `SkillRewardManager` (이모지 0건 정리), `AppVersion v0.7.0`**<br>• **3영웅 파티 & 통합 세이브 (Phase 2)**: `ExpeditionParty`, `PartyEvents`, `CompanionType.Wizard`, `UnifiedSaveManager` / `UnifiedSaveData` (Schema v2 단일 골드 지갑)<br>• **성장·룬·전투 파이프라인 (Phase 2)**: `ElementalAwakeningProcessor` (36 원소 각성 0-GC), 3클래스 54노드 `SkillTreeRegistry`, `SkillTreeManager.TryBuyGemWithGold(200G)`, `CombatHitResolver`, `RuneManager` (`MaxLevel=10`, 진화 승계/폴백) |
-| **🎮 Presentation Layer** | [**`docs/app_map/VIEW_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_MAP.md) | • **TMP 한국어 SDF·아이콘·4계층 Canvas & 모바일 UX (Phase 3)**: **`UiCanvasManager` (4계층 `Hud`/`Popup`/`Overlay`/`System` 통합 + 노치 가이드), `SafeAreaFitter` (0-GC), `UiTextFactory`, `UiIconCatalogAsset` / `UiIconProvider` / `UiIconRichText` (52종 판타지 아이콘 + `Atlas_UiIcons` + `HappyShootIcons_SpriteAsset`), `InputDevicePromptHelper` (PC↔모바일 자동 프롬프트), `OnboardingTutorialUiView`, `FontHelper`/`DamageFontHelper` (`Pretendard-Bold/ExtraBold` SDF, OS 폰트 제거), `LevelUpUiView` 다중 레벨업 큐 & `chest_popup` 지연, `SettingsDialogUiView` 노치 시뮬레이터 & 튜토리얼 다시 보기, 48dp+ 터치 타겟 & Zero Blur UI**<br>• **3영웅 스위칭 & 성장 UI (Phase 2)**: `ExpeditionPartyBuilder`, `PartySwitchController`, `PartyHudView`, `FileUnifiedSaveStorage`, `SkillTreeUiView` 3클래스 탭 + `SkillTreeExchangePopupView`, `RuneInscriptionTabView` 3클래스 탭/`Lv.10 MAX`, `MetaShopUiView` 원정대 공용강화<br>• **오디오·타격감 & 아트 팩 (Phase 1)**: `SoundManagerView` (`HappyShootMixer.mixer` 4버스 + `AudioPackCatalogAsset`), `BgmCrossfadePlayer`, `AttackTelegraphManagerView`, `HitStopManager`, `CameraFollowView`, `SortingLayerHelper`, `SpriteUnlitHitFlash.shader`, 5대 `SpriteAtlas` v2 + URP Unlit/HDR OFF |
-| **🗺️ Roadmap & Design** | [**`docs/PLAN_MASTER_UPGRADE_ROADMAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_MASTER_UPGRADE_ROADMAP.md)<br>[**`docs/PLAN_PHASE3_UI_UX_AND_MOBILE.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE3_UI_UX_AND_MOBILE.md)<br>[**`docs/PLAN_PHASE2_PROGRESSION_AND_PARTY.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE2_PROGRESSION_AND_PARTY.md)<br>[**`docs/PLAN_PHASE1_GAMEFEEL_AND_ASSETS.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE1_GAMEFEEL_AND_ASSETS.md)<br>[**`docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md) | • **PC-First, Mobile-Ready 마스터 로드맵**: **Phase 0 (`v0.4.0`) + Phase 1 (`v0.5.0`) + Phase 2 (`v0.6.0`) + Phase 3 UI/UX & 모바일 완전 대응 완료 (`v0.7.0`, 2026-12-20)** |
-| **🧪 Tests & Pipeline** | [**`docs/app_map/TESTS_AND_TOOLS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/TESTS_AND_TOOLS_MAP.md)<br>[**`docs/TEST_RESULTS_PHASE3_UI_UX_AND_MOBILE.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE3_UI_UX_AND_MOBILE.txt)<br>[**`docs/TEST_RESULTS_PHASE2_PROGRESSION_AND_PARTY.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE2_PROGRESSION_AND_PARTY.txt)<br>[**`docs/TEST_RESULTS_PHASE1_GAMEFEEL_AND_ASSETS.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE1_GAMEFEEL_AND_ASSETS.txt) | • **단위 테스트 & 컴파일 검증**: **Unity `6000.7.1f1` 2-패스 TMP/아이콘 베이크 + 클린 컴파일 & `.meta` 0에러 + Roslyn 4타겟 0에러** + **`Phase3UiUxAndMobileTests` 16종 포함 43개 파일 234케이스 중 229 PASS (신규 16/16 PASS, 회귀 0건)**<br>• **에디터 파이프라인**: `BuildScript.cs`, `Phase1AssetPipelineTool.cs`, `Phase3UiIconGenerator.cs`, `Phase3UiAssetPipelineTool.cs` |
+| **🌐 Domain Layer** | [**`docs/app_map/DOMAIN_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/DOMAIN_MAP.md) | • **타격감(Game Juice) 대격변 (Phase 6, `v0.9.5`)**: **`GameJuiceConfigData`/`GameJuiceRuntime`/`HitWeightClassifier` (4단 프리셋·5티어 무게 분류), `MonsterEntity.PhysicsAndPoise` (지수 감쇠 물리 넉백·무게 저항·포이즈 강인도·횡스크롤 X축 보호·프레임 캡 넉백 볼링 연쇄 충돌), `MonsterDamagedEvent`/`MonsterDiedEvent` 방향성·가드·포이즈파괴·처치 플래그 확장, `DamageTextEntity` 포물선 팝업 물리, `GameSettings` (`ShockwaveEnabled`/`GameJuiceIntensity`), 강공격 스킬 기본 쉐이크 정상화, `AppVersion v0.9.5`**<br>• **차별화 콘텐츠 & Act 3~4 확장 (Phase 5, `v0.9.0`)**: `ElementalReactionResolver`, `CompanionRoleResolver`, `FieldObjectManager`, `DamageMeterTracker`, `AchievementManager`, `EndlessModeSimulation`, `Act3VolcanoSimulation`, `Act4VoidSimulation`, `UnifiedSaveData` Schema v3<br>• **아키텍처·성장·UI (Phase 2~4)**: 7대 Combat Resolvers, `SpatialGrid2D` 내부 버킷 풀, `ExpeditionParty`, `UnifiedSaveManager`, `CombatHitResolver`, `RuneManager` |
+| **🎮 Presentation Layer** | [**`docs/app_map/VIEW_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_MAP.md) | • **타격감(Game Juice) 대격변 뷰 (Phase 6, `v0.9.5`)**: **`ShockwaveDistortionRendererFeature` + `ShockwaveDistortionState` + `ShockwaveDistortionManagerView` + `ScreenShockwaveDistortion.shader` (URP 17.7 RenderGraph 유휴 0ms·Zero-Blur 1-tap UV 왜곡), `MonsterView` 로컬 히트스톱 미세 진동·방향성 리코일·2단 크리/가드 플래시, `HitImpactParticleManagerView` (96슬롯 방향성 파편), `CorpseLaunchAndDecalView` (24 처치 날아감 + 32 바닥 데칼), `MuzzleAndTracerVfxView` (머즐/캐스팅 플래시 & 화살 트레이서), `TimeScaleManager`/`HitStopManager` 마무리 슬로 모션(Ease-Out 복귀), `CameraFollowView` `HeavyShakeOnly`·방향성 킥 확대, `SoundTensionController` 콤보 피치 상승, `SkillTuningGameJuiceConfigurator` (타격감 놀이터 4단 프리셋·23종 컨트롤), `SettingsDialogUiView` 타격감 강도·쇼크웨이브 토글**<br>• **Phase 1~5 뷰**: Phase 5 반응/필드오브젝트/딜미터기/Act 3~4, Phase 4 O(1) 풀링·0-GC HUD, Phase 3 TMP SDF·SafeArea·52아이콘, Phase 1~2 오디오/아틀라스/파티 |
+| **🗺️ Roadmap & Design** | [**`docs/PLAN_PHASE6_GAME_JUICE_OVERHAUL.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE6_GAME_JUICE_OVERHAUL.md)<br>[**`docs/PLAN_MASTER_UPGRADE_ROADMAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_MASTER_UPGRADE_ROADMAP.md)<br>[**`docs/PLAN_PHASE5_CONTENT_AND_EXPANSION.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE5_CONTENT_AND_EXPANSION.md)<br>[**`docs/PLAN_PHASE4_ARCHITECTURE_AND_PERF.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE4_ARCHITECTURE_AND_PERF.md)<br>[**`docs/PLAN_PHASE3_UI_UX_AND_MOBILE.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE3_UI_UX_AND_MOBILE.md)<br>[**`docs/PLAN_PHASE2_PROGRESSION_AND_PARTY.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE2_PROGRESSION_AND_PARTY.md)<br>[**`docs/PLAN_PHASE1_GAMEFEEL_AND_ASSETS.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE1_GAMEFEEL_AND_ASSETS.md)<br>[**`docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE0_STABILIZATION_AND_HYGIENE.md) | • **PC-First, Mobile-Ready 마스터 로드맵 + Phase 6 Game Juice 대격변 완료 (`v0.9.5`, 2026-12-22)** |
+| **🧪 Tests & Pipeline** | [**`docs/app_map/TESTS_AND_TOOLS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/TESTS_AND_TOOLS_MAP.md)<br>[**`docs/TEST_RESULTS_PHASE6_GAME_JUICE.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE6_GAME_JUICE.txt)<br>[**`docs/TEST_RESULTS_PHASE5_CONTENT_AND_EXPANSION.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE5_CONTENT_AND_EXPANSION.txt)<br>[**`docs/TEST_RESULTS_PHASE4_ARCHITECTURE_AND_PERF.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE4_ARCHITECTURE_AND_PERF.txt)<br>[**`docs/TEST_RESULTS_PHASE3_UI_UX_AND_MOBILE.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE3_UI_UX_AND_MOBILE.txt)<br>[**`docs/TEST_RESULTS_PHASE2_PROGRESSION_AND_PARTY.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE2_PROGRESSION_AND_PARTY.txt)<br>[**`docs/TEST_RESULTS_PHASE1_GAMEFEEL_AND_ASSETS.txt`**](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE1_GAMEFEEL_AND_ASSETS.txt) | • **단위 테스트 & 컴파일 검증 (Phase 6)**: **Unity `6000.7.1f1` EditMode Test Runner 324/324 100% ALL PASS (FAILED 0, Domain 309 + View 15) + `Phase6GameJuicePipelineTool` URP 쇼크웨이브 등록 & 0에러 컴파일 + 전 `.cs` 파일 <= 500줄 + View 전투 누수 0 + Blur UI 0**<br>• **CI/CD & 빌드 파이프라인**: Fast-Track PR CI(`scripts/ci_run_domain_tests.ps1`/`.sh`), Windows + Android IL2CPP ARM64 자동 빌드 |
 
 ---
 

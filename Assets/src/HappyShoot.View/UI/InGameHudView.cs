@@ -1,4 +1,3 @@
-using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,7 +14,7 @@ namespace HappyShoot.View.UI
 {
     /// <summary>
     /// Master in-game persistent HUD mounted on UiLayer.Hud SafeAreaRoot using TextMeshProUGUI.
-    /// Zero-GC hot path with cached RectTransform scaling and dynamic PC/Mobile prompt badges.
+    /// Strictly event-driven with 0-GC Update() hot path (cached triggers, quantized dash tenths, TMP SetText).
     /// </summary>
     public class InGameHudView : MonoBehaviour
     {
@@ -42,10 +41,18 @@ namespace HappyShoot.View.UI
         private float _targetHpFill;
         private float _currentHpFill;
 
-        private readonly StringBuilder _sb = new StringBuilder(32);
         private int _cachedKills = -1;
         private int _cachedGold = -1;
         private int _cachedLevel = -1;
+        private int _cachedHpCur = -1;
+        private int _cachedHpMax = -1;
+        private int _cachedExpCur = -1;
+        private int _cachedExpReq = -1;
+        private int _cachedDashTenths = -2;
+        private string _cachedTimerString;
+
+        private readonly CooldownTrigger[] _slotCooldownTriggers = new CooldownTrigger[InGameHudBuilder.MaxSkillSlots];
+        private int _activeSkillSlotCount;
 
         private Image[] _skillSlotIcons;
         private Image[] _skillSlotCooldownMasks;
@@ -91,6 +98,7 @@ namespace HappyShoot.View.UI
 
         private void OnDestroy()
         {
+            UnsubscribeEvents();
             Domain.Settings.GameSettings.OnSettingsChanged -= ApplyUiScale;
             InputDevicePromptHelper.OnTouchModeChanged -= RefreshInputPrompts;
         }
@@ -138,6 +146,26 @@ namespace HappyShoot.View.UI
             _eventBus.Subscribe<ExpGainedEvent>(OnExpGained);
             _eventBus.Subscribe<KillCountUpdatedEvent>(OnKillCountUpdated);
             _eventBus.Subscribe<GoldGainedEvent>(OnGoldGained);
+            _eventBus.Subscribe<SurvivalTimeUpdatedEvent>(OnSurvivalTimeUpdated);
+            _eventBus.Subscribe<PlayerLoadoutChangedEvent>(OnLoadoutChanged);
+            _eventBus.Subscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
+            _eventBus.Subscribe<SkillEvolvedEvent>(OnSkillEvolved);
+        }
+
+        private void UnsubscribeEvents()
+        {
+            if (_eventBus == null) return;
+
+            _eventBus.Unsubscribe<PlayerDamagedEvent>(OnPlayerDamaged);
+            _eventBus.Unsubscribe<PlayerHealedEvent>(OnPlayerHealed);
+            _eventBus.Unsubscribe<PlayerLevelUpEvent>(OnLevelUp);
+            _eventBus.Unsubscribe<ExpGainedEvent>(OnExpGained);
+            _eventBus.Unsubscribe<KillCountUpdatedEvent>(OnKillCountUpdated);
+            _eventBus.Unsubscribe<GoldGainedEvent>(OnGoldGained);
+            _eventBus.Unsubscribe<SurvivalTimeUpdatedEvent>(OnSurvivalTimeUpdated);
+            _eventBus.Unsubscribe<PlayerLoadoutChangedEvent>(OnLoadoutChanged);
+            _eventBus.Unsubscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
+            _eventBus.Unsubscribe<SkillEvolvedEvent>(OnSkillEvolved);
         }
 
         private void Update()
@@ -154,12 +182,16 @@ namespace HappyShoot.View.UI
                 _healthSlider.value = _currentHpFill;
             }
 
-            if (_timerText != null && _gameSession != null)
+            // 0-GC cooldown mask sweep using cached trigger references only
+            for (int i = 0; i < _activeSkillSlotCount; i++)
             {
-                _timerText.text = _gameSession.GetFormattedTime();
+                var cd = _slotCooldownTriggers[i];
+                if (cd != null && _skillSlotCooldownMasks[i] != null)
+                {
+                    _skillSlotCooldownMasks[i].fillAmount = Mathf.Clamp01(1.0f - cd.NormalizedProgress);
+                }
             }
 
-            UpdateSkillsDisplay();
             UpdateDashCooldownDisplay();
         }
 
@@ -185,6 +217,21 @@ namespace HappyShoot.View.UI
 
         private void OnKillCountUpdated(KillCountUpdatedEvent evt) => UpdateKillCountDisplay(evt.TotalKills);
         private void OnGoldGained(GoldGainedEvent evt) => UpdateGoldDisplay(evt.TotalGold);
+        private void OnSurvivalTimeUpdated(SurvivalTimeUpdatedEvent evt) => UpdateTimerDisplay();
+        private void OnLoadoutChanged(PlayerLoadoutChangedEvent evt) => UpdateSkillsDisplay();
+        private void OnLeaderSwitched(LeaderSwitchedEvent evt) => UpdateAllUi(immediate: true);
+        private void OnSkillEvolved(SkillEvolvedEvent evt) => UpdateSkillsDisplay();
+
+        private void UpdateTimerDisplay()
+        {
+            if (_timerText == null || _gameSession == null) return;
+            string formatted = _gameSession.GetFormattedTime();
+            if (!ReferenceEquals(_cachedTimerString, formatted))
+            {
+                _cachedTimerString = formatted;
+                _timerText.text = formatted;
+            }
+        }
 
         public void UpdateAllUi(bool immediate = false)
         {
@@ -210,6 +257,7 @@ namespace HappyShoot.View.UI
             {
                 UpdateKillCountDisplay(_gameSession.KillCount);
                 UpdateGoldDisplay(_gameSession.GoldEarned);
+                UpdateTimerDisplay();
             }
 
             UpdateSkillsDisplay();
@@ -231,6 +279,8 @@ namespace HappyShoot.View.UI
 
                 if (skill is CompositeSkill comp && comp.Trigger is CooldownTrigger cd)
                 {
+                    _slotCooldownTriggers[slotIdx] = cd;
+
                     if (_skillSlotRoots[slotIdx] != null) _skillSlotRoots[slotIdx].SetActive(true);
                     if (_skillSlotIcons[slotIdx] != null)
                     {
@@ -238,12 +288,12 @@ namespace HappyShoot.View.UI
                     }
                     if (_skillSlotLevelTexts[slotIdx] != null)
                     {
-                        _skillSlotLevelTexts[slotIdx].text = $"Lv.{skill.Level}";
+                        _skillSlotLevelTexts[slotIdx].text = UiZeroGcFormatHelper.GetLevelLabel(skill.Level);
                     }
                     if (_skillSlotCountTexts != null && slotIdx < _skillSlotCountTexts.Length && _skillSlotCountTexts[slotIdx] != null)
                     {
                         int projCount = GetSkillProjectileCount(skill);
-                        _skillSlotCountTexts[slotIdx].text = projCount > 1 ? projCount.ToString() : "";
+                        _skillSlotCountTexts[slotIdx].text = projCount > 1 ? UiZeroGcFormatHelper.GetIntegerString(projCount) : "";
                     }
                     if (_skillSlotCooldownMasks[slotIdx] != null)
                     {
@@ -254,8 +304,11 @@ namespace HappyShoot.View.UI
                 }
             }
 
+            _activeSkillSlotCount = slotIdx;
+
             for (int i = slotIdx; i < InGameHudBuilder.MaxSkillSlots; i++)
             {
+                _slotCooldownTriggers[i] = null;
                 if (_skillSlotRoots[i] != null) _skillSlotRoots[i].SetActive(false);
             }
 
@@ -286,7 +339,7 @@ namespace HappyShoot.View.UI
                     }
                     if (_passiveSlotLevelTexts[slotIdx] != null)
                     {
-                        _passiveSlotLevelTexts[slotIdx].text = level.ToString();
+                        _passiveSlotLevelTexts[slotIdx].text = UiZeroGcFormatHelper.GetIntegerString(level);
                     }
                     if (_passiveSlotValueTexts[slotIdx] != null)
                     {
@@ -317,7 +370,7 @@ namespace HappyShoot.View.UI
                 case "passive_crit": return $"+{level * (cfg != null ? cfg.CritEyeChancePercent : 8f):0}% CRT";
                 case "passive_ignition": return $"+{level * 15}% {UiIconRichText.Tag(UiIconRichText.Fire)}";
                 case "passive_overcharge": return $"+{level * 15}% {UiIconRichText.Tag(UiIconRichText.Lightning)}";
-                default: return $"Lv.{level}";
+                default: return UiZeroGcFormatHelper.GetLevelLabel(level);
             }
         }
 
@@ -353,11 +406,13 @@ namespace HappyShoot.View.UI
                 if (_healthSlider != null) _healthSlider.value = fill;
             }
 
-            if (_healthText != null)
+            int curInt = (int)currentHp;
+            int maxInt = (int)maxHp;
+            if (_healthText != null && (_cachedHpCur != curInt || _cachedHpMax != maxInt))
             {
-                _sb.Clear();
-                _sb.Append((int)currentHp).Append(" / ").Append((int)maxHp);
-                _healthText.text = _sb.ToString();
+                _cachedHpCur = curInt;
+                _cachedHpMax = maxInt;
+                UiZeroGcFormatHelper.SetRatioText(_healthText, curInt, maxInt);
             }
         }
 
@@ -365,32 +420,30 @@ namespace HappyShoot.View.UI
         {
             if (_cachedLevel == level) return;
             _cachedLevel = level;
-            if (_levelText != null) _levelText.text = $"{level}";
+            UiZeroGcFormatHelper.SetIntegerText(_levelText, level);
         }
 
         private void UpdateExpTextDisplay(int currentExp, int requiredExp)
         {
-            if (_expText != null)
-            {
-                int percent = requiredExp > 0 ? (int)((float)currentExp / requiredExp * 100f) : 100;
-                _sb.Clear();
-                _sb.Append("EXP ").Append(currentExp).Append(" / ").Append(requiredExp).Append(" (").Append(percent).Append("%)");
-                _expText.text = _sb.ToString();
-            }
+            if (_expText == null || (_cachedExpCur == currentExp && _cachedExpReq == requiredExp)) return;
+            _cachedExpCur = currentExp;
+            _cachedExpReq = requiredExp;
+            int percent = requiredExp > 0 ? (int)((float)currentExp / requiredExp * 100f) : 100;
+            UiZeroGcFormatHelper.SetExpText(_expText, currentExp, requiredExp, percent);
         }
 
         private void UpdateKillCountDisplay(int kills)
         {
             if (_cachedKills == kills) return;
             _cachedKills = kills;
-            if (_killCountText != null) _killCountText.text = kills.ToString();
+            UiZeroGcFormatHelper.SetIntegerText(_killCountText, kills);
         }
 
         private void UpdateGoldDisplay(int gold)
         {
             if (_cachedGold == gold) return;
             _cachedGold = gold;
-            if (_goldText != null) _goldText.text = $"{gold} G";
+            UiZeroGcFormatHelper.SetGoldText(_goldText, gold);
         }
 
         private void EnsureUiElements()
@@ -421,17 +474,22 @@ namespace HappyShoot.View.UI
 
             if (_dashController != null)
             {
-                float ratio = _dashController.CooldownRatio;
+                bool onCooldown = _dashController.CurrentCharges == 0;
                 float rem = _dashController.CooldownRemaining;
 
                 if (_dashCooldownMask != null)
                 {
-                    _dashCooldownMask.fillAmount = _dashController.CurrentCharges == 0 ? ratio : 0f;
+                    _dashCooldownMask.fillAmount = onCooldown ? _dashController.CooldownRatio : 0f;
                 }
 
                 if (_dashCooldownText != null)
                 {
-                    _dashCooldownText.text = (_dashController.CurrentCharges == 0 && rem > 0.05f) ? rem.ToString("0.0") : "";
+                    int tenths = (onCooldown && rem > 0.05f) ? Mathf.RoundToInt(rem * 10f) : -1;
+                    if (_cachedDashTenths != tenths)
+                    {
+                        _cachedDashTenths = tenths;
+                        _dashCooldownText.text = tenths >= 0 ? UiZeroGcFormatHelper.GetTenthsString(rem) : "";
+                    }
                 }
             }
         }

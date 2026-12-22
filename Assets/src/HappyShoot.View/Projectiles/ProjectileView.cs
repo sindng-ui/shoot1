@@ -1,16 +1,15 @@
-using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Projectiles;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Projectiles
 {
     /// <summary>
-    /// Unity MonoBehaviour representing a single projectile in the scene.
-    /// Strictly modular and under 500 lines.
+    /// Unity MonoBehaviour representing a single player projectile in the scene.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class ProjectileView : MonoBehaviour
@@ -29,23 +28,20 @@ namespace HappyShoot.View.Projectiles
         {
             _entity = entity;
             _transform.position = new Vector3(entity.Position.X, entity.Position.Y, 0f);
-
-            // Set rotation towards projectile direction
-            float angle = Mathf.Atan2(entity.Direction.Y, entity.Direction.X) * Mathf.Rad2Deg;
-            _transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            _transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(entity.Direction.Y, entity.Direction.X) * Mathf.Rad2Deg);
 
             if (_spriteRenderer != null)
             {
                 if (entity.HasExplosionOnHit)
                 {
-                    _spriteRenderer.sprite = Utils.SkillSpriteHelper.GetOrCreateStormArrowSprite();
-                    _spriteRenderer.color = new Color(0.2f, 1.0f, 0.95f, 1.0f); // Glowing Cyan Storm Arrow
+                    _spriteRenderer.sprite = SkillSpriteHelper.GetOrCreateStormArrowSprite();
+                    _spriteRenderer.color = new Color(0.2f, 1.0f, 0.95f, 1.0f);
                     _transform.localScale = new Vector3(0.55f, 0.55f, 1f);
                 }
                 else
                 {
-                    _spriteRenderer.sprite = Utils.SkillSpriteHelper.GetOrCreatePiercingArrowSprite();
-                    _spriteRenderer.color = new Color(1.0f, 0.90f, 0.35f, 1.0f); // Pure Radiant Golden Amber (Never turns green/cyan on level up)
+                    _spriteRenderer.sprite = SkillSpriteHelper.GetOrCreatePiercingArrowSprite();
+                    _spriteRenderer.color = new Color(1.0f, 0.90f, 0.35f, 1.0f);
                     _transform.localScale = new Vector3(0.52f, 0.52f, 1f);
                 }
             }
@@ -53,63 +49,61 @@ namespace HappyShoot.View.Projectiles
             gameObject.SetActive(true);
         }
 
-        public void UpdateView()
+        public bool UpdateView()
         {
             if (_entity == null || !_entity.IsActive)
             {
+                _entity = null;
                 gameObject.SetActive(false);
-                return;
+                return false;
             }
 
             _transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, 0f);
+            return true;
         }
     }
 
     /// <summary>
-    /// Synchronizes ProjectileManager with Unity scene view pool using 128 prewarmed zero-allocation pool.
+    /// Synchronizes ProjectileManager with an O(1) Stack-backed 128-slot PooledActiveList.
     /// </summary>
     public class ProjectileManagerView : MonoBehaviour
     {
-        [SerializeField] private GameObject _projectilePrefab;
-
         private const int MaxPoolCapacity = 128;
         private ProjectileManager _domainManager;
-        private readonly List<ProjectileView> _viewPool = new List<ProjectileView>(MaxPoolCapacity);
+        private readonly PooledActiveList<ProjectileView> _viewPool = new PooledActiveList<ProjectileView>(MaxPoolCapacity);
+        private Sprite _defaultArrowSprite;
 
         public ProjectileManager DomainManager => _domainManager;
+        public int ActiveViewCount => _viewPool.ActiveCount;
 
         private void Awake()
         {
             _domainManager = new ProjectileManager(initialCapacity: MaxPoolCapacity);
             _domainManager.OnProjectileSpawned += SpawnProjectileView;
-            PrewarmViewPool(MaxPoolCapacity);
+            _defaultArrowSprite = SkillSpriteHelper.GetOrCreatePiercingArrowSprite();
+            _viewPool.Prewarm(MaxPoolCapacity, CreateProjectileView);
         }
 
-        public void Initialize(EventBus eventBus)
+        private void OnDestroy()
         {
-            _domainManager?.SetEventBus(eventBus);
+            if (_domainManager != null) _domainManager.OnProjectileSpawned -= SpawnProjectileView;
         }
 
-        private void PrewarmViewPool(int count)
+        public void Initialize(EventBus eventBus) => _domainManager?.SetEventBus(eventBus);
+
+        private ProjectileView CreateProjectileView(int index)
         {
-            if (_viewPool.Count > 0) return;
+            var go = new GameObject($"ProjectileView_{index + 1}");
+            go.transform.SetParent(transform, false);
+            go.transform.localScale = new Vector3(0.52f, 0.52f, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = _defaultArrowSprite;
+            sr.color = new Color(1.0f, 0.90f, 0.35f, 1.0f);
+            SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 10);
 
-            var arrowSprite = Utils.SkillSpriteHelper.GetOrCreatePiercingArrowSprite();
-
-            for (int i = 0; i < count; i++)
-            {
-                var go = new GameObject($"ProjectileView_{i + 1}");
-                go.transform.SetParent(transform, false);
-                go.transform.localScale = new Vector3(0.52f, 0.52f, 1f);
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = arrowSprite;
-                sr.color = new Color(1.0f, 0.90f, 0.35f, 1.0f);
-                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 10);
-
-                var view = go.AddComponent<ProjectileView>();
-                go.SetActive(false);
-                _viewPool.Add(view);
-            }
+            var view = go.AddComponent<ProjectileView>();
+            go.SetActive(false);
+            return view;
         }
 
         public void UpdateProjectiles(float deltaTime, SpatialGrid2D<MonsterEntity> monsterGrid)
@@ -118,43 +112,23 @@ namespace HappyShoot.View.Projectiles
 
             _domainManager.Update(deltaTime, monsterGrid);
 
-            for (int i = 0; i < _viewPool.Count; i++)
+            for (int i = _viewPool.ActiveCount - 1; i >= 0; i--)
             {
-                var view = _viewPool[i];
-                if (view.gameObject.activeSelf)
+                if (!_viewPool[i].UpdateView())
                 {
-                    view.UpdateView();
+                    _viewPool.ReleaseAt(i);
                 }
             }
         }
 
         public void SpawnProjectileView(ProjectileEntity entity)
         {
-            CameraFollowView.Instance?.TriggerShake("bow", duration: 0.06f, intensity: 0.08f);
+            CameraFollowView.Instance?.TriggerShake("bow", duration: 0.06f, intensity: 0.08f, isHeavy: false);
 
-            for (int i = 0; i < _viewPool.Count; i++)
-            {
-                if (!_viewPool[i].gameObject.activeSelf)
-                {
-                    _viewPool[i].Bind(entity);
-                    return;
-                }
-            }
-
-            if (_viewPool.Count < MaxPoolCapacity)
-            {
-                var go = new GameObject($"ProjectileView_{_viewPool.Count + 1}");
-                go.transform.SetParent(transform, false);
-                go.transform.localScale = new Vector3(0.52f, 0.52f, 1f);
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = Utils.SkillSpriteHelper.GetOrCreatePiercingArrowSprite();
-                sr.color = new Color(1.0f, 0.90f, 0.35f, 1.0f);
-                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 10);
-
-                var view = go.AddComponent<ProjectileView>();
-                view.Bind(entity);
-                _viewPool.Add(view);
-            }
+            var view = _viewPool.TotalCreated < MaxPoolCapacity
+                ? _viewPool.Acquire(CreateProjectileView)
+                : _viewPool.Acquire();
+            view?.Bind(entity);
         }
     }
 }

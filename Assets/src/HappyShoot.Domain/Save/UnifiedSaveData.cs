@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HappyShoot.Domain.Common;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Forge;
@@ -15,7 +16,7 @@ namespace HappyShoot.Domain.Save
     [Serializable]
     public class UnifiedSaveData
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
 
         public int SchemaVersion = CurrentSchemaVersion;
         public string LastSavedUtc = "";
@@ -34,6 +35,22 @@ namespace HappyShoot.Domain.Save
         public int TotalKillsLifetime;
         public float BestSurvivalTimeSeconds;
         public bool TutorialCompleted = false;
+
+        // Phase 5: 4-Act Campaign Progression, Endless Mode Records, Achievements & Lifetime Stats
+        public int HighestClearedAct = 0;
+        public int Act1ClearCount = 0;
+        public int Act2ClearCount = 0;
+        public int Act3ClearCount = 0;
+        public int Act4ClearCount = 0;
+        public float EndlessBestTimeSeconds = 0f;
+        public int EndlessBestWave = 0;
+        public int EndlessBestKills = 0;
+        public List<string> UnlockedAchievementIds = new List<string>();
+        public List<string> ClaimedAchievementIds = new List<string>();
+        public int TotalReactionsLifetime = 0;
+        public int TotalBossesDefeated = 0;
+        public int TotalFieldObjectsActivated = 0;
+        public int TotalSwitchCount = 0;
 
         [NonSerialized]
         private MetaUpgradeSaveData _runtimeMetaShop;

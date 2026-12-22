@@ -3,26 +3,45 @@ using UnityEngine;
 using HappyShoot.Domain.Chests;
 using HappyShoot.Domain.Leveling;
 using HappyShoot.View.Player;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Chests
 {
     /// <summary>
-    /// Manages spawning and visual pooling of treasure chest views in the Unity scene.
+    /// Manages spawning and O(1) visual pooling of treasure chest views in the Unity scene.
     /// </summary>
     public class TreasureChestManagerView : MonoBehaviour
     {
         private TreasureChestManager _domainManager;
         private PlayerView _playerView;
         private SkillRewardManager _rewardManager;
-        private readonly List<TreasureChestView> _viewPool = new List<TreasureChestView>(16);
+        private PooledActiveList<TreasureChestView> _viewPool;
+        private readonly Dictionary<TreasureChestEntity, TreasureChestView> _boundViews = new Dictionary<TreasureChestEntity, TreasureChestView>(16);
+        private int _createdCount;
 
         public TreasureChestManager DomainManager => _domainManager;
+        public int ActiveViewCount => _viewPool != null ? _viewPool.ActiveCount : 0;
 
         public void Initialize(PlayerView playerView, SkillRewardManager rewardManager)
         {
             _playerView = playerView;
             _rewardManager = rewardManager;
             _domainManager = new TreasureChestManager(playerView != null ? playerView.EventBus : null);
+
+            if (_viewPool == null)
+            {
+                _viewPool = new PooledActiveList<TreasureChestView>(16, CreateChestView, maxCapacity: 32);
+                _viewPool.Prewarm(8);
+            }
+        }
+
+        private TreasureChestView CreateChestView()
+        {
+            var go = new GameObject($"ChestView_{++_createdCount}");
+            go.transform.SetParent(transform, false);
+            var view = go.AddComponent<TreasureChestView>();
+            go.SetActive(false);
+            return view;
         }
 
         private void Update()
@@ -32,41 +51,34 @@ namespace HappyShoot.View.Chests
 
             _domainManager.Update(_playerView.Entity, _rewardManager, pickupRadius: 0.9f);
 
-            // Synchronize active views
             var activeChests = _domainManager.ActiveChests;
             for (int i = 0; i < activeChests.Count; i++)
             {
                 var chest = activeChests[i];
-                GetOrCreateView(chest);
-            }
-
-            // Update all views in pool so opened/despawned chests are immediately hidden
-            for (int i = 0; i < _viewPool.Count; i++)
-            {
-                if (_viewPool[i].gameObject.activeSelf)
+                if (!_boundViews.ContainsKey(chest))
                 {
-                    _viewPool[i].UpdateView();
-                }
-            }
-        }
-
-        private TreasureChestView GetOrCreateView(TreasureChestEntity entity)
-        {
-            for (int i = 0; i < _viewPool.Count; i++)
-            {
-                if (!_viewPool[i].gameObject.activeSelf)
-                {
-                    _viewPool[i].Bind(entity);
-                    return _viewPool[i];
+                    var view = _viewPool.Rent();
+                    if (view != null)
+                    {
+                        view.Bind(chest);
+                        _boundViews[chest] = view;
+                    }
                 }
             }
 
-            var go = new GameObject($"ChestView_{_viewPool.Count + 1}");
-            go.transform.SetParent(transform);
-            var view = go.AddComponent<TreasureChestView>();
-            view.Bind(entity);
-            _viewPool.Add(view);
-            return view;
+            if (_viewPool == null || _viewPool.ActiveCount == 0) return;
+
+            var activeViews = _viewPool.ActiveItems;
+            for (int i = activeViews.Count - 1; i >= 0; i--)
+            {
+                var view = activeViews[i];
+                view.UpdateView();
+                if (!view.gameObject.activeSelf)
+                {
+                    if (view.Entity != null) _boundViews.Remove(view.Entity);
+                    _viewPool.ReturnAt(i);
+                }
+            }
         }
     }
 }

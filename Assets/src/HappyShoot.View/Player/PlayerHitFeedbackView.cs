@@ -35,12 +35,15 @@ namespace HappyShoot.View.Player
         private const float FlinchDuration = 0.10f;
         private Vector3 _originalBodyScale = Vector3.one * 1.5f;
 
-        // Spark particles pooling
+        // Spark particles pooling (O(1) Stack<T> + dense active list)
         private const int SparkPoolSize = 8;
-        private readonly SparkParticle[] _sparks = new SparkParticle[SparkPoolSize];
+        private PooledActiveList<SparkParticle> _sparkPool;
+        private Transform _sparkContainerTransform;
+        private Sprite _sparkSprite;
+        private int _sparkCreatedCount;
         private static Sprite _cachedSparkSprite;
 
-        private struct SparkParticle
+        private class SparkParticle
         {
             public GameObject Go;
             public Transform Tf;
@@ -48,7 +51,6 @@ namespace HappyShoot.View.Player
             public Vector2 Velocity;
             public float Lifetime;
             public float MaxLifetime;
-            public bool IsActive;
         }
 
         public void Initialize(PlayerView playerView, EventBus eventBus, SpriteRenderer bodySr, SpriteRenderer weaponSr, Transform bodyVisualTf)
@@ -71,28 +73,32 @@ namespace HappyShoot.View.Player
 
         private void InitializeSparkPool()
         {
+            if (_sparkPool != null) return;
+
             var sparkContainer = new GameObject("HitSparkPool");
             sparkContainer.transform.SetParent(transform, false);
+            _sparkContainerTransform = sparkContainer.transform;
+            _sparkSprite = GetOrCreateSparkSprite();
 
-            var sparkSprite = GetOrCreateSparkSprite();
+            _sparkPool = new PooledActiveList<SparkParticle>(SparkPoolSize, CreateSparkInstance, maxCapacity: SparkPoolSize * 2);
+            _sparkPool.Prewarm(SparkPoolSize);
+        }
 
-            for (int i = 0; i < SparkPoolSize; i++)
+        private SparkParticle CreateSparkInstance()
+        {
+            var go = new GameObject($"Spark_{_sparkCreatedCount++}");
+            go.transform.SetParent(_sparkContainerTransform, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = _sparkSprite;
+            SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 40);
+            go.SetActive(false);
+
+            return new SparkParticle
             {
-                var go = new GameObject($"Spark_{i}");
-                go.transform.SetParent(sparkContainer.transform, false);
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = sparkSprite;
-                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 40);
-                go.SetActive(false);
-
-                _sparks[i] = new SparkParticle
-                {
-                    Go = go,
-                    Tf = go.transform,
-                    Sr = sr,
-                    IsActive = false
-                };
-            }
+                Go = go,
+                Tf = go.transform,
+                Sr = sr
+            };
         }
 
         private void Update()
@@ -156,28 +162,29 @@ namespace HappyShoot.View.Player
 
         private void UpdateSparks(float dt)
         {
-            for (int i = 0; i < SparkPoolSize; i++)
-            {
-                if (!_sparks[i].IsActive) continue;
+            if (_sparkPool == null || _sparkPool.ActiveCount == 0) return;
 
-                _sparks[i].Lifetime -= dt;
-                if (_sparks[i].Lifetime <= 0f)
+            var activeSparks = _sparkPool.ActiveItems;
+            for (int i = activeSparks.Count - 1; i >= 0; i--)
+            {
+                var spark = activeSparks[i];
+                spark.Lifetime -= dt;
+                if (spark.Lifetime <= 0f)
                 {
-                    _sparks[i].IsActive = false;
-                    _sparks[i].Go.SetActive(false);
+                    spark.Go.SetActive(false);
+                    _sparkPool.ReturnAt(i);
                     continue;
                 }
 
-                float progress = 1.0f - (_sparks[i].Lifetime / _sparks[i].MaxLifetime);
-                _sparks[i].Tf.position += (Vector3)_sparks[i].Velocity * dt;
-                _sparks[i].Velocity *= 0.88f; // Air friction deceleration
+                float progress = 1.0f - (spark.Lifetime / spark.MaxLifetime);
+                spark.Tf.position += (Vector3)spark.Velocity * dt;
+                spark.Velocity *= 0.88f;
 
-                // Scale down and fade out
                 float scale = (1.0f - progress) * 0.45f;
-                _sparks[i].Tf.localScale = new Vector3(scale, scale, 1.0f);
-                if (_sparks[i].Sr != null)
+                spark.Tf.localScale = new Vector3(scale, scale, 1.0f);
+                if (spark.Sr != null)
                 {
-                    _sparks[i].Sr.color = Color.Lerp(Color.yellow, Color.red, progress);
+                    spark.Sr.color = Color.Lerp(Color.yellow, Color.red, progress);
                 }
             }
         }
@@ -204,31 +211,30 @@ namespace HappyShoot.View.Player
 
         private void SpawnHitSparks(int count)
         {
-            Vector3 center = transform.position;
-            int spawned = 0;
+            if (_sparkPool == null) InitializeSparkPool();
 
-            for (int i = 0; i < SparkPoolSize && spawned < count; i++)
+            Vector3 center = transform.position;
+            for (int i = 0; i < count; i++)
             {
-                if (_sparks[i].IsActive) continue;
+                var spark = _sparkPool.Rent();
+                if (spark == null) break;
 
                 float angle = Random.Range(0f, 360f) * Mathf.Deg2Rad;
                 float speed = Random.Range(2.5f, 4.5f);
                 Vector2 vel = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed;
 
-                _sparks[i].IsActive = true;
-                _sparks[i].Lifetime = 0.15f;
-                _sparks[i].MaxLifetime = 0.15f;
-                _sparks[i].Velocity = vel;
-                _sparks[i].Tf.position = center + new Vector3(Mathf.Cos(angle) * 0.1f, Mathf.Sin(angle) * 0.1f, 0f);
-                _sparks[i].Tf.localScale = Vector3.one * 0.45f;
+                spark.Lifetime = 0.15f;
+                spark.MaxLifetime = 0.15f;
+                spark.Velocity = vel;
+                spark.Tf.position = center + new Vector3(Mathf.Cos(angle) * 0.1f, Mathf.Sin(angle) * 0.1f, 0f);
+                spark.Tf.localScale = Vector3.one * 0.45f;
 
-                if (_sparks[i].Sr != null)
+                if (spark.Sr != null)
                 {
-                    _sparks[i].Sr.color = Color.white;
+                    spark.Sr.color = Color.white;
                 }
 
-                _sparks[i].Go.SetActive(true);
-                spawned++;
+                spark.Go.SetActive(true);
             }
         }
 

@@ -42,6 +42,8 @@ namespace HappyShoot.View.UI
         private TMP_Text _txtUiScaleStatus;
         private TMP_Text _txtScreenShakeStatus;
         private TMP_Text _txtHitStopStatus;
+        private TMP_Text _txtJuiceIntensityStatus;
+        private TMP_Text _txtShockwaveStatus;
         private TMP_Text _txtFullscreenStatus;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private TMP_Text _txtNotchSimStatus;
@@ -248,7 +250,7 @@ namespace HappyShoot.View.UI
             rect.anchoredPosition = new Vector2(0f, -15f);
             rect.sizeDelta = new Vector2(680f, 420f);
 
-            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Display, "UI 크기 조절"), 154f,
+            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Display, "UI 크기 조절"), 172f,
                 "80% ~ 200% (모바일 권장 120~160%)",
                 out _txtUiScaleStatus, () =>
                 {
@@ -256,66 +258,82 @@ namespace HappyShoot.View.UI
                     float next = (cur < 0.95f) ? 1.0f : (cur < 1.15f) ? 1.20f : (cur < 1.35f) ? 1.40f : (cur < 1.55f) ? 1.60f : (cur < 1.75f) ? 1.80f : (cur < 1.95f) ? 2.00f : 0.80f;
                     GameSettings.SetUiScale(next);
                     RefreshAllValues();
-                });
+                }, rowHeight: 56f);
 
-            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Shake, "화면 진동 (Screen Shake)"), 74f,
-                "폭발 및 피격 시 타격감 화면 흔들림 효과",
+            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Explosion, "타격감 강도 (Game Juice)"), 112f,
+                "넉백·진동·히트스톱·쇼크웨이브 전체 강도 (낮음 / 표준 / 강함)",
+                out _txtJuiceIntensityStatus, () =>
+                {
+                    GameSettings.SetGameJuiceIntensity((GameSettings.GameJuiceIntensity + 1) % 3);
+                    RefreshAllValues();
+                }, rowHeight: 56f);
+
+            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Shake, "화면 진동 (Screen Shake)"), 52f,
+                "폭발 및 강타 시 타격감 화면 흔들림 효과",
                 out _txtScreenShakeStatus, () =>
                 {
                     GameSettings.SetScreenShake(!GameSettings.ScreenShake);
                     RefreshAllValues();
-                });
+                }, rowHeight: 56f);
 
-            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Lightning, "타격 히트스톱 (Hit-Stop)"), -6f,
-                "치명타·궁극기·보스 처치 시 찰나의 역경직 타격감",
+            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Lightning, "타격 히트스톱 (Hit-Stop)"), -8f,
+                "치명타·궁극기·보스 처치 시 찰나의 역경직 & 슬로모션",
                 out _txtHitStopStatus, () =>
                 {
                     GameSettings.SetHitStopEnabled(!GameSettings.HitStopEnabled);
                     RefreshAllValues();
-                });
+                }, rowHeight: 56f);
 
-            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Display, "화면 모드 (Display)"), -86f,
+            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Crit, "쇼크웨이브 왜곡 (Shockwave)"), -68f,
+                "강타·폭발·보스 처치 시 원형 충격파 화면 일렁임 (Zero-Blur)",
+                out _txtShockwaveStatus, () =>
+                {
+                    GameSettings.SetShockwaveEnabled(!GameSettings.ShockwaveEnabled);
+                    RefreshAllValues();
+                }, rowHeight: 56f);
+
+            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Display, "화면 모드 (Display)"), -128f,
                 "전체화면 모드 및 창모드 전환",
                 out _txtFullscreenStatus, () =>
                 {
                     GameSettings.SetFullscreen(!GameSettings.IsFullscreen);
                     RefreshAllValues();
-                });
+                }, rowHeight: 56f);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Bonus #2: PC Notch SafeArea Preview Simulator (Editor/Dev only)
-            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Warning, "노치 SafeArea 시뮬레이터"), -166f,
+            CreateOptionRow(_panelDisplay.transform, UiIconRichText.WithIcon(UiIconRichText.Warning, "노치 SafeArea 시뮬레이터"), -188f,
                 "PC에서 모바일 노치·펀치홀 여백을 즉시 프리뷰합니다",
                 out _txtNotchSimStatus, () =>
                 {
                     int next = ((int)SafeAreaFitter.SimulatedPreset + 1) % 3;
                     SafeAreaFitter.SimulatedPreset = (SafeAreaSimPreset)next;
                     RefreshAllValues();
-                });
+                }, rowHeight: 52f);
 #endif
         }
 
-        private void CreateOptionRow(Transform parent, string title, float posY, string desc, out TMP_Text statusTxt, Action onToggle)
+        private void CreateOptionRow(Transform parent, string title, float posY, string desc, out TMP_Text statusTxt, Action onToggle, float rowHeight = 72f)
         {
             var rowGo = new GameObject("OptionRow", typeof(RectTransform));
             rowGo.transform.SetParent(parent, false);
             var rowRect = rowGo.GetComponent<RectTransform>();
             rowRect.anchoredPosition = new Vector2(0f, posY);
-            rowRect.sizeDelta = new Vector2(660f, 72f);
+            rowRect.sizeDelta = new Vector2(660f, rowHeight);
 
             rowGo.AddComponent<Image>().color = new Color(0.14f, 0.17f, 0.22f, 0.92f);
 
             UiTextFactory.CreateCentered(
                 rowGo.transform, "Title",
-                $"{title}\n<size=14><color=#A0A8B4>{desc}</color></size>",
-                19f, new Vector2(-115f, 0f), new Vector2(400f, 64f),
+                $"{title}\n<size=13><color=#A0A8B4>{desc}</color></size>",
+                rowHeight < 60f ? 17f : 19f, new Vector2(-115f, 0f), new Vector2(400f, rowHeight - 6f),
                 Color.white, TextAlignmentOptions.MidlineLeft, FontStyles.Bold);
 
             var btnGo = new GameObject("BtnToggle", typeof(RectTransform));
             btnGo.transform.SetParent(rowGo.transform, false);
             var btnRect = btnGo.GetComponent<RectTransform>();
             btnRect.anchoredPosition = new Vector2(215f, 0f);
-            btnRect.sizeDelta = new Vector2(185f, 52f);
+            btnRect.sizeDelta = new Vector2(185f, Mathf.Min(52f, rowHeight - 10f));
             btnGo.AddComponent<Image>().color = new Color(0.24f, 0.32f, 0.44f, 1f);
             btnGo.AddComponent<Button>().onClick.AddListener(() => onToggle?.Invoke());
 
@@ -399,6 +417,19 @@ namespace HappyShoot.View.UI
             {
                 _txtHitStopStatus.text = GameSettings.HitStopEnabled ? $"{onTag} 켜짐 (ON)" : $"{offTag} 꺼짐 (OFF)";
                 _txtHitStopStatus.color = GameSettings.HitStopEnabled ? new Color(0.4f, 1f, 0.5f) : new Color(1f, 0.5f, 0.5f);
+            }
+
+            if (_txtJuiceIntensityStatus != null)
+            {
+                int lvl = GameSettings.GameJuiceIntensity;
+                _txtJuiceIntensityStatus.text = lvl == 0 ? "낮음 (55%)" : (lvl >= 2 ? "강함 (145%)" : "표준 (100%)");
+                _txtJuiceIntensityStatus.color = lvl == 0 ? new Color(0.65f, 0.85f, 1f) : (lvl >= 2 ? new Color(1f, 0.72f, 0.30f) : new Color(0.4f, 1f, 0.5f));
+            }
+
+            if (_txtShockwaveStatus != null)
+            {
+                _txtShockwaveStatus.text = GameSettings.ShockwaveEnabled ? $"{onTag} 켜짐 (ON)" : $"{offTag} 꺼짐 (OFF)";
+                _txtShockwaveStatus.color = GameSettings.ShockwaveEnabled ? new Color(0.4f, 1f, 0.5f) : new Color(1f, 0.5f, 0.5f);
             }
 
             if (_txtFullscreenStatus != null)

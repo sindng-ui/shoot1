@@ -1,0 +1,50 @@
+================================================================================
+HappyShoot Phase 5 검증 결과 리포트 (차별화 콘텐츠 & Act 3~4 확장, v0.8.0 -> v0.9.0)
+================================================================================
+검증 일자: 2026-12-22
+대상 버전: v0.9.0 (ProjectSettings bundleVersion: 0.9.0, AndroidBundleVersionCode: 3)
+Unity 버전: 6000.7.1f1
+
+--------------------------------------------------------------------------------
+1. Fast-Track Static Guardrails & Pure C# Domain NUnit Suite
+   Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_domain_tests.ps1
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines. (Max: 500 lines — WizardSpriteHelper.cs)
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[FastNUnitRunner] Total: 291 | Passed: 291 | Failed: 0 | Skipped: 0
+=== [Fast-Track CI] ALL CHECKS PASSED ===
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 EditMode Test Runner (Full Compile + .meta Integrity + All Tests)
+   XML Report: Logs/phase5_editmode_results.xml
+--------------------------------------------------------------------------------
+Unity ExitCode: 0
+Result: Passed
+Total: 306 | Passed: 306 | Failed: 0 | Inconclusive: 0 | Skipped: 0
+Duration: 0.504s
+- HappyShoot.Domain.Tests: 291/291 PASS (신규 Phase 5 테스트 31종 포함)
+  * Phase5ElementalAndRoleTests.cs (15종): 융해/과부하/초전도 3대 원소 반응, 1.0s ICD,
+    보너스 ① 공명 태그 콤보(+35% 피해 + 교대 쿨 -1.0s), 전사 탱커 도발/수호 오라,
+    궁수 딜러 약점 표식/보스 우선/처형 사격(+40%), 마법사 서폿 비전 가속/치유/원소 각인,
+    Act 3~4 신규 몬스터 8종 정의 및 보스 플래그, 취약+표식 중첩, OnDespawn 리셋
+  * Phase5WorldMeterAndModesTests.cs (16종): AppVersion v0.9.0, Schema v2->v3 마이그레이션,
+    Act 1->2->3->4 순차 해금, 무한 모드 최고기록 갱신, ResumeForNextAct 빌드 유지 전이,
+    ExpeditionParty 연속 출격 전원 해금/부활/회복, 필드 오브젝트 4종(화약통 연쇄기폭+융해,
+    회복 성소, 마력 토템, 황금 자석 수정탑), 딜 미터기 Top 6·영웅 기여·MVP·칭호,
+    도전과제 15종 해금/일괄 수령, 무한 모드 30초 웨이브 & 60초 5대 보스 순환 러시,
+    Act 3 용암 분출/이그니스 폭주, Act 4 공허 균열 태그 초기화/오블리비온 2페이즈 차원 붕괴
+- HappyShoot.View.Tests: 15/15 PASS
+
+--------------------------------------------------------------------------------
+3. 성능 & 회귀 최종 점검 (Performance & Regression Audit)
+--------------------------------------------------------------------------------
+- 0-GC 핫패스: ElementalReactionResolver / CompanionRoleResolver / DamageMeterTracker /
+  FieldObjectManager / Act3VolcanoSimulation / Act4VoidSimulation 모두 사전 할당 버퍼/고정 풀 사용
+- O(1) View 풀링: ElementalReactionVfxManagerView (24), FieldObjectManagerView (16),
+  Act3Act4CampaignController MagmaPool (16) 모두 PooledActiveList<T> 적용
+- Zero-GC UI: EndlessHudView 변경 시에만 문자열 갱신, BattleBannerNotificationView /
+  AchievementToastView 비활성 유휴 시 연산 0, BackgroundManager.SetBiomeTheme 전이 시 1회 틴트 적용
+- Blur UI 0건, View 계층 직접 전투/상태이상 변경 0건, 전 `.cs` 파일 500줄 이하 100% 준수
+- 기존 Act 1 / Act 2 요새 수호·마차 탈출 / 횡스크롤 차원 모드 / 3영웅 스위칭 회귀 테스트 100% PASS
+================================================================================

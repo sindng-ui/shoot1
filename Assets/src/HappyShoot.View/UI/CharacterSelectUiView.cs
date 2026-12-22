@@ -2,8 +2,10 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.Domain.Achievements;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Progression;
+using HappyShoot.Domain.Save;
 using HappyShoot.View.SkillTree;
 using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
@@ -40,12 +42,26 @@ namespace HappyShoot.View.UI
         private Button _skillTreeBtn;
         private Image _skillTreeBtnImg;
         private TMP_Text _skillTreeBtnText;
+        private readonly MainMenuActSelectorHelper _actSelector = new MainMenuActSelectorHelper();
+        private UnifiedSaveManager _saveManager;
+        private AchievementManager _achievementManager;
+        private Action _onAchievementsCallback;
 
         public void SetSettingsDialog(SettingsDialogUiView dialog) { _settingsDialog = dialog; }
         public void SetSkillTreeUiView(SkillTreeUiView treeView) { _skillTreeUiView = treeView; }
         public void SetSkillTreeManager(SkillTreeManager manager) { _skillTreeManager = manager; }
         public void SetMagicForgeCallback(Action callback) { _onMagicForgeCallback = callback; }
         public void SetMetaShopCallback(Action callback) { _onMetaShopCallback = callback; }
+
+        public void ConfigurePhase5(UnifiedSaveManager saveMgr, AchievementManager achMgr, Action onAchievements)
+        {
+            _saveManager = saveMgr;
+            _achievementManager = achMgr;
+            _onAchievementsCallback = onAchievements;
+            RefreshPhase5Selector();
+        }
+
+        public void RefreshPhase5Selector() => _actSelector.RefreshStates(_saveManager, _achievementManager, _isDevMode);
 
         public void SetSelectedStartingLeader(CharacterClassType classType)
         {
@@ -77,6 +93,7 @@ namespace HappyShoot.View.UI
             {
                 _panelRoot.SetActive(true);
                 RefreshSkillTreeButtonState();
+                RefreshPhase5Selector();
                 TimeScaleManager.PushPause("title_menu");
             }
         }
@@ -97,10 +114,18 @@ namespace HappyShoot.View.UI
             HideSelectScreen();
 
             string startSkillId = _startSkillSelector != null ? _startSkillSelector.SelectedSkillId : "fireball";
+            int targetPhase = _actSelector.SelectedTarget switch
+            {
+                MainMenuLaunchTarget.Act2 => 4,
+                MainMenuLaunchTarget.Act3 => 5,
+                MainMenuLaunchTarget.Act4 => 6,
+                MainMenuLaunchTarget.Endless => 7,
+                _ => _startPhase
+            };
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            _onSelectedCallback?.Invoke(_selectedStartingLeader, _isDevMode, _isSkillTestMode, _startPhase, startSkillId);
+            _onSelectedCallback?.Invoke(_selectedStartingLeader, _isDevMode, _isSkillTestMode, targetPhase, startSkillId);
 #else
-            int releasePhase = (_startPhase == 4) ? 4 : 1;
+            int releasePhase = targetPhase >= 4 ? targetPhase : 1;
             _onSelectedCallback?.Invoke(_selectedStartingLeader, false, false, releasePhase, startSkillId);
 #endif
         }
@@ -125,6 +150,7 @@ namespace HappyShoot.View.UI
                 _devModeBtnImg.color = _isDevMode ? new Color(0.85f, 0.45f, 0.15f, 1f) : new Color(0.25f, 0.28f, 0.35f, 0.95f);
             if (_phaseBtnGo != null)
                 _phaseBtnGo.SetActive(_isDevMode);
+            RefreshPhase5Selector();
         }
 
         private void ToggleStartPhase()
@@ -174,10 +200,12 @@ namespace HappyShoot.View.UI
             BuildWizardPreview();
             CompanionSelectPreviewHelper.CreateCompanionPreviewCards(_safeContentRoot, _skillTreeManager, SetSelectedStartingLeader);
             BuildMainButtons();
+            _actSelector.BuildControls(_safeContentRoot, _ => RefreshPhase5Selector(), () => _onAchievementsCallback?.Invoke());
             BuildDevToolsRow();
             BuildSkillTreeButton();
             BuildVersionLabel();
             RefreshLeaderBanner();
+            RefreshPhase5Selector();
         }
 
         private void RefreshLeaderBanner()

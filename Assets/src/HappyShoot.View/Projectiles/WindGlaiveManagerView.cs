@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
-using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
@@ -11,14 +11,12 @@ using HappyShoot.View.Utils;
 namespace HappyShoot.View.Projectiles
 {
     /// <summary>
-    /// Presentation View Manager for Ranger signature Wind Glaive (Boomerang).
-    /// Renders compact high-speed spinning aerodynamic cyan boomerangs.
-    /// Deals precise double-hit damage: 1st hit on outward flight + 2nd hit on return flight.
-    /// Strictly modular and under 500 lines.
+    /// Presentation View Manager for Ranger signature Wind Glaive & Phantom Glaive.
+    /// Uses O(1) Stack-backed PooledActiveList and delegates collision sweeps to Domain SkillCombatResolver.
     /// </summary>
     public class WindGlaiveManagerView : MonoBehaviour
     {
-        private class ActiveGlaive
+        private sealed class ActiveGlaive
         {
             public GameObject GameObject;
             public SpriteRenderer Renderer;
@@ -31,7 +29,7 @@ namespace HappyShoot.View.Projectiles
             public float BladeScale = 1.0f;
             public bool IsReturning;
             public float RotationAngle;
-            public Transform ReturnTarget; // Optional return target (e.g. Companion Archer)
+            public Transform ReturnTarget;
             public readonly HashSet<int> HitMonstersOutward = new HashSet<int>();
             public readonly HashSet<int> HitMonstersReturn = new HashSet<int>();
         }
@@ -41,9 +39,7 @@ namespace HappyShoot.View.Projectiles
         private PlayerView _playerView;
         private MonsterSpawnerView _spawnerView;
         private EventBus _eventBus;
-        private readonly List<ActiveGlaive> _activeGlaives = new List<ActiveGlaive>(32);
-        private readonly Queue<ActiveGlaive> _pool = new Queue<ActiveGlaive>(32);
-        private readonly List<MonsterEntity> _hitBuffer = new List<MonsterEntity>(16);
+        private readonly PooledActiveList<ActiveGlaive> _glaivePool = new PooledActiveList<ActiveGlaive>(32);
 
         private void Awake()
         {
@@ -56,6 +52,7 @@ namespace HappyShoot.View.Projectiles
             _eventBus = eventBus;
             _spawnerView = spawnerView;
 
+            _glaivePool.Prewarm(16, CreateGlaiveVisual);
             _eventBus?.Subscribe<WindGlaiveExecutedEvent>(OnWindGlaiveExecuted);
             _eventBus?.Subscribe<PhantomGlaiveExecutedEvent>(OnPhantomGlaiveExecuted);
         }
@@ -67,30 +64,43 @@ namespace HappyShoot.View.Projectiles
             _eventBus?.Unsubscribe<PhantomGlaiveExecutedEvent>(OnPhantomGlaiveExecuted);
         }
 
+        private ActiveGlaive CreateGlaiveVisual(int index)
+        {
+            var go = new GameObject($"WindGlaive_{index}");
+            go.transform.SetParent(transform, false);
+            go.transform.localScale = Vector3.one * 0.70f;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = SkillSpriteHelper.GetOrCreateWindGlaiveSprite();
+            SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 18);
+            go.SetActive(false);
+
+            return new ActiveGlaive { GameObject = go, Renderer = sr };
+        }
+
         private void Update()
         {
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            if (dt <= 0f || _glaivePool.ActiveCount == 0) return;
 
             Vector2 playerPos = _playerView != null ? (Vector2)_playerView.transform.position : Vector2.zero;
 
-            for (int i = _activeGlaives.Count - 1; i >= 0; i--)
+            for (int i = _glaivePool.ActiveCount - 1; i >= 0; i--)
             {
-                var g = _activeGlaives[i];
+                var g = _glaivePool[i];
                 g.ElapsedTime += dt;
-                g.RotationAngle += 1440f * dt; // Rapid 4 rev/s spin
+                g.RotationAngle += 1440f * dt;
 
                 if (!g.IsReturning)
                 {
-                    // Outward Flight Phase
                     float t = Mathf.Clamp01(g.ElapsedTime / g.OutwardDuration);
                     float smoothT = Mathf.Sin(t * Mathf.PI * 0.5f);
                     Vector2 currentPos = Vector2.Lerp(g.StartPos, g.TargetPeakPos, smoothT);
                     g.GameObject.transform.position = new Vector3(currentPos.x, currentPos.y, -0.2f);
                     g.GameObject.transform.rotation = Quaternion.Euler(0f, 0f, g.RotationAngle);
 
-                    // 1st Hit Check (Outward)
-                    CheckHitMonsters(g.Damage, currentPos, g.HitMonstersOutward, g.BladeScale);
+                    SkillCombatResolver.ResolveWindGlaiveSweep(
+                        _playerView?.Entity, new Vector2D(currentPos.x, currentPos.y),
+                        g.BladeScale, g.Damage, g.HitMonstersOutward, _spawnerView?.MonsterGrid, _eventBus);
 
                     if (t >= 1.0f)
                     {
@@ -101,47 +111,20 @@ namespace HappyShoot.View.Projectiles
                 }
                 else
                 {
-                    // Return Flight Phase (Double-hit guaranteed!)
-                    Vector2 returnTargetPos = (g.ReturnTarget != null) ? (Vector2)g.ReturnTarget.position : playerPos;
+                    Vector2 returnTargetPos = g.ReturnTarget != null ? (Vector2)g.ReturnTarget.position : playerPos;
                     float t = Mathf.Clamp01(g.ElapsedTime / g.ReturnDuration);
-                    float smoothT = t * t; // Accelerating return curve
-                    Vector2 currentPos = Vector2.Lerp(g.StartPos, returnTargetPos, smoothT);
+                    Vector2 currentPos = Vector2.Lerp(g.StartPos, returnTargetPos, t * t);
                     g.GameObject.transform.position = new Vector3(currentPos.x, currentPos.y, -0.2f);
                     g.GameObject.transform.rotation = Quaternion.Euler(0f, 0f, g.RotationAngle);
 
-                    // 2nd Hit Check (Return path)
-                    CheckHitMonsters(g.Damage, currentPos, g.HitMonstersReturn, g.BladeScale);
+                    SkillCombatResolver.ResolveWindGlaiveSweep(
+                        _playerView?.Entity, new Vector2D(currentPos.x, currentPos.y),
+                        g.BladeScale, g.Damage, g.HitMonstersReturn, _spawnerView?.MonsterGrid, _eventBus);
 
                     if (t >= 1.0f || Vector2.Distance(currentPos, returnTargetPos) < 0.5f)
                     {
-                        RecycleGlaive(g);
-                        _activeGlaives.RemoveAt(i);
-                    }
-                }
-            }
-        }
-
-        private void CheckHitMonsters(float damage, Vector2 currentPos, HashSet<int> hitSet, float bladeScale = 1.0f)
-        {
-            if (_spawnerView == null || _spawnerView.MonsterGrid == null) return;
-
-            Vector2D pos2D = new Vector2D(currentPos.x, currentPos.y);
-            float hitRadius = 0.65f * Mathf.Max(0.5f, bladeScale);
-
-            var caster = _playerView?.Entity;
-            var rune = HappyShoot.Domain.Skills.CombatHitResolver.FindSkillRune(caster, "glaive");
-            int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(pos2D, hitRadius, _hitBuffer);
-            for (int i = 0; i < count; i++)
-            {
-                var monster = _hitBuffer[i];
-                if (monster != null && monster.IsActive && !monster.IsDead)
-                {
-                    if (!hitSet.Contains(monster.Id))
-                    {
-                        hitSet.Add(monster.Id);
-                        HappyShoot.Domain.Skills.CombatHitResolver.ResolveHit(
-                            caster, monster, damage, DamageType.WindGlaive,
-                            pos2D, _spawnerView.MonsterGrid, _eventBus, rune, "glaive");
+                        g.GameObject.SetActive(false);
+                        _glaivePool.ReleaseAt(i);
                     }
                 }
             }
@@ -172,7 +155,7 @@ namespace HappyShoot.View.Projectiles
                 Vector2 dir = new Vector2(Mathf.Cos(finalAngle), Mathf.Sin(finalAngle));
                 Vector2 peakPos = origin + dir * maxDistance;
 
-                var glaive = GetOrCreateGlaive();
+                var glaive = _glaivePool.Acquire(CreateGlaiveVisual);
                 glaive.StartPos = origin;
                 glaive.TargetPeakPos = peakPos;
                 glaive.OutwardDuration = outwardTime;
@@ -190,8 +173,6 @@ namespace HappyShoot.View.Projectiles
                 glaive.GameObject.transform.localScale = Vector3.one * 0.70f;
                 glaive.Renderer.color = Color.white;
                 glaive.GameObject.SetActive(true);
-
-                _activeGlaives.Add(glaive);
             }
 
             CameraFollowView.Instance?.TriggerShake("glaive", duration: 0.10f, intensity: 0.14f);
@@ -199,15 +180,16 @@ namespace HappyShoot.View.Projectiles
 
         private void OnWindGlaiveExecuted(WindGlaiveExecutedEvent evt)
         {
-            Vector2 origin = new Vector2((float)evt.Origin.X, (float)evt.Origin.Y);
-            Vector2 baseDir = new Vector2((float)evt.TargetDirection.X, (float)evt.TargetDirection.Y);
-            LaunchGlaive(origin, baseDir, evt.Damage, evt.MaxDistance, evt.Speed, evt.GlaiveCount, returnTarget: null);
+            LaunchGlaive(
+                new Vector2(evt.Origin.X, evt.Origin.Y),
+                new Vector2(evt.TargetDirection.X, evt.TargetDirection.Y),
+                evt.Damage, evt.MaxDistance, evt.Speed, evt.GlaiveCount, returnTarget: null);
         }
 
         private void OnPhantomGlaiveExecuted(PhantomGlaiveExecutedEvent evt)
         {
-            Vector2 origin = new Vector2((float)evt.Origin.X, (float)evt.Origin.Y);
-            Vector2 baseDir = new Vector2((float)evt.TargetDirection.X, (float)evt.TargetDirection.Y).normalized;
+            Vector2 origin = new Vector2(evt.Origin.X, evt.Origin.Y);
+            Vector2 baseDir = new Vector2(evt.TargetDirection.X, evt.TargetDirection.Y).normalized;
             if (baseDir.sqrMagnitude < 0.01f) baseDir = Vector2.right;
 
             float baseAngle = Mathf.Atan2(baseDir.y, baseDir.x) * Mathf.Rad2Deg;
@@ -215,7 +197,6 @@ namespace HappyShoot.View.Projectiles
             float returnTime = outwardTime * 0.85f;
             float bladeScale = Mathf.Max(0.1f, evt.BladeScale);
 
-            // Spawn Prime Glaive + up to 7 Phantom Glaives
             int phantomCount = Mathf.Clamp(evt.PhantomCount, 1, 7);
             int totalGlaives = 1 + phantomCount;
             float fanSpread = Mathf.Min(64f, 16f + phantomCount * 7f);
@@ -225,22 +206,16 @@ namespace HappyShoot.View.Projectiles
                 float offsetAngle = 0f;
                 if (i > 0)
                 {
-                    if (phantomCount == 1)
-                    {
-                        offsetAngle = 14f;
-                    }
-                    else
-                    {
-                        float step = fanSpread / (phantomCount - 1);
-                        offsetAngle = -fanSpread * 0.5f + step * (i - 1);
-                    }
+                    offsetAngle = phantomCount == 1
+                        ? 14f
+                        : -fanSpread * 0.5f + (fanSpread / (phantomCount - 1)) * (i - 1);
                 }
 
                 float finalAngle = (baseAngle + offsetAngle) * Mathf.Deg2Rad;
                 Vector2 dir = new Vector2(Mathf.Cos(finalAngle), Mathf.Sin(finalAngle));
                 Vector2 peakPos = origin + dir * (evt.MaxDistance * (i == 0 ? 1.0f : 0.90f));
 
-                var glaive = GetOrCreateGlaive();
+                var glaive = _glaivePool.Acquire(CreateGlaiveVisual);
                 glaive.StartPos = origin;
                 glaive.TargetPeakPos = peakPos;
                 glaive.OutwardDuration = outwardTime;
@@ -250,6 +225,7 @@ namespace HappyShoot.View.Projectiles
                 glaive.BladeScale = bladeScale;
                 glaive.IsReturning = false;
                 glaive.RotationAngle = Random.Range(0f, 360f);
+                glaive.ReturnTarget = null;
                 glaive.HitMonstersOutward.Clear();
                 glaive.HitMonstersReturn.Clear();
 
@@ -257,41 +233,9 @@ namespace HappyShoot.View.Projectiles
                 glaive.GameObject.transform.localScale = Vector3.one * (0.70f * bladeScale);
                 glaive.Renderer.color = (i == 0) ? Color.white : new Color(0.35f, 1.0f, 0.85f, 0.85f);
                 glaive.GameObject.SetActive(true);
-
-                _activeGlaives.Add(glaive);
             }
 
             CameraFollowView.Instance?.TriggerShake("phantom_glaive", duration: 0.12f, intensity: 0.18f);
-        }
-
-        private ActiveGlaive GetOrCreateGlaive()
-        {
-            if (_pool.Count > 0)
-            {
-                return _pool.Dequeue();
-            }
-
-            var go = new GameObject("WindGlaive_Instance");
-            go.transform.SetParent(transform, false);
-            go.transform.localScale = Vector3.one * 0.70f; // Compact, balanced scale
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = SkillSpriteHelper.GetOrCreateWindGlaiveSprite();
-            Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 18);
-
-            return new ActiveGlaive
-            {
-                GameObject = go,
-                Renderer = sr
-            };
-        }
-
-        private void RecycleGlaive(ActiveGlaive g)
-        {
-            if (g?.GameObject != null)
-            {
-                g.GameObject.SetActive(false);
-                _pool.Enqueue(g);
-            }
         }
     }
 }

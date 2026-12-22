@@ -1,6 +1,8 @@
 using System;
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
 using HappyShoot.View.Player;
 
@@ -105,37 +107,44 @@ namespace HappyShoot.View.SideScroll
                 _hpBarFill.transform.localPosition = new Vector3(-0.5f + ratio * 0.5f, 0f, 0f);
             }
 
-            // 5. Proximity damage from player close combat
+            // 5. Proximity damage delegated to Domain SideScrollCombatResolver
             if (_playerView != null)
             {
-                float dist = Vector2.Distance(transform.position, _playerView.transform.position);
-                if (dist <= 3.8f)
+                bool didHit = SideScrollCombatResolver.ResolveVoidCoreProximityDamage(
+                    new Vector2D(transform.position.x, transform.position.y),
+                    new Vector2D(_playerView.transform.position.x, _playerView.transform.position.y),
+                    _bossEntity,
+                    Time.deltaTime,
+                    proximityRadius: 3.8f,
+                    dps: 350f);
+
+                if (didHit)
                 {
-                    TakeDamage(350f * Time.deltaTime);
+                    TriggerHitFlash();
+                    if (_bossEntity != null) _currentHp = _bossEntity.CurrentHealth;
+                    if (_currentHp <= 0f)
+                    {
+                        _isDead = true;
+                        Die();
+                    }
                 }
             }
         }
 
-        public void TakeDamage(float amount)
+        private void TriggerHitFlash()
         {
-            if (_isDead) return;
-
-            if (_bossEntity != null)
-            {
-                _bossEntity.TakeDamage(amount);
-                _currentHp = _bossEntity.CurrentHealth;
-            }
-            else
-            {
-                _currentHp -= amount;
-            }
-
             if (_sr != null)
             {
                 _sr.color = new Color(1f, 0.5f, 0.7f, 1f);
                 _flashTimer = 0.08f;
             }
+        }
 
+        public void ApplyVisualDamageFeedback(float remainingHp)
+        {
+            if (_isDead) return;
+            _currentHp = remainingHp;
+            TriggerHitFlash();
             if (_currentHp <= 0f)
             {
                 _isDead = true;

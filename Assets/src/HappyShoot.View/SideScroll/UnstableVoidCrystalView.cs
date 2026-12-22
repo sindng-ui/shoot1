@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
@@ -65,25 +66,13 @@ namespace HappyShoot.View.SideScroll
             _playerView?.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.MagicExplosion, 1.2f));
             CameraFollowView.Instance?.TriggerShake(null, 0.6f, 0.45f);
 
-            // 2. Damage and wipe out all monsters in 6m blast radius
-            if (_mainSpawner?.DomainSpawner != null)
-            {
-                var activeMonsters = _mainSpawner.DomainSpawner.ActiveMonsters;
-                Vector2 crystalPos = transform.position;
-
-                for (int i = activeMonsters.Count - 1; i >= 0; i--)
-                {
-                    var m = activeMonsters[i];
-                    if (m.IsActive && !m.IsDead)
-                    {
-                        float dist = Vector2.Distance(crystalPos, new Vector2(m.Position.X, m.Position.Y));
-                        if (dist <= 6.0f)
-                        {
-                            m.TakeDamage(180f, isCritical: true, DamageType.Fireball);
-                        }
-                    }
-                }
-            }
+            // 2. Delegate 6m SpatialGrid2D detonation damage to Domain SideScrollCombatResolver
+            SideScrollCombatResolver.ResolveUnstableCrystalDetonation(
+                new Vector2D(transform.position.x, transform.position.y),
+                blastRadius: 6.0f,
+                damage: 180f,
+                grid: _mainSpawner?.MonsterGrid,
+                fallbackSpawner: _mainSpawner?.DomainSpawner);
 
             // 3. Temporary explosion blast flash
             var blastGo = new GameObject("CrystalBlastFx");

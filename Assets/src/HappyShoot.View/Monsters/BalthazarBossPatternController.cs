@@ -1,6 +1,8 @@
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
 using HappyShoot.View.Effects;
 using HappyShoot.View.Player;
@@ -227,34 +229,12 @@ namespace HappyShoot.View.Monsters
 
         private void FireSiegeLaser(Vector2 bossPos, Vector2 targetPos)
         {
-            Vector2 dir = (targetPos - bossPos).normalized;
-            float dist = Vector2.Distance(bossPos, targetPos);
-
-            // Check if player bodyblocks the laser!
-            bool playerBlocked = false;
-            if (_playerView != null && _playerView.Entity != null && !_playerView.Entity.IsDead)
-            {
-                Vector2 playerPos = new Vector2(_playerView.Entity.Position.X, _playerView.Entity.Position.Y);
-                Vector2 toPlayer = playerPos - bossPos;
-                float proj = Vector2.Dot(toPlayer, dir);
-                if (proj > 0f && proj < dist)
-                {
-                    Vector2 closestPt = bossPos + dir * proj;
-                    if (Vector2.Distance(closestPt, playerPos) < 1.0f)
-                    {
-                        playerBlocked = true;
-                        _playerView.Entity.TakeDamage(60f);
-                        _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.PlayerHurt, 1.3f));
-                    }
-                }
-            }
-
-            // Damage Core if not completely blocked
-            if (_coreEntity != null && _coreEntity.IsActive && !_coreEntity.IsDead)
-            {
-                float coreDmg = playerBlocked ? 40f : 150f;
-                _coreEntity.TakeDamage(coreDmg);
-            }
+            BossCombatResolver.ResolveBalthazarSiegeLaser(
+                new Vector2D(bossPos.x, bossPos.y),
+                new Vector2D(targetPos.x, targetPos.y),
+                _playerView?.Entity,
+                _coreEntity,
+                _eventBus);
 
             CameraFollowView.Instance?.TriggerShake("siege_laser", 0.25f, 0.32f);
             HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Heavy, 0.045f, 0.12f);
@@ -345,26 +325,8 @@ namespace HappyShoot.View.Monsters
 
         private void TriggerLandingShockwave(Vector3 landPos)
         {
-            // Radial shockwave hits player and core in 4.5m radius
-            float radius = 4.5f;
-
-            if (_playerView != null && _playerView.Entity != null)
-            {
-                float dist = Vector3.Distance(landPos, _playerView.transform.position);
-                if (dist <= radius)
-                {
-                    _playerView.Entity.TakeDamage(45f);
-                }
-            }
-
-            if (_coreEntity != null && _coreEntity.IsActive && !_coreEntity.IsDead)
-            {
-                float coreDist = Vector2.Distance(new Vector2(landPos.x, landPos.y), new Vector2(_coreEntity.Position.X, _coreEntity.Position.Y));
-                if (coreDist <= radius)
-                {
-                    _coreEntity.TakeDamage(80f);
-                }
-            }
+            BossCombatResolver.ResolveBalthazarLeapShockwave(
+                new Vector2D(landPos.x, landPos.y), 4.5f, _playerView?.Entity, _coreEntity);
 
             CameraFollowView.Instance?.TriggerShake("balthazar_leap", 0.28f, 0.34f);
             HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Heavy, 0.05f, 0.10f);

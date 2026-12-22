@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -47,7 +48,7 @@ namespace HappyShoot.Editor
                 outputFileName: AndroidApkName,
                 preBuildConfig: () =>
                 {
-                    EditorUserBuildSettings.buildAppBundle = false;
+                    ConfigureAndroidReleaseSettings(buildAppBundle: false);
                 }
             );
         }
@@ -62,9 +63,17 @@ namespace HappyShoot.Editor
                 outputFileName: AndroidAabName,
                 preBuildConfig: () =>
                 {
-                    EditorUserBuildSettings.buildAppBundle = true;
+                    ConfigureAndroidReleaseSettings(buildAppBundle: true);
                 }
             );
+        }
+
+        private static void ConfigureAndroidReleaseSettings(bool buildAppBundle)
+        {
+            EditorUserBuildSettings.buildAppBundle = buildAppBundle;
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            Debug.Log($"[BuildScript] Android Config: Version={PlayerSettings.bundleVersion}, VersionCode={PlayerSettings.Android.bundleVersionCode}, Backend=IL2CPP, Arch=ARM64, AAB={buildAppBundle}");
         }
 
         #endregion

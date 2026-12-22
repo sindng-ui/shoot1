@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
@@ -100,11 +103,11 @@ namespace HappyShoot.View.SideScroll
         private MonsterSpawnerView _mainSpawner;
         private float _originalSpeed;
 
-        // Visual juice: Afterimage ghost trail during Hyper-Speed rush!
-        private readonly System.Collections.Generic.List<PlayerDashGhostTrail> _ghostPool = new System.Collections.Generic.List<PlayerDashGhostTrail>(16);
+        private readonly Queue<PlayerDashGhostTrail> _ghostRing = new Queue<PlayerDashGhostTrail>(16);
         private GameObject _ghostPoolRoot;
         private float _trailTimer;
         private const float TrailInterval = 0.05f;
+        private const int MaxGhosts = 16;
 
         public void Activate(float duration, PlayerView playerView, MonsterSpawnerView mainSpawner)
         {
@@ -121,11 +124,7 @@ namespace HappyShoot.View.SideScroll
             if (_playerView?.Entity != null)
             {
                 _originalSpeed = _playerView.Entity.Stats.MoveSpeed;
-                var s = _playerView.Entity.Stats;
-                _playerView.Entity.Stats = new CharacterStats(
-                    s.MaxHealth, s.HealthRegen, _originalSpeed * 1.7f, s.AttackPowerMultiplier,
-                    s.Armor, s.CritChance, s.CritDamageMultiplier, s.CooldownReduction,
-                    s.AreaMultiplier, s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
+                _playerView.Entity.Stats = SideScrollCombatResolver.CreateHyperSpeedStats(_playerView.Entity.Stats, _originalSpeed, 1.7f);
             }
         }
 
@@ -136,7 +135,6 @@ namespace HappyShoot.View.SideScroll
             float dt = Time.deltaTime;
             _remainingTimer -= dt;
 
-            // 1. Emit luminous afterimage ghost trails
             _trailTimer -= dt;
             if (_trailTimer <= 0f)
             {
@@ -144,36 +142,22 @@ namespace HappyShoot.View.SideScroll
                 SpawnAfterimageTrail();
             }
 
-            // 2. Roadkill shockwave: knock back and damage any monsters colliding with player
-            if (_mainSpawner?.DomainSpawner != null && _playerView != null)
+            // Roadkill shockwave delegated to Domain SideScrollCombatResolver (SpatialGrid2D O(k))
+            if (_playerView != null)
             {
-                Vector2 playerPos = _playerView.transform.position;
-                var activeMonsters = _mainSpawner.DomainSpawner.ActiveMonsters;
-
-                for (int i = activeMonsters.Count - 1; i >= 0; i--)
-                {
-                    var m = activeMonsters[i];
-                    if (m.IsActive && !m.IsDead)
-                    {
-                        float dist = Vector2.Distance(playerPos, new Vector2(m.Position.X, m.Position.Y));
-                        if (dist <= 1.8f)
-                        {
-                            m.TakeDamage(100f, isCritical: false, DamageType.Default);
-                        }
-                    }
-                }
+                SideScrollCombatResolver.ResolveHyperSpeedRoadkill(
+                    new Vector2D(_playerView.transform.position.x, _playerView.transform.position.y),
+                    radius: 1.8f,
+                    damage: 100f,
+                    grid: _mainSpawner?.MonsterGrid,
+                    fallbackSpawner: _mainSpawner?.DomainSpawner);
             }
 
             if (_remainingTimer <= 0f)
             {
-                // Revert speed
                 if (_playerView?.Entity != null)
                 {
-                    var s = _playerView.Entity.Stats;
-                    _playerView.Entity.Stats = new CharacterStats(
-                        s.MaxHealth, s.HealthRegen, _originalSpeed, s.AttackPowerMultiplier,
-                        s.Armor, s.CritChance, s.CritDamageMultiplier, s.CooldownReduction,
-                        s.AreaMultiplier, s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
+                    _playerView.Entity.Stats = SideScrollCombatResolver.RestoreBaseSpeedStats(_playerView.Entity.Stats, _originalSpeed);
                 }
                 Cleanup();
                 Destroy(this);
@@ -186,24 +170,19 @@ namespace HappyShoot.View.SideScroll
             var sr = _playerView.BodyRenderer;
             if (sr.sprite == null) return;
 
-            PlayerDashGhostTrail trail = null;
-            for (int i = 0; i < _ghostPool.Count; i++)
+            PlayerDashGhostTrail trail;
+            if (_ghostRing.Count >= MaxGhosts)
             {
-                if (!_ghostPool[i].gameObject.activeSelf)
-                {
-                    trail = _ghostPool[i];
-                    break;
-                }
+                trail = _ghostRing.Dequeue();
             }
-
-            if (trail == null)
+            else
             {
-                var go = new GameObject($"HyperGhostTrail_{_ghostPool.Count}");
+                var go = new GameObject($"HyperGhostTrail_{_ghostRing.Count}");
                 go.transform.SetParent(_ghostPoolRoot != null ? _ghostPoolRoot.transform : null, false);
                 trail = go.AddComponent<PlayerDashGhostTrail>();
-                _ghostPool.Add(trail);
             }
 
+            _ghostRing.Enqueue(trail);
             trail.Spawn(_playerView.transform.position, sr.sprite, sr.flipX, sr.transform.lossyScale, sr.sortingOrder, 0.35f);
         }
 
@@ -213,7 +192,7 @@ namespace HappyShoot.View.SideScroll
             {
                 Destroy(_ghostPoolRoot);
             }
-            _ghostPool.Clear();
+            _ghostRing.Clear();
         }
 
         private void OnDestroy()

@@ -10,15 +10,15 @@ namespace HappyShoot.View.Tests
         private const float MaxAllowedHandTolerance = 0.015f;
 
         [Test]
-        [TestCase(HeroSpriteHelper.ViewDirection.FrontDiagonal, false, -0.19f, -0.09f, 25f, true, Description = "SE (SouthEast / 오른쪽 아래): 오른손(화면 좌측)에 정확히 스냅")]
-        [TestCase(HeroSpriteHelper.ViewDirection.FrontDiagonal, true, 0.19f, -0.09f, -25f, false, Description = "SW (SouthWest / 왼쪽 아래): flipX된 오른손(화면 우측)에 정확히 스냅")]
-        [TestCase(HeroSpriteHelper.ViewDirection.Side, false, 0.08f, -0.10f, -25f, false, Description = "East (동쪽 / 오른쪽): 측면 앞손에 정확히 스냅")]
-        [TestCase(HeroSpriteHelper.ViewDirection.Side, true, -0.08f, -0.10f, 25f, true, Description = "West (서쪽 / 왼쪽): 측면 앞손에 정확히 스냅")]
-        [TestCase(HeroSpriteHelper.ViewDirection.Front, false, -0.19f, -0.09f, 25f, true, Description = "South (정면): 오른손 위치에 스냅")]
-        [TestCase(HeroSpriteHelper.ViewDirection.Front, true, 0.19f, -0.09f, -25f, false, Description = "South (정면 좌측 반전): 대칭 오른손에 스냅")]
-        [TestCase(HeroSpriteHelper.ViewDirection.Back, false, -0.19f, -0.09f, 25f, true, Description = "North (후면): 등 뒤 레이어링 적용")]
-        [TestCase(HeroSpriteHelper.ViewDirection.BackDiagonal, false, -0.19f, -0.09f, 25f, true, Description = "NE (후면 대각선 우): 등 뒤 레이어링 적용")]
-        [TestCase(HeroSpriteHelper.ViewDirection.BackDiagonal, true, 0.19f, -0.09f, -25f, false, Description = "NW (후면 대각선 좌): 등 뒤 레이어링 적용")]
+        [TestCase(HeroSpriteHelper.ViewDirection.FrontDiagonal, false, 0.26f, -0.16f, -22f, false, Description = "SE (SouthEast / 오른쪽 아래): 오른손에 정확히 스냅")]
+        [TestCase(HeroSpriteHelper.ViewDirection.FrontDiagonal, true, -0.26f, -0.16f, 22f, true, Description = "SW (SouthWest / 왼쪽 아래): 좌측 반전 오른손에 정확히 스냅")]
+        [TestCase(HeroSpriteHelper.ViewDirection.Side, false, 0.22f, -0.16f, -22f, false, Description = "East (동쪽 / 오른쪽): 측면 앞손에 정확히 스냅")]
+        [TestCase(HeroSpriteHelper.ViewDirection.Side, true, -0.22f, -0.16f, 22f, true, Description = "West (서쪽 / 왼쪽): 측면 앞손에 정확히 스냅")]
+        [TestCase(HeroSpriteHelper.ViewDirection.Front, false, 0.28f, -0.16f, -22f, false, Description = "South (정면): 오른손 위치에 스냅")]
+        [TestCase(HeroSpriteHelper.ViewDirection.Front, true, -0.28f, -0.16f, 22f, true, Description = "South (정면 좌측 반전): 대칭 오른손에 스냅")]
+        [TestCase(HeroSpriteHelper.ViewDirection.Back, false, 0.28f, -0.14f, -22f, false, Description = "North (후면): 등 뒤 레이어링 적용")]
+        [TestCase(HeroSpriteHelper.ViewDirection.BackDiagonal, false, 0.28f, -0.14f, -22f, false, Description = "NE (후면 대각선 우): 등 뒤 레이어링 적용")]
+        [TestCase(HeroSpriteHelper.ViewDirection.BackDiagonal, true, -0.28f, -0.14f, 22f, true, Description = "NW (후면 대각선 좌): 등 뒤 레이어링 적용")]
         public void CalculatePlacement_AllDirections_StaffSnappedDirectlyToRightHand(
             HeroSpriteHelper.ViewDirection viewDir,
             bool isFacingLeft,
@@ -46,8 +46,8 @@ namespace HappyShoot.View.Tests
             Assert.AreEqual(expectedFlipX, placement.FlipX,
                 $"[Direction: {viewDir}] Expected FlipX {expectedFlipX}, got {placement.FlipX}");
 
-            // Assert 4: Staff Scale must be balanced (1.2x chibi ratio)
-            Assert.AreEqual(1.2f, placement.Scale.x, 0.01f);
+            // Assert 4: Staff Scale must be balanced (1.25x chibi ratio)
+            Assert.AreEqual(1.25f, placement.Scale.x, 0.01f);
         }
 
         [Test]

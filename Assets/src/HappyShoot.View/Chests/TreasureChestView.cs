@@ -23,6 +23,8 @@ namespace HappyShoot.View.Chests
             _animTimer = Random.Range(0f, 5f);
         }
 
+        public TreasureChestEntity Entity => _entity;
+
         public void Bind(TreasureChestEntity entity)
         {
             _entity = entity;

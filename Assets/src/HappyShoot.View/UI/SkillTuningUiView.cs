@@ -201,44 +201,12 @@ namespace HappyShoot.View.UI
 
         private void CreateBottomActionButtons()
         {
-            var statusGo = new GameObject("StatusNoticeText");
-            statusGo.transform.SetParent(_contentBox.transform, false);
-            var sRt = statusGo.AddComponent<RectTransform>();
-            sRt.anchorMin = sRt.anchorMax = sRt.pivot = new Vector2(0.5f, 0f);
-            sRt.anchoredPosition = new Vector2(0f, 80f);
-            sRt.sizeDelta = new Vector2(460f, 24f);
-
-            _statusNoticeText = UiTextFactory.Configure(
-                statusGo.AddComponent<TextMeshProUGUI>(),
-                "💡 스킬/경험치/치명타/몬스터 스탯을 실시간 조절하고 파일에 저장할 수 있습니다.",
-                11f, TextAlignmentOptions.Center, new Color(0.6f, 0.85f, 1f, 0.9f), FontStyles.Bold);
-
-            CreateActionButton("Btn_SaveToFile", -115f, 44f, new Color(0.18f, 0.65f, 0.35f, 1f), "💾 파일에 반영 (Save Config)", OnSaveClicked);
-            CreateActionButton("Btn_ResetDefaults", 115f, 44f, new Color(0.65f, 0.25f, 0.20f, 1f), "🔄 밸런스 복원 (Restore Config)", OnResetClicked);
+            _statusNoticeText = SkillTuningToolbarHelper.CreateBottomActionBar(_contentBox.transform, OnSaveClicked, OnResetClicked);
 
             if (_resetController == null)
                 _resetController = gameObject.AddComponent<SkillTuningResetController>();
             _resetController.Initialize(new SandboxResetContext { PlayerView = _playerView }, _statusNoticeText);
             _resetController.BuildResetButton(_contentBox.transform, 10f);
-        }
-
-        private void CreateActionButton(string name, float x, float y, Color col, string label, UnityEngine.Events.UnityAction onClick)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(_contentBox.transform, false);
-            var rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(x, y);
-            rt.sizeDelta = new Vector2(220f, 30f);
-
-            var img = go.AddComponent<Image>();
-            img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            img.color = col;
-
-            var btn = go.AddComponent<Button>();
-            btn.targetGraphic = img;
-            btn.onClick.AddListener(onClick);
-            SkillTuningSliderFactory.CreateText(go.transform, "Txt", label, 12, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
         }
 
         private void SelectCategory(string catId)
@@ -296,7 +264,7 @@ namespace HappyShoot.View.UI
                 _playerView?.SetPreviewDirection(null, null);
             }
 
-            if (skillId == "exp_tuning" || skillId == "crit_tuning" || skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning" || skillId == "wizard_staff_tuning")
+            if (skillId == "exp_tuning" || skillId == "crit_tuning" || skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning" || skillId == "wizard_staff_tuning" || skillId == "game_juice_tuning")
             {
                 for (int i = 0; i < _levelButtonImgs.Count; i++)
                 {
@@ -348,7 +316,7 @@ namespace HappyShoot.View.UI
 
         private void UnequipSkill(string skillId)
         {
-            if (_playerView?.Entity == null || _selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning") return;
+            if (_playerView?.Entity == null || _selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "game_juice_tuning") return;
             var p = _playerView.Entity;
             if (p.HasSkill(skillId))
             {
@@ -364,7 +332,7 @@ namespace HappyShoot.View.UI
 
         private void SetSkillLevel(int targetLevel)
         {
-            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning") return;
+            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "game_juice_tuning") return;
             if (_playerView?.Entity == null || _rewardManager == null) return;
             var p = _playerView.Entity;
             p.RemoveSkill(_selectedSkillId);
@@ -436,6 +404,13 @@ namespace HappyShoot.View.UI
             }
             _activeSliderRows.Clear();
 
+            if (_selectedSkillId == "game_juice_tuning")
+            {
+                SkillTuningGameJuiceConfigurator.ConfigureRows(
+                    _config, _slidersContainer, row => _activeSliderRows.Add(row), RebuildSlidersForSelectedSkill);
+                return;
+            }
+
             if (_selectedSkillId == "monster_tuning")
             {
                 SkillTuningRowConfigurator.ConfigureMonsterRows(
@@ -473,7 +448,7 @@ namespace HappyShoot.View.UI
             bool hasFile = SkillConfigRepository.Instance.HasSavedConfigFile();
             _config = SkillTuningPersistenceHelper.ResetConfig(_playerView?.Entity, _levelSystem, _gemManager);
 
-            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "crit_tuning")
+            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "crit_tuning" || _selectedSkillId == "game_juice_tuning")
                 RebuildSlidersForSelectedSkill();
             else
                 SetSkillLevel(1);

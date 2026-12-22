@@ -1,41 +1,59 @@
 using System.Collections;
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
-using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Bastion
 {
     /// <summary>
-    /// Master presentation view for the Arcane Core (Bastion Magic Crystal).
-    /// Manages crystal visual rendering, floating bobbing animation, damage feedback (flash/shake),
-    /// the 5m aura ring, the world-space health bar, and spectacular shatter FX on destruction.
-    /// Strictly modular and under 300 lines.
+    /// Presentation View for the Arcane Core (Bastion Magic Crystal).
+    /// Delegates aura buff/regen, turret fire, and Supernova combat to Domain BastionCombatResolver,
+    /// and uses zero-allocation prewarmed pools for Supernova shockwaves and shatter shards (no runtime Destroy).
     /// </summary>
     public class ArcaneCoreView : MonoBehaviour
     {
+        private sealed class PooledShockwave
+        {
+            public GameObject Root;
+            public SpriteRenderer Renderer;
+            public float Elapsed;
+            public float Duration;
+            public float TargetRadius;
+        }
+
+        private sealed class PooledShard
+        {
+            public GameObject Root;
+            public SpriteRenderer Renderer;
+            public Vector3 Velocity;
+            public float Remaining;
+            public float Lifetime;
+        }
+
         private ArcaneCoreEntity _entity;
         private EventBus _eventBus;
         private Monsters.MonsterSpawnerView _spawnerView;
         private Player.PlayerView _playerView;
-        private readonly System.Collections.Generic.List<MonsterEntity> _queryBuffer = new System.Collections.Generic.List<MonsterEntity>(64);
         private bool _auraBuffApplied;
 
         private SpriteRenderer _crystalSr;
         private ArcaneCoreAuraRingView _auraRingView;
         private ArcaneCoreHealthBarView _healthBarView;
 
-        // 3 Orbiting Defense Crystals
         private Transform[] _orbitingCrystalTransforms;
         private SpriteRenderer[] _orbitingCrystalSrs;
         private float _orbitAngle;
         private float _turretCooldown;
 
         private Vector3 _basePosition;
-        private Vector3 _baseScale = new Vector3(1.6f, 1.6f, 1.0f);
-        private Color _baseColor = Color.white;
+        private readonly Vector3 _baseScale = new Vector3(1.6f, 1.6f, 1.0f);
+        private readonly Color _baseColor = Color.white;
         private Coroutine _flashCoroutine;
+
+        private readonly PooledActiveList<PooledShockwave> _shockwavePool = new PooledActiveList<PooledShockwave>(4);
+        private readonly PooledActiveList<PooledShard> _shardPool = new PooledActiveList<PooledShard>(16);
 
         public ArcaneCoreEntity Entity => _entity;
 
@@ -50,35 +68,32 @@ namespace HappyShoot.View.Bastion
             _spawnerView = spawnerView;
             _playerView = playerView;
 
-            transform.position = new Vector3((float)entity.Position.X, (float)entity.Position.Y, 0f);
+            transform.position = new Vector3(entity.Position.X, entity.Position.Y, 0f);
             _basePosition = transform.position;
 
             SetupVisuals();
+            PrewarmFxPools();
             SubscribeEvents();
         }
 
         private void SetupVisuals()
         {
-            // 1. Core Crystal SpriteRenderer
             _crystalSr = gameObject.AddComponent<SpriteRenderer>();
             _crystalSr.sprite = ArcaneCoreSpriteFactory.GetOrCreateCrystalSprite();
             HitFlashMaterialHelper.ApplyHitFlashMaterial(_crystalSr);
             SortingLayerHelper.ApplyActorYSort(_crystalSr, transform.position.y, 0);
             transform.localScale = _baseScale;
 
-            // 2. Child 5m Guardian Aura Ring (Ground Decal)
             var ringGo = new GameObject("AuraRing");
             ringGo.transform.SetParent(transform, false);
             ringGo.transform.localPosition = new Vector3(0f, -0.4f, 0f);
             _auraRingView = ringGo.AddComponent<ArcaneCoreAuraRingView>();
 
-            // 3. Child Floating World Health Bar
             var hpBarGo = new GameObject("HealthBar");
             hpBarGo.transform.SetParent(transform, false);
             _healthBarView = hpBarGo.AddComponent<ArcaneCoreHealthBarView>();
             _healthBarView.Initialize(transform, _entity != null ? _entity.MaxHealth : 2500f);
 
-            // 4. 3 Orbiting Defense Crystals (Turret Guardians)
             _orbitingCrystalTransforms = new Transform[3];
             _orbitingCrystalSrs = new SpriteRenderer[3];
             var crystalSprite = ArcaneCoreSpriteFactory.GetOrCreateCrystalSprite();
@@ -98,10 +113,37 @@ namespace HappyShoot.View.Bastion
             }
         }
 
+        private void PrewarmFxPools()
+        {
+            var waveSprite = CustomSkillSpriteLoader.GetOrCreateFrostNovaRingSprite() ?? ArcaneCoreSpriteFactory.GetOrCreateCrystalSprite();
+            _shockwavePool.Prewarm(4, i =>
+            {
+                var go = new GameObject($"SupernovaWave_{i}");
+                go.transform.SetParent(transform, false);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = waveSprite;
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 30);
+                go.SetActive(false);
+                return new PooledShockwave { Root = go, Renderer = sr };
+            });
+
+            var shardSprite = ArcaneCoreSpriteFactory.GetOrCreateShardSprite();
+            _shardPool.Prewarm(16, i =>
+            {
+                var go = new GameObject($"CoreShard_{i}");
+                go.transform.SetParent(transform, false);
+                go.transform.localScale = Vector3.one * 1.5f;
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = shardSprite;
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 25);
+                go.SetActive(false);
+                return new PooledShard { Root = go, Renderer = sr };
+            });
+        }
+
         private void SubscribeEvents()
         {
             if (_eventBus == null) return;
-
             _eventBus.Subscribe<ArcaneCoreDamagedEvent>(OnCoreDamaged);
             _eventBus.Subscribe<ArcaneCoreHealedEvent>(OnCoreHealed);
             _eventBus.Subscribe<ArcaneCoreDestroyedEvent>(OnCoreDestroyed);
@@ -112,7 +154,6 @@ namespace HappyShoot.View.Bastion
         private void UnsubscribeEvents()
         {
             if (_eventBus == null) return;
-
             _eventBus.Unsubscribe<ArcaneCoreDamagedEvent>(OnCoreDamaged);
             _eventBus.Unsubscribe<ArcaneCoreHealedEvent>(OnCoreHealed);
             _eventBus.Unsubscribe<ArcaneCoreDestroyedEvent>(OnCoreDestroyed);
@@ -122,63 +163,83 @@ namespace HappyShoot.View.Bastion
 
         private void Update()
         {
+            float dt = Time.deltaTime;
+            UpdatePooledFx(dt);
+
             if (_entity == null || _entity.IsDestroyed) return;
 
-            float dt = Time.deltaTime;
             _entity.Update(dt);
 
-            // Subtle mystical levitation bobbing
             float bobbing = Mathf.Sin(Time.time * 2.5f) * 0.08f;
             transform.position = _basePosition + new Vector3(0f, bobbing, 0f);
 
-            // Orbiting Defense Crystals animation
             _orbitAngle += dt * 65f;
             if (_orbitingCrystalTransforms != null)
             {
-                float radius = 1.65f;
+                const float radius = 1.65f;
                 for (int i = 0; i < _orbitingCrystalTransforms.Length; i++)
                 {
                     if (_orbitingCrystalTransforms[i] == null) continue;
                     float rad = (_orbitAngle + i * 120f) * Mathf.Deg2Rad;
                     _orbitingCrystalTransforms[i].localPosition = new Vector3(Mathf.Cos(rad) * radius, Mathf.Sin(rad) * (radius * 0.65f), 0f);
                     if (_orbitingCrystalSrs[i] != null)
-                    {
                         SortingLayerHelper.ApplyActorYSort(_orbitingCrystalSrs[i], _orbitingCrystalTransforms[i].position.y, 2);
-                    }
                 }
             }
 
-            // Guardian Aura buff (+20% ATK, +15% SPD, +5 HP/s) when player stands within 5.5m aura
-            if (_playerView != null && _playerView.Entity != null && !_playerView.Entity.IsDead)
-            {
-                bool inAura = _entity.IsInsideAura(_playerView.Entity.Position);
-                if (inAura != _auraBuffApplied)
-                {
-                    _auraBuffApplied = inAura;
-                    _playerView.Entity.SetAuraBuff(
-                        inAura,
-                        Mathf.Max(0f, _entity.AuraDamageBuffMultiplier - 1f),
-                        Mathf.Max(0f, _entity.AuraSpeedBuffMultiplier - 1f));
-                }
-                if (inAura && _entity.AuraHealthRegenPerSecond > 0f)
-                {
-                    _playerView.Entity.Heal(_entity.AuraHealthRegenPerSecond * dt);
-                }
-            }
+            BastionCombatResolver.TickGuardianAura(_entity, _playerView?.Entity, dt, ref _auraBuffApplied);
 
-            // Auto-fire lightning turret pulse to nearby siege enemies
             _turretCooldown -= dt;
             if (_turretCooldown <= 0f)
             {
                 _turretCooldown = 2.2f;
-                FireCrystalTurretPulse();
+                if (_spawnerView == null) _spawnerView = FindFirstObjectByType<Monsters.MonsterSpawnerView>();
+                BastionCombatResolver.FireCrystalTurret(_entity, _spawnerView?.MonsterGrid, _eventBus, range: 7.5f, damage: 250f);
             }
         }
 
-        private void OnDisable()
+        private void UpdatePooledFx(float dt)
         {
-            ClearAuraBuff();
+            for (int i = _shockwavePool.ActiveCount - 1; i >= 0; i--)
+            {
+                var wave = _shockwavePool[i];
+                wave.Elapsed += dt;
+                float t = Mathf.Clamp01(wave.Elapsed / wave.Duration);
+                float easeOut = Mathf.Sin(t * Mathf.PI * 0.5f);
+                wave.Root.transform.localScale = Vector3.Lerp(Vector3.one * 0.5f, Vector3.one * (wave.TargetRadius * 2.0f), easeOut);
+                Color c = wave.Renderer.color;
+                c.a = Mathf.Lerp(0.95f, 0f, t);
+                wave.Renderer.color = c;
+
+                if (wave.Elapsed >= wave.Duration)
+                {
+                    wave.Root.SetActive(false);
+                    _shockwavePool.ReleaseAt(i);
+                }
+            }
+
+            for (int i = _shardPool.ActiveCount - 1; i >= 0; i--)
+            {
+                var shard = _shardPool[i];
+                shard.Remaining -= dt;
+                if (shard.Remaining <= 0f)
+                {
+                    shard.Root.SetActive(false);
+                    _shardPool.ReleaseAt(i);
+                    continue;
+                }
+
+                shard.Root.transform.position += shard.Velocity * dt;
+                shard.Velocity = Vector3.Lerp(shard.Velocity, Vector3.zero, dt * 3.5f);
+                shard.Root.transform.Rotate(0f, 0f, 360f * dt);
+
+                Color c = shard.Renderer.color;
+                c.a = Mathf.Clamp01(shard.Remaining / shard.Lifetime);
+                shard.Renderer.color = c;
+            }
         }
+
+        private void OnDisable() => ClearAuraBuff();
 
         private void ClearAuraBuff()
         {
@@ -191,35 +252,22 @@ namespace HappyShoot.View.Bastion
 
         private void OnCoreDamaged(ArcaneCoreDamagedEvent evt)
         {
-            if (_healthBarView != null)
-            {
-                _healthBarView.UpdateHealth(evt.CurrentHealth, evt.MaxHealth);
-            }
-
-            // Hit feedback: Red flash & scale punch
+            _healthBarView?.UpdateHealth(evt.CurrentHealth, evt.MaxHealth);
             if (_flashCoroutine != null) StopCoroutine(_flashCoroutine);
             _flashCoroutine = StartCoroutine(HitFeedbackRoutine());
-
-            // Audio & Juice
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.PlayerHurt, 1.2f));
         }
 
         private void OnCoreHealed(ArcaneCoreHealedEvent evt)
         {
-            if (_healthBarView != null)
-            {
-                _healthBarView.UpdateHealth(evt.CurrentHealth, evt.MaxHealth);
-            }
+            _healthBarView?.UpdateHealth(evt.CurrentHealth, evt.MaxHealth);
         }
 
         private void OnCoreDestroyed(ArcaneCoreDestroyedEvent evt)
         {
-            Debug.Log("[ArcaneCoreView] 💥 Arcane Core SHATTERED! Triggering explosion effect!");
             ClearAuraBuff();
-
             if (_flashCoroutine != null) StopCoroutine(_flashCoroutine);
 
-            // Hide main crystal body
             if (_crystalSr != null) _crystalSr.enabled = false;
             if (_auraRingView != null) _auraRingView.gameObject.SetActive(false);
             if (_healthBarView != null) _healthBarView.gameObject.SetActive(false);
@@ -227,26 +275,16 @@ namespace HappyShoot.View.Bastion
             if (_orbitingCrystalTransforms != null)
             {
                 for (int i = 0; i < _orbitingCrystalTransforms.Length; i++)
-                {
-                    if (_orbitingCrystalTransforms[i] != null)
-                    {
-                        _orbitingCrystalTransforms[i].gameObject.SetActive(false);
-                    }
-                }
+                    if (_orbitingCrystalTransforms[i] != null) _orbitingCrystalTransforms[i].gameObject.SetActive(false);
             }
 
-            // Spawn 16 crystal shards scattering outwards
             SpawnShatterShards();
-
-            // Audio
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.PlayerHurt, 2.0f));
         }
 
         private void OnCoreEnergyChanged(ArcaneCoreEnergyChangedEvent evt)
         {
             _healthBarView?.UpdateEnergy(evt.CurrentEnergy, evt.MaxEnergy);
-
-            // Auto-discharge Supernova once 100% full
             if (evt.CurrentEnergy >= evt.MaxEnergy && _entity != null && !_entity.IsDestroyed)
             {
                 _entity.TryReleaseSupernova(radius: 10.0f, damage: 1500f);
@@ -255,131 +293,25 @@ namespace HappyShoot.View.Bastion
 
         private void OnSupernova(ArcaneCoreSupernovaEvent evt)
         {
-            Debug.Log("[ArcaneCoreView] 💥 CATACLYSMIC SUPERNOVA RELEASED!");
+            if (_spawnerView == null) _spawnerView = FindFirstObjectByType<Monsters.MonsterSpawnerView>();
+            BastionCombatResolver.ResolveSupernova(evt, _spawnerView?.DomainSpawner, _spawnerView?.MonsterGrid);
 
-            // Apply actual AoE damage & outward knockback to siege enemies
-            ApplySupernovaDamage(evt);
-
-            // Screen shake & Dramatic Hit-Stop
             Cameras.CameraFollowView.Instance?.TriggerShake("supernova", duration: 0.35f, intensity: 0.45f);
             HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Dramatic, 0.10f, 0.03f);
 
-            // Massive expanding Nova Shockwave ring
-            SpawnSupernovaShockwave(evt.Radius);
+            var wave = _shockwavePool.Acquire(recycleOldestWhenFull: true);
+            if (wave != null)
+            {
+                wave.Elapsed = 0f;
+                wave.Duration = 0.42f;
+                wave.TargetRadius = evt.Radius;
+                wave.Root.transform.position = transform.position;
+                wave.Root.transform.localScale = Vector3.one * 0.5f;
+                wave.Renderer.color = new Color(0.9f, 0.85f, 1.0f, 0.95f);
+                wave.Root.SetActive(true);
+            }
 
-            // Audio
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SupernovaBlast, 1.4f));
-        }
-
-        private void ApplySupernovaDamage(ArcaneCoreSupernovaEvent evt)
-        {
-            if (_spawnerView == null) _spawnerView = FindFirstObjectByType<Monsters.MonsterSpawnerView>();
-            if (_spawnerView == null || _spawnerView.DomainSpawner == null) return;
-
-            bool isFullWipeout = evt.Damage >= 99999f;
-            if (isFullWipeout)
-            {
-                var active = _spawnerView.DomainSpawner.ActiveMonsters;
-                for (int i = active.Count - 1; i >= 0; i--)
-                {
-                    var m = active[i];
-                    if (m == null || !m.IsActive || m.IsDead) continue;
-                    m.TakeDamage(evt.Damage, isCritical: false, DamageType.Lightning, evt.Center);
-                }
-                return;
-            }
-
-            if (_spawnerView.MonsterGrid == null) return;
-            _queryBuffer.Clear();
-            int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(evt.Center, evt.Radius, _queryBuffer);
-            for (int i = 0; i < count; i++)
-            {
-                var m = _queryBuffer[i];
-                if (m == null || !m.IsActive || m.IsDead) continue;
-
-                m.TakeDamage(evt.Damage, isCritical: false, DamageType.Lightning, evt.Center);
-                if (!m.IsDead)
-                {
-                    Vector2D push = m.Position - evt.Center;
-                    Vector2D pushDir = push.SqrMagnitude > 0.001f ? push.Normalized : Vector2D.Right;
-                    m.ApplyDisplacement(pushDir * 3.5f);
-                    _spawnerView.MonsterGrid.UpdatePosition(m);
-                }
-            }
-        }
-
-        private void SpawnSupernovaShockwave(float targetRadius)
-        {
-            var waveGo = new GameObject("SupernovaWave");
-            waveGo.transform.position = transform.position;
-            var sr = waveGo.AddComponent<SpriteRenderer>();
-            sr.sprite = CustomSkillSpriteLoader.GetOrCreateFrostNovaRingSprite() ?? ArcaneCoreSpriteFactory.GetOrCreateCrystalSprite();
-            SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 30);
-            sr.color = new Color(0.9f, 0.85f, 1.0f, 0.95f);
-
-            StartCoroutine(SupernovaShockwaveRoutine(waveGo, sr, targetRadius));
-        }
-
-        private IEnumerator SupernovaShockwaveRoutine(GameObject waveGo, SpriteRenderer sr, float targetRadius)
-        {
-            float duration = 0.42f;
-            float elapsed = 0f;
-            Vector3 startScale = Vector3.one * 0.5f;
-            Vector3 endScale = Vector3.one * (targetRadius * 2.0f);
-
-            while (elapsed < duration)
-            {
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / duration);
-                float easeOut = Mathf.Sin(t * Mathf.PI * 0.5f);
-
-                if (waveGo != null)
-                {
-                    waveGo.transform.localScale = Vector3.Lerp(startScale, endScale, easeOut);
-                }
-                if (sr != null)
-                {
-                    Color c = sr.color;
-                    c.a = Mathf.Lerp(0.95f, 0f, t);
-                    sr.color = c;
-                }
-                yield return null;
-            }
-
-            if (waveGo != null) Destroy(waveGo);
-        }
-
-        private void FireCrystalTurretPulse()
-        {
-            if (_entity == null || _entity.IsDestroyed) return;
-
-            // Find closest monster within 7.5m (zero-alloc reusable buffer + cached spawner)
-            if (_spawnerView == null) _spawnerView = FindFirstObjectByType<Monsters.MonsterSpawnerView>();
-            if (_spawnerView == null || _spawnerView.MonsterGrid == null) return;
-
-            _queryBuffer.Clear();
-            int count = _spawnerView.MonsterGrid.QueryRadiusNonAlloc(_entity.Position, 7.5f, _queryBuffer);
-            MonsterEntity target = null;
-            float closestDist = float.MaxValue;
-
-            for (int i = 0; i < count; i++)
-            {
-                var m = _queryBuffer[i];
-                if (m == null || !m.IsActive || m.IsDead) continue;
-                float dist = (float)(m.Position - _entity.Position).Magnitude;
-                if (dist < closestDist)
-                {
-                    closestDist = dist;
-                    target = m;
-                }
-            }
-
-            if (target != null)
-            {
-                // Deal 250 turret damage with core origin so IroncladPhalanx frontal guard evaluates properly
-                target.TakeDamage(250f, isCritical: false, DamageType.Lightning, _entity.Position);
-                _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.ShockTick, 0.8f));
-            }
         }
 
         private IEnumerator HitFeedbackRoutine()
@@ -404,24 +336,21 @@ namespace HappyShoot.View.Bastion
 
         private void SpawnShatterShards()
         {
-            int shardCount = 16;
-            Sprite shardSprite = ArcaneCoreSpriteFactory.GetOrCreateShardSprite();
-
+            const int shardCount = 16;
             for (int i = 0; i < shardCount; i++)
             {
+                var shard = _shardPool.Acquire(recycleOldestWhenFull: true);
+                if (shard == null) break;
+
                 float angle = (i / (float)shardCount) * Mathf.PI * 2f;
                 Vector3 dir = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f);
-
-                var shardGo = new GameObject($"CoreShard_{i}");
-                shardGo.transform.position = transform.position + dir * 0.3f;
-                shardGo.transform.localScale = Vector3.one * 1.5f;
-
-                var sr = shardGo.AddComponent<SpriteRenderer>();
-                sr.sprite = shardSprite;
-                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 25);
-                sr.color = new Color(0.3f, 0.85f, 1.0f, 0.95f);
-
-                shardGo.AddComponent<ArcaneCoreShardParticle>().Launch(dir * Random.Range(4f, 8f));
+                shard.Root.transform.position = transform.position + dir * 0.3f;
+                shard.Root.transform.localScale = Vector3.one * 1.5f;
+                shard.Renderer.color = new Color(0.3f, 0.85f, 1.0f, 0.95f);
+                shard.Velocity = dir * Random.Range(4f, 8f);
+                shard.Lifetime = 1.2f;
+                shard.Remaining = 1.2f;
+                shard.Root.SetActive(true);
             }
         }
 
@@ -429,37 +358,6 @@ namespace HappyShoot.View.Bastion
         {
             ClearAuraBuff();
             UnsubscribeEvents();
-        }
-    }
-
-    /// <summary>
-    /// Lightweight physical particle for crystal shards on core destruction.
-    /// </summary>
-    public class ArcaneCoreShardParticle : MonoBehaviour
-    {
-        private Vector3 _velocity;
-        private float _lifetime = 1.2f;
-        private SpriteRenderer _sr;
-
-        public void Launch(Vector3 velocity)
-        {
-            _velocity = velocity;
-            _sr = GetComponent<SpriteRenderer>();
-            Destroy(gameObject, _lifetime);
-        }
-
-        private void Update()
-        {
-            transform.position += _velocity * Time.deltaTime;
-            _velocity = Vector3.Lerp(_velocity, Vector3.zero, Time.deltaTime * 3.5f);
-            transform.Rotate(0f, 0f, 360f * Time.deltaTime);
-
-            if (_sr != null)
-            {
-                Color c = _sr.color;
-                c.a = Mathf.MoveTowards(c.a, 0f, Time.deltaTime / _lifetime);
-                _sr.color = c;
-            }
         }
     }
 }

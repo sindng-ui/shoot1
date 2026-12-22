@@ -28,6 +28,8 @@ namespace HappyShoot.Domain.Settings
         private const string KeyScreenShake = "Settings_ScreenShake";
         private const string KeyHitStop = "Settings_HitStop";
         private const string KeyFullscreen = "Settings_Fullscreen";
+        private const string KeyShockwave = "Settings_Shockwave";
+        private const string KeyGameJuiceIntensity = "Settings_GameJuiceIntensity";
 
         public static bool AutoTargeting { get; private set; } = true;
         public static float BgmVolume { get; private set; } = 0.6f;
@@ -38,6 +40,8 @@ namespace HappyShoot.Domain.Settings
         public static bool ScreenShake { get; private set; } = true;
         public static bool HitStopEnabled { get; private set; } = true;
         public static bool IsFullscreen { get; private set; } = true;
+        public static bool ShockwaveEnabled { get; private set; } = true;
+        public static int GameJuiceIntensity { get; private set; } = 1;
 
         private static ISettingsStorage _storage;
 
@@ -60,6 +64,8 @@ namespace HappyShoot.Domain.Settings
             ScreenShake = _storage.GetInt(KeyScreenShake, 1) == 1;
             HitStopEnabled = _storage.GetInt(KeyHitStop, 1) == 1;
             IsFullscreen = _storage.GetInt(KeyFullscreen, 1) == 1;
+            ShockwaveEnabled = _storage.GetInt(KeyShockwave, 1) == 1;
+            GameJuiceIntensity = Math.Max(0, Math.Min(2, _storage.GetInt(KeyGameJuiceIntensity, 1)));
         }
 
         public static void SetAutoTargeting(bool enable)
@@ -135,6 +141,22 @@ namespace HappyShoot.Domain.Settings
         {
             IsFullscreen = fullscreen;
             _storage?.SetInt(KeyFullscreen, fullscreen ? 1 : 0);
+            _storage?.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetShockwaveEnabled(bool enable)
+        {
+            ShockwaveEnabled = enable;
+            _storage?.SetInt(KeyShockwave, enable ? 1 : 0);
+            _storage?.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetGameJuiceIntensity(int intensity)
+        {
+            GameJuiceIntensity = Math.Max(0, Math.Min(2, intensity));
+            _storage?.SetInt(KeyGameJuiceIntensity, GameJuiceIntensity);
             _storage?.Save();
             OnSettingsChanged?.Invoke();
         }

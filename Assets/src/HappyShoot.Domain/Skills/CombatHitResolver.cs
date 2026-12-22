@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Forge;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.Domain.Stats;
 
 namespace HappyShoot.Domain.Skills
 {
@@ -65,10 +67,28 @@ namespace HappyShoot.Domain.Skills
             bool wasChilled = target.IsChilled || target.IsFrozen;
             bool wasShocked = target.IsShocked;
 
-            target.TakeDamage(hitDmg, isCrit, damageType, sourcePos);
+            HitImpactSpec impact = HitWeightClassifier.Classify(skillId, damageType, isCrit);
+            float kbImpulse = isBonusProc ? impact.KnockbackImpulse * 0.45f : impact.KnockbackImpulse;
+            float poiseDmg = isBonusProc ? impact.PoiseDamage * 0.45f : impact.PoiseDamage;
+            float carryDamage = isBonusProc ? 0f : hitDmg;
+
+            target.TakeDamageWithImpact(hitDmg, isCrit, damageType, sourcePos, impact.Tier, kbImpulse, poiseDmg, carryDamage);
+
+            if (!isBonusProc)
+            {
+                DamageMeterTracker.ActiveTracker?.RecordSkillDamage(
+                    skillId,
+                    caster != null ? caster.ClassType : CharacterClassType.Wizard,
+                    hitDmg,
+                    isCrit);
+            }
 
             if (caster == null || isBonusProc)
                 return hitDmg;
+
+            // 0. Elemental Reaction Combo Pipeline (Melt / Overload / Superconduct + Tag Resonance)
+            ElementalReactionResolver.TryResolveReaction(
+                caster, target, hitDmg, damageType, wasBurning, wasChilled, wasShocked, grid, eventBus);
 
             // 1. Rune: Leech (Life Steal with per-second 15% MaxHP soft cap)
             if (rune.IsActive && rune.LifeStealPercent > 0f)

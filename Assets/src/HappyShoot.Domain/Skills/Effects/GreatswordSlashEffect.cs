@@ -106,8 +106,8 @@ namespace HappyShoot.Domain.Skills.Effects
                     Vector2D dirToMonster = toMonster / dist;
                     float dot = Vector2D.Dot(forward, dirToMonster);
 
-                    // Hit if within arc angle or monster hitbox touches the swing sector
-                    if (dot >= minDot)
+                    // Hit if within arc angle (with 1e-4f float boundary epsilon)
+                    if (dot >= minDot - 1e-4f)
                     {
                         CombatHitResolver.ResolveHit(
                             context.CasterEntity, monster, effectiveDamage, DamageType.Default,

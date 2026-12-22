@@ -1,8 +1,9 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.UI;
+using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.UI
 {
@@ -17,8 +18,10 @@ namespace HappyShoot.View.UI
         private TextMeshPro _tmp;
         private static TMP_FontAsset _sharedFont;
 
-        private float _spawnTimer = 0f;
+        private float _spawnTimer;
         private float _targetBaseScale = 1.0f;
+        private float _popStartScale = 1.22f;
+        private float _popEndScale = 1.0f;
         private Color _baseColor = Color.white;
 
         private void Awake()
@@ -26,32 +29,17 @@ namespace HappyShoot.View.UI
             _tmp = GetComponent<TextMeshPro>();
             _tmp.alignment = TextAlignmentOptions.Center;
             _tmp.textWrappingMode = TextWrappingModes.NoWrap;
-            _tmp.sortingLayerID = Utils.SortingLayerHelper.WorldUiId;
+            _tmp.sortingLayerID = SortingLayerHelper.WorldUiId;
             _tmp.sortingOrder = 50;
 
             var rt = GetComponent<RectTransform>();
-            if (rt != null)
-            {
-                rt.sizeDelta = new Vector2(6f, 2f);
-            }
+            if (rt != null) rt.sizeDelta = new Vector2(6f, 2f);
 
-            InitFont();
-        }
-
-        private void InitFont()
-        {
-            if (_sharedFont == null)
-            {
-                _sharedFont = DamageFontHelper.GetDamageTmpFont();
-            }
-
+            if (_sharedFont == null) _sharedFont = DamageFontHelper.GetDamageTmpFont();
             if (_sharedFont != null)
             {
                 _tmp.font = _sharedFont;
-                if (_sharedFont.material != null)
-                {
-                    _tmp.fontSharedMaterial = _sharedFont.material;
-                }
+                if (_sharedFont.material != null) _tmp.fontSharedMaterial = _sharedFont.material;
             }
         }
 
@@ -68,61 +56,80 @@ namespace HappyShoot.View.UI
 
             var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
             float dmgScaleMul = (uiCfg != null && uiCfg.DamageTextScale > 0.01f) ? uiCfg.DamageTextScale : 1.0f;
+            _targetBaseScale = dmgScaleMul;
+            bool bounceEnabled = GameJuiceRuntime.ActiveConfig.EnableDamageBounce;
 
-            if (entity.IsCritical)
+            bool isReaction = entity.DamageType == DamageType.ReactionMelt
+                || entity.DamageType == DamageType.ReactionOverload
+                || entity.DamageType == DamageType.ReactionSuperconduct;
+
+            if (entity.WasBlockedByShield)
             {
-                _tmp.fontSize = 6.2f;
-                _targetBaseScale = 1.0f * dmgScaleMul;
-                transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
-                transform.localScale = Vector3.one * (_targetBaseScale * 1.45f);
+                _baseColor = new Color(0.65f, 0.78f, 0.90f, 0.88f);
+                _tmp.color = _baseColor;
+                _tmp.fontSize = 3.2f;
+                transform.localRotation = Quaternion.identity;
+                _popStartScale = 1.0f;
+                _popEndScale = 0.92f;
+            }
+            else if (entity.IsCritical)
+            {
+                _tmp.fontSize = 6.4f;
+                float tilt = -7f - ((entity.Id % 5) * 2f);
+                transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
+                _popStartScale = bounceEnabled ? 1.65f : 1.45f;
+                _popEndScale = 1.05f;
+            }
+            else if (isReaction)
+            {
+                _tmp.fontSize = 5.5f;
+                transform.localRotation = Quaternion.Euler(0f, 0f, -6f);
+                _popStartScale = bounceEnabled ? 1.42f : 1.15f;
+                _popEndScale = 1.04f;
             }
             else
             {
                 _tmp.fontSize = 4.2f;
-                _targetBaseScale = 1.0f * dmgScaleMul;
                 transform.localRotation = Quaternion.identity;
-                transform.localScale = Vector3.one * _targetBaseScale;
+                _popStartScale = bounceEnabled ? 1.22f : 1.0f;
+                _popEndScale = 1.0f;
             }
 
+            transform.localScale = Vector3.one * (_targetBaseScale * _popStartScale);
             gameObject.SetActive(true);
         }
 
-        public void UpdateView()
+        public bool UpdateView()
         {
             if (_entity == null || !_entity.IsActive)
             {
+                _entity = null;
                 gameObject.SetActive(false);
-                return;
+                return false;
             }
 
             _spawnTimer += Time.deltaTime;
-
-            if (_entity.IsCritical)
-            {
-                float pop = Mathf.Lerp(1.45f, 1.0f, Mathf.Clamp01(_spawnTimer * 10f));
-                transform.localScale = Vector3.one * (_targetBaseScale * pop);
-            }
-            else
-            {
-                transform.localScale = Vector3.one * _targetBaseScale;
-            }
-
+            float popT = Mathf.Clamp01(_spawnTimer / 0.11f);
+            float eased = 1f - (1f - popT) * (1f - popT);
+            float scale = _targetBaseScale * Mathf.Lerp(_popStartScale, _popEndScale, eased);
+            transform.localScale = Vector3.one * scale;
             transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, -2.5f);
 
             Color c = _baseColor;
             c.a = _baseColor.a * _entity.Alpha;
             _tmp.color = c;
+            return true;
         }
     }
 
     /// <summary>
-    /// Synchronizes DamageTextManager with Unity scene view pool (64 zero-allocation views with LRU recycling).
+    /// Synchronizes DamageTextManager with an O(1) Stack-backed 64-slot PooledActiveList with oldest recycling.
     /// </summary>
     public class DamageTextManagerView : MonoBehaviour
     {
         private const int MaxPoolSize = 64;
         private DamageTextManager _domainManager;
-        private readonly List<DamageTextView> _viewPool = new List<DamageTextView>(MaxPoolSize);
+        private readonly PooledActiveList<DamageTextView> _viewPool = new PooledActiveList<DamageTextView>(MaxPoolSize);
 
         public DamageTextManager DomainManager => _domainManager;
 
@@ -130,6 +137,21 @@ namespace HappyShoot.View.UI
         {
             _domainManager = new DamageTextManager(eventBus, initialCapacity: 32);
             _domainManager.OnTextSpawned += SpawnTextView;
+            _viewPool.Prewarm(32, CreateDamageTextView);
+        }
+
+        private void OnDestroy()
+        {
+            if (_domainManager != null) _domainManager.OnTextSpawned -= SpawnTextView;
+        }
+
+        private DamageTextView CreateDamageTextView(int index)
+        {
+            var go = new GameObject($"DamageText_{index + 1}");
+            go.transform.SetParent(transform, false);
+            var view = go.AddComponent<DamageTextView>();
+            go.SetActive(false);
+            return view;
         }
 
         private void Update()
@@ -138,46 +160,23 @@ namespace HappyShoot.View.UI
 
             _domainManager.Update(Time.deltaTime);
 
-            for (int i = 0; i < _viewPool.Count; i++)
+            for (int i = _viewPool.ActiveCount - 1; i >= 0; i--)
             {
-                var view = _viewPool[i];
-                if (view != null && view.gameObject.activeSelf)
+                if (!_viewPool[i].UpdateView())
                 {
-                    view.UpdateView();
+                    _viewPool.ReleaseAt(i);
                 }
             }
         }
 
         public void SpawnTextView(DamageTextEntity entity)
         {
-            if (!HappyShoot.Domain.Settings.GameSettings.ShowDamageText) return;
+            if (!Domain.Settings.GameSettings.ShowDamageText) return;
 
-            for (int i = 0; i < _viewPool.Count; i++)
-            {
-                if (!_viewPool[i].gameObject.activeSelf)
-                {
-                    _viewPool[i].Bind(entity);
-                    return;
-                }
-            }
-
-            if (_viewPool.Count < MaxPoolSize)
-            {
-                var go = new GameObject($"DamageText_{_viewPool.Count + 1}");
-                go.transform.SetParent(transform);
-                var view = go.AddComponent<DamageTextView>();
-                view.Bind(entity);
-                _viewPool.Add(view);
-                return;
-            }
-
-            if (_viewPool.Count > 0)
-            {
-                var recycled = _viewPool[0];
-                _viewPool.RemoveAt(0);
-                recycled.Bind(entity);
-                _viewPool.Add(recycled);
-            }
+            var view = _viewPool.TotalCreated < MaxPoolSize
+                ? _viewPool.Acquire(CreateDamageTextView)
+                : _viewPool.Acquire(recycleOldestWhenFull: true);
+            view?.Bind(entity);
         }
     }
 }

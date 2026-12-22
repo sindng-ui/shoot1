@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Audio;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
-using HappyShoot.Domain.Session;
 
 namespace HappyShoot.View.Audio
 {
@@ -17,7 +15,6 @@ namespace HappyShoot.View.Audio
     {
         private const int SfxPoolSize = 32;
         private const int UiSfxPoolSize = 4;
-        private const int MaxHitsPerFrame = 4;
         private const float DefaultDebounceTime = 0.02f;
 
         private const string ParamMasterDb = "MasterVolumeDb";
@@ -27,39 +24,20 @@ namespace HappyShoot.View.Audio
 
         private readonly AudioSource[] _sfxSources = new AudioSource[SfxPoolSize];
         private readonly AudioSource[] _uiSources = new AudioSource[UiSfxPoolSize];
-        private int _currentSourceIndex = 0;
-        private int _currentUiSourceIndex = 0;
-        private int _lastHitFrame = -1;
-        private int _currentFrameHitCount = 0;
-        private int _lastBurnDotFrame = -1;
-        private int _lastShockDotFrame = -1;
+        private readonly Dictionary<SoundEffectType, float> _lastPlayTimes = new Dictionary<SoundEffectType, float>(32);
 
-        private AudioPackCatalogAsset _catalog;
-        private AudioMixer _audioMixer;
-        private AudioMixerGroup _bgmGroup;
-        private AudioMixerGroup _sfxGroup;
-        private AudioMixerGroup _uiGroup;
-        private AudioMixerSnapshot _normalSnapshot;
-        private AudioMixerSnapshot _pausedSnapshot;
+        private readonly SoundClipCatalogResolver _resolver = new SoundClipCatalogResolver();
+        private readonly SoundTensionController _tension = new SoundTensionController();
+
+        private int _currentSourceIndex;
+        private int _currentUiSourceIndex;
 
         private BgmCrossfadePlayer _bgmPlayer;
         private BgmTrackType _currentBgmTrack = BgmTrackType.TitleMenu;
-        private bool _hasExplicitModeBgm = false;
+        private bool _hasExplicitModeBgm;
         private float _bgmStateMultiplier = 1.0f;
         private GameState _currentGameState = GameState.None;
-
-        // Bonus 2: Tension Dynamic Audio (Low-HP < 25% heartbeat + Rush BGM pitch boost)
-        private PlayerEntity _trackedPlayer;
-        private bool _eventHighTension = false;
-        private bool _lowHpTension = false;
-        private float _heartbeatTimer = 0f;
-
         private EventBus _eventBus;
-
-        private readonly Dictionary<SoundEffectType, AudioClip> _clipCache = new Dictionary<SoundEffectType, AudioClip>(32);
-        private readonly Dictionary<BgmTrackType, AudioClip> _bgmCache = new Dictionary<BgmTrackType, AudioClip>(8);
-        private readonly Dictionary<SoundEffectType, float> _lastPlayTimes = new Dictionary<SoundEffectType, float>(32);
-        private readonly HashSet<AudioClip> _ownedProceduralClips = new HashSet<AudioClip>();
 
         public static SoundManagerView Instance { get; private set; }
 
@@ -70,9 +48,9 @@ namespace HappyShoot.View.Audio
 
         public void Initialize(EventBus eventBus)
         {
-            LoadCatalogAndMixer();
+            _resolver.LoadCatalogAndMixer();
             EnsureAudioSources();
-            PreloadAudioClips();
+            _resolver.PreloadAll();
             BindEventBus(eventBus);
             ApplySettingsVolume();
             PlayBgm(BgmTrackType.TitleMenu, 0.85f, 0.35f);
@@ -80,45 +58,8 @@ namespace HappyShoot.View.Audio
 
         public void BindPlayer(PlayerEntity player)
         {
-            _trackedPlayer = player;
-            _lowHpTension = false;
-            _heartbeatTimer = 0f;
+            _tension.BindPlayer(player);
             RefreshBgmPitch();
-        }
-
-        private void LoadCatalogAndMixer()
-        {
-            _catalog = Resources.Load<AudioPackCatalogAsset>("Audio/AudioPackCatalog");
-            if (_catalog != null)
-            {
-                _catalog.RebuildLookup();
-                _audioMixer = _catalog.MasterMixer;
-                _bgmGroup = _catalog.BgmGroup;
-                _sfxGroup = _catalog.SfxGroup;
-                _uiGroup = _catalog.UiGroup;
-                _normalSnapshot = _catalog.NormalSnapshot;
-                _pausedSnapshot = _catalog.PausedSnapshot;
-            }
-
-            if (_audioMixer == null)
-            {
-                _audioMixer = Resources.Load<AudioMixer>("Audio/HappyShootMixer");
-            }
-
-            if (_audioMixer != null)
-            {
-                if (_bgmGroup == null) _bgmGroup = FindFirstGroup(_audioMixer, "BGM");
-                if (_sfxGroup == null) _sfxGroup = FindFirstGroup(_audioMixer, "SFX");
-                if (_uiGroup == null) _uiGroup = FindFirstGroup(_audioMixer, "UI");
-                if (_normalSnapshot == null) _normalSnapshot = _audioMixer.FindSnapshot("Normal");
-                if (_pausedSnapshot == null) _pausedSnapshot = _audioMixer.FindSnapshot("Paused");
-            }
-        }
-
-        private static AudioMixerGroup FindFirstGroup(AudioMixer mixer, string name)
-        {
-            var groups = mixer.FindMatchingGroups(name);
-            return (groups != null && groups.Length > 0) ? groups[0] : null;
         }
 
         private void EnsureAudioSources()
@@ -128,7 +69,7 @@ namespace HappyShoot.View.Audio
                 var bgmGo = new GameObject("BgmCrossfadePlayer");
                 bgmGo.transform.SetParent(transform, false);
                 _bgmPlayer = bgmGo.AddComponent<BgmCrossfadePlayer>();
-                _bgmPlayer.Initialize(_bgmGroup);
+                _bgmPlayer.Initialize(_resolver.BgmGroup);
             }
 
             var sfxRoot = new GameObject("SfxPool");
@@ -139,7 +80,7 @@ namespace HappyShoot.View.Audio
                 srcGo.transform.SetParent(sfxRoot.transform, false);
                 var src = srcGo.AddComponent<AudioSource>();
                 src.playOnAwake = false;
-                if (_sfxGroup != null) src.outputAudioMixerGroup = _sfxGroup;
+                if (_resolver.SfxGroup != null) src.outputAudioMixerGroup = _resolver.SfxGroup;
                 _sfxSources[i] = src;
             }
 
@@ -152,83 +93,8 @@ namespace HappyShoot.View.Audio
                 var src = srcGo.AddComponent<AudioSource>();
                 src.playOnAwake = false;
                 src.priority = 16;
-                if (_uiGroup != null) src.outputAudioMixerGroup = _uiGroup;
+                if (_resolver.UiGroup != null) src.outputAudioMixerGroup = _resolver.UiGroup;
                 _uiSources[i] = src;
-            }
-        }
-
-        private void PreloadAudioClips()
-        {
-            foreach (SoundEffectType type in Enum.GetValues(typeof(SoundEffectType)))
-            {
-                if (_clipCache.ContainsKey(type)) continue;
-                AudioClip clip = ResolveSfxClip(type);
-                if (clip != null) _clipCache[type] = clip;
-            }
-
-            foreach (BgmTrackType track in Enum.GetValues(typeof(BgmTrackType)))
-            {
-                if (_bgmCache.ContainsKey(track)) continue;
-                AudioClip clip = ResolveBgmClip(track);
-                if (clip != null) _bgmCache[track] = clip;
-            }
-        }
-
-        private AudioClip ResolveSfxClip(SoundEffectType type)
-        {
-            if (_catalog != null && _catalog.TryGetSfxEntry(type, out var entry) && entry.Clip != null)
-            {
-                return entry.Clip;
-            }
-
-            string resPath = $"Audio/SFX/sfx_{type.ToString().ToLowerInvariant()}";
-            var loaded = Resources.Load<AudioClip>(resPath);
-            if (loaded != null) return loaded;
-
-            var procedural = ProceduralAudioHelper.CreateSoundEffect(type);
-            if (procedural != null) _ownedProceduralClips.Add(procedural);
-            return procedural;
-        }
-
-        private AudioClip ResolveBgmClip(BgmTrackType track)
-        {
-            if (_catalog != null && _catalog.TryGetBgmEntry(track, out var entry) && entry.Clip != null)
-            {
-                return entry.Clip;
-            }
-
-            string resKey = GetBgmResourceKey(track);
-            if (!string.IsNullOrEmpty(resKey))
-            {
-                var loaded = Resources.Load<AudioClip>($"Audio/BGM/{resKey}");
-                if (loaded != null) return loaded;
-            }
-
-            // Fallback to Act1Battle asset or procedural retro track
-            if (track != BgmTrackType.Act1Battle)
-            {
-                var fallbackBattle = Resources.Load<AudioClip>("Audio/BGM/bgm_act1_battle");
-                if (fallbackBattle != null) return fallbackBattle;
-            }
-
-            var procedural = ProceduralAudioHelper.CreateRetroBgmTrack();
-            if (procedural != null) _ownedProceduralClips.Add(procedural);
-            return procedural;
-        }
-
-        private static string GetBgmResourceKey(BgmTrackType track)
-        {
-            switch (track)
-            {
-                case BgmTrackType.TitleMenu: return "bgm_title";
-                case BgmTrackType.Act1Battle: return "bgm_act1_battle";
-                case BgmTrackType.BossBattle: return "bgm_boss_battle";
-                case BgmTrackType.Act2Bastion: return "bgm_act2_bastion";
-                case BgmTrackType.Act2Escape: return "bgm_act2_escape";
-                case BgmTrackType.SideScrollRush: return "bgm_sidescroll_rush";
-                case BgmTrackType.Victory: return "bgm_title";
-                case BgmTrackType.GameOver: return "bgm_title";
-                default: return "bgm_act1_battle";
             }
         }
 
@@ -261,41 +127,15 @@ namespace HappyShoot.View.Audio
 
         private void Update()
         {
-            if (_currentGameState != GameState.Playing || _trackedPlayer == null || _trackedPlayer.IsDead)
-            {
-                if (_lowHpTension)
-                {
-                    _lowHpTension = false;
-                    RefreshBgmPitch();
-                }
-                return;
-            }
-
-            float maxHp = Mathf.Max(1f, _trackedPlayer.Stats.MaxHealth);
-            float hpRatio = _trackedPlayer.CurrentHealth / maxHp;
-            bool shouldBeLowHp = hpRatio > 0f && hpRatio < 0.25f;
-
-            if (shouldBeLowHp != _lowHpTension)
-            {
-                _lowHpTension = shouldBeLowHp;
-                _heartbeatTimer = 0.05f;
-                RefreshBgmPitch();
-            }
-
-            if (_lowHpTension)
-            {
-                _heartbeatTimer -= Time.unscaledDeltaTime;
-                if (_heartbeatTimer <= 0f)
-                {
-                    float urgency = Mathf.Clamp01(1f - (hpRatio / 0.25f));
-                    _heartbeatTimer = Mathf.Lerp(0.95f, 0.62f, urgency);
-                    PlaySfx(SoundEffectType.HeartbeatLowHp, Mathf.Lerp(0.45f, 0.78f, urgency), 0.35f);
-                }
-            }
+            _tension.Tick(_currentGameState, Time.unscaledDeltaTime, RefreshBgmPitch, PlaySfx);
         }
 
-        private void OnMonsterDamaged(MonsterDamagedEvent evt) => HandleMonsterDamagedAudio(evt.IsCritical, evt.DamageType);
-        private void OnMonsterDied(MonsterDiedEvent evt) => PlaySfx(SoundEffectType.MonsterDeath, 0.48f, 0.03f);
+        private void OnMonsterDamaged(MonsterDamagedEvent evt) => _tension.HandleMonsterDamaged(Time.frameCount, evt.IsCritical, evt.DamageType, PlaySfx, evt.WasBlockedByShield);
+        private void OnMonsterDied(MonsterDiedEvent evt)
+        {
+            _tension.RecordKill();
+            PlaySfx(SoundEffectType.MonsterDeath, 0.48f, 0.03f);
+        }
         private void OnExpGained(ExpGainedEvent evt) => PlaySfx(SoundEffectType.GemCollect, 0.35f, 0.025f);
         private void OnPlayerLevelUp(PlayerLevelUpEvent evt) => PlaySfx(SoundEffectType.LevelUp, 0.9f, 0.2f);
         private void OnSkillEvolved(SkillEvolvedEvent evt) => PlaySfx(SoundEffectType.WeaponEvolve, 1.0f, 0.3f);
@@ -324,8 +164,7 @@ namespace HappyShoot.View.Audio
 
         private void OnPlayerDied(PlayerDiedEvent evt)
         {
-            _eventHighTension = false;
-            _lowHpTension = false;
+            _tension.ResetAllTension();
             PlaySfx(SoundEffectType.GameOver, 1.0f, 0.5f);
             _bgmStateMultiplier = 0.28f;
             RefreshBgmPitch();
@@ -334,68 +173,8 @@ namespace HappyShoot.View.Audio
 
         private void OnSetBgmTension(SetBgmTensionEvent evt)
         {
-            _eventHighTension = evt.IsHighTension;
+            _tension.SetEventHighTension(evt.IsHighTension);
             RefreshBgmPitch();
-        }
-
-        private void HandleMonsterDamagedAudio(bool isCritical, DamageType damageType)
-        {
-            int currentFrame = Time.frameCount;
-
-            if (damageType == DamageType.BurnDot)
-            {
-                if (_lastBurnDotFrame != currentFrame)
-                {
-                    _lastBurnDotFrame = currentFrame;
-                    PlaySfx(SoundEffectType.BurnTick, 0.38f, 0.06f);
-                }
-                return;
-            }
-            if (damageType == DamageType.ShockDot)
-            {
-                if (_lastShockDotFrame != currentFrame)
-                {
-                    _lastShockDotFrame = currentFrame;
-                    PlaySfx(SoundEffectType.ShockTick, 0.42f, 0.07f);
-                }
-                return;
-            }
-
-            if (_lastHitFrame != currentFrame)
-            {
-                _lastHitFrame = currentFrame;
-                _currentFrameHitCount = 0;
-            }
-
-            if (_currentFrameHitCount >= MaxHitsPerFrame) return;
-            _currentFrameHitCount++;
-
-            float baseVol = isCritical ? 0.95f : 0.80f;
-            float volume = baseVol * (1.0f - (_currentFrameHitCount - 1) * 0.05f);
-
-            switch (damageType)
-            {
-                case DamageType.Arrow:
-                    PlaySfx(SoundEffectType.ArrowHit, volume, 0.08f);
-                    break;
-                case DamageType.WindGlaive:
-                    PlaySfx(SoundEffectType.WindGlaiveHit, volume * 0.92f, 0.07f);
-                    break;
-                case DamageType.StellarRain:
-                    PlaySfx(SoundEffectType.StellarRainHit, volume * 0.88f, 0.07f);
-                    break;
-                case DamageType.Fireball:
-                    PlaySfx(SoundEffectType.FireballHit, volume, 0.05f);
-                    break;
-                default:
-                    PlaySfx(SoundEffectType.MonsterHit, volume, 0.04f);
-                    break;
-            }
-
-            if (isCritical)
-            {
-                PlaySfx(SoundEffectType.CritHit, 0.72f, 0.06f);
-            }
         }
 
         private void ApplySettingsVolume()
@@ -404,14 +183,13 @@ namespace HappyShoot.View.Audio
             float bgmSetting = muted ? 0f : Domain.Settings.GameSettings.BgmVolume;
             float sfxSetting = muted ? 0f : Domain.Settings.GameSettings.SfxVolume;
 
-            if (_audioMixer != null)
+            var mixer = _resolver.AudioMixer;
+            if (mixer != null)
             {
-                _audioMixer.SetFloat(ParamMasterDb, muted ? -80f : 0f);
-                _audioMixer.SetFloat(ParamBgmDb, LinearToDb(bgmSetting * _bgmStateMultiplier));
-                _audioMixer.SetFloat(ParamSfxDb, LinearToDb(sfxSetting));
-                _audioMixer.SetFloat(ParamUiDb, LinearToDb(sfxSetting));
-
-                // When routed through AudioMixer, keep source gain clean (0.42 baseline headroom)
+                mixer.SetFloat(ParamMasterDb, muted ? -80f : 0f);
+                mixer.SetFloat(ParamBgmDb, LinearToDb(bgmSetting * _bgmStateMultiplier));
+                mixer.SetFloat(ParamSfxDb, LinearToDb(sfxSetting));
+                mixer.SetFloat(ParamUiDb, LinearToDb(sfxSetting));
                 _bgmPlayer?.SetVolumeMultiplier(muted ? 0f : 0.42f);
             }
             else
@@ -435,8 +213,7 @@ namespace HappyShoot.View.Audio
                 return;
             }
 
-            bool highTension = _eventHighTension || _lowHpTension;
-            _bgmPlayer.SetTargetPitch(highTension ? 1.045f : 1.0f);
+            _bgmPlayer.SetTargetPitch(_tension.IsHighTension ? 1.045f : 1.0f);
         }
 
         private static bool IsUiSound(SoundEffectType type)
@@ -451,16 +228,10 @@ namespace HappyShoot.View.Audio
 
         public void PlaySfx(SoundEffectType type, float volume = 1.0f, float debounceSeconds = DefaultDebounceTime)
         {
-            if (Domain.Settings.GameSettings.IsMuted || Domain.Settings.GameSettings.SfxVolume <= 0.001f)
-            {
-                return;
-            }
+            if (Domain.Settings.GameSettings.IsMuted || Domain.Settings.GameSettings.SfxVolume <= 0.001f) return;
 
             float now = Time.unscaledTime;
-            if (_lastPlayTimes.TryGetValue(type, out float lastTime) && (now - lastTime < debounceSeconds))
-            {
-                return;
-            }
+            if (_lastPlayTimes.TryGetValue(type, out float lastTime) && (now - lastTime < debounceSeconds)) return;
             _lastPlayTimes[type] = now;
 
             AudioClip clip = null;
@@ -469,19 +240,17 @@ namespace HappyShoot.View.Audio
             float pitchMax = 1.06f;
             bool isUi = IsUiSound(type);
 
-            if (_catalog != null && _catalog.TryGetSfxEntry(type, out var entry))
+            var catalog = _resolver.Catalog;
+            if (catalog != null && catalog.TryGetSfxEntry(type, out var entry))
             {
-                clip = _catalog.PickSfxClip(entry);
+                clip = catalog.PickSfxClip(entry);
                 entryVol = entry.BaseVolume > 0f ? entry.BaseVolume : 1.0f;
                 pitchMin = entry.PitchMin;
                 pitchMax = entry.PitchMax;
                 isUi = entry.IsUi || isUi;
             }
 
-            if (clip == null)
-            {
-                _clipCache.TryGetValue(type, out clip);
-            }
+            if (clip == null) _resolver.TryGetCachedSfx(type, out clip);
             if (clip == null) return;
 
             AudioSource src;
@@ -498,13 +267,19 @@ namespace HappyShoot.View.Audio
 
             if (src == null) return;
 
-            float gainScale = _audioMixer != null ? 1.0f : Domain.Settings.GameSettings.SfxVolume;
+            float gainScale = _resolver.AudioMixer != null ? 1.0f : Domain.Settings.GameSettings.SfxVolume;
             src.clip = clip;
             src.volume = Mathf.Clamp01(volume * entryVol * gainScale);
 
-            if (!isUi && (type == SoundEffectType.MonsterHit || type == SoundEffectType.MonsterDeath || type == SoundEffectType.CritHit || type == SoundEffectType.ArrowHit || type == SoundEffectType.FireballHit || type == SoundEffectType.SlashAttack))
+            if (!isUi && IsCombatPitchVariedSfx(type))
             {
-                src.pitch = UnityEngine.Random.Range(pitchMin, pitchMax);
+                float basePitch = Domain.Combat.GameJuiceRuntime.ActiveConfig.EnablePitchVariation
+                    ? UnityEngine.Random.Range(pitchMin, pitchMax)
+                    : 1.0f;
+                float comboBonus = (type == SoundEffectType.MonsterHit || type == SoundEffectType.CritHit || type == SoundEffectType.MonsterDeath || type == SoundEffectType.ArrowHit || type == SoundEffectType.WindGlaiveHit)
+                    ? _tension.GetComboPitchBonus()
+                    : 0f;
+                src.pitch = Mathf.Clamp(basePitch + comboBonus, 0.85f, 1.30f);
             }
             else
             {
@@ -514,19 +289,34 @@ namespace HappyShoot.View.Audio
             src.Play();
         }
 
+        private static bool IsCombatPitchVariedSfx(SoundEffectType type)
+        {
+            return type == SoundEffectType.MonsterHit
+                || type == SoundEffectType.MonsterDeath
+                || type == SoundEffectType.CritHit
+                || type == SoundEffectType.ArrowHit
+                || type == SoundEffectType.WindGlaiveHit
+                || type == SoundEffectType.StellarRainHit
+                || type == SoundEffectType.FireballHit
+                || type == SoundEffectType.SlashAttack
+                || type == SoundEffectType.GroundStomp
+                || type == SoundEffectType.MagicExplosion
+                || type == SoundEffectType.SupernovaBlast
+                || type == SoundEffectType.ShieldBlock
+                || type == SoundEffectType.BowShoot
+                || type == SoundEffectType.Fireball;
+        }
+
         public void PlayBgm(BgmTrackType track = BgmTrackType.Act1Battle, float volume = 1.0f, float fadeDuration = 0.8f)
         {
             if (_bgmPlayer == null) return;
 
             _currentBgmTrack = track;
-            if (!_bgmCache.TryGetValue(track, out var clip) || clip == null)
-            {
-                clip = ResolveBgmClip(track);
-                if (clip != null) _bgmCache[track] = clip;
-            }
+            var clip = _resolver.GetOrResolveBgm(track);
 
             float trackBaseVol = volume;
-            if (_catalog != null && _catalog.TryGetBgmEntry(track, out var entry) && entry.BaseVolume > 0f)
+            var catalog = _resolver.Catalog;
+            if (catalog != null && catalog.TryGetBgmEntry(track, out var entry) && entry.BaseVolume > 0f)
             {
                 trackBaseVol *= entry.BaseVolume;
             }
@@ -537,10 +327,7 @@ namespace HappyShoot.View.Audio
             _bgmPlayer.CrossfadeTo(clip, trackBaseVol, fadeDuration);
         }
 
-        private void OnPlaySound(PlaySoundEvent evt)
-        {
-            PlaySfx(evt.SoundType, evt.Volume);
-        }
+        private void OnPlaySound(PlaySoundEvent evt) => PlaySfx(evt.SoundType, evt.Volume);
 
         private void OnPlayBgm(PlayBgmEvent evt)
         {
@@ -567,10 +354,7 @@ namespace HappyShoot.View.Audio
             }
         }
 
-        private void OnStopBgm(StopBgmEvent evt)
-        {
-            _bgmPlayer?.StopAll();
-        }
+        private void OnStopBgm(StopBgmEvent evt) => _bgmPlayer?.StopAll();
 
         private void OnGameStateChanged(GameStateChangedEvent evt)
         {
@@ -579,14 +363,14 @@ namespace HappyShoot.View.Audio
             if (evt.NewState == GameState.Paused)
             {
                 _bgmStateMultiplier = 0.45f;
-                _pausedSnapshot?.TransitionTo(0.20f);
+                _resolver.PausedSnapshot?.TransitionTo(0.20f);
                 RefreshBgmPitch();
                 ApplySettingsVolume();
             }
             else if (evt.NewState == GameState.Playing)
             {
                 _bgmStateMultiplier = 1.0f;
-                _normalSnapshot?.TransitionTo(0.20f);
+                _resolver.NormalSnapshot?.TransitionTo(0.20f);
                 if (_currentBgmTrack == BgmTrackType.TitleMenu && !_hasExplicitModeBgm)
                 {
                     PlayBgm(BgmTrackType.Act1Battle, 0.95f, 0.9f);
@@ -597,23 +381,16 @@ namespace HappyShoot.View.Audio
                     ApplySettingsVolume();
                 }
             }
-            else if (evt.NewState == GameState.Victory)
+            else if (evt.NewState == GameState.Victory || evt.NewState == GameState.GameOver)
             {
-                _eventHighTension = false;
-                _lowHpTension = false;
+                _tension.ResetAllTension();
                 _hasExplicitModeBgm = false;
-                _normalSnapshot?.TransitionTo(0.25f);
-                PlaySfx(SoundEffectType.Victory, 1.0f, 0.5f);
-                _bgmStateMultiplier = 0.40f;
-                RefreshBgmPitch();
-                ApplySettingsVolume();
-            }
-            else if (evt.NewState == GameState.GameOver)
-            {
-                _eventHighTension = false;
-                _lowHpTension = false;
-                _hasExplicitModeBgm = false;
-                _normalSnapshot?.TransitionTo(0.25f);
+                _resolver.NormalSnapshot?.TransitionTo(0.25f);
+                if (evt.NewState == GameState.Victory)
+                {
+                    PlaySfx(SoundEffectType.Victory, 1.0f, 0.5f);
+                    _bgmStateMultiplier = 0.40f;
+                }
                 RefreshBgmPitch();
                 ApplySettingsVolume();
             }
@@ -645,14 +422,7 @@ namespace HappyShoot.View.Audio
                 _eventBus.Unsubscribe<GameStateChangedEvent>(OnGameStateChanged);
             }
 
-            // Only destroy procedurally generated runtime AudioClips; NEVER destroy loaded asset AudioClips
-            foreach (var clip in _ownedProceduralClips)
-            {
-                if (clip != null) Destroy(clip);
-            }
-            _ownedProceduralClips.Clear();
-            _clipCache.Clear();
-            _bgmCache.Clear();
+            _resolver.DisposeProceduralClips();
         }
     }
 }

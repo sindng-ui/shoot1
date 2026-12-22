@@ -157,6 +157,7 @@ namespace HappyShoot.Domain.Entities
         {
             if (player == null) return;
 
+            int bowlingBudget = 8;
             for (int i = _activeMonsters.Count - 1; i >= 0; i--)
             {
                 var monster = _activeMonsters[i];
@@ -167,6 +168,10 @@ namespace HappyShoot.Domain.Entities
                 }
 
                 monster.UpdateAI(player, core, deltaTime);
+                if (bowlingBudget > 0 && monster.IsActive && !monster.IsDead)
+                {
+                    monster.TryResolveKnockbackBowling(_monsterGrid, ref bowlingBudget);
+                }
 
                 _monsterGrid.UpdatePosition(monster);
             }
@@ -177,6 +182,7 @@ namespace HappyShoot.Domain.Entities
         /// </summary>
         public void Update(Vector2D playerPosition, float deltaTime)
         {
+            int bowlingBudget = 8;
             for (int i = _activeMonsters.Count - 1; i >= 0; i--)
             {
                 var monster = _activeMonsters[i];
@@ -187,6 +193,10 @@ namespace HappyShoot.Domain.Entities
                 }
 
                 monster.UpdateAI(playerPosition, deltaTime);
+                if (bowlingBudget > 0 && monster.IsActive && !monster.IsDead)
+                {
+                    monster.TryResolveKnockbackBowling(_monsterGrid, ref bowlingBudget);
+                }
                 _monsterGrid.UpdatePosition(monster);
             }
         }

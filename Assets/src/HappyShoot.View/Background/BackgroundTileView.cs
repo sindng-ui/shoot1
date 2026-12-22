@@ -49,6 +49,11 @@ namespace HappyShoot.View.Background
             transform.position = new Vector3(position.x, position.y, 0f);
         }
 
+        public void SetBiomeTint(Color tint)
+        {
+            if (_spriteRenderer != null) _spriteRenderer.color = tint;
+        }
+
         public Vector3 GetWorldPosition()
         {
             return transform.position;
