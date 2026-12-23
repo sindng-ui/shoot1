@@ -109,6 +109,7 @@ namespace HappyShoot.View.Player
             _dashTimer = 0f;
             _ghostSpawnTimer = 0f;
             _dashStartPos = transform.position;
+            _playerView.RigView?.TriggerDashVisual(_dashDirection, Config != null ? Config.Duration : 0.20f);
             OnDashed?.Invoke();
 
             // Consume one charge
@@ -199,7 +200,13 @@ namespace HappyShoot.View.Player
             var trail = _ghostRing.Dequeue();
             _ghostRing.Enqueue(trail);
 
-            trail.Spawn(transform.position, sr.sprite, sr.flipX, sr.transform.lossyScale, sr.sortingOrder, 0.38f);
+            Sprite ghostSprite = _playerView.RigView != null
+                ? _playerView.RigView.GetCompositeGhostSprite()
+                : sr.sprite;
+            if (ghostSprite == null) ghostSprite = sr.sprite;
+            Color ghostTint = CharacterMotion.HeroClassDashChoreographer.GetDashGhostTint(_playerView.ClassType);
+            float bodyRotZ = _playerView.BodyVisualTransform != null ? _playerView.BodyVisualTransform.localEulerAngles.z : 0f;
+            trail.Spawn(transform.position, ghostSprite, sr.flipX, sr.transform.lossyScale, sr.sortingOrder, 0.38f, ghostTint, bodyRotZ);
         }
 
         private void OnDestroy()

@@ -17,7 +17,7 @@ namespace HappyShoot.View.UI
         {
             if (player != null)
             {
-                if (selectedSkillId != "exp_tuning" && selectedSkillId != "monster_tuning" && selectedSkillId != "crit_tuning" && selectedSkillId != "game_juice_tuning")
+                if (selectedSkillId != "exp_tuning" && selectedSkillId != "monster_tuning" && selectedSkillId != "crit_tuning" && selectedSkillId != "game_juice_tuning" && selectedSkillId != "motion_lab_tuning")
                 {
                     var activeSkill = player.GetSkill(selectedSkillId);
                     if (activeSkill != null && activeSkill.Level == 1)
@@ -75,6 +75,8 @@ namespace HappyShoot.View.UI
 
             if (config.GameJuice == null) config.GameJuice = new Domain.Combat.GameJuiceConfigData();
             Domain.Combat.GameJuiceRuntime.ActiveConfig = config.GameJuice;
+            if (config.CharacterMotion == null) config.CharacterMotion = new Domain.Combat.CharacterMotionConfigData();
+            Domain.Combat.CharacterMotionRuntime.ActiveConfig = config.CharacterMotion;
 
             return config;
         }

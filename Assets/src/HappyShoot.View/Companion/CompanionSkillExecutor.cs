@@ -25,7 +25,8 @@ namespace HappyShoot.View.Companion
             ProjectileManagerView projManager,
             EventBus eventBus,
             Action<float> onSlashTriggered,
-            Transform companionTransform = null)
+            Transform companionTransform = null,
+            Action<string, Vector2, int> onSkillVisualTriggered = null)
         {
             if (entity == null) return;
             var cfg = SkillConfigRepository.Instance.GetConfig();
@@ -41,34 +42,42 @@ namespace HappyShoot.View.Companion
                     break;
 
                 case "ground_stomp":
+                    onSkillVisualTriggered?.Invoke("ground_stomp", attackDir, 1);
                     CompanionCombatResolver.ResolveGroundStomp(entity, dir2D, cfg.GroundStomp.Damage, cfg.GroundStomp.Length * areaMult, cfg.GroundStomp.Radius, skillLevel, grid, eventBus);
                     break;
 
                 case "whirlwind":
+                    onSkillVisualTriggered?.Invoke("whirlwind", attackDir, 1);
                     CompanionCombatResolver.ResolveWhirlwind(entity, cfg.Whirlwind.Damage, cfg.Whirlwind.Radius * areaMult, grid, eventBus);
                     break;
 
                 case "bow":
+                    onSkillVisualTriggered?.Invoke("bow", attackDir, cfg.Bow.ArrowCount + (skillLevel - 1));
                     ExecuteBow(cfg.Bow.Damage, cfg.Bow.Speed, cfg.Bow.ArrowCount, cfg.Bow.SpreadAngle, skillLevel, entity, attackDir, projManager, eventBus);
                     break;
 
                 case "glaive":
+                    onSkillVisualTriggered?.Invoke("glaive", attackDir, 1);
                     ExecuteGlaive(cfg.Glaive.Damage, cfg.Glaive.Speed, cfg.Glaive.Distance, entity, attackDir, companionTransform, eventBus);
                     break;
 
                 case "arrow_rain":
+                    onSkillVisualTriggered?.Invoke("arrow_rain", attackDir, 1);
                     ExecuteArrowRain(cfg.ArrowRain.Damage, cfg.ArrowRain.Radius * areaMult, entity, attackDir, eventBus);
                     break;
 
                 case "fireball":
+                    onSkillVisualTriggered?.Invoke("fireball", attackDir, 1);
                     ExecuteWizardFireball(cfg.Fireball.Damage, cfg.Fireball.Radius * areaMult, cfg.Fireball.Speed, entity, attackDir, eventBus);
                     break;
 
                 case "blizzard":
+                    onSkillVisualTriggered?.Invoke("blizzard", attackDir, 1);
                     ExecuteWizardBlizzard(cfg.Blizzard.Damage, cfg.Blizzard.Radius * areaMult, cfg.Blizzard.Duration, cfg.Blizzard.TickInterval, cfg.Blizzard.SlowFactor, cfg.Blizzard.ChillDuration, cfg.Blizzard.EnableVortex, entity, attackDir, eventBus);
                     break;
 
                 case "chain_lightning":
+                    onSkillVisualTriggered?.Invoke("chain_lightning", attackDir, 1);
                     CompanionCombatResolver.ResolveWizardChainLightning(entity, cfg.ChainLightning.Damage, cfg.ChainLightning.ChainCount, cfg.ChainLightning.JumpRadius * areaMult, grid, eventBus);
                     break;
 
@@ -80,10 +89,12 @@ namespace HappyShoot.View.Companion
                     }
                     else if (entity.Type == CompanionType.Wizard)
                     {
+                        onSkillVisualTriggered?.Invoke("fireball", attackDir, 1);
                         ExecuteWizardFireball(35f, 1.6f * areaMult, 14f, entity, attackDir, eventBus);
                     }
                     else
                     {
+                        onSkillVisualTriggered?.Invoke("bow", attackDir, 1);
                         ExecuteBow(25f, 16f, 1, 0f, 1, entity, attackDir, projManager, eventBus);
                     }
                     break;

@@ -1,0 +1,68 @@
+================================================================================
+HappyShoot — Phase 7 Stage F & Full Phase 7 (v1.0.0) Final Verification Report
+================================================================================
+Date       : 2026-12-23
+Version    : HappyShoot v1.0.0 (Phase 7 Stage A~F Full Course Complete!)
+Scope      : Phase 7 Stage F — 몬스터·보스 호응 파츠 모션 & 「🎭 모션 놀이터 (Motion Lab)」
+Unity Ver  : 6000.7.1f1 (URP 17.7.0, Unlit / HDR OFF / Zero-Blur)
+
+--------------------------------------------------------------------------------
+1. Fast-Track Domain CI & Static Guardrails (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[PASS] Pure C# Domain NUnit Test Suite: Total 346 | Passed 346 | Failed 0 | Skipped 0
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 EditMode Test Runner (Full Domain + View Suite)
+--------------------------------------------------------------------------------
+UnityExitCode : 0
+Total         : 383
+Passed        : 383
+Failed        : 0
+Skipped       : 0
+Duration      : 0.592s
+
+All Phase 7 & Critical Regression Fixtures (100% Green):
+- HappyShoot.Domain.Tests.Phase7StageAMotionTests    :  9 /  9 PASS
+- HappyShoot.Domain.Tests.Phase7StageBRigTests       :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageCCharmTests     :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageDPartyTests     :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageEShaderTests    :  5 /  5 PASS
+- HappyShoot.Domain.Tests.Phase7StageFMotionLabTests :  5 /  5 PASS (NEW)
+- HappyShoot.View.Tests.Phase7StageBAssetsTests      :  4 /  4 PASS
+- HappyShoot.View.Tests.Phase7StageCViewTests        :  5 /  5 PASS
+- HappyShoot.View.Tests.Phase7StageDViewTests        :  5 /  5 PASS
+- HappyShoot.View.Tests.Phase7StageEViewTests        :  4 /  4 PASS
+- HappyShoot.View.Tests.Phase7StageFViewTests        :  4 /  4 PASS (NEW)
+- HappyShoot.View.Tests.WizardStaffPlacementTests    : 15 / 15 PASS (100% Intact)
+
+--------------------------------------------------------------------------------
+3. Stage F Created / Modified Files & Line-Count Audit (Cap: <= 500 lines)
+--------------------------------------------------------------------------------
+- Assets/src/HappyShoot.Domain/Common/AppVersion.cs                  :  25 lines (v1.0.0)
+- Assets/src/HappyShoot.Domain/Combat/CharacterMotionConfig.cs       : 134 lines
+- Assets/src/HappyShoot.Domain/Combat/MonsterStageFMotionMath.cs     : 174 lines (NEW)
+- Assets/src/HappyShoot.View/Monsters/MonsterMotionChoreographer.cs  : 332 lines (NEW)
+- Assets/src/HappyShoot.View/Monsters/MonsterView.cs                 : 334 lines
+- Assets/src/HappyShoot.View/UI/SkillTuningMotionLabConfigurator.cs  : 280 lines (NEW)
+- Assets/src/HappyShoot.View/UI/SkillTuningUiBuilder.cs              : 490 lines
+- Assets/src/HappyShoot.View/UI/SkillTuningUiView.cs                 : 483 lines (+0 lines!)
+- Assets/src/HappyShoot.View/UI/SkillTuningRowConfigurator.cs        : 473 lines
+- Assets/src/HappyShoot.View/UI/SkillTuningPersistenceHelper.cs      :  84 lines
+- Assets/tests/HappyShoot.Domain.Tests/Phase7StageFMotionLabTests.cs :  89 lines (NEW)
+- Assets/tests/HappyShoot.View.Tests/Phase7StageFViewTests.cs        : 167 lines (NEW)
+
+--------------------------------------------------------------------------------
+4. Performance & Regression Checklist (Full Phase 7 v1.0.0)
+--------------------------------------------------------------------------------
+[PASS] 0-GC Monster Parts Motion: Plain C# MonsterMotionChoreographer (no extra MonoBehaviour
+       per monster), lazy part reuse across pool Bind() cycles, static FilterMode.Point sprites.
+[PASS] 2.5D Monster Shadow Separation: Slimes & Winged enemies leave BlobShadow grounded while
+       hopping/flying, with height-based scale/alpha attenuation.
+[PASS] Zero-Blur Motion Lab: 3-hero switcher, 8-dir turntable, 0.1x~1.0x slow-mo, one-click
+       action/party/ceremony/expression/infusion/evolution showcase + 29 live controls with JSON save.
+[PASS] Strict File-Size Hygiene: SkillTuningUiView stayed at 483 lines (+0); all Assets/ C# <= 500.
+[PASS] Zero Regression: All 383 Domain + View tests pass (including 15/15 WizardStaffPlacementTests).
+================================================================================

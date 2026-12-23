@@ -19,10 +19,19 @@ namespace HappyShoot.View.Player
             _sr = GetComponent<SpriteRenderer>();
         }
 
-        public void Spawn(Vector3 worldPos, Sprite sprite, bool flipX, Vector3 scale, int sortingOrder, float duration = 0.38f)
+        public void Spawn(
+            Vector3 worldPos,
+            Sprite sprite,
+            bool flipX,
+            Vector3 scale,
+            int sortingOrder,
+            float duration = 0.38f,
+            Color? tintOverride = null,
+            float rotationZ = 0f)
         {
             transform.position = worldPos;
             transform.localScale = scale;
+            transform.localRotation = Quaternion.Euler(0f, 0f, rotationZ);
             _fadeDuration = Mathf.Max(0.05f, duration);
             _fadeTimer = 0f;
 
@@ -32,8 +41,8 @@ namespace HappyShoot.View.Player
             _sr.flipX = flipX;
             Utils.SortingLayerHelper.ApplyLayer(_sr, Utils.SortingLayerHelper.ActorsId, sortingOrder - 2);
 
-            // Vibrant Arcane cyan-violet luminous afterimage
-            _baseColor = new Color(0.55f, 0.85f, 1.0f, 0.80f);
+            // Class-specific or default vibrant Arcane cyan-violet luminous afterimage
+            _baseColor = tintOverride ?? new Color(0.55f, 0.85f, 1.0f, 0.80f);
             _sr.color = _baseColor;
 
             gameObject.SetActive(true);

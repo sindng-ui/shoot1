@@ -125,6 +125,11 @@ namespace HappyShoot.View.Bootstrap
             partySwitchCtrl.Initialize(playerView, companionManager, spawnerView, sys.ProjManagerView, sys.SoundView, hudView, eventBus);
             companionManager.OnCompanionsChanged += partySwitchCtrl.SyncUnlockFromCompanions;
 
+            new GameObject("PartyTagInChoreographer").AddComponent<CharacterMotion.PartyTagInChoreographer>()
+                .Initialize(playerView, companionManager, eventBus);
+            new GameObject("PartyTacticsAndCeremony").AddComponent<CharacterMotion.PartyTacticsAndCeremonyView>()
+                .Initialize(playerView, companionManager, eventBus);
+
             if (hudCanvas != null)
             {
                 new GameObject("CompanionTacticsButton").AddComponent<CompanionTacticsButtonView>()

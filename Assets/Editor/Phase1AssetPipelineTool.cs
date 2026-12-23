@@ -165,7 +165,12 @@ namespace HappyShoot.Editor
             EnsureFolder(AtlasFolder);
             var results = new Dictionary<string, SpriteAtlas>();
 
-            results["Characters"] = CreateAtlas("Atlas_Characters", new[] { "Assets/Resources/Characters" }, FilterMode.Point);
+            results["Characters"] = CreateAtlas("Atlas_Characters", new[]
+            {
+                "Assets/Resources/Characters",
+                "Assets/Art/Packs/DefaultFantasy/Heroes",
+                "Assets/Art/Packs/DefaultFantasy/Weapons"
+            }, FilterMode.Point);
             results["Monsters"] = CreateAtlas("Atlas_Monsters", new[] { "Assets/Resources/Monsters", "Assets/Art/Packs/DefaultFantasy/Monsters" }, FilterMode.Bilinear);
             results["SkillsVfx"] = CreateAtlas("Atlas_SkillsVfx", new[] { "Assets/Resources/skills", "Assets/Art/Packs/DefaultFantasy/Vfx" }, FilterMode.Bilinear);
             results["WorldDrops"] = CreateAtlas("Atlas_WorldDrops", new[] { "Assets/Resources/Resources", "Assets/Art/Packs/DefaultFantasy/World" }, FilterMode.Bilinear);
@@ -241,7 +246,12 @@ namespace HappyShoot.Editor
             catalog.SkillsVfxAtlas = atlases.TryGetValue("SkillsVfx", out var s) ? s : null;
             catalog.WorldDropsAtlas = atlases.TryGetValue("WorldDrops", out var w) ? w : null;
 
-            catalog.HeroSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/Characters" });
+            catalog.HeroSprites = CollectSpritesFromFolders(new[]
+            {
+                "Assets/Resources/Characters",
+                "Assets/Art/Packs/DefaultFantasy/Heroes",
+                "Assets/Art/Packs/DefaultFantasy/Weapons"
+            });
             catalog.MonsterSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/Monsters", "Assets/Art/Packs/DefaultFantasy/Monsters" });
             catalog.ResourceSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/Resources" });
             catalog.SkillSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/skills" });

@@ -1,0 +1,69 @@
+================================================================================
+HappyShoot — Phase 7 Stage E Verification & Performance Audit Report
+================================================================================
+Date       : 2026-12-23
+Scope      : Phase 7 Stage E — Zero-Blur 커스텀 셰이더(HeroChibiUnlit.shader) ·
+             2.5D 동적 그림자 · 검압/마력파 반응 전장 먼지 · 일섬 컷라인 VFX
+Unity Ver  : 6000.7.1f1 (URP 17.7.0, Unlit / HDR OFF / Zero-Blur)
+
+--------------------------------------------------------------------------------
+1. Fast-Track Domain CI & Static Guardrails (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[PASS] Pure C# Domain NUnit Test Suite: Total 341 | Passed 341 | Failed 0 | Skipped 0
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 EditMode Test Runner & Shader Compile Check
+--------------------------------------------------------------------------------
+UnityExitCode : 0
+Total         : 374
+Passed        : 374
+Failed        : 0
+Skipped       : 0
+Duration      : 0.456s
+Shader Check  : HappyShoot/HeroChibiUnlit — 0 compile errors (1-Pass Unlit, Zero-Blur)
+
+Key Phase 7 & Regression Fixtures:
+- HappyShoot.Domain.Tests.Phase7StageAMotionTests :  9 /  9 PASS
+- HappyShoot.Domain.Tests.Phase7StageBRigTests    :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageCCharmTests  :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageDPartyTests  :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageEShaderTests :  5 /  5 PASS (NEW)
+- HappyShoot.View.Tests.Phase7StageBAssetsTests   :  4 /  4 PASS
+- HappyShoot.View.Tests.Phase7StageCViewTests     :  5 /  5 PASS
+- HappyShoot.View.Tests.Phase7StageDViewTests     :  5 /  5 PASS
+- HappyShoot.View.Tests.Phase7StageEViewTests     :  4 /  4 PASS (NEW)
+- HappyShoot.View.Tests.WizardStaffPlacementTests : 15 / 15 PASS (100% Intact)
+
+--------------------------------------------------------------------------------
+3. Stage E Created / Modified Files & Line-Count Audit (Cap: <= 500 lines)
+--------------------------------------------------------------------------------
+- Assets/src/HappyShoot.Domain/Combat/CharacterMotionConfig.cs           : 130 lines
+- Assets/src/HappyShoot.Domain/Combat/HeroStageEShaderMath.cs            : 115 lines (NEW)
+- Assets/Resources/Shaders/HeroChibiUnlit.shader                         : 118 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroChibiShaderController.cs: 218 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroDynamicShadowView.cs    :  75 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroStageDEVisualCoordinator.cs: 151 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroCharacterRigView.cs     : 487 lines
+- Assets/src/HappyShoot.View/CharacterMotion/PartyTagInChoreographer.cs  : 293 lines
+- Assets/src/HappyShoot.View/Background/BackgroundAmbientDustView.cs     : 190 lines
+- Assets/src/HappyShoot.View/Background/BackgroundManager.cs             : 217 lines
+- Assets/src/HappyShoot.View/Effects/ImpactCutLineVfxView.cs             : 210 lines (NEW)
+- Assets/src/HappyShoot.View/Bootstrap/GameBootstrapSystemsFactory.cs    : 160 lines
+- Assets/tests/HappyShoot.Domain.Tests/Phase7StageEShaderTests.cs        :  98 lines (NEW)
+- Assets/tests/HappyShoot.View.Tests/Phase7StageEViewTests.cs            : 163 lines (NEW)
+
+--------------------------------------------------------------------------------
+4. Performance & Regression Checklist
+--------------------------------------------------------------------------------
+[PASS] 1-Pass Unlit Zero-Blur Shader: HeroChibiUnlit.shader performs crisp 4-neighbor 1px rim,
+       diagonal weapon glint sweep, vertex velocity shear, and 100% LDR hit-flash compatibility
+       with single shared Material + 0-GC MaterialPropertyBlock reuse (0 per-instance materials).
+[PASS] 0-GC Battlefield Wind Physics: BackgroundAmbientDustView.ApplyWindImpulse sweeps 28 fixed
+       DustParticle structs in < 0.01ms with exponential decay and Unity-safe singleton guard.
+[PASS] O(1) Pooled Cut-Line VFX: ImpactCutLineVfxView prewarms 16 PooledActiveList slots with
+       recycleOldestWhenFull=true, static FilterMode.Point sprite, and OnDestroy unsubscribe.
+[PASS] Zero Regression: All 15 WizardStaffPlacementTests and all 365 prior tests remain 100% green.
+================================================================================

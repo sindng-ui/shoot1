@@ -23,6 +23,7 @@ namespace HappyShoot.View.Background
         private Vector2 _autoScrollVelocity;
 
         public static BackgroundManager Instance { get; private set; }
+        public GameAct CurrentAct { get; private set; } = GameAct.Act1;
 
         public void SetAutoScrollVelocity(Vector2 worldUnitsPerSec)
         {
@@ -30,11 +31,17 @@ namespace HappyShoot.View.Background
             _ambientDustView?.SetScrollVelocity(worldUnitsPerSec * 1.35f);
         }
 
+        public void ApplyWindImpulse(Vector2 origin, Vector2 dir, float radius, float force)
+        {
+            _ambientDustView?.ApplyWindImpulse(origin, dir, radius, force);
+        }
+
         /// <summary>
         /// Zero-GC biome tint switch across Acts 1~4 (applied once per mode change).
         /// </summary>
         public void SetBiomeTheme(GameAct act)
         {
+            CurrentAct = act;
             Color tileTint = act switch
             {
                 GameAct.Act2 => new Color(0.84f, 0.98f, 0.92f, 1.0f),

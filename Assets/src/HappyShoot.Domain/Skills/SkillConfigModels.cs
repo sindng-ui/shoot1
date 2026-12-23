@@ -83,6 +83,9 @@ namespace HappyShoot.Domain.Skills
 
         // 15. Game Juice (Hit Feel) Master Tuning
         public Combat.GameJuiceConfigData GameJuice = new Combat.GameJuiceConfigData();
+
+        // 16. Phase 7 Character Motion & Animation Tuning
+        public Combat.CharacterMotionConfigData CharacterMotion = new Combat.CharacterMotionConfigData();
     }
 
     [Serializable]

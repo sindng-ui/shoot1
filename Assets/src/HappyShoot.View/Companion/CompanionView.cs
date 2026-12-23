@@ -4,6 +4,7 @@ using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.View.CharacterMotion;
 using HappyShoot.View.Config;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Projectiles;
@@ -13,23 +14,22 @@ namespace HappyShoot.View.Companion
 {
     /// <summary>
     /// Presentation View for an AI companion (Warrior, Ranger, or Wizard).
-    /// Delegates O(k) SpatialGrid2D targeting and skill combat to Domain CompanionCombatResolver,
-    /// and bobbing/weapon animation to CompanionVisualAnimator.
+    /// Delegates O(k) SpatialGrid2D targeting/combat to CompanionCombatResolver
+    /// and shares full 4-beat cute chibi motion choreography via HeroCharacterRigView.
     /// </summary>
     public class CompanionView : MonoBehaviour
     {
         public CompanionEntity Entity { get; private set; }
         public bool IsSideScrollMode { get; set; }
         public bool IsMountedOnCarriage { get; set; }
+        public HeroCharacterRigView RigView => _rigView;
 
         private Player.PlayerView _playerView;
         private MonsterSpawnerView _spawnerView;
         private ProjectileManagerView _projManager;
         private EventBus _eventBus;
 
-        private SpriteRenderer _bodySr;
-        private CompanionSlashEffect _slashEffect;
-        private CompanionVisualAnimator _animator;
+        private HeroCharacterRigView _rigView;
         private CompanionSpeechBubbleView _speechBubble;
 
         private Vector2 _formationOffset;
@@ -61,17 +61,29 @@ namespace HappyShoot.View.Companion
             };
 
             _eventBus?.Subscribe<CompanionRoleAbilityTriggeredEvent>(OnRoleAbilityTriggered);
+            _eventBus?.Subscribe<PlayerLevelUpEvent>(OnPlayerLevelUp);
+            _eventBus?.Subscribe<GameStateChangedEvent>(OnGameStateChanged);
             BuildVisuals();
         }
 
         private void OnDestroy()
         {
             _eventBus?.Unsubscribe<CompanionRoleAbilityTriggeredEvent>(OnRoleAbilityTriggered);
+            _eventBus?.Unsubscribe<PlayerLevelUpEvent>(OnPlayerLevelUp);
+            _eventBus?.Unsubscribe<GameStateChangedEvent>(OnGameStateChanged);
+        }
+
+        private void OnPlayerLevelUp(PlayerLevelUpEvent evt) => _rigView?.TriggerHappyExpression(1.5f);
+
+        private void OnGameStateChanged(GameStateChangedEvent evt)
+        {
+            if (evt.NewState == GameState.Victory) _rigView?.TriggerHappyExpression(4.0f);
         }
 
         private void OnRoleAbilityTriggered(CompanionRoleAbilityTriggeredEvent evt)
         {
             if (Entity == null || evt.CompanionType != Entity.Type || _speechBubble == null) return;
+            _rigView?.TriggerHappyExpression(1.1f);
             (string msg, Color col) = evt.Role switch
             {
                 CompanionRole.Tank => ("이쪽을 봐라! 도발!", new Color(1.0f, 0.72f, 0.25f)),
@@ -94,51 +106,18 @@ namespace HappyShoot.View.Companion
         {
             var charClass = GetCompanionClassType();
 
-            var bodyVisualGo = new GameObject("BodyVisual");
-            bodyVisualGo.transform.SetParent(transform, false);
-            bodyVisualGo.transform.localScale = Vector3.one * 1.5f;
-            _bodySr = bodyVisualGo.AddComponent<SpriteRenderer>();
-            _bodySr.sprite = HeroSpriteHelper.GetHeroSprite(charClass, HeroSpriteHelper.ViewDirection.Front, 32);
-            SortingLayerHelper.ApplyActorYSort(_bodySr, transform.position.y, 0);
-
-            var shadowGo = new GameObject("BlobShadow");
-            shadowGo.transform.SetParent(transform, false);
-            shadowGo.transform.localPosition = new Vector3(0f, -0.36f, 0f);
-            shadowGo.transform.localScale = new Vector3(1.6f, 0.8f, 1f);
-            var shadowSr = shadowGo.AddComponent<SpriteRenderer>();
-            shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
-            SortingLayerHelper.ApplyLayer(shadowSr, SortingLayerHelper.GroundDecalId, 0);
-
-            var weaponPivotGo = new GameObject("WeaponPivot");
-            weaponPivotGo.transform.SetParent(transform, false);
-            weaponPivotGo.transform.localPosition = new Vector3(0.25f, -0.05f, 0f);
-
-            var weaponGo = new GameObject("WeaponSprite");
-            weaponGo.transform.SetParent(weaponPivotGo.transform, false);
-            weaponGo.transform.localPosition = Vector3.zero;
-            weaponGo.transform.localScale = Vector3.one * 1.3f;
-            var weaponSr = weaponGo.AddComponent<SpriteRenderer>();
-            weaponSr.sprite = HeroSpriteHelper.GetWeaponSprite(charClass, 32);
-            SortingLayerHelper.ApplyActorYSort(weaponSr, transform.position.y, 1);
-
-            if (Entity.Type == CompanionType.Warrior)
-            {
-                _slashEffect = gameObject.AddComponent<CompanionSlashEffect>();
-                _slashEffect.Initialize(weaponPivotGo, weaponSr, _bodySr);
-            }
+            _rigView = gameObject.AddComponent<HeroCharacterRigView>();
+            _rigView.Initialize(charClass, isPlayer: false);
 
             var bubbleGo = new GameObject("SpeechBubble");
             _speechBubble = bubbleGo.AddComponent<CompanionSpeechBubbleView>();
             _speechBubble.Initialize(transform);
 
-            _animator = new CompanionVisualAnimator(
-                transform, bodyVisualGo, _bodySr, shadowGo, weaponPivotGo, weaponSr, _slashEffect, Entity.Type, charClass);
-
             _lastPos = transform.position;
             RefreshCharacterScaleFromConfig();
         }
 
-        public void ApplyCharacterScale(float scaleMultiplier) => _animator?.SetScale(scaleMultiplier);
+        public void ApplyCharacterScale(float scaleMultiplier) => _rigView?.ApplyCharacterScale(scaleMultiplier);
 
         public void RefreshCharacterScaleFromConfig()
         {
@@ -179,9 +158,9 @@ namespace HappyShoot.View.Companion
                 CompanionRoleResolver.TickRoleAbility(Entity, _playerView.Entity, _spawnerView.MonsterGrid, _eventBus);
             }
             UpdateCombat(compCfg, cfg);
+            _rigView?.SetWeaponVisualState(HeroWeaponTierResolver.ResolveForCompanion(Entity));
+            _rigView?.SetEvolutionSnapshot(HeroStageDResolver.ResolveEvolutionForCompanion(Entity));
             UpdatePositionAndAnimation(dt, compCfg);
-            SortingLayerHelper.ApplyActorYSort(_bodySr, transform.position.y, 0);
-            _slashEffect?.UpdateSlash(dt);
         }
 
         private void TriggerTacticsSpeech(CompanionTacticsMode mode)
@@ -290,7 +269,43 @@ namespace HappyShoot.View.Companion
 
             Vector3 deltaMove = transform.position - _lastPos;
             _lastPos = transform.position;
-            _animator?.UpdateTopDownAnimation(dt, deltaMove, _currentTarget);
+
+            ResolveCompanionFacing(deltaMove, out var viewDir, out bool faceLeft);
+            if (_rigView != null)
+            {
+                Vector2 lookDir = (_currentTarget != null && !_currentTarget.IsDead)
+                    ? new Vector2(_currentTarget.Position.X - transform.position.x, _currentTarget.Position.Y - transform.position.y)
+                    : new Vector2(deltaMove.x, deltaMove.y);
+                if (lookDir.sqrMagnitude > 0.001f) _rigView.SetAimDirection(lookDir);
+                _rigView.UpdateTopDown(dt, deltaMove, viewDir, faceLeft, transform.position.y);
+            }
+        }
+
+        private void ResolveCompanionFacing(Vector3 deltaMove, out HeroSpriteHelper.ViewDirection viewDir, out bool faceLeft)
+        {
+            Vector2 dir;
+            if (deltaMove.sqrMagnitude > 0.0001f)
+            {
+                dir = new Vector2(deltaMove.x, deltaMove.y);
+                faceLeft = deltaMove.x < -0.01f;
+            }
+            else if (_currentTarget != null && !_currentTarget.IsDead)
+            {
+                dir = new Vector2(_currentTarget.Position.X - transform.position.x, _currentTarget.Position.Y - transform.position.y);
+                faceLeft = _currentTarget.Position.X < transform.position.x;
+            }
+            else
+            {
+                dir = Vector2.down;
+                faceLeft = false;
+            }
+
+            float angleDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            if (angleDeg >= -112.5f && angleDeg <= -67.5f) viewDir = HeroSpriteHelper.ViewDirection.Front;
+            else if ((angleDeg > -157.5f && angleDeg < -112.5f) || (angleDeg > -67.5f && angleDeg < -22.5f)) viewDir = HeroSpriteHelper.ViewDirection.FrontDiagonal;
+            else if (angleDeg >= 67.5f && angleDeg <= 112.5f) viewDir = HeroSpriteHelper.ViewDirection.Back;
+            else if ((angleDeg > 22.5f && angleDeg < 67.5f) || (angleDeg > 112.5f && angleDeg < 157.5f)) viewDir = HeroSpriteHelper.ViewDirection.BackDiagonal;
+            else viewDir = HeroSpriteHelper.ViewDirection.Side;
         }
 
         private void UpdateSideScrollMovement(float dt, Vector3 playerPos)
@@ -326,15 +341,15 @@ namespace HappyShoot.View.Companion
                 ? SideScroll.SideScrollPlatformManager.Instance.GetHighestSurfaceYAt(moveX)
                 : -1.8f;
 
-            float sideHop = _animator != null ? _animator.AdvanceSideScrollBob(isWalking, dt) : 0f;
+            float sideHop = _rigView != null ? _rigView.AdvanceSideScrollBob(isWalking, dt) : 0f;
             float currentBaseY = Mathf.MoveTowards(transform.position.y - sideHop, targetGroundY, 12.0f * dt);
 
             float prevX = transform.position.x;
             transform.position = new Vector3(moveX, currentBaseY + sideHop, 0f);
             Entity.Position = new Vector2D(moveX, currentBaseY);
 
-            if (_bodySr != null && Mathf.Abs(moveX - prevX) > 0.001f)
-                _bodySr.flipX = moveX < prevX;
+            if (_rigView != null && _rigView.BodyRenderer != null && Mathf.Abs(moveX - prevX) > 0.001f)
+                _rigView.BodyRenderer.flipX = moveX < prevX;
         }
 
         private void UpdateCombat(CompanionTuningConfig compCfg, SkillConfigData cfg)
@@ -359,10 +374,20 @@ namespace HappyShoot.View.Companion
                 _currentTarget.Position.X - Entity.Position.X,
                 _currentTarget.Position.Y - Entity.Position.Y).normalized;
 
+            var motionCfg = CharacterMotionRuntime.ActiveConfig;
+            float leadSeconds = motionCfg.GetClampedLeadSeconds();
+
             for (int i = 0; i < Entity.Skills.Count; i++)
             {
                 var skillInstance = Entity.Skills[i];
-                if (!skillInstance.IsReady) continue;
+                if (!skillInstance.IsReady)
+                {
+                    if (motionCfg.EnablePreAnticipation && motionCfg.EnableCompanionFullMotion && skillInstance.TryConsumeAnticipation(leadSeconds))
+                    {
+                        _rigView?.TriggerAnticipation(skillInstance.SkillId, attackDir, leadSeconds);
+                    }
+                    continue;
+                }
 
                 float baseCd = GetSkillBaseCooldown(skillInstance.SkillId, cfg);
                 skillInstance.Trigger(Entity.CalculateEffectiveCooldown(baseCd));
@@ -375,8 +400,9 @@ namespace HappyShoot.View.Companion
                     _spawnerView,
                     _projManager,
                     _eventBus,
-                    onSlashTriggered: angle => _slashEffect?.TriggerSlash(angle),
-                    companionTransform: transform);
+                    onSlashTriggered: angle => _rigView?.TriggerWarriorSlash(angle, cfg.Slash.ArcAngle, cfg.Slash.Radius * Entity.GetEffectiveAreaMultiplier(), isBloodEater: false),
+                    companionTransform: transform,
+                    onSkillVisualTriggered: (sid, dir, count) => _rigView?.TriggerSkillVisual(sid, dir, cfg.Slash.Radius * Entity.GetEffectiveAreaMultiplier(), cfg.Slash.ArcAngle, count, isEvolved: false));
                 break;
             }
         }

@@ -108,7 +108,8 @@ namespace HappyShoot.View.UI
             ("monster_tuning", "👾 몬스터 스탯 튜닝", "system", false),
             ("companion_tuning", "👥 AI 동료 튜닝", "system", true),
             ("ui_scale_tuning", "🖥️ UI/폰트 상세 크기", "system", false),
-            ("game_juice_tuning", "💥 타격감 놀이터", "system", true)
+            ("game_juice_tuning", "💥 타격감 놀이터", "system", true),
+            ("motion_lab_tuning", "🎭 모션 놀이터", "system", true)
         };
 
         public static (string catId, string catName)[] Categories = new (string, string)[]

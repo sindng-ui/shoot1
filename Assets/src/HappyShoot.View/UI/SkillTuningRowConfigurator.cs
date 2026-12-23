@@ -69,6 +69,12 @@ namespace HappyShoot.View.UI
                 SkillTuningWizardStaffConfigurator.ConfigureRows(config, container, pView, onRowCreated);
                 return;
             }
+            if (skillId == "motion_lab_tuning")
+            {
+                var pView = UnityEngine.Object.FindFirstObjectByType<Player.PlayerView>();
+                SkillTuningMotionLabConfigurator.ConfigureRows(config, container, pView, onRowCreated);
+                return;
+            }
 
             if (skillId == "crit_tuning")
             {

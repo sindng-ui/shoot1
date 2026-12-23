@@ -115,16 +115,21 @@ namespace HappyShoot.View.Bootstrap
             {
                 if (initialCfg.GameJuice == null) initialCfg.GameJuice = new Domain.Combat.GameJuiceConfigData();
                 Domain.Combat.GameJuiceRuntime.ActiveConfig = initialCfg.GameJuice;
+
+                if (initialCfg.CharacterMotion == null) initialCfg.CharacterMotion = new Domain.Combat.CharacterMotionConfigData();
+                Domain.Combat.CharacterMotionRuntime.ActiveConfig = initialCfg.CharacterMotion;
             }
 
             new GameObject("DamageTextManager").AddComponent<DamageTextManagerView>().Initialize(playerView.EventBus);
             new GameObject("SlashHitVfxManager").AddComponent<SlashHitVfxManagerView>().Initialize(playerView.EventBus);
             new GameObject("CriticalHitVfxManager").AddComponent<CriticalHitVfxManagerView>().Initialize(playerView.EventBus);
+            new GameObject("ImpactCutLineVfxManager").AddComponent<ImpactCutLineVfxView>().Initialize(playerView.EventBus);
             new GameObject("HitImpactParticleManager").AddComponent<HitImpactParticleManagerView>().Initialize(playerView.EventBus);
             new GameObject("CorpseLaunchAndDecalManager").AddComponent<CorpseLaunchAndDecalView>().Initialize(playerView.EventBus);
             new GameObject("MuzzleAndTracerVfxManager").AddComponent<MuzzleAndTracerVfxView>().Initialize(playerView.EventBus);
             new GameObject("ShockwaveDistortionManager").AddComponent<ShockwaveDistortionManagerView>().Initialize(playerView.EventBus, mainCam);
             new GameObject("AttackTelegraphManager").AddComponent<AttackTelegraphManagerView>().Initialize(playerView.EventBus);
+            new GameObject("FootstepDustPool").AddComponent<FootstepDustPoolView>().Initialize();
 
             var soundView = new GameObject("SoundManager").AddComponent<SoundManagerView>();
             soundView.Initialize(playerView.EventBus);

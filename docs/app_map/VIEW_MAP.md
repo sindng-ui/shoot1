@@ -33,7 +33,18 @@
 ### 2. Player, Companions & Control
 | 카테고리 | 파일명 | 주요 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Player** | `PlayerView.cs` + `PlayerWeaponAnimator.cs` | `PlayerView`, `PlayerWeaponAnimator` | 플레이어 외형 3단 분기 (**🌟 Phase 4 500줄 이하 분할: 본체/바인딩 vs 무기/손/대검 스윙 애니메이션 `PlayerWeaponAnimator`**), Phase 2 `BindPartyEntity(PlayerEntity)` 실시간 리더 스위칭 바인딩, 스마트 하이브리드 시선 질주/조준, 스케일 비례 무기/손 동기화, 레이어링 및 피격 위임 분리 |
+| **Player** | `PlayerView.cs` | `PlayerView` | 플레이어 외형·바인딩·이벤트 허브 (**🌟 Phase 7 Stage A~C: `HeroCharacterRigView` 통합 리그 위임 + 선행예고·전 스킬 구독 + 피격 `X X`/레벨업·진화·승리 `^ ^` 표정·체력비율·조준 시선 연동**), Phase 2 `BindPartyEntity(PlayerEntity)` 실시간 리더 스위칭 바인딩 |
+| **Motion Core (Phase 7 Stage A~E)** | `CharacterMotion/HeroCharacterRigView.cs` + `CharacterMotionPose.cs` + `HeroStageCCharmBundle.cs` + `HeroStageDEVisualCoordinator.cs` | `HeroCharacterRigView`, `HeroStageCCharmBundle`, `HeroStageDEVisualCoordinator` | 🌟 **Phase 7 Stage A~E 플레이어·AI 동료 공용 통합 리그(487줄)**: `HeroDualHandRigController` + `HeroStageCCharmBundle` + `HeroStageDEVisualCoordinator` 통합 + 스킬 시전 시 전장 부유 먼지 검압 충격파(`ApplyWindImpulse`) 연동 |
+| | `Resources/Shaders/HeroChibiUnlit.shader` + `CharacterMotion/HeroChibiShaderController.cs` + `HeroDynamicShadowView.cs` | `HappyShoot/HeroChibiUnlit`, `HeroChibiShaderController`, `HeroDynamicShadowView` | 🌟 **Phase 7 Stage E Zero-Blur 1-Pass 커스텀 셰이더 & 2.5D 동적 그림자**: 단일 공유 머티리얼 + 0-GC `MaterialPropertyBlock`으로 1px 동적 림 하이라이트·무기 대각선 금속/보석 광택 스윕·속도 방향 정점 전단 스트레치 + 기존 LDR 히트플래시 100% 호환 + 도약/부유/블링크 연동 2.5D 그림자 축소·연화 |
+| | `CharacterMotion/PartyTagInChoreographer.cs` + `PartyTacticsAndCeremonyView.cs` + `HeroStageDActionAnimator.cs` | `PartyTagInChoreographer`, `PartyTacticsAndCeremonyView`, `HeroStageDActionAnimator` | 🌟 **Phase 7 Stage D 3인 원정대 파티 안무 & 합동 세리머니**: 리더 교대 시 시그니처 강림(전사 유성 내려찍기/마법사 포탈 강림/궁수 360° 회전 착지) + 기존 리더 백스텝 + 3초 시너지 공명선(Tether 2줄) & 클래스 문양 링 + `[T]` 전술 돌격/수호 포즈 + 보스/승리 3영웅 합동 세리머니(`unscaledDeltaTime` 승리 환호 지원) |
+| | `CharacterMotion/HeroVisualEvolutionController.cs` + `ElementalWeaponInfusionView.cs` | `HeroVisualEvolutionController`, `ElementalWeaponInfusionView` | 🌟 **Phase 7 Stage D 인런 시각적 성장 & 원소 무기 전이 (0-GC, Zero-Blur)**: 무기 티어(Tier2/3) 발밑 진화 오라 링 + 공전 미니 픽셀 룬(0~3개) + 마법 대장간 장착 룬 광택(`WeaponRuneGlint`) + 원소 반응/태그-인 시너지 시 무기 원소 입자 공전 & 전사 검기 리본/궁수 화살촉 속성 전이 |
+| | `CharacterMotion/HeroSecondaryPhysics.cs` + `HeroEyeExpressionView.cs` | `HeroSecondaryPhysics`, `SecondaryPhysicsPose`, `HeroEyeExpressionView` | 🌟 **Phase 7 Stage C 0-GC 2차 물리 & 살아있는 눈 표정**: 2중 4노드 Verlet 체인(망토 급정지 출렁임·달리기 펄럭임·모자 끝/깃털 흔들림) + 클래스별 음영 소켓 매칭 `FilterMode.Point` 독립 발광 눈(`2.5~5.0s` 자동 깜빡임, `±1.5px` 시선 추적, 5종 귀염 표정 `Normal`/`AttackFocus`/`Hurt`/`LowHp`+땀방울/`Happy`+별, `Back`/`BackDiagonal` 자동 숨김) |
+| | `CharacterMotion/HeroClassDashChoreographer.cs` + `HeroIdleCharmController.cs` | `HeroClassDashChoreographer`, `HeroIdleCharmController`, `IdleCharmOutput` | 🌟 **Phase 7 Stage C 3색 대시 & 4초 대기 이스터에그**: 전사 강철 어깨 돌진+화염 스파크 / 마법사 아케인 블링크(보라 마법진 링 + 페이드 + **`0.055s` 늦은 모자 낙하!**) / 궁수 `360°` 바람 구르기+에메랄드 잔상 (`PlayerDashController`/`PlayerDashGhostTrail` 연동) + 4초 대기 시 대검 어깨 걸치기 / 지팡이 보석 저글링 / 활 돌리기 |
+| | `CharacterMotion/HeroPartSpriteCatalog.cs` + `HeroDualHandRigController.cs` | `HeroPartSpriteCatalog`, `HeroDualHandRigController` | 🌟 **Phase 7 Stage B~C 단일 아틀라스 파츠 카탈로그 & 양손 IK/독립 보행 컨트롤러**: `Atlas_Characters`(76종) O(1) 조회 + 3영웅 5방향 머리/몸통 30종·발/손/망토 12종·무기 19종 바인딩, 상하체 독립 2발 교대 보행, 양손 무기 파지 IK, **Verlet 망토/모자 및 블링크 모자 낙하 오프셋 연동**, 통합 히트플래시/틴트 |
+| | `CharacterMotion/HeroLocomotionAndFlipAnimator.cs` | `HeroLocomotionAndFlipAnimator` | 🌟 **귀염 톤 보행 & 2.5D 종이인형 플립**: 전사 힘찬 통통/마법사 둥실 호버링/궁수 경쾌 스텝, 정지 착지 스쿼시, `0.065s` 2.5D 페이퍼 플립 턴어라운드(샌드박스 8방향 프리뷰 시 즉시 스냅) |
+| | `CharacterMotion/WarriorCombatChoreographer.cs` + `ProceduralSlashRibbonMesh.cs` | `WarriorCombatChoreographer`, `ProceduralSlashRibbonMesh` | 🌟 **전사 4박자 호쾌 안무 & 0-GC 실시간 검기 리본**: 대검 3단 콤보(좌→우 횡베기 + `0.45s` 잔심 ➔ 우→좌 역베기 ➔ 도약 내려찍기/블러드이터) + 부드러운 휴식 복귀, `지면강타`/`어스셰이커` 도약 내리꽂기·진동, `휠윈드` 본체 8방향 고속 스핀, 고정 배열(`Vector3[44]`/`int[120]`) Zero-Blur 커브드 검기 메쉬 리본 |
+| | `CharacterMotion/WizardCombatChoreographer.cs` | `WizardCombatChoreographer` | 🌟 **마법사 4색 시그니처 영창 & 살아있는 지팡이 보석 오라**: `화염구` 찌르기+모자 반동 / `블리자드·서리폭발·대빙하기` 하늘 번쩍 들기→땅에 쿵 찍기 / `연쇄번개` 피뢰침 치켜들기 / `메테오` 공중 부유+지팡이 회전 (`WizardWeaponPlacementHelper.CalculatePlacement` 무변경 가산 합성으로 View 테스트 15개 100% 보존) |
+| | `CharacterMotion/RangerCombatChoreographer.cs` | `RangerCombatChoreographer` | 🌟 **궁수 360° 활 조준·시위 당김(Twang)·아크로바틱 스킬**: 선행 예비동작 중 활대 휨·2세그먼트 시위 당김·멀티샷 부채꼴 장전 → 발사 시위 고주파 진동, `화살비` 75° 상향 곡사, `윈드 글레이브` 360° 회전 투척 & 귀환 캐치 반동 |
 | | `PartySwitchController.cs` | `PartySwitchController` | 🌟 **Phase 2~4 3영웅 리더 스위칭 입력 컨트롤러**: New Input System `1`/`2`/`3`/`Tab` + 게임패드 `LB`/`RB` 전환, `GameSessionEntity.AllowPartySwitching` 연동 자동 입력 가드 |
 | | `PartyHudView.cs` | `PartyHudView` | 🌟 **Phase 2~4 3영웅 파티 초상화 HUD (0-GC `UiZeroGcFormatHelper` / `TMP_Text.SetText`, 96×74 터치 타겟, SafeArea, No-Blur)**: 클릭·터치로 즉시 리더 교대, HP/교대 쿨다운/부활 카운트다운 표시, 태그-인 시그니처 스킬 & 3초 시너지 버프 배너 출력 |
 | | `PlayerHitFeedbackView.cs` | `PlayerHitFeedbackView` | 💥 피격 피드백(Juice): 화이트$\rightarrow$크림슨 레드 2단계 플래시, 스쿼시&바운스, 펀치 쉐이크, **Phase 4 O(1) `PooledActiveList<T>`** 2.5D 도트 피격 스파크 |
@@ -41,12 +52,11 @@
 | | `PlayerHealthBarView.cs` | `PlayerHealthBarView` | 머리 위 오버헤드 미니 체력바 (SpriteRenderer 0-할당, **Phase 4 `OnDestroy` 이벤트 구독 완전 해제**) |
 | | `PlayerInputHandler.cs` | `PlayerInputHandler` | New Input System 기반 WASD/터치 이동 입력 수신 및 도메인 전달, 일시정지(`Time.timeScale=0`) 시 인게임 입력 완전 차단 및 Unpause/팝업 닫힘 시 Spacebar 대시·점프 오발동 방지 액션 억제 시스템(`SuppressActionInputs`) 내장 |
 | | `WizardWeaponPlacementHelper.cs` | `WizardWeaponPlacementHelper` | 🧙‍♂️ 마법사 소매/장갑 기준 정밀 손 좌표(±0.28m, -0.16m), 캐릭터 스케일 배율 연동 손-지팡이 1:1 결합 스냅, 캐스팅 펄스 리프트, flipX 및 소팅오더(등 뒤 15 / 앞손 17) 완전 제어 |
-| **Companions**| `CompanionView.cs` + `CompanionVisualAnimator.cs` | `CompanionView`, `CompanionVisualAnimator` | AI 동료 시각화 및 전투 AI (**🌟 Phase 4 500줄 이하 분할 + `CompanionCombatResolver` 도메인 위임**): 캐릭터 스케일 비례 손/무기 동기화, 다중 스킬 순차 발동, 6m 정속 재합류, 젤리 보빙/횡스크롤 독립 보행(`CompanionVisualAnimator`), Act 2 전술 지휘 AI |
+| **Companions**| `CompanionView.cs` | `CompanionView` | AI 동료 시각화 및 전투 AI (**🌟 Phase 7 Stage A~C: `HeroCharacterRigView` 통합, 0ms 선행 예비동작·전 클래스 풀 모션·표적 시선 추적·레벨업/역할발동/승리 `^ ^` 표정 동기화**): 다중 스킬 순차 발동, 6m 정속 재합류, 횡스크롤 독립 보행, Act 2 전술 지휘 AI |
 | | `CompanionSpeechBubbleView.cs` | `CompanionSpeechBubbleView` | 🌟 **동료 머리 위 전술 말풍선 뷰 (Phase 3 World-Space `TextMeshPro` + `HappyShootKR_SDF`)**: 전술 전환 시 1.8초간 머리 위에 0-GC 절차적 둥근 배경과 함께 역동적 대사 팝인 펀치 스케일 및 페이드아웃 출력 |
-| | `CompanionSlashEffect.cs` | `CompanionSlashEffect` | ⚔️ 전사 동료 대검 스윙 회전 및 절차적 슬래시 궤적 호(SlashArc) 비주얼 이펙트 전담 컴포넌트 |
 | | `CompanionManagerView.cs` | `CompanionManagerView` | AI 동료 생명주기 관리: **🌟 Phase 2 `SetWizardActive` 및 `SyncWithActiveLeader`로 전사/궁수 리더 시 마법사 AI 동료 합류**, `CompanionRewardSyncEvent` 실시간 동기화 |
-| | `CompanionSkillExecutor.cs` | `CompanionSkillExecutor` | 동료 스킬 실행 및 VFX 전담: 전사·궁수 + **🌟 Phase 2 마법사 AI(화염구/블리자드/연쇄번개) 스킬 비주얼 연동** |
-| | `CompanionSelectPreviewHelper.cs` | `CompanionSelectPreviewHelper` | 메인 메뉴 3인 원정대 프리뷰: **🌟 Phase 2 해금 영웅 카드 클릭으로 시작 리더 선택 + 선택 하이라이트**, 미해금 시 실루엣 + 락 뱃지 |
+| | `CompanionSkillExecutor.cs` | `CompanionSkillExecutor` | 동료 스킬 실행 및 VFX 전담: 전사·궁수·마법사 AI 스킬 실행 + **🌟 Phase 7 Stage A `onSkillVisualTriggered` 전 클래스 4박자 모션 트리거 연동** |
+| | `CompanionSelectPreviewHelper.cs` + `UI/MainMenuHeroPreviewAnimator.cs` | `CompanionSelectPreviewHelper`, `MainMenuHeroPreviewAnimator` | 메인 메뉴 3인 원정대 프리뷰: 클릭형 시작 리더 선택 + **🌟 Phase 7 Stage C `Time.unscaledDeltaTime` 살아있는 메인 메뉴 프리뷰(클래스별 호흡/부유, 랜덤 자동 깜빡임, 주기적 이스터에그 점프, 리더 클릭 시 `^ ^` 기쁨 점프)** |
 | | `CompanionTacticsButtonView.cs` | `CompanionTacticsButtonView` | 🌟 **인게임 HUD 원터치 전술 전환 버튼 (Phase 3: 88×88 엄지 친화 터치 타겟, TMP + 전용 `Image` 아이콘, PC/모바일 자동 프롬프트)**: 화면 우측 하단 SafeArea 배치, PC `[T]` 키 입력 감지, 돌격/수호 테마 실시간 전환 |
 | **Sprites** | `HeroSpriteHelper.cs` | `HeroSpriteHelper` | 고화질 9방향 스프라이트 우선 로드 및 32x32 치비 3영웅 절차적 픽셀아트 폴백 |
 | | `CustomHeroSpriteLoader.cs` | `CustomHeroSpriteLoader` | 고해상도 커스텀 영웅 스프라이트 4단계 안전 로더 (전사 PPU 520f, 궁수 PPU 400f, 마법사 PPU 450f, `FilterMode.Point`) |
@@ -56,7 +66,7 @@
 ### 3. Monsters & Bosses
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Monsters** | `MonsterView.cs` + `MonsterVisualPresetHelper.cs` | `MonsterView`, `MonsterVisualPresetHelper` | 7종 일반몹 + 보스 + Act 2 공성 몬스터 4종 렌더링 (**🌟 Phase 4 500줄 이하 분할: 모션/바인딩 vs 아키타입별 시각 프리셋 `MonsterVisualPresetHelper`**) |
+| **Monsters** | `MonsterView.cs` + `MonsterVisualPresetHelper.cs` + `MonsterMotionChoreographer.cs` | `MonsterView`, `MonsterVisualPresetHelper`, `MonsterMotionChoreographer` | 7종 일반몹 + 보스 7종 + Act 2~4 몬스터 렌더링 (**🌟 Phase 7 Stage F 0-GC 몬스터·보스 호응 파츠 모션**: 슬라임 포물선 점프 2.5D 그림자 분리, 박쥐/가고일/와이번/망령 날개 펄럭임, 공격 예고·자폭·보스 광폭화 경고 눈빛 `DangerGlint`, 7대 보스 관절 파츠 리듬·광폭화 진동) |
 | | `MonsterSpawnerView.cs` + `MonsterScalingCalculator.cs` + `BossSpawnCoordinator.cs` | `MonsterSpawnerView`, `MonsterScalingCalculator`, `BossSpawnCoordinator` | 몬스터 스폰 & 페이즈 관리 (**🌟 Phase 4 500줄 이하 3분할 + O(1) `PooledActiveList<T>` 풀링 + `GameSessionEntity.AllowStandardSpawning` 연동**): 체력/개체수 스케일링(`MonsterScalingCalculator`), 보스 스폰/페이즈 조율(`BossSpawnCoordinator`), Act 2 공성 몬스터 스폰 |
 | | `MonsterDeathFxManagerView.cs` | `MonsterDeathFxManagerView` | 암석 파편/형광 독즙/화염 불씨/영혼 가루/골드 룬 처치 미니 파티클 무할당 풀링(64개) |
 | | `MonsterSpriteHelper.cs` | `MonsterSpriteHelper` | 7종 일반 몬스터 + 보스 2종 고해상도 셀 셰이딩/글레어/발광 코어/룬 픽셀아트 생성기 |
@@ -86,7 +96,9 @@
 ### 4. Projectiles, Skills & Visual Effects
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Juice & VFX**| `AttackTelegraphManagerView.cs` | `AttackTelegraphManagerView` | 🌟 **Phase 1 0-GC 공격 예고 매니저**: 원형 채움 AoE(16)·직선 레이저 조준선(12)·부채꼴 콘(8) 풀링 + 종료 직전 0.15s 백색 섬광 경고(`GroundDecal` 레이어). 발타자르·아크리치·폭탄 고블린 전면 연동 |
+| **Juice & VFX**| `ImpactCutLineVfxView.cs` | `ImpactCutLineVfxView` | 🌟 **Phase 7 Stage E 16슬롯 O(1) 일섬 컷라인 VFX (0-GC, Zero-Blur)**: 포이즈 파괴(2중 황금 X-일섬)·강타 크리티컬·피니셔 크리티컬 시 1~2프레임 순백/황금 대각선 일섬 스냅 출력 + 주변 전장 먼지 검압 충격파 연동 |
+| | `FootstepDustPoolView.cs` | `FootstepDustPoolView` | 🌟 **Phase 7 Stage C 32슬롯 O(1) `PooledActiveList<T>` 바이옴 발걸음 먼지·스파크·링 풀 (Zero-Blur)**: `BackgroundManager.CurrentAct` 연동(`Act1~2` 석판 먼지 / `Act3` 화산 불티 / `Act4` 공허 보라 입자), 급정지 먼지, 3색 대시 화염 스파크 & 블링크/구르기 픽셀 링 출력 |
+| | `AttackTelegraphManagerView.cs` | `AttackTelegraphManagerView` | 🌟 **Phase 1 0-GC 공격 예고 매니저**: 원형 채움 AoE(16)·직선 레이저 조준선(12)·부채꼴 콘(8) 풀링 + 종료 직전 0.15s 백색 섬광 경고(`GroundDecal` 레이어). 발타자르·아크리치·폭탄 고블린 전면 연동 |
 | | `SlashHitVfxManagerView.cs` | `SlashHitVfxManagerView` | ⚔️ 슬래시 타격 이펙트: `SpriteAtlasProvider` 연동 대각선 슬래시 컷 스파크(0.10s) 32개 무할당 풀링 (`VfxProjectiles` 레이어) |
 | | `CriticalHitVfxManagerView.cs`| `CriticalHitVfxManagerView` | 황금빛 십자 섬광 + 8방향 스타버스트 크리티컬 스파크 VFX(`SpriteAtlasProvider`, `VfxProjectiles` 레이어) 및 계층형 역경직 트리거 |
 | | `HitStopManager.cs` | `HitStopManager`, `HitStopTier` | 🌟 **Phase 1 계층형 0-GC 히트스톱**: `Light` / `Heavy` / `Dramatic` 우선순위 가드 + `GameSettings.HitStopEnabled` 연동 (치명타/강공격/피격/메테오/빙하 파쇄/슈퍼노바/보스 처치) |
@@ -104,7 +116,7 @@
 | | `GroundStompManagerView.cs` | `GroundStompManagerView` | [전사] 💥 지각변동(Upheaval): 0.030s 간격 쐐기형 V자 지진파가 뻗어나가며 좌우 바위 슬래브가 들썩이는 연출 |
 | | `UpheavalSpriteHelper.cs` | `UpheavalSpriteHelper` | 쐐기형 지진파 아크, 파쇄 바위 슬래브, 암석 가시 픽셀아트 생성기 |
 | **Ranger Skills**| `ProjectileView.cs` | `ProjectileManagerView`, `ProjectileView` | [궁수] 관통 화살(Piercing Arrow): 32x10 날렵한 다이아몬드 화살촉 + 황금빛 앰버 골드 일관 유지 (128개 Prewarm) |
-| | `WindGlaiveManagerView.cs` | `WindGlaiveManagerView` | [궁수] 윈드 글레이브 & 팬텀 글레이브 (부채꼴 환영 비산, 왕복 2타 판정, ReturnTarget 동적 바인딩) |
+| | `WindGlaiveManagerView.cs` | `WindGlaiveManagerView` | [궁수] 윈드 글레이브 & 팬텀 글레이브 (부채꼴 환영 비산, 왕복 2타 판정, ReturnTarget 동적 바인딩 + **🌟 Phase 7 Stage A 0-GC 캐싱 `ReturnRigView.TriggerGlaiveCatch()` 귀환 캐치 반동**) |
 | | `ArrowRainManagerView.cs` | `ArrowRainManagerView` | [궁수] 화살비 & 스텔라 레인 20~60발 낙하 폭격 및 바닥 원형 인디케이터 페이드아웃 |
 | | `StormBowManagerView.cs` | `StormBowManagerView` | [궁수 진화] 폭풍의 활 초고속 관통 폭풍살 및 충격파 뷰 매니저 |
 | **Enemy & Common**| `EnemyProjectileManagerView.cs`| `EnemyProjectileManagerView`| 해골 뼈 화살 + 흑기사 보라색 암흑 마법 검기 + **🌟 Act 2 공성 박격포탄(`SpawnMortarShellProjectile`) 및 아케인 코어 피격 충돌 체크** 0-할당 풀링 (96개) |
@@ -191,6 +203,7 @@
 | `SkillTuningPassiveConfigurator.cs` | `SkillTuningPassiveConfigurator` | 🧬 9종 패시브 스킬 샌드박스 슬라이더 행 생성 및 실시간 핫리로드 연동 헬퍼 |
 | `SkillTuningResetController.cs` | `SkillTuningResetController` | 🗑️ 샌드박스 진행도 선택 초기화 컨트롤러: 재화(골드/보석 0), 동료(궁수/전사 제거), 영구 성장 스킬(성좌/메타샵 초기화), 마법 대장간(룬/결정체/리포지 초기화) 4대 항목 선택적 리셋 & 2단계 클릭(더블클릭 확인) 안전장치 탑재 |
 | `SkillTuningSliderFactory.cs` | `SkillTuningSliderFactory` | 슬라이더 + [-]/[+] 버튼 + 키보드 숫자 직접 입력창(`InputField`) 완벽 결합 양방향 동기화 팩토리 |
+| `SkillTuningMotionLabConfigurator.cs` | `SkillTuningMotionLabConfigurator` | 🎭 **Phase 7 Stage F 「모션 놀이터 (Motion Lab)」 (`⚙️ 시스템 ➔ 🎭 모션 놀이터`, Zero-Blur)**: 3영웅 즉시 전환 + 8방향 턴테이블 + 슬로우모션(`0.1x/0.25x/0.5x/1.0x`) + 주력/강타/회전/3색 대시/태그-인/승리 세리머니/표정/원소 전이 원클릭 시연 + 진화 티어(`Lv.1/Lv.5/궁극+전설룬`) 프리뷰 + 29종 실시간 슬라이더/토글 & JSON 영속화 |
 | `SkillTuningWizardStaffConfigurator.cs` | `SkillTuningWizardStaffConfigurator` | 🪄 **마법사 지팡이 8방향 세부조정 모듈**: 동, 남동, 남, 남서, 서, 북서, 북, 북동 8방향 툴바 + 가로(X)/세로(Y)/각도(Z)/소팅순서/크기비율/스프라이트반전 6종 정밀 슬라이더 + 좌우 반대편 대칭 복사(Mirror) + 현재/전체 리셋 + 실시간 플레이어 시선 프리뷰 고정 연동 |
 | `SkillLiveApplier.cs` + `SkillLiveEvolutionApplier.cs` | `SkillLiveApplier`, `SkillLiveEvolutionApplier` | 스킬 수치 실시간 핫리로드 및 패시브 동기화 (**🌟 Phase 4 500줄 이하 분할: 진화 9종 핫리로드 `SkillLiveEvolutionApplier` 분리**) |
 | `SkillTuningPersistenceHelper.cs` | `SkillTuningPersistenceHelper` | 샌드박스 튜닝 데이터 저장([파일에 저장]), 리셋([기본값 복원]), 핫리로드 및 자석 오브 드롭률(`VacuumDropChanceDenominator`) 영속화 전담 헬퍼 |
@@ -219,10 +232,10 @@
 | **Gems & FX** | `ExpGemView.cs` / `GemStoneView.cs` | `ExpGemView`, `GemManagerView`, `GemStoneView`, `GemStoneManagerView` | 경험치 보석·영구 보석 3종 풀링 및 자석 흡수 프레젠테이션 뷰 (`Drops` 레이어) |
 | | `BloodEaterManagerView.cs` / `BossLaserBeamManagerView.cs` / `ArcaneExplosionManagerView.cs` | 각 스킬/보스 VFX 매니저 | 흡혈 참격 VFX, 보스 레이저 빔(`VfxProjectiles`, 발사 펀치/쉐이크), 구형 호환 스텁 |
 | | `ProceduralSkillAudioHelper.cs` | `ProceduralSkillAudioHelper` | 고유 스킬 및 도트뎀 사운드 합성기 (스텔라 레인 크리스탈, 인페르노 폭발, 화염/전기 도트음) |
-| **Background** | `BackgroundManager.cs` | `BackgroundManager` | 무한 배경 타일링: 3x3 그리드(72m x 72m) 0-GC 랩어라운드 + **🌟 Phase 1 마차 탈출 고속 자동 스크롤(`SetAutoScrollVelocity`, -14 ➔ -22 m/s) 및 먼지 1.35x 패럴랙스 연동** |
+| **Background** | `BackgroundManager.cs` | `BackgroundManager` | 무한 배경 타일링: 3x3 그리드(72m x 72m) 0-GC 랩어라운드 + 마차 탈출 고속 자동 스크롤 + **🌟 Phase 7 Stage C `CurrentAct` 공개 프로퍼티(`FootstepDustPoolView` 바이옴 자동 틴팅 연동)** |
 | | `BackgroundTileView.cs` | `BackgroundTileView` | 개별 배경 타일 렌더러 (`Background` 레이어 `-100`, 24m x 24m) |
 | | `BackgroundSpriteHelper.cs` | `BackgroundSpriteHelper` | 🏛️ 2.5D 아이소메트릭 던전 석판 4종 (`SpriteAtlasProvider` 아틀라스 우선 + 프로시저럴 폴백) |
-| | `BackgroundAmbientDustView.cs` | `BackgroundAmbientDustView` | 전장 깊이감 28개 앰비언트 부유 먼지 (`Background` 레이어 `-10`, 마차 탈출 1.35x 패럴랙스 스크롤 지원) |
+| | `BackgroundAmbientDustView.cs` | `BackgroundAmbientDustView` | 전장 깊이감 28개 앰비언트 부유 먼지 (`Background` 레이어 `-10`, 마차 탈출 1.35x 패럴랙스 + **🌟 Phase 7 Stage E `ApplyWindImpulse` 검압/마력파 반응·지수 감쇠 `< 0.01ms` 0-GC**) |
 | | `CameraFollowView.cs` | `CameraFollowView` | 🌟 **Phase 1 드리프트 완전 분리 카메라**: `_basePosition` / `_shakeOffset` / `_kickOffset` 분리, `unscaledDeltaTime` `trauma²` Perlin 쉐이크, 방향성 킥(`TriggerDirectionalKick`), `SnapToTarget()`, **보너스: 보스 처치 드라마틱 줌 펀치(`TriggerZoomPunch`)** |
 | **Mobile** | `TouchJoystickView.cs` | `TouchJoystickView` | 📱 모바일 순수 플로팅 가상 터치 조이스틱: 손 뗄 시 100% 은닉, 터치 시 동적 생성, PC 마우스 간섭 차단 |
 | | `TouchJoystickSpriteHelper.cs` | `TouchJoystickSpriteHelper` | 조이스틱 베이스 링(160x160) & 노브(64x64) 절차적 생성 헬퍼 |

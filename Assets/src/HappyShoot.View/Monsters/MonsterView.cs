@@ -41,6 +41,7 @@ namespace HappyShoot.View.Monsters
 
         private GameObject _shadowGo;
         private SpriteRenderer _shadowSr;
+        private readonly MonsterMotionChoreographer _motionChoreo = new MonsterMotionChoreographer();
 
         private float _animTimer;
         private float _baseScale = 1.4f;
@@ -48,6 +49,8 @@ namespace HappyShoot.View.Monsters
         private bool _bombTelegraphSpawned;
 
         public MonsterEntity Entity => _entity;
+        public MonsterMotionChoreographer MotionChoreographer => _motionChoreo;
+        public void TriggerAttackTelegraph(float duration = 0.28f) => _motionChoreo.TriggerAttackTelegraph(duration);
 
         private void Awake()
         {
@@ -69,6 +72,7 @@ namespace HappyShoot.View.Monsters
             _shadowSr = _shadowGo.AddComponent<SpriteRenderer>();
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
             SortingLayerHelper.ApplyLayer(_shadowSr, SortingLayerHelper.GroundDecalId, 0);
+            _motionChoreo.Initialize(_transform, _spriteRenderer, _shadowGo, _shadowSr);
         }
 
         public void Bind(MonsterEntity entity)
@@ -93,6 +97,7 @@ namespace HappyShoot.View.Monsters
                 HitFlashMaterialHelper.ClearFlash(_spriteRenderer);
                 SortingLayerHelper.ApplyActorYSort(_spriteRenderer, entity.Position.Y, 0);
                 _baseScale = MonsterVisualPresetHelper.ApplyMonsterSpriteAndShadow(entity.Type, _spriteRenderer, _shadowGo);
+                _motionChoreo.OnBind(entity.Type, _shadowGo);
             }
 
             _transform.localScale = Vector3.one * _baseScale;
@@ -126,6 +131,12 @@ namespace HappyShoot.View.Monsters
                 _animTimer += dt * 8f;
             }
 
+            float jumpOffsetY = 0f;
+            _motionChoreo.UpdateMotion(
+                _entity, dt, _animTimer, locallyFrozen, _hurtJoltTimer > 0f, _baseScale,
+                out jumpOffsetY, out float partSqX, out float partSqY, out float partTiltZ);
+
+            basePos.y += jumpOffsetY;
             _transform.position = basePos;
             SortingLayerHelper.ApplyActorYSort(_spriteRenderer, _entity.Position.Y, 0);
 
@@ -180,6 +191,9 @@ namespace HappyShoot.View.Monsters
                 _isBlockedHit = false;
                 _isPoiseBreakHit = false;
                 MonsterVisualPresetHelper.EvaluateIdleJellyMotion(_entity.Type, _animTimer, out squashX, out squashY, out tiltZ);
+                squashX += partSqX * 0.55f;
+                squashY += partSqY * 0.55f;
+                tiltZ += partTiltZ * 0.55f;
             }
 
             if (_entity.IsPrimingExplosion)

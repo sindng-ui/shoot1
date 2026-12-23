@@ -47,6 +47,128 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 1fc9c92aff4da7341a123b46da180470, type: 3}
   - Key: wizard_side
     Sprite: {fileID: 21300000, guid: 0c591509bd77271419a75492949d0214, type: 3}
+  - Key: ranger_back_diagonal_head
+    Sprite: {fileID: 21300000, guid: 3ac3e34cb353a144a834c0819c9e1732, type: 3}
+  - Key: ranger_back_diagonal_torso
+    Sprite: {fileID: 21300000, guid: 87f296ef02d38f8408126b138dbded32, type: 3}
+  - Key: ranger_back_head
+    Sprite: {fileID: 21300000, guid: 26755aee64de6bd40899308dd271641e, type: 3}
+  - Key: ranger_back_torso
+    Sprite: {fileID: 21300000, guid: 90e871badc7daea4390b6ea36b6ba8f3, type: 3}
+  - Key: ranger_cape_tail
+    Sprite: {fileID: 21300000, guid: 8ef801cb89f2eb9439d18294b33cfa75, type: 3}
+  - Key: ranger_foot
+    Sprite: {fileID: 21300000, guid: ff34152b25176ae4d87bb86c66ccf69b, type: 3}
+  - Key: ranger_front_diagonal_head
+    Sprite: {fileID: 21300000, guid: bc609bd05c0d9864481f8b43ea34b91c, type: 3}
+  - Key: ranger_front_diagonal_torso
+    Sprite: {fileID: 21300000, guid: 55731adee8c5d4d48851955a11b1e9f1, type: 3}
+  - Key: ranger_front_head
+    Sprite: {fileID: 21300000, guid: 9beff4022a3faf746b47e6ad5f1da58b, type: 3}
+  - Key: ranger_front_torso
+    Sprite: {fileID: 21300000, guid: 259c0ae10f9413b4db468e346f2b658e, type: 3}
+  - Key: ranger_hand_back
+    Sprite: {fileID: 21300000, guid: 48b0b935650ad404cabcffb6fd99cb88, type: 3}
+  - Key: ranger_hand_front
+    Sprite: {fileID: 21300000, guid: 85e5bd72042b94f41a19eb7a17d8ca39, type: 3}
+  - Key: ranger_side_head
+    Sprite: {fileID: 21300000, guid: 42836497fb163ce4cb29922faec24313, type: 3}
+  - Key: ranger_side_torso
+    Sprite: {fileID: 21300000, guid: cf27fdfefbcebf44bb25b46a99729e68, type: 3}
+  - Key: warrior_back_diagonal_head
+    Sprite: {fileID: 21300000, guid: c7de3bade3969f74a9303690d92dc58e, type: 3}
+  - Key: warrior_back_diagonal_torso
+    Sprite: {fileID: 21300000, guid: d10e56ae22068dd4d81721deaed8477d, type: 3}
+  - Key: warrior_back_head
+    Sprite: {fileID: 21300000, guid: 1e6d177a102b97d499911bd3af4f057b, type: 3}
+  - Key: warrior_back_torso
+    Sprite: {fileID: 21300000, guid: 123d65cd24b7f404b817a3c8b0270cde, type: 3}
+  - Key: warrior_cape_tail
+    Sprite: {fileID: 21300000, guid: d649c2c52b9106f499b2fc7ed20b557d, type: 3}
+  - Key: warrior_foot
+    Sprite: {fileID: 21300000, guid: 4ac1e719ddbad284a84c02ec6f1ddd70, type: 3}
+  - Key: warrior_front_diagonal_head
+    Sprite: {fileID: 21300000, guid: 5c950d9ff2978884cbd192b073dd5386, type: 3}
+  - Key: warrior_front_diagonal_torso
+    Sprite: {fileID: 21300000, guid: 7dae7cba665ea1d49bfecb4c2fed6bc3, type: 3}
+  - Key: warrior_front_head
+    Sprite: {fileID: 21300000, guid: e45b1db4defb1464dbb2d240738e81ef, type: 3}
+  - Key: warrior_front_torso
+    Sprite: {fileID: 21300000, guid: 64958b543b2179444b88386d69d389fe, type: 3}
+  - Key: warrior_hand_back
+    Sprite: {fileID: 21300000, guid: 0d2d8a669d5f81246978cb0edb569d6a, type: 3}
+  - Key: warrior_hand_front
+    Sprite: {fileID: 21300000, guid: 928874ca04addaa488f7da43198a8fe4, type: 3}
+  - Key: warrior_side_head
+    Sprite: {fileID: 21300000, guid: 87fbcfd41407f9f4f863a541b23a9f20, type: 3}
+  - Key: warrior_side_torso
+    Sprite: {fileID: 21300000, guid: 5ae86f2e2b47b364aa8efea4f7fd35bb, type: 3}
+  - Key: wizard_back_diagonal_head
+    Sprite: {fileID: 21300000, guid: bfae7a4e0ed8d7440b1eae85c87a7110, type: 3}
+  - Key: wizard_back_diagonal_torso
+    Sprite: {fileID: 21300000, guid: 437c5d8ab9f1a6f479fe2df937b8005d, type: 3}
+  - Key: wizard_back_head
+    Sprite: {fileID: 21300000, guid: 7babc4d32c4e4f34dbd24e85180d7ac4, type: 3}
+  - Key: wizard_back_torso
+    Sprite: {fileID: 21300000, guid: 03f6839d2adcf7442bcbf6922ecd434d, type: 3}
+  - Key: wizard_cape_tail
+    Sprite: {fileID: 21300000, guid: 26297829146fea24da5f9441e0b003a4, type: 3}
+  - Key: wizard_foot
+    Sprite: {fileID: 21300000, guid: 688aa587dbcf8494a9451aef28f5b22c, type: 3}
+  - Key: wizard_front_diagonal_head
+    Sprite: {fileID: 21300000, guid: 7118c6b15254b8c4ca68b92e75ed52bd, type: 3}
+  - Key: wizard_front_diagonal_torso
+    Sprite: {fileID: 21300000, guid: b927c08cfa5a027408d5d3c097831ee1, type: 3}
+  - Key: wizard_front_head
+    Sprite: {fileID: 21300000, guid: 70c9f635aefc5994194ceacbc6f7c054, type: 3}
+  - Key: wizard_front_torso
+    Sprite: {fileID: 21300000, guid: 3fceedf7159de234ba37c7cfa8f5a84d, type: 3}
+  - Key: wizard_hand_back
+    Sprite: {fileID: 21300000, guid: 08e9428724bef8e42b7dac29ca6a57d2, type: 3}
+  - Key: wizard_hand_front
+    Sprite: {fileID: 21300000, guid: 0dabb630242dab741877c6c071f9c624, type: 3}
+  - Key: wizard_side_head
+    Sprite: {fileID: 21300000, guid: 43127c9b621135349af18287c95915d3, type: 3}
+  - Key: wizard_side_torso
+    Sprite: {fileID: 21300000, guid: d339c3c08b4e68248b1718fdb2794006, type: 3}
+  - Key: bow_t1_hunter_full
+    Sprite: {fileID: 21300000, guid: 0ada53684ffc6b24c943f1646ceb7eee, type: 3}
+  - Key: bow_t1_hunter_half
+    Sprite: {fileID: 21300000, guid: b8cec2b2145112d4d8ee8899bafa8b1d, type: 3}
+  - Key: bow_t1_hunter_rest
+    Sprite: {fileID: 21300000, guid: 5ffcba22be0164347a23d6aee8c39692, type: 3}
+  - Key: bow_t2_elven_full
+    Sprite: {fileID: 21300000, guid: 56d62efd6e7779b46a1298f1dc259b94, type: 3}
+  - Key: bow_t2_elven_half
+    Sprite: {fileID: 21300000, guid: 56f3790adadf2514e8fc3d30b4109162, type: 3}
+  - Key: bow_t2_elven_rest
+    Sprite: {fileID: 21300000, guid: ce865e7f4435354448bb5f5dbfb517cb, type: 3}
+  - Key: bow_t3_stormbow_full
+    Sprite: {fileID: 21300000, guid: 35869c949cc66154aa806e3aaa1a61b7, type: 3}
+  - Key: bow_t3_stormbow_half
+    Sprite: {fileID: 21300000, guid: b9b110c2b87f3954b923e73bbd84bd0b, type: 3}
+  - Key: bow_t3_stormbow_rest
+    Sprite: {fileID: 21300000, guid: 2288fa909601e8741b3acc6b995a1976, type: 3}
+  - Key: staff_t1_wood
+    Sprite: {fileID: 21300000, guid: 881c7bcbbb3a8bf4e98368f19f11d92f, type: 3}
+  - Key: staff_t2_arcane_gold
+    Sprite: {fileID: 21300000, guid: 3b20ece80e27b644099693856741e85e, type: 3}
+  - Key: staff_t3_gigastorm
+    Sprite: {fileID: 21300000, guid: cb961e39b6404df459839b00a1950440, type: 3}
+  - Key: staff_t3_glacial
+    Sprite: {fileID: 21300000, guid: c8d43bc73f932a44596ceb8c232ab959, type: 3}
+  - Key: staff_t3_inferno
+    Sprite: {fileID: 21300000, guid: a2e79343647ad7e4c8a7a009e4650de3, type: 3}
+  - Key: sword_smear_blood
+    Sprite: {fileID: 21300000, guid: 999ae31e0a01f68439089e475af400a1, type: 3}
+  - Key: sword_smear_gold
+    Sprite: {fileID: 21300000, guid: beb7570a4673b84488cb9f6ec9056969, type: 3}
+  - Key: sword_t1_steel
+    Sprite: {fileID: 21300000, guid: a32d6ffead79cb64c9c4cf6a9f9d8177, type: 3}
+  - Key: sword_t2_runic_gold
+    Sprite: {fileID: 21300000, guid: 762afe50860f23a4c989e2cdba774c62, type: 3}
+  - Key: sword_t3_bloodeater
+    Sprite: {fileID: 21300000, guid: 423abecf8a9c93944978ff6bb18afcee, type: 3}
   MonsterSprites:
   - Key: ancientrockgolem
     Sprite: {fileID: 21300000, guid: cd810e825e15beb4aa684b149a2feaa6, type: 3}

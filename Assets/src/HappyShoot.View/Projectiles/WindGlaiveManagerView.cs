@@ -4,6 +4,7 @@ using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
+using HappyShoot.View.CharacterMotion;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.Utils;
@@ -30,6 +31,7 @@ namespace HappyShoot.View.Projectiles
             public bool IsReturning;
             public float RotationAngle;
             public Transform ReturnTarget;
+            public HeroCharacterRigView ReturnRigView;
             public readonly HashSet<int> HitMonstersOutward = new HashSet<int>();
             public readonly HashSet<int> HitMonstersReturn = new HashSet<int>();
         }
@@ -123,6 +125,7 @@ namespace HappyShoot.View.Projectiles
 
                     if (t >= 1.0f || Vector2.Distance(currentPos, returnTargetPos) < 0.5f)
                     {
+                        g.ReturnRigView?.TriggerGlaiveCatch();
                         g.GameObject.SetActive(false);
                         _glaivePool.ReleaseAt(i);
                     }
@@ -166,6 +169,9 @@ namespace HappyShoot.View.Projectiles
                 glaive.IsReturning = false;
                 glaive.RotationAngle = Random.Range(0f, 360f);
                 glaive.ReturnTarget = returnTarget;
+                glaive.ReturnRigView = returnTarget != null
+                    ? returnTarget.GetComponent<HeroCharacterRigView>()
+                    : _playerView?.RigView;
                 glaive.HitMonstersOutward.Clear();
                 glaive.HitMonstersReturn.Clear();
 
@@ -226,6 +232,7 @@ namespace HappyShoot.View.Projectiles
                 glaive.IsReturning = false;
                 glaive.RotationAngle = Random.Range(0f, 360f);
                 glaive.ReturnTarget = null;
+                glaive.ReturnRigView = _playerView?.RigView;
                 glaive.HitMonstersOutward.Clear();
                 glaive.HitMonstersReturn.Clear();
 

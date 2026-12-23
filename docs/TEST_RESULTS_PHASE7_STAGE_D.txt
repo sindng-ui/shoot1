@@ -1,0 +1,70 @@
+================================================================================
+HappyShoot — Phase 7 Stage D Verification & Performance Audit Report
+================================================================================
+Date       : 2026-12-22
+Scope      : Phase 7 Stage D — 3인 원정대 파티 태그-인 안무 · 인런 시각적 성장 &
+             마법 대장간 룬 광택 · 원소 무기 전이 · 전술/보스/승리 합동 세리머니
+Unity Ver  : 6000.7.1f1 (URP 17.7.0, Unlit / HDR OFF / Zero-Blur)
+
+--------------------------------------------------------------------------------
+1. Fast-Track Domain CI & Static Guardrails (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[PASS] Pure C# Domain NUnit Test Suite: Total 336 | Passed 336 | Failed 0 | Skipped 0
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 EditMode Test Runner (Full Domain + View Suite)
+--------------------------------------------------------------------------------
+UnityExitCode : 0
+Total         : 365
+Passed        : 365
+Failed        : 0
+Skipped       : 0
+Duration      : 0.413s
+
+Key Phase 7 & Regression Fixtures:
+- HappyShoot.Domain.Tests.Phase7StageAMotionTests :  9 /  9 PASS
+- HappyShoot.Domain.Tests.Phase7StageBRigTests    :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageCCharmTests  :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageDPartyTests  :  6 /  6 PASS (NEW)
+- HappyShoot.View.Tests.Phase7StageBAssetsTests   :  4 /  4 PASS
+- HappyShoot.View.Tests.Phase7StageCViewTests     :  5 /  5 PASS
+- HappyShoot.View.Tests.Phase7StageDViewTests     :  5 /  5 PASS (NEW)
+- HappyShoot.View.Tests.WizardStaffPlacementTests : 15 / 15 PASS (100% Intact)
+
+--------------------------------------------------------------------------------
+3. Stage D Created / Modified Files & Line-Count Audit (Cap: <= 500 lines)
+--------------------------------------------------------------------------------
+- Assets/src/HappyShoot.Domain/Combat/CharacterMotionConfig.cs           : 106 lines
+- Assets/src/HappyShoot.Domain/Combat/HeroStageDPartyMath.cs             : 194 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/ElementalWeaponInfusionView.cs : 191 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroVisualEvolutionController.cs: 273 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroStageDActionAnimator.cs : 222 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/PartyTagInChoreographer.cs  : 292 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/PartyTacticsAndCeremonyView.cs : 184 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/WarriorCombatChoreographer.cs : 459 lines
+- Assets/src/HappyShoot.View/CharacterMotion/RangerCombatChoreographer.cs: 328 lines
+- Assets/src/HappyShoot.View/CharacterMotion/HeroCharacterRigView.cs     : 491 lines
+- Assets/src/HappyShoot.View/Effects/FootstepDustPoolView.cs             : 301 lines (Unity-safe Instance guard)
+- Assets/src/HappyShoot.View/Player/PlayerView.cs                        : 327 lines
+- Assets/src/HappyShoot.View/Companion/CompanionView.cs                  : 424 lines
+- Assets/src/HappyShoot.View/Bootstrap/GameBootstrapUiFactory.cs         : 226 lines
+- Assets/tests/HappyShoot.Domain.Tests/Phase7StageDPartyTests.cs         : 136 lines (NEW)
+- Assets/tests/HappyShoot.View.Tests/Phase7StageDViewTests.cs            : 205 lines (NEW)
+
+--------------------------------------------------------------------------------
+4. Performance & Regression Checklist
+--------------------------------------------------------------------------------
+[PASS] 0-GC hot paths: readonly struct HeroEvolutionVisualSnapshot, preallocated 2 tether beams,
+       1 crest ring, 3 orbiting pixel runes, 2 elemental weapon motes, static FilterMode.Point sprites.
+[PASS] Zero-Blur: 0 UI/World blur components or shaders.
+[PASS] Destroyed-Singleton Guard (Bonus Fix): FootstepDustPoolView.Instance now uses Unity != null
+       check inside property getter, preventing MissingReferenceException across scene transitions/tests.
+[PASS] Pause-Safe Victory Cheer: PartyTacticsAndCeremonyView drives gentle unscaledDeltaTime ticks
+       when StageVictoryUI pauses Time.timeScale, keeping the 3-hero celebration alive!
+[PASS] Lifecycle Cleanup: PartyTagInChoreographer & PartyTacticsAndCeremonyView unsubscribe all
+       EventBus listeners cleanly in OnDestroy().
+[PASS] Zero Regression: All 15 WizardStaffPlacementTests and all 354 prior tests remain 100% green.
+================================================================================

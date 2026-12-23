@@ -21,6 +21,7 @@ namespace HappyShoot.Domain.Skills.Triggers
         }
 
         public float CurrentTimer => _timer;
+        public float RemainingSeconds => Math.Max(0f, _cooldown - _timer);
         public float NormalizedProgress => Math.Max(0f, Math.Min(1f, _timer / _cooldown));
 
         public CooldownTrigger(float cooldown)

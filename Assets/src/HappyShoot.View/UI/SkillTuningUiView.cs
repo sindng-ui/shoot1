@@ -259,12 +259,12 @@ namespace HappyShoot.View.UI
 
             SetMonsterSubTabsVisible(false);
 
-            if (skillId != "wizard_staff_tuning")
+            if (skillId != "wizard_staff_tuning" && skillId != "motion_lab_tuning")
             {
                 _playerView?.SetPreviewDirection(null, null);
             }
 
-            if (skillId == "exp_tuning" || skillId == "crit_tuning" || skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning" || skillId == "wizard_staff_tuning" || skillId == "game_juice_tuning")
+            if (skillId == "exp_tuning" || skillId == "crit_tuning" || skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning" || skillId == "wizard_staff_tuning" || skillId == "game_juice_tuning" || skillId == "motion_lab_tuning")
             {
                 for (int i = 0; i < _levelButtonImgs.Count; i++)
                 {
@@ -316,7 +316,7 @@ namespace HappyShoot.View.UI
 
         private void UnequipSkill(string skillId)
         {
-            if (_playerView?.Entity == null || _selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "game_juice_tuning") return;
+            if (_playerView?.Entity == null || _selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "game_juice_tuning" || _selectedSkillId == "motion_lab_tuning") return;
             var p = _playerView.Entity;
             if (p.HasSkill(skillId))
             {
@@ -332,7 +332,7 @@ namespace HappyShoot.View.UI
 
         private void SetSkillLevel(int targetLevel)
         {
-            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "game_juice_tuning") return;
+            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "game_juice_tuning" || _selectedSkillId == "motion_lab_tuning") return;
             if (_playerView?.Entity == null || _rewardManager == null) return;
             var p = _playerView.Entity;
             p.RemoveSkill(_selectedSkillId);
@@ -448,7 +448,7 @@ namespace HappyShoot.View.UI
             bool hasFile = SkillConfigRepository.Instance.HasSavedConfigFile();
             _config = SkillTuningPersistenceHelper.ResetConfig(_playerView?.Entity, _levelSystem, _gemManager);
 
-            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "crit_tuning" || _selectedSkillId == "game_juice_tuning")
+            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "crit_tuning" || _selectedSkillId == "game_juice_tuning" || _selectedSkillId == "motion_lab_tuning")
                 RebuildSlidersForSelectedSkill();
             else
                 SetSkillLevel(1);

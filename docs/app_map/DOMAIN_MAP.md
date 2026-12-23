@@ -31,7 +31,7 @@
 | **Factory** | `PlayerClassFactory.cs` | `PlayerClassFactory`, `CharacterClassType` | 마법사/전사/궁수 생성 팩토리 (피격 무적 `0.45f` 기본 부여, 시작 스킬 분기 및 영웅별 기본 스탯 설정) |
 | **Companions** | `CompanionEntity.cs` | `CompanionEntity`, `CompanionType` | AI 동료 순수 도메인 엔티티. **🌟 Phase 2: `CompanionType.Wizard` & `WizardSkillPool` 추가, `SyncSkillsFromPlayer` 동기화**, `RebindOwner(PlayerEntity)`, 패시브 1/3 스케일링, Act 2 전술 지휘 모드(`Assault` / `DefendCore`) |
 | | `CompanionTacticsMode.cs` | `CompanionTacticsMode` | 🌟 **동료 전술 지휘 열거형**: `Assault`(플레이어 호위 및 돌격) vs `DefendCore`(아케인 코어 거점 방어 및 공성몹 요격) |
-| | `CompanionSkillInstance.cs` | `CompanionSkillInstance` | 컴패니언 개별 스킬 인스턴스 (Lv.1~5 레벨 및 독립 쿨다운 타이머 관리) |
+| | `CompanionSkillInstance.cs` | `CompanionSkillInstance` | 컴패니언 개별 스킬 인스턴스 (Lv.1~5 레벨, 독립 쿨다운 타이머 + **🌟 Phase 7 Stage A `TryConsumeAnticipation(leadSeconds)` 0ms 선행 예비동작 1회성 소비/리셋**) |
 | **Monsters** | `MonsterEntity.cs` + `MonsterEntity.AiAndStatus.cs` + `MonsterEntity.PhysicsAndPoise.cs` | `MonsterEntity` (`partial class`) | 몬스터 순수 도메인 엔티티 (**Phase 4~6 3분할 <= 500줄**: 코어/피격 vs AI·상태이상 vs **🌟 Phase 6 물리 감쇠 넉백·무게 저항·포이즈 강인도·경직·넉백 볼링 연쇄 충돌**). `TakeDamageWithImpact`, 횡스크롤 X축 전용 넉백 보호, 포이즈 파괴/3초 재생 |
 | | `MonsterType.cs` | `MonsterType`, `MonsterDefinition`, `MonsterTargetType` | 7종 일반 + Phase 3 4종 + 3대 보스 + Act 2 공성 4종 + 발타자르 2페이즈 + `PursuitGargoyle` 정의 (`FromConfig` 전 아키타입 정상 매핑) |
 | | `MonsterTuningConfig.cs` | `MonsterTuningConfigData`, `BossStatConfig` | 일반 몬스터 7종 및 전체 4대 보스(고블린 킹, 드래곤 핀드, 아크리치 말라카르, 차원의 핵) 스탯 및 광선/장판 패턴 튜닝 데이터 정의 |
@@ -68,6 +68,7 @@
 | `ArcaneCoreEvents.cs` | `ArcaneCoreDamagedEvent`, `ArcaneCoreDestroyedEvent`, `ArcaneCoreHealedEvent`, `ArcaneCoreEnergyChangedEvent`, `ArcaneCoreSupernovaEvent` | 🌟 **Act 2 요새 수호 마법 수정 피격/파괴/회복 및 마력 에너지 충전/초신성 광역 방출 도메인 이벤트 집합** |
 | `EvolutionEvents.cs`| `SkillEvolvedEvent` | 9대 스킬 진화 발생 알림 이벤트 |
 | `LevelEvents.cs` | `PlayerLevelUpEvent`, `ExpGainedEvent` | 경험치 획득 및 레벨업 이벤트 |
+| `MotionEvents.cs` | `SkillAnticipationEvent` | 🌟 **Phase 7 Stage A 0-GC 선행 예비동작 이벤트**: 쿨다운 종료 직전(`0.09s`) 1회성 예고 발행으로 플레이어/동료 0ms 지연 모션 와인드업 구동 |
 | `SessionEvents.cs` | `GameAct`, `GamePlayMode`, `GameModeChangedEvent`, `PlayerLoadoutChangedEvent`, `GameStateChangedEvent`, `SurvivalTimeUpdatedEvent`, `KillCountUpdatedEvent`, `GoldGainedEvent` | 🌟 **Phase 4 Act/Mode 상태 전이 & 로드아웃 변경 이벤트 신설** + 게임 상태/타이머/통계 이벤트 |
 
 ---
@@ -75,10 +76,10 @@
 ### 3. Skills, Passives & Evolutions
 | 카테고리 | 파일명 | 클래스 / 인터페이스 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **System** | `CompositeSkill.cs` | `CompositeSkill` | 플레이어 `EffectiveCooldownReduction`(태그 시너지 포함, 최대 75% 캡) 및 룬 모디파이어(`RuneModifiers`) 연동 스킬 조합 엔진 |
+| **System** | `CompositeSkill.cs` | `CompositeSkill` | 플레이어 `EffectiveCooldownReduction`(태그 시너지 포함, 최대 75% 캡), 룬 모디파이어(`RuneModifiers`) + **🌟 Phase 7 Stage A 쿨다운 종료 `0.09s` 전 1회성 `SkillAnticipationEvent` 발행(타격 0ms 무지연)** |
 | | `CombatHitResolver.cs` | `CombatHitResolver` | 🌟 **Phase 2 0-GC 중앙 전투 타격 파이프라인**: 크리티컬 롤링, 관통(`Pierce`) 룬 전방 방패 무시, 흡혈(`Leech`, 15% MaxHP/s 캡), 연쇄(`Chain`), 처치 폭발(`Detonate`), 원소 각성 훅, 무한 재귀 차단(`isBonusProc`). 도메인 20종 이펙트 + View 6종 매니저 전면 연동 |
 | | `ISkillComponents.cs` | `ISkill`, `ISkillTrigger`, `ISkillTargeter`, `ISkillEffect`, `ITickableEffect`, `SkillContext` (`Random`) | 컴포지트 스킬 인터페이스 및 결정론적 난수 포함 실행 컨텍스트 모델 |
-| | `AlwaysTrigger.cs` / `CooldownTrigger.cs` | `AlwaysTrigger`, `CooldownTrigger` | 상시 발동 / 쿨다운 기반 스킬 트리거 구현체 |
+| | `AlwaysTrigger.cs` / `CooldownTrigger.cs` | `AlwaysTrigger`, `CooldownTrigger` | 상시 발동 / 쿨다운 기반 스킬 트리거 구현체 (**🌟 Phase 7 Stage A `CooldownTrigger.RemainingSeconds` 추가**) |
 | | `ClosestEnemyTargeter.cs` / `SelfTargeter.cs` | `ClosestEnemyTargeter`, `SelfTargeter` | 최근접 적 타겟팅(수동/자동) 및 자기 위치 타겟팅 구현체 |
 | | `ArcaneExplosionEffect.cs` / `MultiShotEffect.cs` | 레거시 스텁 / 다중 사격 이펙트 | 구형 호환/보존 이펙트 파일 |
 | | `SkillConfigModels.cs` + `SkillTuningAuxiliaryModels.cs` | `SkillConfigRoot`, `SkillLevelConfig`, `FireballConfig`, `BlizzardConfig`, `GlacialCataclysmConfig`, `UiScaleConfig`, `WizardStaffOffsetsConfig`, `CharacterScaleConfig`, `ExpConfig` 등 | 스킬별 밸런스 및 비주얼 튜닝 모델 (**Phase 4 500줄 이하 분할: 스킬 코어 모델 vs 보조 튜닝 모델 `SkillTuningAuxiliaryModels.cs`**) |
@@ -152,6 +153,12 @@
 | `DamageMeterTracker.cs` | `DamageMeterTracker`, `DamageMeterReport`, `SkillDamageSummary`, `HeroContributionSummary` | 🌟 **Phase 5 0-GC 결과창 딜 미터기 + 보너스 ③ MVP/칭호**: 32슬롯 고정 배열로 스킬별 누적 피해/DPS/점유율/치명타, 3영웅 기여도, 원소 반응 통계, MVP 영웅 및 자동 플레이 스타일 칭호 집계 |
 | `AchievementModels.cs` + `AchievementRegistry.cs` + `AchievementManager.cs` | `AchievementDefinition`, `AchievementRegistry`, `AchievementManager`, `AchievementUnlockedEvent` | 🌟 **Phase 5 도전과제 15종**: 전투·원소 반응·리더 스위칭·필드 오브젝트·Act 1~4 정복·무한 5/10분·50만 딜 마일스톤, 이벤트 기반 감지 및 통합 지갑 개별/일괄 수령 |
 | `EndlessModeSimulation.cs` | `EndlessModeSimulation`, `EndlessStepResult` | 🌟 **Phase 5 무한 생존 모드**: 30초마다 웨이브/다항 스케일링 상승, Act 1~4 혼합 몬스터 로스터, 60초마다 5대 보스 순환 러시 |
+| `MonsterStageFMotionMath.cs` | `MonsterMotionArchetype`, `MonsterMotionSample`, `MonsterStageFMotionMath` | 🌟 **Phase 7 Stage F 0-GC 몬스터·보스 호응 파츠 모션 수학 코어**: 6대 아키타입 분류, 슬라임 포물선 점프/그림자 분리, 박쥐/와이번/가고일 날개 펄럭임, 공격 예고 경고 눈빛, 7대 보스 `<50%` HP 광폭화 펄스 연산 |
+| `HeroStageEShaderMath.cs` | `HeroStageEShaderMath` | 🌟 **Phase 7 Stage E 0-GC 셰이더·2.5D 그림자·검압 먼지·일섬 컷라인 순수 수학 코어**: `ComputeShadow25D`, `ComputeVelocityShear`, `ComputeDustWindDelta`, `ShouldTriggerCutLine` (프레임 안정성 및 도메인 단위 검증) |
+| `HeroStageDPartyMath.cs` | `WeaponInfusionElement`, `ForgeRuneGlowTheme`, `HeroCeremonyPoseType`, `HeroEvolutionVisualSnapshot`, `HeroStageDResolver` | 🌟 **Phase 7 Stage D 0-GC 파티 안무·진화·룬 광택·원소 전이 코어**: 플레이어/동료 무기 진화 티어 + 대장간 장착 룬(`CompositeSkill.Rune`) 등급/레벨 스캔으로 오라·부유 룬(0~3개)·광택 테마 산출, 원소 반응/태그-인 무기 전이 및 강림 포즈 매핑 |
+| `HeroStageCMotionMath.cs` | `HeroExpressionState`, `HeroExpressionResolver`, `VerletNode2D`, `VerletChain4Solver` | 🌟 **Phase 7 Stage C 0-GC 2차 물리 & 표정 코어**: 고정 4노드 2D Verlet 체인 솔버(`dt`/NaN/최대이탈 클램핑, 2패스 거리 제약, 꼬리 각도/끝점 변위 연산) + 표정 우선순위 리졸버(`Hurt > Happy > AttackFocus > LowHp > Normal`) |
+| `HeroWeaponVisualTier.cs` | `HeroWeaponTier`, `WizardStaffElement`, `HeroWeaponVisualState`, `HeroWeaponTierResolver` | 🌟 **Phase 7 Stage B 0-GC 무기 진화 티어 리졸버**: 플레이어/동료 보유 스킬 레벨·궁극 진화(블러드이터/인페르노/대빙하기/기가스톰/폭풍의 활)를 스캔해 3단 진화 무기 및 마법사 원소 지팡이 시각 상태를 즉시 산출 |
+| `CharacterMotionConfig.cs` | `CharacterMotionConfigData`, `CharacterMotionRuntime` | 🌟 **Phase 7 Stage A~F 전체 모션 설정 (`v1.0.0`)**: 선행 예비동작·2.5D 플립·관절 파츠·스미어·Verlet 2차 물리·눈 표정·3색 대시·먼지·파티 태그-인·진화 오라·원소 전이·Zero-Blur 셰이더·2.5D 그림자·검압 먼지·일섬 컷라인 + **Stage F `EnableMonsterPartMotion`, `EnableMonsterDangerGlint`** |
 | `GameJuiceConfig.cs` | `GameJuicePreset`, `HitWeightTier`, `HitImpactSpec`, `GameJuiceConfigData`, `GameJuiceRuntime`, `HitWeightClassifier` | 🌟 **Phase 6 타격감(Game Juice) 마스터 도메인 설정 & 무게 분류기**: 4단 프리셋(`Off`/`Subtle`/`Standard`/`Overdrive`), 23종 실시간 파라미터, 스킬/속성/크리티컬별 타격 무게·넉백 임펄스·포이즈 피해 분류 |
 | `Act3VolcanoSimulation.cs` + `Act4VoidSimulation.cs` | `Act3VolcanoSimulation`, `Act4VoidSimulation`, `VoidRiftAnchor` | 🌟 **Phase 5 Act 3 화산 심연 & Act 4 공허 성채 시뮬레이션**: Act 3 14s 용암 분출(몬스터 화상 역이용) + 화산 군주 이그니스 50% 폭주 / Act 4 16s 파괴 가능 공허 균열(파괴 시 전원 태그-인 쿨 초기화 + 충격파) + 공허 황제 오블리비온 2페이즈 차원 붕괴 |
 
@@ -173,7 +180,7 @@
 | `ObjectPool.cs` / `IPoolable.cs` | `ObjectPool<T>`, `IPoolable` | 제네릭 무할당 메모리 풀러 및 풀 라이프사이클 인터페이스 |
 | `ISaveStorage.cs` | `ISaveStorage` | 메타 세이브 스토리지 추상 인터페이스 |
 | `GameSettings.cs` | `GameSettings`, `ISettingsStorage` | 음량/음소거/자동조준/데미지텍스트/화면흔들림/히트스톱/UI스케일 + **🌟 Phase 6 `ShockwaveEnabled` & `GameJuiceIntensity`(0~2)** 영속 설정 도메인 모델 |
-| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (**`v0.9.5`**, `2026-12-22`) |
+| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (**`v1.0.0`**, `2026-12-23` — Phase 7 Stage A~F 완료) |
 | `ITimeProvider.cs` / `VirtualTimeProvider.cs` | `ITimeProvider`, `VirtualTimeProvider` | 단위 테스트 및 결정적 시간 제어를 위한 가상 시간 공급자 |
 | `WaveStep.cs` | `WaveStep` | 시간축 웨이브 스텝 데이터 모델 |
 | `SkillConfigModels.cs` | `ExpConfig`, `SkillConfigData`, `CharacterScaleConfig` | 경험치/몬스터 스탯, 자석 오브 드롭 확률(`VacuumDropChanceDenominator`), 순간 정지 시간(`VacuumFreezeDuration`), 배너 텍스트(`VacuumBannerText`), 캐릭터 3종 외형 크기 설정 직렬화 모델 |

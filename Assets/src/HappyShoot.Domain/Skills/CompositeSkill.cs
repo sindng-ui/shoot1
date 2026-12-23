@@ -23,6 +23,7 @@ namespace HappyShoot.Domain.Skills
         public Forge.RuneModifiers Rune { get; set; } = Forge.RuneModifiers.None;
 
         private int _castCount;
+        private bool _anticipationFired;
         private readonly List<Vector2D> _cachedTargetPositions = new List<Vector2D>(8);
 
         public CompositeSkill(
@@ -85,6 +86,7 @@ namespace HappyShoot.Domain.Skills
                 {
                     Effect.ApplyEffect(context, _cachedTargetPositions);
                     Trigger.OnTriggered();
+                    _anticipationFired = false;
 
                     _castCount++;
                     // Tempo Rune: free cast every Nth use
@@ -95,6 +97,36 @@ namespace HappyShoot.Domain.Skills
                             Effect.ApplyEffect(context, _cachedTargetPositions);
                         }
                     }
+                }
+            }
+            else if (!_anticipationFired
+                && Combat.CharacterMotionRuntime.ActiveConfig.EnablePreAnticipation
+                && Trigger is Triggers.CooldownTrigger cooldownTrigger
+                && cooldownTrigger.Cooldown >= 0.25f
+                && context?.EventBus != null)
+            {
+                float lead = Combat.CharacterMotionRuntime.ActiveConfig.GetClampedLeadSeconds();
+                float realRemaining = cooldownTrigger.RemainingSeconds * effectiveCooldownScale;
+                if (realRemaining > 0f && realRemaining <= lead && Targeter.TryFindTargets(context, Range, _cachedTargetPositions))
+                {
+                    _anticipationFired = true;
+                    Vector2D aimDir = context.AimDirection;
+                    if (_cachedTargetPositions.Count > 0)
+                    {
+                        Vector2D diff = _cachedTargetPositions[0] - context.CasterPosition;
+                        if (diff.SqrMagnitude > 0.0001f)
+                        {
+                            aimDir = diff.Normalized;
+                        }
+                    }
+
+                    context.EventBus.Publish(new Events.SkillAnticipationEvent(
+                        context.CasterId,
+                        isCompanion: false,
+                        Entities.CompanionType.Warrior,
+                        Id,
+                        aimDir,
+                        realRemaining));
                 }
             }
         }

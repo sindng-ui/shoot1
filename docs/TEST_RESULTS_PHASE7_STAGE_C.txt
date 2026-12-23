@@ -1,0 +1,70 @@
+================================================================================
+HappyShoot — Phase 7 Stage C Verification & Performance Audit Report
+================================================================================
+Date       : 2026-12-22
+Scope      : Phase 7 Stage C — 2차 물리(Verlet) · 살아있는 눈 표정 · 3색 대시 ·
+             바이옴 발걸음 먼지 · 4초 대기 이스터에그 & 살아있는 메인 메뉴 프리뷰
+Unity Ver  : 6000.7.1f1 (URP 17.7.0, Unlit / HDR OFF / Zero-Blur)
+
+--------------------------------------------------------------------------------
+1. Fast-Track Domain CI & Static Guardrails (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[PASS] Pure C# Domain NUnit Test Suite: Total 330 | Passed 330 | Failed 0 | Skipped 0
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 EditMode Test Runner (Full Domain + View Suite)
+--------------------------------------------------------------------------------
+UnityExitCode : 0
+Total         : 354
+Passed        : 354
+Failed        : 0
+Skipped       : 0
+Duration      : 0.513s
+
+Key Phase 7 & Regression Fixtures:
+- HappyShoot.Domain.Tests.Phase7StageAMotionTests :  9 /  9 PASS
+- HappyShoot.Domain.Tests.Phase7StageBRigTests    :  6 /  6 PASS
+- HappyShoot.Domain.Tests.Phase7StageCCharmTests  :  6 /  6 PASS (NEW)
+- HappyShoot.View.Tests.Phase7StageBAssetsTests   :  4 /  4 PASS
+- HappyShoot.View.Tests.Phase7StageCViewTests     :  5 /  5 PASS (NEW)
+- HappyShoot.View.Tests.WizardStaffPlacementTests : 15 / 15 PASS (100% Intact)
+
+--------------------------------------------------------------------------------
+3. Stage C Created / Modified Files & Line-Count Audit (Cap: <= 500 lines)
+--------------------------------------------------------------------------------
+- Assets/src/HappyShoot.Domain/Combat/CharacterMotionConfig.cs           : 100 lines
+- Assets/src/HappyShoot.Domain/Combat/HeroStageCMotionMath.cs            : 219 lines (NEW)
+- Assets/src/HappyShoot.View/Background/BackgroundManager.cs             : 212 lines
+- Assets/src/HappyShoot.View/Effects/FootstepDustPoolView.cs             : 300 lines (NEW)
+- Assets/src/HappyShoot.View/Bootstrap/GameBootstrapSystemsFactory.cs    : 159 lines
+- Assets/src/HappyShoot.View/CharacterMotion/HeroSecondaryPhysics.cs     : 168 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroEyeExpressionView.cs    : 424 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroClassDashChoreographer.cs: 227 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroIdleCharmController.cs  : 138 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroStageCCharmBundle.cs    : 248 lines (NEW)
+- Assets/src/HappyShoot.View/CharacterMotion/HeroDualHandRigController.cs: 364 lines
+- Assets/src/HappyShoot.View/CharacterMotion/HeroCharacterRigView.cs     : 447 lines (Refactored from 497)
+- Assets/src/HappyShoot.View/Player/PlayerDashGhostTrail.cs              :  67 lines
+- Assets/src/HappyShoot.View/Player/PlayerDashController.cs              : 220 lines
+- Assets/src/HappyShoot.View/Player/PlayerView.cs                        : 326 lines
+- Assets/src/HappyShoot.View/Companion/CompanionView.cs                  : 423 lines
+- Assets/src/HappyShoot.View/UI/MainMenuHeroPreviewAnimator.cs           : 221 lines (NEW)
+- Assets/src/HappyShoot.View/UI/CharacterSelectUiView.cs                 : 486 lines
+- Assets/src/HappyShoot.View/UI/CompanionSelectPreviewHelper.cs          : 125 lines
+- Assets/tests/HappyShoot.Domain.Tests/Phase7StageCCharmTests.cs         : 125 lines (NEW)
+- Assets/tests/HappyShoot.View.Tests/Phase7StageCViewTests.cs            : 203 lines (NEW)
+
+--------------------------------------------------------------------------------
+4. Performance & Regression Checklist
+--------------------------------------------------------------------------------
+[PASS] 0-GC hot paths: fixed VerletNode2D[4], value-type pose structs, static FilterMode.Point sprites, LCG PRNG.
+[PASS] O(1) pooling: FootstepDustPoolView prewarms 32 PooledActiveList<DustPuff> slots with recycleOldestWhenFull=true.
+[PASS] Zero-Blur: 0 UI/World blur components or shaders.
+[PASS] Main Menu Pause Safety: MainMenuHeroPreviewAnimator runs strictly on Time.unscaledDeltaTime (works at timeScale=0).
+[PASS] Eye Occlusion & Back-View Guard: Socket-matched procedural sprites prevent double-ghosting; auto-hidden on Back/BackDiagonal.
+[PASS] Lifecycle Cleanup: CompanionView.OnDestroy unsubscribes all Stage C events; FootstepDustPoolView clears static Instance.
+[PASS] Zero Regression: All 15 WizardStaffPlacementTests and all 343 prior tests remain 100% green.
+================================================================================

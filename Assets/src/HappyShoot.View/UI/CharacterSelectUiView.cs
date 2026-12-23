@@ -46,6 +46,7 @@ namespace HappyShoot.View.UI
         private UnifiedSaveManager _saveManager;
         private AchievementManager _achievementManager;
         private Action _onAchievementsCallback;
+        private MainMenuHeroPreviewAnimator _wizardPreviewAnim;
 
         public void SetSettingsDialog(SettingsDialogUiView dialog) { _settingsDialog = dialog; }
         public void SetSkillTreeUiView(SkillTreeUiView treeView) { _skillTreeUiView = treeView; }
@@ -66,6 +67,7 @@ namespace HappyShoot.View.UI
         public void SetSelectedStartingLeader(CharacterClassType classType)
         {
             _selectedStartingLeader = classType;
+            if (classType == CharacterClassType.Wizard) _wizardPreviewAnim?.TriggerHappyBounce();
             RefreshLeaderBanner();
         }
 
@@ -292,6 +294,8 @@ namespace HappyShoot.View.UI
             iconImg.sprite = HeroSpriteHelper.GetHeroSprite(CharacterClassType.Wizard, HeroSpriteHelper.ViewDirection.Front, 32);
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
+            _wizardPreviewAnim = iconGo.AddComponent<MainMenuHeroPreviewAnimator>();
+            _wizardPreviewAnim.Initialize(CharacterClassType.Wizard, isUnlocked: true, phaseOffset: 0f);
 
             UiTextFactory.Create(
                 cardGo.transform, "ClassTitle", UiIconRichText.WithIcon(UiIconRichText.Wizard, "대마법사"), 26f,

@@ -100,6 +100,15 @@ namespace HappyShoot.View.UI
             iconImg.preserveAspect = true;
             iconImg.raycastTarget = false;
 
+            var previewAnim = avatarGo.AddComponent<MainMenuHeroPreviewAnimator>();
+            previewAnim.Initialize(classType, isUnlocked, classType == CharacterClassType.Warrior ? 1.35f : 2.65f);
+
+            if (isUnlocked && onSelectStartingLeader != null)
+            {
+                var btn = cardGo.GetComponent<Button>();
+                if (btn != null) btn.onClick.AddListener(() => previewAnim.TriggerHappyBounce());
+            }
+
             UiTextFactory.Create(
                 cardGo.transform, "Title", title, 17f, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),

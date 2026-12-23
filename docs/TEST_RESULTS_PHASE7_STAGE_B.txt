@@ -1,0 +1,70 @@
+================================================================================
+HappyShoot Phase 7 Stage B 검증 결과 리포트 (고화질 파츠 분리 아트 & 양손 IK 리깅)
+================================================================================
+검증 일자: 2026-12-22
+대상 단계: Phase 7 Stage B (v0.9.5 -> v1.0.0 2단계, 안 A 하이브리드 파츠 리깅)
+Unity 버전: 6000.7.1f1 (URP 17.7.0 2D)
+
+--------------------------------------------------------------------------------
+1. Unity 6000.7.1f1 헤드리스 아트 생성 & 단일 아틀라스 베이크
+   Command: Unity.exe -batchmode -nographics -quit -executeMethod
+            HappyShoot.Editor.Phase7CharacterArtPipelineTool.BuildAll
+   Log: Logs/phase7_stage_b_bake.log
+--------------------------------------------------------------------------------
+UnityBakeExitCode: 0
+- 무기 리마스터 19종 생성 (Assets/Art/Packs/DefaultFantasy/Weapons/, FilterMode.Point):
+  * 전사 대검 3단 (sword_t1_steel, sword_t2_runic_gold, sword_t3_bloodeater)
+    + 스미어 키프레임 2종 (sword_smear_gold, sword_smear_blood)
+  * 마법사 지팡이 5종 (staff_t1_wood, staff_t2_arcane_gold, staff_t3_inferno,
+    staff_t3_glacial, staff_t3_gigastorm)
+  * 궁수 활 3단 x 3당김 상태 (bow_t1_hunter / bow_t2_elven / bow_t3_stormbow x rest/half/full)
+- 영웅 관절 파츠 42종 생성 (Assets/Art/Packs/DefaultFantasy/Heroes/, FilterMode.Point):
+  * 3영웅 x 5방향 픽셀 정밀 머리/몸통 세그멘테이션 30종 (원본 350x450 핸드 도트 100% 보존)
+  * 3영웅 x 4종 관절/장식 파츠 12종 (foot, hand_front, hand_back, cape_tail)
+- 단일 아틀라스 패킹: Atlas_Characters.spriteatlasv2 (PC BC7 / Android ASTC 6x6)
+- ArtPackCatalog.HeroSprites 등록 총 76종 (원본 15 + 무기 19 + 파츠 42)
+- 육안 검수 완료: 무기 7종 + 3영웅 머리/몸통/발/손/망토 PNG 직접 검수 후
+  목선 커브 정밀 보정(전사 어깨·마법사 모자 챙·궁수 턱선 100% 깔끔 분리) 및 재베이크 완료
+
+--------------------------------------------------------------------------------
+2. Fast-Track Static Guardrails & Pure C# Domain NUnit Suite
+   Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_domain_tests.ps1
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[FastNUnitRunner] Total: 324 | Passed: 324 | Failed: 0 | Skipped: 0
+=== [Fast-Track CI] ALL CHECKS PASSED ===
+
+--------------------------------------------------------------------------------
+3. Unity 6000.7.1f1 EditMode Test Runner (Full Domain + View + Atlas Integrity)
+   XML Report: Logs/phase7_stage_b_editmode_results.xml
+--------------------------------------------------------------------------------
+UnityTestExitCode: 0
+Result: Passed
+Total: 343 | Passed: 343 | Failed: 0 | Inconclusive: 0 | Skipped: 0
+Duration: 0.392s
+- HappyShoot.Domain.Tests: 324/324 PASS (신규 Phase7StageBRigTests 6종 포함)
+  * HeroWeaponTierResolver_Warrior_ResolvesBaseMasterAndBloodEaterTiers
+  * HeroWeaponTierResolver_Wizard_ResolvesInfernoGlacialAndGigastormElements
+  * HeroWeaponTierResolver_Ranger_ResolvesBaseMasterAndStormBowTiers
+  * HeroWeaponTierResolver_Companion_ResolvesMasterTierAtLevelFive
+  * HeroWeaponTierResolver_NullEntities_ReturnDefaultSafely
+  * CharacterMotionConfigData_StageBFlags_DefaultEnabled
+- HappyShoot.View.Tests: 19/19 PASS
+  * WizardStaffPlacementTests: 15/15 PASS (회귀 0건)
+  * Phase7StageBAssetsTests: 4/4 PASS (무기 19종 Point 필터·파츠 42종·키 매핑·
+    HeroCharacterRigView 관절 계층 & GetCompositeGhostSprite 무결성 검증)
+
+--------------------------------------------------------------------------------
+4. 성능 & 회귀 최종 점검 (Performance & Regression Audit)
+--------------------------------------------------------------------------------
+- 단일 아틀라스 배칭: 3영웅 원본/파츠/무기 총 76종이 단일 Atlas_Characters.spriteatlasv2 +
+  HitFlashMaterialHelper 공유 머티리얼 + MaterialPropertyBlock으로 배칭되어 드로우콜
+  오버헤드 최소화.
+- 0-GC 핫패스: HeroPartSpriteCatalog O(1) 정적 캐시, HeroWeaponTierResolver 무할당
+  for-루프 스캔, HeroDualHandRigController 값 타입 포즈 전달.
+- 대시/부스트 잔상 보호: HeroCharacterRigView.GetCompositeGhostSprite() 도입으로
+  PlayerDashController 및 SpeedBoostRingView 잔상에서 머리 잘림 원천 차단.
+- Zero-Blur, View 전투 누수 0건, Assets/ 전 .cs 파일 <= 500줄 100% 준수.
+================================================================================

@@ -183,7 +183,11 @@ namespace HappyShoot.View.SideScroll
             }
 
             _ghostRing.Enqueue(trail);
-            trail.Spawn(_playerView.transform.position, sr.sprite, sr.flipX, sr.transform.lossyScale, sr.sortingOrder, 0.35f);
+            Sprite ghostSprite = _playerView.RigView != null
+                ? _playerView.RigView.GetCompositeGhostSprite()
+                : sr.sprite;
+            if (ghostSprite == null) ghostSprite = sr.sprite;
+            trail.Spawn(_playerView.transform.position, ghostSprite, sr.flipX, sr.transform.lossyScale, sr.sortingOrder, 0.35f);
         }
 
         private void Cleanup()
