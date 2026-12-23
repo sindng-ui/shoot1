@@ -39,6 +39,7 @@ namespace HappyShoot.Domain.Entities
 
         // Party / Tag-In / LifeSteal / Companion Role & Field Object Buffs
         public bool SuppressDeathEvent { get; set; }
+        public bool IsActiveFieldLeader { get; set; } = true;
         public event Action OnTagResonanceTriggered;
         private float _tagBuffTimer;
         private float _tagCdrBonus;
@@ -88,7 +89,7 @@ namespace HappyShoot.Domain.Entities
 
         private void OnMonsterThawed(MonsterThawedEvent evt)
         {
-            if (IsDead || _lastEnemyGrid == null) return;
+            if (!IsActiveFieldLeader || IsDead || _lastEnemyGrid == null) return;
             if (ProgressionFlags.MIceShardOnThaw)
             {
                 AwakeningProcessor.OnMonsterThawed(this, evt.Position, _lastEnemyGrid, _eventBus);

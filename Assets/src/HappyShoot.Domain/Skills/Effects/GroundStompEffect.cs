@@ -28,6 +28,7 @@ namespace HappyShoot.Domain.Skills.Effects
         private readonly List<ISpatialEntity> _hitBuffer = new List<ISpatialEntity>(32);
         private readonly HashSet<int> _hitMonsterIds = new HashSet<int>();
         private readonly List<Vector2D> _stepPositionsBuffer = new List<Vector2D>(24);
+        private Vector2D[] _stepArrayCache;
 
         private readonly float _initialDamage;
         private readonly float _initialLength;
@@ -134,9 +135,14 @@ namespace HappyShoot.Domain.Skills.Effects
                 }
             }
 
-            // Publish visual event containing all fissure step positions
-            var stepsArray = _stepPositionsBuffer.ToArray();
-            context.EventBus?.Publish(new GroundStompExecutedEvent(casterPos, mainDir, effectiveLength, effectiveRadius, lineCount, stepsArray));
+            // Publish visual event containing all fissure step positions (0-GC cached array when count matches)
+            int stepCount = _stepPositionsBuffer.Count;
+            if (_stepArrayCache == null || _stepArrayCache.Length != stepCount)
+            {
+                _stepArrayCache = new Vector2D[stepCount];
+            }
+            for (int i = 0; i < stepCount; i++) _stepArrayCache[i] = _stepPositionsBuffer[i];
+            context.EventBus?.Publish(new GroundStompExecutedEvent(casterPos, mainDir, effectiveLength, effectiveRadius, lineCount, _stepArrayCache));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.MonsterHit, volume: 0.95f));
         }
     }

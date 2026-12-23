@@ -51,7 +51,8 @@ namespace HappyShoot.View.UI
                         var comp = companions[i];
                         if (comp == null || comp.Entity == null) continue;
                         if ((charClass == CharacterClassType.Warrior && comp.Entity.Type == CompanionType.Warrior) ||
-                            (charClass == CharacterClassType.Ranger && comp.Entity.Type == CompanionType.Ranger))
+                            (charClass == CharacterClassType.Ranger && comp.Entity.Type == CompanionType.Ranger) ||
+                            (charClass == CharacterClassType.Wizard && comp.Entity.Type == CompanionType.Wizard))
                         {
                             comp.ApplyCharacterScale(newScale);
                         }

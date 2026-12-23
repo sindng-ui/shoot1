@@ -96,7 +96,7 @@ namespace HappyShoot.View.Background
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             _dustMoteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
             return _dustMoteSprite;
@@ -192,7 +192,7 @@ namespace HappyShoot.View.Background
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             return tex;
         }
 

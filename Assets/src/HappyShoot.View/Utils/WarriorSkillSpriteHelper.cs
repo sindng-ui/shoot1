@@ -81,7 +81,7 @@ namespace HappyShoot.View.Utils
             }
 
             texture.SetPixels(pixels);
-            texture.Apply();
+            texture.Apply(false, true);
             _slashArcSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.08f, 0.5f), 32);
             return _slashArcSprite;
         }
@@ -152,7 +152,7 @@ namespace HappyShoot.View.Utils
             }
 
             texture.SetPixels(pixels);
-            texture.Apply();
+            texture.Apply(false, true);
             _bloodSlashArcSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.08f, 0.5f), 32);
             return _bloodSlashArcSprite;
         }
@@ -222,7 +222,7 @@ namespace HappyShoot.View.Utils
             }
 
             texture.SetPixels(pixels);
-            texture.Apply();
+            texture.Apply(false, true);
             _groundStompSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _groundStompSprite;
         }
@@ -284,7 +284,7 @@ namespace HappyShoot.View.Utils
             }
 
             texture.SetPixels(pixels);
-            texture.Apply();
+            texture.Apply(false, true);
             _whirlwindBladeSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _whirlwindBladeSprite;
         }
@@ -333,7 +333,7 @@ namespace HappyShoot.View.Utils
             }
 
             texture.SetPixels(pixels);
-            texture.Apply();
+            texture.Apply(false, true);
             _bloodOrbSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _bloodOrbSprite;
         }

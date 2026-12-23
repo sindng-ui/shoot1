@@ -139,7 +139,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             _iconCache[rewardId] = sprite;

@@ -46,6 +46,7 @@ namespace HappyShoot.View.UI
             DevCheatContext ctx,
             Func<Transform, string, string, int, TextAnchor, Vector2, Vector2, Vector2, Vector2, Vector2, Color, TMP_Text> createTextFunc)
         {
+            _currentTimeScale = Utils.TimeScaleManager.BaseTimeScale;
             // Header Title (Mobile Enlarge: 16pt)
             createTextFunc(contentBox.transform, "Title", "🛠️ 개발자 치트 & 스킬 콘솔", 16, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
@@ -67,7 +68,7 @@ namespace HappyShoot.View.UI
             currentY -= 35f;
 
             // Row 3: Speed & Gold
-            CreateSmallButton(contentBox.transform, "BtnSpeed", "⏩ 속도: 1x", new Vector2(-90f, currentY), new Vector2(174f, 30f),
+            CreateSmallButton(contentBox.transform, "BtnSpeed", $"⏩ 속도: {_currentTimeScale}x", new Vector2(-90f, currentY), new Vector2(174f, 30f),
                 new Color(0.3f, 0.3f, 0.6f, 1f), ToggleTimeScale, out _timeScaleBtnText);
             CreateSmallButton(contentBox.transform, "BtnGold", "💰 골드 +1000", new Vector2(90f, currentY), new Vector2(174f, 30f),
                 new Color(0.75f, 0.65f, 0.1f, 1f), () => ctx.GameSession?.AddGold(1000), out _);

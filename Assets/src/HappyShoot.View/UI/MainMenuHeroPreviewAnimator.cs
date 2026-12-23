@@ -24,6 +24,8 @@ namespace HappyShoot.View.UI
 
         private Image _eyeOverlayImg;
         private RectTransform _eyeOverlayRt;
+        private bool _lastEyeEnabled;
+        private Sprite _lastEyeSprite;
 
         private float _elapsed;
         private float _blinkCooldown = 2.6f;
@@ -42,6 +44,11 @@ namespace HappyShoot.View.UI
             _phaseOffset = phaseOffset;
             _rt = GetComponent<RectTransform>();
             if (_rt != null) _baseAnchoredPos = _rt.anchoredPosition;
+
+            // Isolate 60fps portrait bobbing/blinking into a nested sub-Canvas so the parent Main Menu popup Canvas never rebuilds.
+            var subCanvas = GetComponent<Canvas>();
+            if (subCanvas == null) subCanvas = gameObject.AddComponent<Canvas>();
+            subCanvas.overrideSorting = false;
 
             _rngState ^= (uint)((int)classType * 2654435761u) + (uint)(phaseOffset * 997f);
             _blinkCooldown = NextRange(2.2f, 4.6f);
@@ -85,10 +92,12 @@ namespace HappyShoot.View.UI
             _eyeOverlayRt.sizeDelta = new Vector2(baseSize * widthFactor, baseSize * heightFactor);
 
             _eyeOverlayImg = eyeGo.AddComponent<Image>();
-            _eyeOverlayImg.sprite = HeroEyeExpressionView.GetExpressionSprite(_classType, HeroExpressionState.Normal, false);
+            _lastEyeSprite = HeroEyeExpressionView.GetExpressionSprite(_classType, HeroExpressionState.Normal, false);
+            _eyeOverlayImg.sprite = _lastEyeSprite;
             _eyeOverlayImg.preserveAspect = true;
             _eyeOverlayImg.raycastTarget = false;
             _eyeOverlayImg.enabled = false;
+            _lastEyeEnabled = false;
         }
 
         private void Update()
@@ -180,8 +189,7 @@ namespace HappyShoot.View.UI
             if (showHappy)
             {
                 _isBlinking = false;
-                _eyeOverlayImg.enabled = true;
-                _eyeOverlayImg.sprite = HeroEyeExpressionView.GetExpressionSprite(_classType, HeroExpressionState.Happy, false);
+                ApplyEyeVisual(true, HeroEyeExpressionView.GetExpressionSprite(_classType, HeroExpressionState.Happy, false));
                 return;
             }
 
@@ -204,10 +212,27 @@ namespace HappyShoot.View.UI
                 }
             }
 
-            _eyeOverlayImg.enabled = _isBlinking;
             if (_isBlinking)
             {
-                _eyeOverlayImg.sprite = HeroEyeExpressionView.GetExpressionSprite(_classType, HeroExpressionState.Normal, true);
+                ApplyEyeVisual(true, HeroEyeExpressionView.GetExpressionSprite(_classType, HeroExpressionState.Normal, true));
+            }
+            else
+            {
+                ApplyEyeVisual(false, _lastEyeSprite);
+            }
+        }
+
+        private void ApplyEyeVisual(bool enabledState, Sprite sprite)
+        {
+            if (_lastEyeEnabled != enabledState)
+            {
+                _lastEyeEnabled = enabledState;
+                _eyeOverlayImg.enabled = enabledState;
+            }
+            if (enabledState && _lastEyeSprite != sprite)
+            {
+                _lastEyeSprite = sprite;
+                _eyeOverlayImg.sprite = sprite;
             }
         }
 

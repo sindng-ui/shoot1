@@ -128,18 +128,29 @@ namespace HappyShoot.View.Utils
                 {
                     if (File.Exists(disk))
                     {
+                        Texture2D tex = null;
                         try
                         {
                             byte[] bytes = File.ReadAllBytes(disk);
-                            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                            if (tex.LoadImage(bytes))
+                            tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                            if (tex.LoadImage(bytes, markNonReadable: true))
                             {
                                 tex.filterMode = FilterMode.Bilinear;
                                 tex.wrapMode = TextureWrapMode.Clamp;
-                                return tex;
+                                var result = tex;
+                                tex = null;
+                                return result;
                             }
                         }
                         catch { }
+                        finally
+                        {
+                            if (tex != null)
+                            {
+                                if (Application.isPlaying) UnityEngine.Object.Destroy(tex);
+                                else UnityEngine.Object.DestroyImmediate(tex);
+                            }
+                        }
                     }
                 }
             }
@@ -183,7 +194,7 @@ namespace HappyShoot.View.Utils
                 }
             }
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
@@ -216,7 +227,7 @@ namespace HappyShoot.View.Utils
                 }
             }
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
@@ -247,7 +258,7 @@ namespace HappyShoot.View.Utils
                 }
             }
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }
 
@@ -275,7 +286,7 @@ namespace HappyShoot.View.Utils
                 }
             }
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
         }
     }

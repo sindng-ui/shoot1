@@ -450,13 +450,14 @@ namespace HappyShoot.Domain.Entities
 
         private void RefreshDeathSuppressionFlags()
         {
-            // ExpeditionParty owns the party-wipe PlayerDiedEvent lifecycle so emergency auto-swaps
-            // never cause premature Game Over and a final wipe emits PlayerDiedEvent exactly once.
+            // ExpeditionParty owns the party-wipe PlayerDiedEvent lifecycle and active field-leader flag
+            // so off-field heroes never emit duplicate thaw shards or premature Game Over events.
             for (int i = 0; i < 3; i++)
             {
                 if (_heroes[i] != null)
                 {
                     _heroes[i].SuppressDeathEvent = true;
+                    _heroes[i].IsActiveFieldLeader = (i == _activeSlotIndex);
                 }
             }
         }

@@ -50,7 +50,7 @@ namespace HappyShoot.View.CharacterMotion
             Color[] px = new Color[8];
             for (int i = 0; i < px.Length; i++) px[i] = Color.white;
             tex.SetPixels(px);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedPixelBarSprite = Sprite.Create(tex, new Rect(0, 0, 4, 2), new Vector2(0.5f, 0.5f), 4f);
             return _cachedPixelBarSprite;
         }

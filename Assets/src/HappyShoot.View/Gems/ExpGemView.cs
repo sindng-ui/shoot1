@@ -26,18 +26,25 @@ namespace HappyShoot.View.Gems
 
         public void Bind(ExpGemEntity entity)
         {
+            Bind(entity,
+                CustomResourceSpriteLoader.TryGetExp1Sprite() ?? SpriteHelper.GetOrCreateGemSprite(),
+                CustomResourceSpriteLoader.TryGetExp2Sprite() ?? SpriteHelper.GetOrCreateGemSprite());
+        }
+
+        public void Bind(ExpGemEntity entity, Sprite exp1Sprite, Sprite exp2Sprite)
+        {
             _entity = entity;
             _transform.position = new Vector3(entity.Position.X, entity.Position.Y, 0f);
 
             if (entity.ExpValue >= 10)
             {
-                _spriteRenderer.sprite = CustomResourceSpriteLoader.TryGetExp2Sprite() ?? SpriteHelper.GetOrCreateGemSprite();
+                _spriteRenderer.sprite = exp2Sprite;
                 _spriteRenderer.color = Color.white;
                 _transform.localScale = Vector3.one * 0.85f;
             }
             else
             {
-                _spriteRenderer.sprite = CustomResourceSpriteLoader.TryGetExp1Sprite() ?? SpriteHelper.GetOrCreateGemSprite();
+                _spriteRenderer.sprite = exp1Sprite;
                 _spriteRenderer.color = Color.white;
                 _transform.localScale = Vector3.one * 0.70f;
             }
@@ -46,7 +53,7 @@ namespace HappyShoot.View.Gems
         }
 
         /// <summary>
-        /// Syncs position from domain entity; returns false when despawned so the manager can release in O(1).
+        /// Syncs position only while magnetized (skips static resting gems to eliminate 1,500+ Transform writes/frame).
         /// </summary>
         public bool UpdateView()
         {
@@ -57,7 +64,10 @@ namespace HappyShoot.View.Gems
                 return false;
             }
 
-            _transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, 0f);
+            if (_entity.IsMagnetized)
+            {
+                _transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, 0f);
+            }
             return true;
         }
     }
@@ -76,6 +86,10 @@ namespace HappyShoot.View.Gems
         private readonly PooledActiveList<VacuumOrbView> _vacuumViewPool = new PooledActiveList<VacuumOrbView>(8);
 
         private Sprite _defaultGemSprite;
+        private Sprite _exp2GemSprite;
+        private Camera _mainCam;
+        private System.Func<int, ExpGemView> _createGemFactory;
+        private System.Func<int, VacuumOrbView> _createVacuumFactory;
         private SpriteRenderer _flashSr;
         private float _flashTimer;
         private const float FlashDuration = 0.22f;
@@ -88,14 +102,17 @@ namespace HappyShoot.View.Gems
         public void Initialize(EventBus eventBus, PlayerView playerView = null)
         {
             _playerView = playerView;
+            _createGemFactory = CreateNewGemView;
+            _createVacuumFactory = CreateNewVacuumOrbView;
             _domainManager = new GemManager(eventBus, initialCapacity: MaxPrewarmedCapacity);
             _domainManager.OnGemSpawned += SpawnGemView;
             _domainManager.OnVacuumOrbSpawned += SpawnVacuumOrbView;
             _domainManager.OnVacuumOrbCollected += OnVacuumOrbCollected;
 
             _defaultGemSprite = CustomResourceSpriteLoader.TryGetExp1Sprite() ?? SpriteHelper.GetOrCreateGemSprite();
-            _viewPool.Prewarm(MaxPrewarmedCapacity, CreateNewGemView);
-            _vacuumViewPool.Prewarm(8, CreateNewVacuumOrbView);
+            _exp2GemSprite = CustomResourceSpriteLoader.TryGetExp2Sprite() ?? SpriteHelper.GetOrCreateGemSprite();
+            _viewPool.Prewarm(MaxPrewarmedCapacity, _createGemFactory);
+            _vacuumViewPool.Prewarm(8, _createVacuumFactory);
             BuildFlashVisual();
         }
 
@@ -185,13 +202,13 @@ namespace HappyShoot.View.Gems
 
         public void SpawnGemView(ExpGemEntity entity)
         {
-            var view = _viewPool.Acquire(CreateNewGemView);
-            view?.Bind(entity);
+            var view = _viewPool.Acquire(_createGemFactory);
+            view?.Bind(entity, _defaultGemSprite, _exp2GemSprite);
         }
 
         private void SpawnVacuumOrbView(VacuumOrbEntity entity)
         {
-            var view = _vacuumViewPool.Acquire(CreateNewVacuumOrbView);
+            var view = _vacuumViewPool.Acquire(_createVacuumFactory);
             view?.Bind(entity);
         }
 
@@ -224,14 +241,22 @@ namespace HappyShoot.View.Gems
             if (freezeDuration > 0.001f)
                 yield return new WaitForSecondsRealtime(freezeDuration);
 
-            bool IsPositionOnScreen(Vector2D pos)
+            if (_mainCam == null) _mainCam = Camera.main;
+            if (_mainCam != null && _mainCam.orthographic)
             {
-                if (Camera.main == null) return true;
-                Vector3 vp = Camera.main.WorldToViewportPoint(new Vector3(pos.X, pos.Y, 0f));
-                return vp.x >= -0.05f && vp.x <= 1.05f && vp.y >= -0.05f && vp.y <= 1.05f && vp.z > 0;
+                float halfH = _mainCam.orthographicSize * 1.10f;
+                float halfW = _mainCam.orthographicSize * _mainCam.aspect * 1.10f;
+                Vector3 camPos = _mainCam.transform.position;
+                float minX = camPos.x - halfW;
+                float maxX = camPos.x + halfW;
+                float minY = camPos.y - halfH;
+                float maxY = camPos.y + halfH;
+                _domainManager.TriggerScreenVacuum(pos => pos.X >= minX && pos.X <= maxX && pos.Y >= minY && pos.Y <= maxY);
             }
-
-            _domainManager.TriggerScreenVacuum(IsPositionOnScreen);
+            else
+            {
+                _domainManager.TriggerScreenVacuum(null);
+            }
             _playerView?.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve));
             _vacuumSequenceCoroutine = null;
         }

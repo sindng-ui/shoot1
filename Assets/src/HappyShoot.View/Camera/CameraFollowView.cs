@@ -54,6 +54,11 @@ namespace HappyShoot.View.Cameras
             _hasBasePosition = true;
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         public void SetTarget(Transform target)
         {
             _target = target;

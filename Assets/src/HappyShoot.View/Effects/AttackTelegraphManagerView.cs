@@ -58,6 +58,8 @@ namespace HappyShoot.View.Effects
         private readonly PooledActiveList<ConeTelegraph> _cones = new PooledActiveList<ConeTelegraph>(ConePoolSize);
 
         private EventBus _eventBus;
+        private static Sprite _staticConeSprite;
+        private static Sprite _staticLineSprite;
         private Sprite _circleSprite;
         private Sprite _coneSprite;
         private Sprite _lineSprite;
@@ -69,8 +71,8 @@ namespace HappyShoot.View.Effects
         {
             _eventBus = eventBus;
             _circleSprite = SpriteAtlasProvider.TryGetSprite("telegraph_circle") ?? SpriteHelper.GetOrCreateWarningCircleSprite(64);
-            _coneSprite = SpriteAtlasProvider.TryGetSprite("telegraph_cone") ?? CreateFallbackConeSprite();
-            _lineSprite = CreateLineSprite();
+            _coneSprite = SpriteAtlasProvider.TryGetSprite("telegraph_cone") ?? (_staticConeSprite != null ? _staticConeSprite : (_staticConeSprite = CreateFallbackConeSprite()));
+            _lineSprite = _staticLineSprite != null ? _staticLineSprite : (_staticLineSprite = CreateLineSprite());
 
             _circles.Prewarm(CirclePoolSize, i =>
             {
@@ -250,7 +252,7 @@ namespace HappyShoot.View.Effects
                 for (int x = 0; x < w; x++) px[y * w + x] = new Color(1f, 1f, 1f, a);
             }
             tex.SetPixels(px);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0f, 0.5f), h);
         }
 
@@ -278,7 +280,7 @@ namespace HappyShoot.View.Effects
                 }
             }
             tex.SetPixels(px);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(4f / size, 0.5f), size);
         }
     }

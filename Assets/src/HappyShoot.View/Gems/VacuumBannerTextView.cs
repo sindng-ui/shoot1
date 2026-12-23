@@ -68,6 +68,11 @@ namespace HappyShoot.View.Gems
             gameObject.SetActive(false);
         }
 
+        private void OnDestroy()
+        {
+            if (_instance == this) _instance = null;
+        }
+
         /// <summary>
         /// Displays the banner popup at the given world position during the freeze duration.
         /// </summary>
@@ -174,7 +179,7 @@ namespace HappyShoot.View.Gems
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _haloFlareSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
             return _haloFlareSprite;
         }

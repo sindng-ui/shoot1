@@ -17,6 +17,7 @@ namespace HappyShoot.View.Bastion
         private EventBus _eventBus;
 
         private float _flashAlpha = 0f;
+        private float _lastAppliedAlpha = -1f;
         private float _coreHpRatio = 1.0f;
         private bool _isCoreDestroyed = false;
 
@@ -52,11 +53,18 @@ namespace HappyShoot.View.Bastion
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
 
-            _vignetteImage = gameObject.GetComponent<Image>() ?? gameObject.AddComponent<Image>();
+            _vignetteImage = gameObject.GetComponent<Image>();
+            if (_vignetteImage == null) _vignetteImage = gameObject.AddComponent<Image>();
             _vignetteImage.sprite = GetOrCreateVignetteSprite();
             _vignetteImage.type = Image.Type.Simple;
             _vignetteImage.raycastTarget = false;
             _vignetteImage.color = new Color(0.9f, 0.1f, 0.2f, 0f);
+            _vignetteImage.enabled = false;
+            _lastAppliedAlpha = 0f;
+
+            var subCanvas = gameObject.GetComponent<Canvas>();
+            if (subCanvas == null) subCanvas = gameObject.AddComponent<Canvas>();
+            subCanvas.overrideSorting = false;
 
             transform.SetAsFirstSibling();
         }
@@ -84,9 +92,21 @@ namespace HappyShoot.View.Bastion
             float finalAlpha = Mathf.Clamp01(_flashAlpha + pulseAlpha);
             if (_isCoreDestroyed) finalAlpha = 0.70f;
 
-            Color col = _vignetteImage.color;
-            col.a = finalAlpha;
-            _vignetteImage.color = col;
+            if (finalAlpha <= 0.001f)
+            {
+                if (_vignetteImage.enabled) _vignetteImage.enabled = false;
+                _lastAppliedAlpha = 0f;
+                return;
+            }
+
+            if (!_vignetteImage.enabled) _vignetteImage.enabled = true;
+            if (Mathf.Abs(_lastAppliedAlpha - finalAlpha) > 0.004f)
+            {
+                _lastAppliedAlpha = finalAlpha;
+                Color col = _vignetteImage.color;
+                col.a = finalAlpha;
+                _vignetteImage.color = col;
+            }
         }
 
         private void OnCoreDamaged(ArcaneCoreDamagedEvent evt)
@@ -137,7 +157,7 @@ namespace HappyShoot.View.Bastion
             }
 
             tex.SetPixels32(colors);
-            tex.Apply();
+            tex.Apply(false, true);
 
             _cachedCoreVignetteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _cachedCoreVignetteSprite;

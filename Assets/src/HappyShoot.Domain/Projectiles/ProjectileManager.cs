@@ -13,8 +13,10 @@ namespace HappyShoot.Domain.Projectiles
     /// </summary>
     public class ProjectileManager
     {
+        private const int MaxActiveProjectiles = 256;
+
         private readonly ObjectPool<ProjectileEntity> _pool;
-        private readonly List<ProjectileEntity> _activeProjectiles = new List<ProjectileEntity>(256);
+        private readonly List<ProjectileEntity> _activeProjectiles = new List<ProjectileEntity>(MaxActiveProjectiles);
         private readonly List<MonsterEntity> _collisionQueryBuffer = new List<MonsterEntity>(16);
         private int _idCounter = 5000;
         private EventBus _eventBus;
@@ -52,6 +54,15 @@ namespace HappyShoot.Domain.Projectiles
             Forge.RuneModifiers activeRune = default,
             string skillId = null)
         {
+            if (_activeProjectiles.Count >= MaxActiveProjectiles)
+            {
+                var oldest = _activeProjectiles[0];
+                int lastIdx = _activeProjectiles.Count - 1;
+                if (lastIdx > 0) _activeProjectiles[0] = _activeProjectiles[lastIdx];
+                _activeProjectiles.RemoveAt(lastIdx);
+                _pool.Despawn(oldest);
+            }
+
             var projectile = _pool.Spawn();
             projectile.Initialize(
                 id: ++_idCounter,
@@ -88,7 +99,12 @@ namespace HappyShoot.Domain.Projectiles
 
                 if (!projectile.IsActive)
                 {
-                    _activeProjectiles.RemoveAt(i);
+                    int lastIdx = _activeProjectiles.Count - 1;
+                    if (i != lastIdx)
+                    {
+                        _activeProjectiles[i] = _activeProjectiles[lastIdx];
+                    }
+                    _activeProjectiles.RemoveAt(lastIdx);
                     _pool.Despawn(projectile);
                 }
             }

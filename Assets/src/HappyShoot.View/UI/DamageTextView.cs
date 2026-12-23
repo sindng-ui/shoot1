@@ -16,6 +16,7 @@ namespace HappyShoot.View.UI
     {
         private DamageTextEntity _entity;
         private TextMeshPro _tmp;
+        private Transform _transform;
         private static TMP_FontAsset _sharedFont;
 
         private float _spawnTimer;
@@ -23,9 +24,12 @@ namespace HappyShoot.View.UI
         private float _popStartScale = 1.22f;
         private float _popEndScale = 1.0f;
         private Color _baseColor = Color.white;
+        private float _lastAppliedAlpha = -1f;
+        private bool _popFinished;
 
         private void Awake()
         {
+            _transform = transform;
             _tmp = GetComponent<TextMeshPro>();
             _tmp.alignment = TextAlignmentOptions.Center;
             _tmp.textWrappingMode = TextWrappingModes.NoWrap;
@@ -47,11 +51,14 @@ namespace HappyShoot.View.UI
         {
             _entity = entity;
             _spawnTimer = 0f;
-            transform.position = new Vector3(entity.Position.X, entity.Position.Y, -2.5f);
+            _popFinished = false;
+            if (_transform == null) _transform = transform;
+            _transform.position = new Vector3(entity.Position.X, entity.Position.Y, -2.5f);
 
             _tmp.text = DamageNumberCache.GetString(entity.DamageValue, entity.IsCritical);
             _baseColor = DamageColorPalette.GetColor(entity.DamageType, entity.IsCritical);
             _tmp.color = _baseColor;
+            _lastAppliedAlpha = _baseColor.a;
             _tmp.fontStyle = FontStyles.Bold;
 
             var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
@@ -67,8 +74,9 @@ namespace HappyShoot.View.UI
             {
                 _baseColor = new Color(0.65f, 0.78f, 0.90f, 0.88f);
                 _tmp.color = _baseColor;
+                _lastAppliedAlpha = _baseColor.a;
                 _tmp.fontSize = 3.2f;
-                transform.localRotation = Quaternion.identity;
+                _transform.localRotation = Quaternion.identity;
                 _popStartScale = 1.0f;
                 _popEndScale = 0.92f;
             }
@@ -76,26 +84,26 @@ namespace HappyShoot.View.UI
             {
                 _tmp.fontSize = 6.4f;
                 float tilt = -7f - ((entity.Id % 5) * 2f);
-                transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
+                _transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
                 _popStartScale = bounceEnabled ? 1.65f : 1.45f;
                 _popEndScale = 1.05f;
             }
             else if (isReaction)
             {
                 _tmp.fontSize = 5.5f;
-                transform.localRotation = Quaternion.Euler(0f, 0f, -6f);
+                _transform.localRotation = Quaternion.Euler(0f, 0f, -6f);
                 _popStartScale = bounceEnabled ? 1.42f : 1.15f;
                 _popEndScale = 1.04f;
             }
             else
             {
                 _tmp.fontSize = 4.2f;
-                transform.localRotation = Quaternion.identity;
+                _transform.localRotation = Quaternion.identity;
                 _popStartScale = bounceEnabled ? 1.22f : 1.0f;
                 _popEndScale = 1.0f;
             }
 
-            transform.localScale = Vector3.one * (_targetBaseScale * _popStartScale);
+            _transform.localScale = Vector3.one * (_targetBaseScale * _popStartScale);
             gameObject.SetActive(true);
         }
 
@@ -108,16 +116,26 @@ namespace HappyShoot.View.UI
                 return false;
             }
 
-            _spawnTimer += Time.deltaTime;
-            float popT = Mathf.Clamp01(_spawnTimer / 0.11f);
-            float eased = 1f - (1f - popT) * (1f - popT);
-            float scale = _targetBaseScale * Mathf.Lerp(_popStartScale, _popEndScale, eased);
-            transform.localScale = Vector3.one * scale;
-            transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, -2.5f);
+            if (!_popFinished)
+            {
+                _spawnTimer += Time.deltaTime;
+                float popT = Mathf.Clamp01(_spawnTimer / 0.11f);
+                float eased = 1f - (1f - popT) * (1f - popT);
+                float scale = _targetBaseScale * Mathf.Lerp(_popStartScale, _popEndScale, eased);
+                _transform.localScale = Vector3.one * scale;
+                if (popT >= 1f) _popFinished = true;
+            }
 
-            Color c = _baseColor;
-            c.a = _baseColor.a * _entity.Alpha;
-            _tmp.color = c;
+            _transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, -2.5f);
+
+            float targetAlpha = _baseColor.a * _entity.Alpha;
+            if (Mathf.Abs(_lastAppliedAlpha - targetAlpha) > 0.03f || (targetAlpha <= 0.001f && _lastAppliedAlpha > 0f))
+            {
+                _lastAppliedAlpha = targetAlpha;
+                Color c = _baseColor;
+                c.a = targetAlpha;
+                _tmp.color = c;
+            }
             return true;
         }
     }
@@ -130,14 +148,16 @@ namespace HappyShoot.View.UI
         private const int MaxPoolSize = 64;
         private DamageTextManager _domainManager;
         private readonly PooledActiveList<DamageTextView> _viewPool = new PooledActiveList<DamageTextView>(MaxPoolSize);
+        private System.Func<int, DamageTextView> _createFactory;
 
         public DamageTextManager DomainManager => _domainManager;
 
         public void Initialize(EventBus eventBus)
         {
+            _createFactory = CreateDamageTextView;
             _domainManager = new DamageTextManager(eventBus, initialCapacity: 32);
             _domainManager.OnTextSpawned += SpawnTextView;
-            _viewPool.Prewarm(32, CreateDamageTextView);
+            _viewPool.Prewarm(32, _createFactory);
         }
 
         private void OnDestroy()
@@ -174,7 +194,7 @@ namespace HappyShoot.View.UI
             if (!Domain.Settings.GameSettings.ShowDamageText) return;
 
             var view = _viewPool.TotalCreated < MaxPoolSize
-                ? _viewPool.Acquire(CreateDamageTextView)
+                ? _viewPool.Acquire(_createFactory)
                 : _viewPool.Acquire(recycleOldestWhenFull: true);
             view?.Bind(entity);
         }

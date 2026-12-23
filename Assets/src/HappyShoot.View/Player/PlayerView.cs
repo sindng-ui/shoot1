@@ -29,8 +29,12 @@ namespace HappyShoot.View.Player
 
         private HeroCharacterRigView _rigView;
         private Projectiles.OrbitingBladeView _orbitingBladeView;
+        private Camera _cachedMainCam;
         private int _cachedOrbitalLevel = -1;
         private float _cachedOrbitalArea = -1f;
+        private float _visualTierSyncTimer;
+        private bool _hasEvolutionPreviewOverride;
+        private float? _healthRatioPreviewOverride;
 
         private Vector3 _lastPos;
 
@@ -43,6 +47,8 @@ namespace HappyShoot.View.Player
         public Vector2 CurrentMoveDirection { get; private set; } = Vector2.zero;
         public bool IsGameStarted { get; set; }
         public CharacterClassType ClassType => _classType;
+        public bool HasEvolutionPreviewOverride => _hasEvolutionPreviewOverride;
+        public float? HealthRatioPreviewOverride => _healthRatioPreviewOverride;
         public Vector2 LastAimDirection => _entity != null ? new Vector2((float)_entity.AimDirection.X, (float)_entity.AimDirection.Y) : Vector2.right;
 
         public void SetExternalSystems(Monsters.MonsterSpawnerView spawnerView, Projectiles.ProjectileManagerView projectileManagerView)
@@ -75,6 +81,7 @@ namespace HappyShoot.View.Player
             _eventBus.Subscribe<PlayerMovedEvent>(OnPlayerMoved);
             _eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
             _eventBus.Subscribe<PlayerDiedEvent>(OnPlayerDied);
+            _eventBus.Subscribe<PlayerLoadoutChangedEvent>(OnPlayerLoadoutChanged);
             _eventBus.Subscribe<SkillAnticipationEvent>(OnSkillAnticipation);
             _eventBus.Subscribe<PlayerLevelUpEvent>(_ => _rigView?.TriggerHappyExpression(1.7f));
             _eventBus.Subscribe<SkillEvolvedEvent>(_ => _rigView?.TriggerHappyExpression(2.0f));
@@ -175,6 +182,26 @@ namespace HappyShoot.View.Player
             _rigView?.SetPreviewDirection(dir, facingLeft);
         }
 
+        public void SetEvolutionPreviewOverride(bool active)
+        {
+            _hasEvolutionPreviewOverride = active;
+            if (!active) SyncWeaponVisualTier();
+        }
+
+        public void SetHealthRatioPreviewOverride(float? ratio)
+        {
+            _healthRatioPreviewOverride = ratio;
+            if (ratio.HasValue) _rigView?.SetHealthRatio(ratio.Value);
+        }
+
+        public void ClearMotionLabOverrides()
+        {
+            _hasEvolutionPreviewOverride = false;
+            _healthRatioPreviewOverride = null;
+            _rigView?.SetPreviewDirection(null, null);
+            SyncWeaponVisualTier();
+        }
+
         private void Update()
         {
             if (_entity == null || _entity.IsDead || !IsGameStarted) return;
@@ -193,13 +220,14 @@ namespace HappyShoot.View.Player
             CurrentMoveDirection = moveDir;
 
             Vector2 mouseAimDir = Vector2.right;
-            if (Camera.main != null)
+            if (_cachedMainCam == null) _cachedMainCam = Camera.main;
+            if (_cachedMainCam != null)
             {
                 Vector3 mouseScreenPos = UnityEngine.InputSystem.Mouse.current != null
                     ? (Vector3)UnityEngine.InputSystem.Mouse.current.position.ReadValue()
                     : Input.mousePosition;
-                mouseScreenPos.z = -Camera.main.transform.position.z;
-                Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
+                mouseScreenPos.z = -_cachedMainCam.transform.position.z;
+                Vector3 mouseWorldPos = _cachedMainCam.ScreenToWorldPoint(mouseScreenPos);
                 _entity.AimTargetPosition = new Vector2D(mouseWorldPos.x, mouseWorldPos.y);
                 Vector2 offset = new Vector2(mouseWorldPos.x - transform.position.x, mouseWorldPos.y - transform.position.y);
                 if (offset.sqrMagnitude > 0.001f) mouseAimDir = offset.normalized;
@@ -209,11 +237,20 @@ namespace HappyShoot.View.Player
             _entity.AimDirection = new Vector2D(finalSkillAimDir.x, finalSkillAimDir.y);
 
             _entity.Update(dt, _spawnerView?.MonsterGrid, _projectileManagerView?.DomainManager);
-            SyncWeaponVisualTier();
+            if (!_hasEvolutionPreviewOverride)
+            {
+                _visualTierSyncTimer -= dt;
+                if (_visualTierSyncTimer <= 0f)
+                {
+                    _visualTierSyncTimer = 0.25f;
+                    SyncWeaponVisualTier();
+                }
+            }
             if (_rigView != null)
             {
                 float maxHp = _entity.Stats.MaxHealth;
-                _rigView.SetHealthRatio(maxHp > 0f ? _entity.CurrentHealth / maxHp : 1f);
+                float hpRatio = _healthRatioPreviewOverride ?? (maxHp > 0f ? _entity.CurrentHealth / maxHp : 1f);
+                _rigView.SetHealthRatio(hpRatio);
                 _rigView.SetAimDirection(finalSkillAimDir);
                 _rigView.UpdateTopDown(dt, deltaMove, newDir, isFacingLeft, transform.position.y);
             }
@@ -318,9 +355,31 @@ namespace HappyShoot.View.Player
             _rigView.SetEvolutionSnapshot(Domain.Combat.HeroStageDResolver.ResolveEvolutionForPlayer(_entity));
         }
 
-        private void OnPlayerMoved(PlayerMovedEvent evt) => transform.position = new Vector3(evt.Position.X, evt.Position.Y, transform.position.z);
-        private void OnPlayerDamaged(PlayerDamagedEvent evt) { _rigView?.SetBodyTint(_flashDamageColor); _rigView?.TriggerHurtExpression(); _flashTimer = _flashDuration; }
-        private void OnPlayerDied(PlayerDiedEvent evt) { _rigView?.SetBodyTint(Color.gray); }
+        private void OnPlayerLoadoutChanged(PlayerLoadoutChangedEvent evt)
+        {
+            if (_entity == null || evt.PlayerId != _entity.Id || _hasEvolutionPreviewOverride) return;
+            SyncWeaponVisualTier();
+        }
+
+        private void OnPlayerMoved(PlayerMovedEvent evt)
+        {
+            if (_entity == null || evt.PlayerId != _entity.Id) return;
+            transform.position = new Vector3(evt.Position.X, evt.Position.Y, transform.position.z);
+        }
+
+        private void OnPlayerDamaged(PlayerDamagedEvent evt)
+        {
+            if (_entity == null || evt.PlayerId != _entity.Id) return;
+            _rigView?.SetBodyTint(_flashDamageColor);
+            _rigView?.TriggerHurtExpression();
+            _flashTimer = _flashDuration;
+        }
+
+        private void OnPlayerDied(PlayerDiedEvent evt)
+        {
+            if (_entity == null || evt.PlayerId != _entity.Id) return;
+            _rigView?.SetBodyTint(Color.gray);
+        }
 
         private void OnDestroy() => _eventBus?.Clear();
     }

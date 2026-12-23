@@ -62,7 +62,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _slimeSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.35f), size);
             return _slimeSprite;
         }
@@ -119,7 +119,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _batSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _batSprite;
         }
@@ -186,7 +186,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _skeletonSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.4f), size);
             return _skeletonSprite;
         }
@@ -243,7 +243,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _golemSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _golemSprite;
         }
@@ -294,7 +294,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _fireImpSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _fireImpSprite;
         }
@@ -346,7 +346,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _toxicSpiderSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _toxicSpiderSprite;
         }
@@ -398,7 +398,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _darkKnightSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.45f), size);
             return _darkKnightSprite;
         }
@@ -432,7 +432,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _chestSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.4f), size);
             return _chestSprite;
         }

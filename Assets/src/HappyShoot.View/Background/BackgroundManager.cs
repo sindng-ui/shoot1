@@ -78,6 +78,11 @@ namespace HappyShoot.View.Background
             }
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         public void Initialize(Camera cam = null)
         {
             _mainCamera = cam != null ? cam : Camera.main;

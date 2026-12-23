@@ -59,6 +59,7 @@ namespace HappyShoot.View.UI
 
         private void OnBossSpawned(BossSpawnedEvent evt)
         {
+            CancelInvoke(nameof(HideBossBar));
             if (_panelRoot != null) _panelRoot.SetActive(true);
             if (_bossNameText != null)
             {
@@ -128,6 +129,8 @@ namespace HappyShoot.View.UI
             var fillGo = CreateUiPanel(bgGo.transform, "BossHpFill", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.9f, 0.15f, 0.25f, 1f));
 
             _healthSlider = bgGo.AddComponent<Slider>();
+            _healthSlider.interactable = false;
+            _healthSlider.transition = Selectable.Transition.None;
             _healthSlider.targetGraphic = bgGo.GetComponent<Image>();
             _healthSlider.fillRect = fillGo.GetComponent<RectTransform>();
             _healthSlider.minValue = 0f;
@@ -153,6 +156,7 @@ namespace HappyShoot.View.UI
             var img = go.AddComponent<Image>();
             img.sprite = Utils.SpriteHelper.GetOrCreateWhiteSprite();
             img.color = color;
+            img.raycastTarget = false;
             return go;
         }
     }

@@ -226,15 +226,30 @@ namespace HappyShoot.View.UI
                     CharacterClassType.Wizard);
             }
 
-            // ── 4) Magic Forge Cleared ──
-            var freshForgeData = new ForgeSaveData();
-            if (_ctx?.ForgeStorage != null)
+            // ── 4) Magic Forge Cleared (preserve UnifiedSaveManager binding when present) ──
+            if (_ctx?.UnifiedSaveManager != null)
             {
-                _ctx.ForgeStorage.Save(freshForgeData);
+                var unifiedForge = _ctx.UnifiedSaveManager.Data.Forge;
+                if (_ctx.RuneManager != null)
+                {
+                    _ctx.RuneManager.SetSaveData(unifiedForge, _ctx.UnifiedSaveManager.CreateForgeSaveCallback());
+                }
+                if (_ctx.ForgeStorage != null)
+                {
+                    _ctx.ForgeStorage.Save(unifiedForge);
+                }
             }
-            if (_ctx?.RuneManager != null)
+            else
             {
-                _ctx.RuneManager.SetSaveData(freshForgeData, () => _ctx.ForgeStorage?.Save(_ctx.RuneManager.SaveData));
+                var freshForgeData = new ForgeSaveData();
+                if (_ctx?.ForgeStorage != null)
+                {
+                    _ctx.ForgeStorage.Save(freshForgeData);
+                }
+                if (_ctx?.RuneManager != null)
+                {
+                    _ctx.RuneManager.SetSaveData(freshForgeData, () => _ctx.ForgeStorage?.Save(_ctx.RuneManager.SaveData));
+                }
             }
 
             if (_ctx?.PlayerView?.Entity?.Skills != null && _ctx?.RuneManager != null)

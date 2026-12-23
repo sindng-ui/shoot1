@@ -56,7 +56,7 @@ namespace HappyShoot.View.Utils
             cols[9 * w + 9] = glowEye;
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedWraithSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16);
             return _cachedWraithSprite;
         }
@@ -112,7 +112,7 @@ namespace HappyShoot.View.Utils
             cols[14 * w + 13] = staffGem;
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedNecromancerSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16);
             return _cachedNecromancerSprite;
         }
@@ -166,7 +166,7 @@ namespace HappyShoot.View.Utils
             cols[13 * w + 9] = Color.red;
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedAbominationSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16);
             return _cachedAbominationSprite;
         }
@@ -221,7 +221,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedReaperSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16);
             return _cachedReaperSprite;
         }
@@ -280,7 +280,7 @@ namespace HappyShoot.View.Utils
             cols[22 * w + 15] = goldCrown;
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedLichKingSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16);
             return _cachedLichKingSprite;
         }
@@ -311,7 +311,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedSoulOrbSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _cachedSoulOrbSprite;
         }

@@ -21,10 +21,12 @@ namespace HappyShoot.View.UI
         private float _targetFill = 1f;
         private float _currentFill = 1f;
         private EventBus _eventBus;
+        private PlayerView _playerView;
 
         public void Initialize(PlayerView playerView)
         {
             if (playerView == null) return;
+            _playerView = playerView;
 
             transform.SetParent(playerView.transform);
             transform.localPosition = _offset;
@@ -37,6 +39,7 @@ namespace HappyShoot.View.UI
             {
                 _eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
                 _eventBus.Subscribe<PlayerHealedEvent>(OnPlayerHealed);
+                _eventBus.Subscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             }
 
             if (playerView.Entity != null)
@@ -55,6 +58,7 @@ namespace HappyShoot.View.UI
             {
                 _eventBus.Unsubscribe<PlayerDamagedEvent>(OnPlayerDamaged);
                 _eventBus.Unsubscribe<PlayerHealedEvent>(OnPlayerHealed);
+                _eventBus.Unsubscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             }
         }
 
@@ -118,12 +122,22 @@ namespace HappyShoot.View.UI
 
         private void OnPlayerDamaged(PlayerDamagedEvent evt)
         {
+            if (_playerView != null && _playerView.Entity != null && evt.PlayerId != _playerView.Entity.Id) return;
             UpdateHealth(evt.RemainingHealth, evt.MaxHealth);
         }
 
         private void OnPlayerHealed(PlayerHealedEvent evt)
         {
+            if (_playerView != null && _playerView.Entity != null && evt.PlayerId != _playerView.Entity.Id) return;
             UpdateHealth(evt.CurrentHealth, evt.MaxHealth);
+        }
+
+        private void OnLeaderSwitched(LeaderSwitchedEvent evt)
+        {
+            if (_playerView != null && _playerView.Entity != null)
+            {
+                UpdateHealth(_playerView.Entity.CurrentHealth, _playerView.Entity.Stats.MaxHealth, immediate: true);
+            }
         }
 
         private void UpdateHealth(float current, float max, bool immediate = false)

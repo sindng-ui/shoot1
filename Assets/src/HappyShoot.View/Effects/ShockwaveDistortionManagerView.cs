@@ -11,10 +11,12 @@ namespace HappyShoot.View.Effects
     public sealed class ShockwaveDistortionManagerView : MonoBehaviour
     {
         private const float StandardDebounceSeconds = 0.08f;
+        private const float HeavyCritKillDebounceSeconds = 0.24f;
 
         private EventBus _eventBus;
         private Camera _mainCam;
         private float _lastStandardTriggerTime = -10f;
+        private float _lastHeavyCritKillTime = -10f;
 
         public void Initialize(EventBus eventBus, Camera mainCam = null)
         {
@@ -120,7 +122,10 @@ namespace HappyShoot.View.Effects
             }
             else if (evt.IsCritical && evt.IsKillingBlow && evt.WeightTier >= HitWeightTier.Heavy)
             {
+                float now = Time.unscaledTime;
+                if (now - _lastHeavyCritKillTime < HeavyCritKillDebounceSeconds) return;
                 if (!TryConsumeDebounce()) return;
+                _lastHeavyCritKillTime = now;
                 ShockwaveDistortionState.Trigger(
                     new Vector3(evt.Position.X, evt.Position.Y, 0f),
                     maxRadius: 0.22f, duration: 0.22f, strength: 0.025f, thickness: 0.050f, edgeHighlight: 0.55f);

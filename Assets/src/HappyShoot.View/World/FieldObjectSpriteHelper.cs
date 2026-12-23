@@ -144,7 +144,7 @@ namespace HappyShoot.View.World
 
         private static Sprite Finalize(Texture2D tex, int size)
         {
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.25f), size);
         }
     }

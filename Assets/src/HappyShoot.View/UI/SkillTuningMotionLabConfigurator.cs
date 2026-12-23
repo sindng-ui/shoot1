@@ -20,6 +20,39 @@ namespace HappyShoot.View.UI
     {
         private static int _expressionToggleIdx;
         private static int _infusionToggleIdx;
+        private static bool _isQuickSlowMoPreviewActive;
+        private static float _savedPlaybackScale = 1.0f;
+
+        /// <summary>
+        /// Restores temporary Motion Lab preview states (quick slow-motion, turntable lock,
+        /// evolution tier & low-HP expression overrides) so closing/leaving Motion Lab never leaks into gameplay or JSON saves.
+        /// </summary>
+        public static void ResetPreviewState(PlayerView playerView, CharacterMotionConfigData motion = null)
+        {
+            if (_isQuickSlowMoPreviewActive)
+            {
+                _isQuickSlowMoPreviewActive = false;
+                if (motion != null) motion.MotionPlaybackScale = _savedPlaybackScale;
+                CharacterMotionRuntime.ActiveConfig.MotionPlaybackScale = _savedPlaybackScale;
+            }
+            playerView?.ClearMotionLabOverrides();
+        }
+
+        public static void ApplyQuickSlowMoPreview(CharacterMotionConfigData motion, float scale)
+        {
+            if (motion == null) return;
+            if (!_isQuickSlowMoPreviewActive)
+            {
+                _savedPlaybackScale = motion.MotionPlaybackScale;
+                _isQuickSlowMoPreviewActive = true;
+            }
+            motion.MotionPlaybackScale = scale;
+            CharacterMotionRuntime.ActiveConfig = motion;
+            if (Mathf.Approximately(scale, _savedPlaybackScale))
+            {
+                _isQuickSlowMoPreviewActive = false;
+            }
+        }
 
         public static void ConfigureRows(
             SkillConfigData config,
@@ -60,13 +93,13 @@ namespace HappyShoot.View.UI
                 ("자유", new Color(0.24f, 0.42f, 0.26f, 1f), () => SetTurntable(playerView, rigOverride, null, null))
             });
 
-            // 3. Slow-Motion Speed Row (0.1x / 0.25x / 0.5x / 1.0x)
+            // 3. Slow-Motion Speed Row (0.1x / 0.25x / 0.5x / 1.0x — temporary preview auto-restored on panel close/save)
             CreateButtonBar(container, "Row_MotionLab_Speed", ref yOffset, onRowCreated, new (string, Color, Action)[]
             {
-                ("🐢 0.1x", new Color(0.24f, 0.20f, 0.42f, 1f), () => { motion.MotionPlaybackScale = 0.10f; CharacterMotionRuntime.ActiveConfig = motion; }),
-                ("🎞️ 0.25x", new Color(0.20f, 0.28f, 0.46f, 1f), () => { motion.MotionPlaybackScale = 0.25f; CharacterMotionRuntime.ActiveConfig = motion; }),
-                ("⏱️ 0.5x", new Color(0.18f, 0.38f, 0.52f, 1f), () => { motion.MotionPlaybackScale = 0.50f; CharacterMotionRuntime.ActiveConfig = motion; }),
-                ("▶️ 1.0x", new Color(0.18f, 0.52f, 0.36f, 1f), () => { motion.MotionPlaybackScale = 1.00f; CharacterMotionRuntime.ActiveConfig = motion; })
+                ("🐢 0.1x", new Color(0.24f, 0.20f, 0.42f, 1f), () => ApplyQuickSlowMoPreview(motion, 0.10f)),
+                ("🎞️ 0.25x", new Color(0.20f, 0.28f, 0.46f, 1f), () => ApplyQuickSlowMoPreview(motion, 0.25f)),
+                ("⏱️ 0.5x", new Color(0.18f, 0.38f, 0.52f, 1f), () => ApplyQuickSlowMoPreview(motion, 0.50f)),
+                ("▶️ 1.0x", new Color(0.18f, 0.52f, 0.36f, 1f), () => ApplyQuickSlowMoPreview(motion, 1.00f))
             });
 
             // 4. One-Click Combat & Dash Showcase Row
@@ -83,16 +116,16 @@ namespace HappyShoot.View.UI
             {
                 ("👑 태그강림", new Color(0.56f, 0.28f, 0.72f, 1f), () => GetRig()?.TriggerStageDPose(HeroStageDResolver.ResolveTagInPose(GetClass()))),
                 ("🎉 세리머니", new Color(0.74f, 0.56f, 0.14f, 1f), () => { GetRig()?.TriggerStageDPose(HeroCeremonyPoseType.BossVictoryCeremony, 2.2f); GetRig()?.TriggerHappyExpression(2.4f); }),
-                ("😊 표정순환", new Color(0.24f, 0.54f, 0.62f, 1f), () => CycleExpressionPreview(GetRig())),
+                ("😊 표정순환", new Color(0.24f, 0.54f, 0.62f, 1f), () => CycleExpressionPreview(playerView, GetRig())),
                 ("🔥 원소전이", new Color(0.76f, 0.34f, 0.18f, 1f), () => CycleInfusionPreview(GetRig()))
             });
 
             // 6. Evolution Tier Instant Preview Row (Lv.1 / Lv.5 / Evolved + Legendary Rune)
             CreateButtonBar(container, "Row_MotionLab_Evolution", ref yOffset, onRowCreated, new (string, Color, Action)[]
             {
-                ("Lv.1 기본", new Color(0.22f, 0.26f, 0.34f, 1f), () => ApplyEvolutionPreview(GetRig(), GetClass(), HeroWeaponTier.Tier1Base)),
-                ("Lv.5 마스터", new Color(0.26f, 0.44f, 0.68f, 1f), () => ApplyEvolutionPreview(GetRig(), GetClass(), HeroWeaponTier.Tier2Master)),
-                ("🌟 궁극진화+룬", new Color(0.76f, 0.48f, 0.14f, 1f), () => ApplyEvolutionPreview(GetRig(), GetClass(), HeroWeaponTier.Tier3Evolved))
+                ("Lv.1 기본", new Color(0.22f, 0.26f, 0.34f, 1f), () => ApplyEvolutionPreview(playerView, GetRig(), GetClass(), HeroWeaponTier.Tier1Base)),
+                ("Lv.5 마스터", new Color(0.26f, 0.44f, 0.68f, 1f), () => ApplyEvolutionPreview(playerView, GetRig(), GetClass(), HeroWeaponTier.Tier2Master)),
+                ("🌟 궁극진화+룬", new Color(0.76f, 0.48f, 0.14f, 1f), () => ApplyEvolutionPreview(playerView, GetRig(), GetClass(), HeroWeaponTier.Tier3Evolved))
             });
 
             // 7. Live Sliders & Toggles (persisted via JSON SaveConfig)
@@ -114,7 +147,7 @@ namespace HappyShoot.View.UI
                 onRowCreated?.Invoke(row);
             }
 
-            AddSlider("🎞️ 모션 재생 배속 (0.10~2.00x)", motion.MotionPlaybackScale, 0.10f, 2.00f, 0.05f, v => motion.MotionPlaybackScale = v);
+            AddSlider("🎞️ 모션 재생 배속 (0.10~2.00x)", motion.MotionPlaybackScale, 0.10f, 2.00f, 0.05f, v => { motion.MotionPlaybackScale = v; _savedPlaybackScale = v; _isQuickSlowMoPreviewActive = false; });
             AddSlider("⚡ 예비동작 리드타임 (0.03~0.20s)", motion.AnticipationLeadSeconds, 0.03f, 0.20f, 0.01f, v => motion.AnticipationLeadSeconds = v);
             AddSlider("📄 2.5D 플립 속도 (0.025~0.16s)", motion.PaperFlipDuration, 0.025f, 0.16f, 0.005f, v => motion.PaperFlipDuration = v);
             AddSlider("🐾 귀염 바운스 배율 (0.25~2.0x)", motion.CuteBounceScale, 0.25f, 2.0f, 0.05f, v => motion.CuteBounceScale = v);
@@ -148,8 +181,21 @@ namespace HappyShoot.View.UI
 
         private static void SwitchHero(PlayerView playerView, HeroCharacterRigView rigOverride, CharacterClassType classType)
         {
-            if (playerView != null) playerView.SetClassType(classType);
-            else rigOverride?.SetClassType(classType);
+            if (playerView != null)
+            {
+                // Prefer switching through PartySwitchController so ExpeditionParty, HUD, Companions & Spawner remain unified
+                var partyCtrl = UnityEngine.Object.FindFirstObjectByType<PartySwitchController>();
+                if (partyCtrl != null && partyCtrl.Party != null)
+                {
+                    partyCtrl.ForceSwitchForSandbox(classType);
+                    return;
+                }
+                playerView.SetClassType(classType);
+            }
+            else
+            {
+                rigOverride?.SetClassType(classType);
+            }
         }
 
         private static void SetTurntable(PlayerView playerView, HeroCharacterRigView rigOverride, HeroSpriteHelper.ViewDirection? dir, bool? faceLeft)
@@ -182,13 +228,27 @@ namespace HappyShoot.View.UI
             else rig.TriggerRangerGlaiveThrow(Vector2.right, isPhantom: true);
         }
 
-        private static void CycleExpressionPreview(HeroCharacterRigView rig)
+        private static void CycleExpressionPreview(PlayerView playerView, HeroCharacterRigView rig)
         {
             if (rig == null) return;
             _expressionToggleIdx = (_expressionToggleIdx + 1) % 3;
-            if (_expressionToggleIdx == 0) { rig.SetHealthRatio(1.0f); rig.TriggerHappyExpression(2.0f); }
-            else if (_expressionToggleIdx == 1) { rig.SetHealthRatio(1.0f); rig.TriggerHurtExpression(1.2f); }
-            else { rig.SetHealthRatio(0.18f); }
+            if (_expressionToggleIdx == 0)
+            {
+                playerView?.SetHealthRatioPreviewOverride(1.0f);
+                rig.SetHealthRatio(1.0f);
+                rig.TriggerHappyExpression(2.0f);
+            }
+            else if (_expressionToggleIdx == 1)
+            {
+                playerView?.SetHealthRatioPreviewOverride(1.0f);
+                rig.SetHealthRatio(1.0f);
+                rig.TriggerHurtExpression(1.2f);
+            }
+            else
+            {
+                playerView?.SetHealthRatioPreviewOverride(0.18f);
+                rig.SetHealthRatio(0.18f);
+            }
         }
 
         private static void CycleInfusionPreview(HeroCharacterRigView rig)
@@ -200,9 +260,10 @@ namespace HappyShoot.View.UI
             rig.TriggerElementalInfusion(elem, 4.5f);
         }
 
-        private static void ApplyEvolutionPreview(HeroCharacterRigView rig, CharacterClassType cls, HeroWeaponTier tier)
+        private static void ApplyEvolutionPreview(PlayerView playerView, HeroCharacterRigView rig, CharacterClassType cls, HeroWeaponTier tier)
         {
             if (rig == null) return;
+            playerView?.SetEvolutionPreviewOverride(true);
             WizardStaffElement staffElem = tier >= HeroWeaponTier.Tier3Evolved ? WizardStaffElement.Inferno : WizardStaffElement.Arcane;
             rig.SetWeaponVisualState(new HeroWeaponVisualState(
                 tier,

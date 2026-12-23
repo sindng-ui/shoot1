@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
-using UnityEngine.Rendering.RenderGraphModule.Util;
 using UnityEngine.Rendering.Universal;
 using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Settings;
@@ -60,12 +59,16 @@ namespace HappyShoot.View.Effects
             private static readonly int WaveStyleId = Shader.PropertyToID("_WaveStyle");
 
             private Material _passMaterial;
+            private readonly Vector4[] _waveDataSnapshot = new Vector4[4];
+            private readonly Vector4[] _waveStyleSnapshot = new Vector4[4];
 
             private sealed class PassData
             {
                 public TextureHandle Source;
                 public Material Material;
                 public int WaveCount;
+                public Vector4[] WaveData;
+                public Vector4[] WaveStyle;
             }
 
             public ShockwaveRenderPass(string passName)
@@ -85,35 +88,47 @@ namespace HappyShoot.View.Effects
                 if (count <= 0) return;
 
                 UniversalResourceData resourcesData = frameData.Get<UniversalResourceData>();
-                if (!resourcesData.cameraColor.IsValid()) return;
+                if (!resourcesData.cameraColor.IsValid() || resourcesData.isActiveTargetBackBuffer) return;
 
                 TextureHandle source = resourcesData.cameraColor;
                 TextureDesc desc = renderGraph.GetTextureDesc(source);
-                desc.name = "_ShockwaveSourceCopy";
+                desc.name = "_ShockwaveDistortedColor";
                 desc.clearBuffer = false;
+                desc.depthBufferBits = 0;
 
-                TextureHandle copyTex = renderGraph.CreateTexture(desc);
-                renderGraph.AddBlitPass(source, copyTex, Vector2.one, Vector2.zero, passName: "CopyColorForShockwave");
+                // 1-Pass Distortion Blit + RenderGraph cameraColor swap (50% less fullscreen bandwidth vs 2-pass copy)
+                TextureHandle destination = renderGraph.CreateTexture(desc);
 
-                TextureHandle destination = resourcesData.activeColorTexture;
+                int clampedCount = Mathf.Min(count, 4);
+                var srcData = ShockwaveDistortionState.WaveData;
+                var srcStyle = ShockwaveDistortionState.WaveStyle;
+                for (int i = 0; i < clampedCount; i++)
+                {
+                    _waveDataSnapshot[i] = srcData[i];
+                    _waveStyleSnapshot[i] = srcStyle[i];
+                }
 
                 using (var builder = renderGraph.AddRasterRenderPass<PassData>(passName, out var passData, profilingSampler))
                 {
-                    passData.Source = copyTex;
+                    passData.Source = source;
                     passData.Material = _passMaterial;
-                    passData.WaveCount = count;
+                    passData.WaveCount = clampedCount;
+                    passData.WaveData = _waveDataSnapshot;
+                    passData.WaveStyle = _waveStyleSnapshot;
 
-                    builder.UseTexture(copyTex, AccessFlags.Read);
+                    builder.UseTexture(source, AccessFlags.Read);
                     builder.SetRenderAttachment(destination, 0, AccessFlags.Write);
 
                     builder.SetRenderFunc(static (PassData data, RasterGraphContext rgContext) =>
                     {
                         data.Material.SetInt(ActiveWaveCountId, data.WaveCount);
-                        data.Material.SetVectorArray(WaveDataId, ShockwaveDistortionState.WaveData);
-                        data.Material.SetVectorArray(WaveStyleId, ShockwaveDistortionState.WaveStyle);
+                        data.Material.SetVectorArray(WaveDataId, data.WaveData);
+                        data.Material.SetVectorArray(WaveStyleId, data.WaveStyle);
                         Blitter.BlitTexture(rgContext.cmd, data.Source, new Vector4(1f, 1f, 0f, 0f), data.Material, 0);
                     });
                 }
+
+                resourcesData.cameraColor = destination;
             }
         }
     }

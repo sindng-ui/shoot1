@@ -16,6 +16,7 @@ namespace HappyShoot.View.Projectiles
         private class ActiveBlastBurst
         {
             public GameObject Root;
+            public Transform Tf;
             public SpriteRenderer Renderer;
             public float Elapsed;
             public float Duration;
@@ -58,6 +59,7 @@ namespace HappyShoot.View.Projectiles
                 _blastPool.Add(new ActiveBlastBurst
                 {
                     Root = go,
+                    Tf = go.transform,
                     Renderer = sr,
                     IsActive = false
                 });
@@ -72,9 +74,9 @@ namespace HappyShoot.View.Projectiles
             blast.Duration = 0.16f; // Snappy fast pop
             blast.MaxScale = Mathf.Max(1.0f, evt.Radius * 2.2f);
 
-            blast.Root.transform.position = new Vector3((float)evt.Position.X, (float)evt.Position.Y, -0.1f);
-            blast.Root.transform.localScale = Vector3.one * 0.2f;
-            blast.Root.transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            blast.Tf.position = new Vector3((float)evt.Position.X, (float)evt.Position.Y, -0.1f);
+            blast.Tf.localScale = Vector3.one * 0.2f;
+            blast.Tf.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
             blast.Renderer.color = new Color(0.2f, 1.0f, 0.95f, 1.0f);
             blast.Root.SetActive(true);
 
@@ -99,13 +101,18 @@ namespace HappyShoot.View.Projectiles
                 float scale = Mathf.Lerp(0.3f, blast.MaxScale, Mathf.Sin(progress * Mathf.PI * 0.5f));
                 float alpha = progress > 0.4f ? 1.0f - ((progress - 0.4f) / 0.6f) : 1.0f;
 
-                blast.Root.transform.localScale = Vector3.one * scale;
+                blast.Tf.localScale = Vector3.one * scale;
                 blast.Renderer.color = new Color(0.25f, 1.0f, 0.95f, alpha * 0.95f);
 
                 if (progress >= 1.0f)
                 {
                     RecycleBlast(blast);
-                    _activeBlasts.RemoveAt(i);
+                    int lastIdx = _activeBlasts.Count - 1;
+                    if (i != lastIdx)
+                    {
+                        _activeBlasts[i] = _activeBlasts[lastIdx];
+                    }
+                    _activeBlasts.RemoveAt(lastIdx);
                 }
             }
         }
@@ -128,6 +135,7 @@ namespace HappyShoot.View.Projectiles
             return new ActiveBlastBurst
             {
                 Root = go,
+                Tf = go.transform,
                 Renderer = sr,
                 IsActive = false
             };

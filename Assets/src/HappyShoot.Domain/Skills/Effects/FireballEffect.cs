@@ -24,6 +24,7 @@ namespace HappyShoot.Domain.Skills.Effects
         private readonly float _initialSpeed;
         private readonly List<ISpatialEntity> _hitBuffer = new List<ISpatialEntity>(64);
         private readonly List<ISpatialEntity> _targetQueryBuffer = new List<ISpatialEntity>(16);
+        private readonly List<Vector2D> _targetsToBlastBuffer = new List<Vector2D>(8);
 
         public FireballEffect(float baseDamage = 35f, float radius = 1.6f, float speed = 14f, int fireballCount = 1)
         {
@@ -77,38 +78,38 @@ namespace HappyShoot.Domain.Skills.Effects
             // Find secondary targets for multi-fireball spread
             float searchRadius = Math.Max(primaryDist + 2.0f, 8.0f);
             int foundEnemies = context.TargetGrid.QueryRadiusNonAlloc(context.CasterPosition, searchRadius, _targetQueryBuffer);
-            List<Vector2D> targetsToBlast = new List<Vector2D>(totalFireballs);
-            targetsToBlast.Add(primaryTarget);
+            _targetsToBlastBuffer.Clear();
+            _targetsToBlastBuffer.Add(primaryTarget);
 
-            for (int i = 0; i < foundEnemies && targetsToBlast.Count < totalFireballs; i++)
+            for (int i = 0; i < foundEnemies && _targetsToBlastBuffer.Count < totalFireballs; i++)
             {
                 if (_targetQueryBuffer[i] is MonsterEntity m && m.IsActive && !m.IsDead)
                 {
                     if ((m.Position - primaryTarget).SqrMagnitude > 1.0f)
                     {
-                        targetsToBlast.Add(m.Position);
+                        _targetsToBlastBuffer.Add(m.Position);
                     }
                 }
             }
 
             // Fallback fan spread targets relative to primary distance
             float fanDist = Math.Max(1.2f, primaryDist);
-            while (targetsToBlast.Count < totalFireballs)
+            while (_targetsToBlastBuffer.Count < totalFireballs)
             {
-                int idx = targetsToBlast.Count;
+                int idx = _targetsToBlastBuffer.Count;
                 float angleOffset = (-18f + (36f / totalFireballs) * idx) * (float)Math.PI / 180f;
                 float baseAngle = (float)Math.Atan2(primaryDir.Y, primaryDir.X) + angleOffset;
                 Vector2D fanTarget = context.CasterPosition + new Vector2D((float)Math.Cos(baseAngle), (float)Math.Sin(baseAngle)) * fanDist;
-                targetsToBlast.Add(fanTarget);
+                _targetsToBlastBuffer.Add(fanTarget);
             }
 
             bool isFacingLeft = primaryDir.X < -0.05f;
             Vector2D staffTipPos = context.CasterPosition + new Vector2D(isFacingLeft ? -0.38f : 0.38f, 0.22f);
 
             // Launch flying fireball comets from staff tip
-            for (int b = 0; b < targetsToBlast.Count; b++)
+            for (int b = 0; b < _targetsToBlastBuffer.Count; b++)
             {
-                Vector2D targetPos = targetsToBlast[b];
+                Vector2D targetPos = _targetsToBlastBuffer[b];
 
                 // Publish Domain Event for Wizard Fireball flight (explosion & damage trigger upon arrival)
                 context.EventBus?.Publish(new FireballLaunchedEvent(staffTipPos, targetPos, effectiveRadius, effectiveDamage, Speed));

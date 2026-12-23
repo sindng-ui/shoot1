@@ -23,6 +23,7 @@ namespace HappyShoot.View.Effects
             public float BaseScale;
             public float Elapsed;
             public float Duration;
+            public bool HasFlash;
         }
 
         private sealed class GroundDecal
@@ -33,6 +34,7 @@ namespace HappyShoot.View.Effects
             public Color BaseColor;
             public float Elapsed;
             public float Duration;
+            public bool HasFlash;
         }
 
         private const int CorpsePoolSize = 24;
@@ -126,6 +128,7 @@ namespace HappyShoot.View.Effects
             slot.Tf.localScale = Vector3.one * baseScale;
             slot.Sr.color = Color.white;
             HitFlashMaterialHelper.SetFlash(slot.Sr, Color.white, 0.85f);
+            slot.HasFlash = true;
             SortingLayerHelper.ApplyActorYSort(slot.Sr, pos.y, -2);
             slot.Go.SetActive(true);
         }
@@ -165,7 +168,11 @@ namespace HappyShoot.View.Effects
                 c.Elapsed += dt;
                 if (c.Elapsed >= c.Duration)
                 {
-                    HitFlashMaterialHelper.ClearFlash(c.Sr);
+                    if (c.HasFlash)
+                    {
+                        HitFlashMaterialHelper.ClearFlash(c.Sr);
+                        c.HasFlash = false;
+                    }
                     c.Go.SetActive(false);
                     _corpsePool.ReleaseAt(i);
                     continue;
@@ -181,7 +188,16 @@ namespace HappyShoot.View.Effects
                 float scaleY = c.BaseScale * Mathf.Lerp(0.84f, 0.38f, t);
                 c.Tf.localScale = new Vector3(scaleX, scaleY, 1f);
 
-                HitFlashMaterialHelper.SetFlash(c.Sr, Color.white, Mathf.Clamp01(1f - t * 2.4f));
+                float flashAmount = Mathf.Clamp01(1f - t * 2.4f);
+                if (flashAmount > 0.001f)
+                {
+                    HitFlashMaterialHelper.SetFlash(c.Sr, Color.white, flashAmount);
+                }
+                else if (c.HasFlash)
+                {
+                    HitFlashMaterialHelper.ClearFlash(c.Sr);
+                    c.HasFlash = false;
+                }
                 Color col = Color.white;
                 col.a = Mathf.Clamp01(1f - t * t);
                 c.Sr.color = col;
@@ -236,7 +252,7 @@ namespace HappyShoot.View.Effects
                 }
             }
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 20f);
         }
     }

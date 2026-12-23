@@ -10,7 +10,6 @@ using HappyShoot.View.Gems;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.Projectiles;
-using HappyShoot.View.Timeline;
 using HappyShoot.View.UI;
 using HappyShoot.View.Utils;
 
@@ -74,7 +73,8 @@ namespace HappyShoot.View.Bootstrap
 
             Debug.Log($"[GameBootstrap] Spawned Hero Class: {selectedClass}");
 
-            var camFollow = mainCam.GetComponent<CameraFollowView>() ?? mainCam.gameObject.AddComponent<CameraFollowView>();
+            var camFollow = mainCam.GetComponent<CameraFollowView>();
+            if (camFollow == null) camFollow = mainCam.gameObject.AddComponent<CameraFollowView>();
             camFollow.SetTarget(playerGo.transform);
 
             new GameObject("HitStopManager").AddComponent<HitStopManager>();
@@ -139,7 +139,6 @@ namespace HappyShoot.View.Bootstrap
             new GameObject("MonsterDeathFxManager").AddComponent<MonsterDeathFxManagerView>().Initialize(playerView.EventBus);
 
             playerView.SetExternalSystems(spawnerView, projManagerView);
-            new GameObject("WaveTimeline").AddComponent<WaveTimelineView>();
 
             return new BootstrappedSystems
             {

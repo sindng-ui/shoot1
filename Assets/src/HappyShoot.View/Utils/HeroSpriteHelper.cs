@@ -21,18 +21,37 @@ namespace HappyShoot.View.Utils
         }
 
         private static readonly Dictionary<string, Sprite> _spriteCache = new Dictionary<string, Sprite>(64);
+        private static readonly Sprite[,] _default32Cache = new Sprite[3, 5];
+
+        private static int ToClassIndex(CharacterClassType classType) => classType switch
+        {
+            CharacterClassType.Warrior => 0,
+            CharacterClassType.Ranger => 1,
+            _ => 2
+        };
 
         public static Sprite GetHeroSprite(CharacterClassType classType, ViewDirection dir, int size = 32)
         {
-            string key = $"{classType}_{dir}_{size}";
-            if (_spriteCache.TryGetValue(key, out var cached) && cached != null)
-                return cached;
+            int cIdx = ToClassIndex(classType);
+            int dIdx = (int)dir;
+            bool useFastCache = size == 32 && dIdx >= 0 && dIdx < 5;
+            if (useFastCache && _default32Cache[cIdx, dIdx] != null)
+                return _default32Cache[cIdx, dIdx];
+
+            string key = null;
+            if (!useFastCache)
+            {
+                key = $"{classType}_{dir}_{size}";
+                if (_spriteCache.TryGetValue(key, out var cached) && cached != null)
+                    return cached;
+            }
 
             // Check if high-resolution custom sprite is available
             var customSprite = CustomHeroSpriteLoader.TryGetCustomHeroSprite(classType, dir);
             if (customSprite != null)
             {
-                _spriteCache[key] = customSprite;
+                if (useFastCache) _default32Cache[cIdx, dIdx] = customSprite;
+                else _spriteCache[key] = customSprite;
                 return customSprite;
             }
 
@@ -58,10 +77,11 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.4f), size);
-            _spriteCache[key] = sprite;
+            if (useFastCache) _default32Cache[cIdx, dIdx] = sprite;
+            else _spriteCache[key] = sprite;
             return sprite;
         }
 

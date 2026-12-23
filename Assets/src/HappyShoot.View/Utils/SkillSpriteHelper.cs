@@ -65,7 +65,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _boneSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16);
             return _boneSprite;
         }
@@ -115,7 +115,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _windGlaiveSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _windGlaiveSprite;
         }
@@ -163,7 +163,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _stormArrowSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 16);
             return _stormArrowSprite;
         }
@@ -217,7 +217,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _stormBlastSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _stormBlastSprite;
         }
@@ -296,7 +296,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _piercingArrowSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 16);
             return _piercingArrowSprite;
         }

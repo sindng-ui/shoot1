@@ -122,13 +122,29 @@ namespace HappyShoot.View.UI
                 return;
             }
 
-            // Defer cleanly if Treasure Chest popup is currently blocking the screen
-            if (TimeScaleManager.HasPauseReason("chest_popup"))
+            // Defer cleanly if another modal (chest, pause, victory, game over, title) is currently blocking the screen
+            if (IsDeferredByBlockingModal())
             {
                 return;
             }
 
             TryPresentNextQueuedLevel();
+        }
+
+        private bool IsDeferredByBlockingModal()
+        {
+            if (_gameSession != null)
+            {
+                var st = _gameSession.CurrentState;
+                if (st == GameState.Victory || st == GameState.GameOver || st == GameState.Paused)
+                    return true;
+            }
+            return TimeScaleManager.HasPauseReason("chest_popup") ||
+                   TimeScaleManager.HasPauseReason("companion_unlock") ||
+                   TimeScaleManager.HasPauseReason("pause_menu") ||
+                   TimeScaleManager.HasPauseReason("stage_victory") ||
+                   TimeScaleManager.HasPauseReason("game_over") ||
+                   TimeScaleManager.HasPauseReason("title_menu");
         }
 
         private void TryPresentNextQueuedLevel()
@@ -393,8 +409,8 @@ namespace HappyShoot.View.UI
 
         private void Update()
         {
-            // Deferred open once Treasure Chest popup closes
-            if ((_panelRoot == null || !_panelRoot.activeSelf) && _levelUpQueue.HasPending && !TimeScaleManager.HasPauseReason("chest_popup"))
+            // Deferred open once blocking modals close
+            if ((_panelRoot == null || !_panelRoot.activeSelf) && _levelUpQueue.HasPending && !IsDeferredByBlockingModal())
             {
                 TryPresentNextQueuedLevel();
                 return;

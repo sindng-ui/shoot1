@@ -13,9 +13,56 @@ namespace HappyShoot.View.CharacterMotion
     /// </summary>
     public static class HeroPartSpriteCatalog
     {
-        private static readonly Dictionary<string, Sprite> _cache = new Dictionary<string, Sprite>(96);
+        private const int ClassCount = 3;
+        private const int DirCount = 5;
 
-        public static void ClearCache() => _cache.Clear();
+        private static readonly Dictionary<string, Sprite> _cache = new Dictionary<string, Sprite>(96);
+        private static readonly Sprite[,] _headCache = new Sprite[ClassCount, DirCount];
+        private static readonly bool[,] _headLoaded = new bool[ClassCount, DirCount];
+        private static readonly Sprite[,] _torsoCache = new Sprite[ClassCount, DirCount];
+        private static readonly bool[,] _torsoLoaded = new bool[ClassCount, DirCount];
+        private static readonly Sprite[] _footCache = new Sprite[ClassCount];
+        private static readonly bool[] _footLoaded = new bool[ClassCount];
+        private static readonly Sprite[] _handFrontCache = new Sprite[ClassCount];
+        private static readonly bool[] _handFrontLoaded = new bool[ClassCount];
+        private static readonly Sprite[] _handBackCache = new Sprite[ClassCount];
+        private static readonly bool[] _handBackLoaded = new bool[ClassCount];
+        private static readonly Sprite[] _capeCache = new Sprite[ClassCount];
+        private static readonly bool[] _capeLoaded = new bool[ClassCount];
+        private static readonly Sprite[] _swordSmearCache = new Sprite[2];
+        private static readonly bool[] _swordSmearLoaded = new bool[2];
+
+        public static void ClearCache()
+        {
+            _cache.Clear();
+            System.Array.Clear(_headCache, 0, _headCache.Length);
+            System.Array.Clear(_headLoaded, 0, _headLoaded.Length);
+            System.Array.Clear(_torsoCache, 0, _torsoCache.Length);
+            System.Array.Clear(_torsoLoaded, 0, _torsoLoaded.Length);
+            System.Array.Clear(_footCache, 0, _footCache.Length);
+            System.Array.Clear(_footLoaded, 0, _footLoaded.Length);
+            System.Array.Clear(_handFrontCache, 0, _handFrontCache.Length);
+            System.Array.Clear(_handFrontLoaded, 0, _handFrontLoaded.Length);
+            System.Array.Clear(_handBackCache, 0, _handBackCache.Length);
+            System.Array.Clear(_handBackLoaded, 0, _handBackLoaded.Length);
+            System.Array.Clear(_capeCache, 0, _capeCache.Length);
+            System.Array.Clear(_capeLoaded, 0, _capeLoaded.Length);
+            System.Array.Clear(_swordSmearCache, 0, _swordSmearCache.Length);
+            System.Array.Clear(_swordSmearLoaded, 0, _swordSmearLoaded.Length);
+        }
+
+        private static int ToClassIndex(CharacterClassType classType) => classType switch
+        {
+            CharacterClassType.Warrior => 0,
+            CharacterClassType.Ranger => 1,
+            _ => 2
+        };
+
+        private static int ToDirIndex(HeroSpriteHelper.ViewDirection dir)
+        {
+            int idx = (int)dir;
+            return (idx >= 0 && idx < DirCount) ? idx : 0;
+        }
 
         public static bool HasArticulatedBody(CharacterClassType classType, HeroSpriteHelper.ViewDirection dir)
         {
@@ -24,32 +71,80 @@ namespace HappyShoot.View.CharacterMotion
 
         public static Sprite TryGetHeadSprite(CharacterClassType classType, HeroSpriteHelper.ViewDirection dir)
         {
-            return TryGetByKey($"{GetHeroPrefix(classType)}_{GetDirSuffix(dir)}_head");
+            int c = ToClassIndex(classType);
+            int d = ToDirIndex(dir);
+            if (_headLoaded[c, d]) return _headCache[c, d];
+
+            Sprite sp = TryGetByKey($"{GetHeroPrefix(classType)}_{GetDirSuffix(dir)}_head");
+            _headCache[c, d] = sp;
+            _headLoaded[c, d] = true;
+            return sp;
         }
 
         public static Sprite TryGetTorsoSprite(CharacterClassType classType, HeroSpriteHelper.ViewDirection dir)
         {
-            return TryGetByKey($"{GetHeroPrefix(classType)}_{GetDirSuffix(dir)}_torso");
+            int c = ToClassIndex(classType);
+            int d = ToDirIndex(dir);
+            if (_torsoLoaded[c, d]) return _torsoCache[c, d];
+
+            Sprite sp = TryGetByKey($"{GetHeroPrefix(classType)}_{GetDirSuffix(dir)}_torso");
+            _torsoCache[c, d] = sp;
+            _torsoLoaded[c, d] = true;
+            return sp;
         }
 
         public static Sprite TryGetFootSprite(CharacterClassType classType)
         {
-            return TryGetByKey($"{GetHeroPrefix(classType)}_foot");
+            int c = ToClassIndex(classType);
+            if (_footLoaded[c]) return _footCache[c];
+
+            Sprite sp = TryGetByKey($"{GetHeroPrefix(classType)}_foot");
+            _footCache[c] = sp;
+            _footLoaded[c] = true;
+            return sp;
         }
 
         public static Sprite TryGetHandSprite(CharacterClassType classType, bool isFront)
         {
-            return TryGetByKey($"{GetHeroPrefix(classType)}_{(isFront ? "hand_front" : "hand_back")}");
+            int c = ToClassIndex(classType);
+            if (isFront)
+            {
+                if (_handFrontLoaded[c]) return _handFrontCache[c];
+                Sprite sp = TryGetByKey($"{GetHeroPrefix(classType)}_hand_front");
+                _handFrontCache[c] = sp;
+                _handFrontLoaded[c] = true;
+                return sp;
+            }
+            else
+            {
+                if (_handBackLoaded[c]) return _handBackCache[c];
+                Sprite sp = TryGetByKey($"{GetHeroPrefix(classType)}_hand_back");
+                _handBackCache[c] = sp;
+                _handBackLoaded[c] = true;
+                return sp;
+            }
         }
 
         public static Sprite TryGetCapeSprite(CharacterClassType classType)
         {
-            return TryGetByKey($"{GetHeroPrefix(classType)}_cape_tail");
+            int c = ToClassIndex(classType);
+            if (_capeLoaded[c]) return _capeCache[c];
+
+            Sprite sp = TryGetByKey($"{GetHeroPrefix(classType)}_cape_tail");
+            _capeCache[c] = sp;
+            _capeLoaded[c] = true;
+            return sp;
         }
 
         public static Sprite TryGetSwordSmearSprite(bool isBloodEater)
         {
-            return TryGetByKey(isBloodEater ? "sword_smear_blood" : "sword_smear_gold");
+            int idx = isBloodEater ? 1 : 0;
+            if (_swordSmearLoaded[idx]) return _swordSmearCache[idx];
+
+            Sprite sp = TryGetByKey(isBloodEater ? "sword_smear_blood" : "sword_smear_gold");
+            _swordSmearCache[idx] = sp;
+            _swordSmearLoaded[idx] = true;
+            return sp;
         }
 
         public static Sprite GetWeaponSprite(

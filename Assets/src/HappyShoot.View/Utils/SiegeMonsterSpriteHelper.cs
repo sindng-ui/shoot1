@@ -84,7 +84,7 @@ namespace HappyShoot.View.Utils
             cols[13 * w + 10] = magmaGlow;
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedGolemSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.45f), 16);
             return _cachedGolemSprite;
         }
@@ -148,7 +148,7 @@ namespace HappyShoot.View.Utils
             cols[12 * w + 9] = goblinDark;  // Long ear tip
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedBomberSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.45f), 16);
             return _cachedBomberSprite;
         }
@@ -209,7 +209,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedPhalanxSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.45f), 16);
             return _cachedPhalanxSprite;
         }
@@ -275,7 +275,7 @@ namespace HappyShoot.View.Utils
             cols[16 * w + 16] = cannonMouth;
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedMortarSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.45f), 16);
             return _cachedMortarSprite;
         }
@@ -314,7 +314,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(cols);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedShellSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16);
             return _cachedShellSprite;
         }

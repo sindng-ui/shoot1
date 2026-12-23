@@ -13,7 +13,6 @@ namespace HappyShoot.View.Bastion
     /// </summary>
     public class ArcaneCoreHealthBarView : MonoBehaviour
     {
-        private Slider _mainSlider;
         private Image _fillImage;
         private Image _catchUpFillImage;
         private Image _energyFillImage;
@@ -21,8 +20,12 @@ namespace HappyShoot.View.Bastion
         private TMP_Text _supernovaText;
 
         private float _targetFill = 1.0f;
+        private float _appliedFill = -1.0f;
         private float _currentCatchUpFill = 1.0f;
+        private float _appliedCatchUpFill = -1.0f;
         private float _energyFill = 0.0f;
+        private float _appliedEnergyFill = -1.0f;
+        private float _lastPulseStep = -1.0f;
         private float _maxHp = 2500f;
         private float _currentHp = 2500f;
         private int _cachedHpInt = -1;
@@ -67,6 +70,7 @@ namespace HappyShoot.View.Bastion
             var bgImg = bgGo.AddComponent<Image>();
             bgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             bgImg.color = new Color(0.08f, 0.04f, 0.16f, 0.88f);
+            bgImg.raycastTarget = false;
 
             var outline = bgGo.AddComponent<Outline>();
             outline.effectColor = new Color(0.5f, 0.2f, 0.9f, 0.85f);
@@ -83,6 +87,7 @@ namespace HappyShoot.View.Bastion
             _catchUpFillImage = catchUpGo.AddComponent<Image>();
             _catchUpFillImage.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             _catchUpFillImage.color = new Color(1.0f, 0.85f, 0.3f, 0.9f);
+            _catchUpFillImage.raycastTarget = false;
 
             // 3. Main Health Fill (Cyan to Red)
             var fillGo = new GameObject("MainFill");
@@ -95,6 +100,7 @@ namespace HappyShoot.View.Bastion
             _fillImage = fillGo.AddComponent<Image>();
             _fillImage.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             _fillImage.color = new Color(0.15f, 0.85f, 1.0f, 0.95f); // Arcane Cyan
+            _fillImage.raycastTarget = false;
 
             _hpText = UiTextFactory.CreateStretch(
                 bgGo.transform, "HpText",
@@ -111,6 +117,7 @@ namespace HappyShoot.View.Bastion
             var energyBgImg = energyBarGo.AddComponent<Image>();
             energyBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             energyBgImg.color = new Color(0.05f, 0.02f, 0.12f, 0.90f);
+            energyBgImg.raycastTarget = false;
 
             var energyFillGo = new GameObject("EnergyFill");
             energyFillGo.transform.SetParent(energyBarGo.transform, false);
@@ -122,6 +129,7 @@ namespace HappyShoot.View.Bastion
             _energyFillImage = energyFillGo.AddComponent<Image>();
             _energyFillImage.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             _energyFillImage.color = new Color(1.0f, 0.82f, 0.2f, 0.95f);
+            _energyFillImage.raycastTarget = false;
 
             _supernovaText = UiTextFactory.CreateStretch(
                 energyBarGo.transform, "SupernovaText",
@@ -145,8 +153,9 @@ namespace HappyShoot.View.Bastion
                 _hpText.SetText(GemPrefix, hpInt, maxInt, pct);
             }
 
-            if (_fillImage != null)
+            if (_fillImage != null && Mathf.Abs(_targetFill - _appliedFill) >= 0.002f)
             {
+                _appliedFill = _targetFill;
                 _fillImage.rectTransform.anchorMax = new Vector2(_targetFill, 1f);
 
                 // Color tint based on remaining health
@@ -168,8 +177,9 @@ namespace HappyShoot.View.Bastion
         public void UpdateEnergy(float currentEnergy, float maxEnergy)
         {
             _energyFill = Mathf.Clamp01(currentEnergy / Mathf.Max(0.001f, maxEnergy));
-            if (_energyFillImage != null)
+            if (_energyFillImage != null && (Mathf.Abs(_energyFill - _appliedEnergyFill) >= 0.005f || _energyFill <= 0f || _energyFill >= 1f))
             {
+                _appliedEnergyFill = _energyFill;
                 _energyFillImage.rectTransform.anchorMax = new Vector2(_energyFill, 1f);
             }
 
@@ -199,25 +209,27 @@ namespace HappyShoot.View.Bastion
             if (_currentCatchUpFill > _targetFill)
             {
                 _currentCatchUpFill = Mathf.MoveTowards(_currentCatchUpFill, _targetFill, Time.deltaTime * 0.45f);
-                if (_catchUpFillImage != null)
-                {
-                    _catchUpFillImage.rectTransform.anchorMax = new Vector2(_currentCatchUpFill, 1f);
-                }
             }
             else if (_currentCatchUpFill < _targetFill)
             {
                 _currentCatchUpFill = _targetFill;
-                if (_catchUpFillImage != null)
-                {
-                    _catchUpFillImage.rectTransform.anchorMax = new Vector2(_currentCatchUpFill, 1f);
-                }
             }
 
-            // Low health alert pulse
+            if (_catchUpFillImage != null && Mathf.Abs(_currentCatchUpFill - _appliedCatchUpFill) >= 0.003f)
+            {
+                _appliedCatchUpFill = _currentCatchUpFill;
+                _catchUpFillImage.rectTransform.anchorMax = new Vector2(_currentCatchUpFill, 1f);
+            }
+
+            // Low health alert pulse (quantized to reduce per-frame WorldSpace Canvas rebuilds)
             if (_targetFill <= 0.25f && _fillImage != null)
             {
-                float flash = Mathf.PingPong(Time.time * 4f, 1f);
-                _fillImage.color = Color.Lerp(new Color(1.0f, 0.2f, 0.2f), new Color(1.0f, 0.7f, 0.7f), flash);
+                float flash = Mathf.Round(Mathf.PingPong(Time.time * 4f, 1f) * 16f) * (1f / 16f);
+                if (!Mathf.Approximately(flash, _lastPulseStep))
+                {
+                    _lastPulseStep = flash;
+                    _fillImage.color = Color.Lerp(new Color(1.0f, 0.2f, 0.2f), new Color(1.0f, 0.7f, 0.7f), flash);
+                }
             }
         }
     }

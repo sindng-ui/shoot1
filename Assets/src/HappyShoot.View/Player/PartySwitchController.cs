@@ -24,6 +24,7 @@ namespace HappyShoot.View.Player
     {
         private ExpeditionParty _party;
         private PlayerView _playerView;
+        private PlayerDashController _dashController;
         private CompanionManagerView _companionManager;
         private MonsterSpawnerView _spawnerView;
         private ProjectileManagerView _projManager;
@@ -31,10 +32,12 @@ namespace HappyShoot.View.Player
         private InGameHudView _hudView;
         private EventBus _eventBus;
         private GameSessionEntity _gameSession;
+        private CharacterMotion.PartyTagInChoreographer _tagInChoreographer;
 
         public ExpeditionParty Party => _party;
 
         public void SetGameSession(GameSessionEntity session) => _gameSession = session;
+        public void SetTagInChoreographer(CharacterMotion.PartyTagInChoreographer choreographer) => _tagInChoreographer = choreographer;
 
         public void Initialize(
             PlayerView playerView,
@@ -46,6 +49,7 @@ namespace HappyShoot.View.Player
             EventBus eventBus)
         {
             _playerView = playerView;
+            _dashController = playerView != null ? playerView.GetComponent<PlayerDashController>() : null;
             _companionManager = companionManager;
             _spawnerView = spawnerView;
             _projManager = projManager;
@@ -145,9 +149,24 @@ namespace HappyShoot.View.Player
             return _party.CycleNextLeader(_spawnerView?.MonsterGrid, _projManager?.DomainManager);
         }
 
+        public bool ForceSwitchForSandbox(CharacterClassType targetClass)
+        {
+            if (_party == null || _playerView == null) return false;
+            _party.SetUnlocked(targetClass, true);
+            if (_party.ActiveLeaderClass == targetClass) return true;
+            return _party.TrySwitchLeader(targetClass, _spawnerView?.MonsterGrid, _projManager?.DomainManager, isEmergencyAutoSwap: true);
+        }
+
+        public void SyncAfterPartyStateChanged()
+        {
+            if (_party == null) return;
+            SyncViewsToActiveLeader(triggerEffects: false);
+        }
+
         private void OnLeaderSwitched(LeaderSwitchedEvent evt)
         {
             SyncViewsToActiveLeader(triggerEffects: true, evt.TagInTriggered);
+            _tagInChoreographer?.HandleLeaderSwitched(evt);
         }
 
         private void OnPartyMemberRevived(PartyMemberRevivedEvent evt)
@@ -164,6 +183,9 @@ namespace HappyShoot.View.Player
         {
             if (_party == null || _party.ActiveLeader == null) return;
             var newLeader = _party.ActiveLeader;
+
+            if (_dashController == null && _playerView != null) _dashController = _playerView.GetComponent<PlayerDashController>();
+            _dashController?.CancelDash();
 
             _playerView?.BindPartyEntity(newLeader, isGameStarted: _playerView.IsGameStarted);
             _soundView?.BindPlayer(newLeader);

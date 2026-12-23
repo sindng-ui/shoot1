@@ -1,0 +1,86 @@
+================================================================================
+HappyShoot — Option A Performance & Regression Stabilization Verification Report
+================================================================================
+Date       : 2026-12-23
+Scope      : Phase 0~7 Audit Option A — Critical/High Regressions + Top-Impact
+             Rendering/UI/Batching/0-GC/CPU Hotpath Optimizations
+Unity Ver  : 6000.7.1f1 (URP 17.7.0, Unlit / HDR OFF / Zero-Blur)
+
+--------------------------------------------------------------------------------
+1. Fast-Track Domain CI & Static Guardrails (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[PASS] Pure C# Domain NUnit Test Suite: Total 350 | Passed 350 | Failed 0 | Skipped 0
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 EditMode Test Runner (Full Domain + View Suite)
+--------------------------------------------------------------------------------
+UnityExitCode : 0
+Total         : 392
+Passed        : 392
+Failed        : 0
+Skipped       : 0
+Duration      : 0.616s
+
+New Option A Regression & Performance Guard Fixtures (9 / 9 PASS):
+- HappyShoot.Domain.Tests.Phase8PerfAndRegressionTests (4 / 4 PASS):
+  * GameSessionEntity_ContinuousCampaignWatermark_PreventsDuplicateSettlementAcrossActs
+  * DamageTextManager_EnforcesActiveCapDotThrottleAndPriorityBudget
+  * OrbitingBladesEffect_RepeatedTicksRespectDebounceWithoutPerFrameListAllocation (0 bytes GC)
+  * GemManager_SwapBackCollection_CollectsAllGemsAccurately
+- HappyShoot.View.Tests.Phase8PerfAndRegressionViewTests (5 / 5 PASS):
+  * HitFlashMaterialHelper_ClearFlashDetachesPropertyBlockForBatching
+  * HeroPartSpriteCatalog_WarmArrayLookupsAreZeroGc (0 bytes GC)
+  * NonDrawingGraphic_EmitsZeroVerticesAndSupportsRaycast
+  * PartySwitchController_RunsTagInChoreographerAfterBindPartyEntityReset
+  * PlayerDamageVignetteView_DisablesImageWhenIdleAndIgnoresOffFieldHealEvents
+
+--------------------------------------------------------------------------------
+3. Applied Fixes Summary
+--------------------------------------------------------------------------------
+[Stage 1 — Critical & High Regressions Fixed]
+- B-C1: BossSpawnCoordinator.HandleBossDied guarded strictly for Act 1 TopDownSurvival
+        (prevents Endless Mode Boss3 & Act 3/4 continuous campaign hijacking) + ResetAll().
+- B-C2: GameSessionEntity settlement watermarks (ConsumeUnsettledGold / ConsumeUnsettledGems /
+        TryConsumeRunClearCountIncrement) wired to StageVictoryUiView & GameOverResultUiView
+        to eliminate up to 4x gold/gem/clearCount duplication across continuous Acts.
+- B-C3: PartyTagInChoreographer runs post-sync via PartySwitchController.OnLeaderSwitched
+        (prevents BindPartyEntity.ResetMotionState from wiping Tag-In pose/infusion and
+        enables outgoing companion TagOutBackstep + leader-position snap).
+- B-H1: PlayerId filtering added to InGameHudView, PlayerDamageVignetteView, and
+        PlayerHealthBarView + LeaderSwitchedEvent sync (stops off-field heal HUD overwrite).
+- B-H2: DimensionalCarriageView mounts any active 2 companions (fixes Wizard left behind);
+        RailShooterEscapeController destroys carriage & hides 12 speedlines on escape/fail;
+        CompanionView ticks HeroCharacterRigView during carriage mount & side-scroll.
+- B-H3: SideScrollModeController.ExitSideScroll adds re-entry guard, CancelInvoke(),
+        and restores companions strictly via PartySwitchController (no leader-clone resurrection).
+- B-H4: GameBootstrapPhase5Factory calls PartySwitchController.SyncAfterPartyStateChanged()
+        right after UnlockAllAndFullHealForNextAct() so newly unlocked heroes spawn in Act 2.
+
+[Stage 2 — Top-Impact Performance, Batching, UI Re-render & 0-GC Optimizations]
+- R-C2: HitFlashMaterialHelper.ClearFlash detaches MPB (SetPropertyBlock(null)) so idle
+        monsters rejoin Unity's 2D Sprite Batcher (200+ draw calls -> batched), with
+        ClearFlashPreservingBlock for HeroChibi; HeroChibiShaderController dirty-checked;
+        MonsterView crit stage-2 latch & color change guard.
+- R-C1/C3/M1: Isolated dynamic HUD regions (ExpBarRoot, SkillSlotsRow, HealthBarRoot,
+        both full-screen vignettes) into nested sub-Canvases; quantized skill/dash fillAmount
+        updates; replaced transparent touch-zone Images with zero-vertex NonDrawingGraphic;
+        disabled idle vignette Images (eliminating 300% full-screen transparent overdraw);
+        disabled raycastTarget/interactable on non-interactive HUD images & display sliders.
+- M-C1: HeroPartSpriteCatalog & HeroSpriteHelper migrated to fixed 0-GC array caches;
+        HeroDualHandRigController caches class/dir sprite assignments; SoundManagerView
+        caches method-group delegates; OrbitingBladesEffect uses monotonic expiry timestamps
+        + preallocated prune buffer (0 bytes/frame).
+- P-C1: DamageTextManager enforces 64 active cap, per-frame normal/priority/DoT budgets,
+        ShowDamageText gate, and O(1) swap-back; DamageTextView caches Transform, freezes
+        scale writes after pop, and quantizes TMP alpha updates.
+- P-H1: MonsterSpawnerView performs camera-AABB off-screen culling (+3m margin), caches
+        delegates, and eliminates duplicate 1,200-entity Awake spawner allocation;
+        MonsterMotionChoreographer caches child Transforms and skips grounded shadow writes;
+        SortingLayerHelper guards redundant sortingLayerID/sortingOrder writes; frozen
+        monsters pause motion cleanly.
+- P-H2: ExpGemView skips Transform writes for resting gems, caches sprites/factories, and
+        caches Camera.main + ortho AABB for Vacuum; GemManager uses O(1) swap-back removal.
+================================================================================

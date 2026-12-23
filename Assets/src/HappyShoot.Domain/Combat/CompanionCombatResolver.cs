@@ -16,6 +16,7 @@ namespace HappyShoot.Domain.Combat
         private static readonly List<MonsterEntity> QueryBuffer = new List<MonsterEntity>(64);
         private static readonly List<Vector2D> ChainHitPositions = new List<Vector2D>(16);
         private static readonly HashSet<int> ChainHitIds = new HashSet<int>();
+        private static readonly Vector2D[] GroundStompStepBuffer = new Vector2D[5];
 
         /// <summary>
         /// Finds the highest-priority living enemy within maxRange using SpatialGrid2D.
@@ -172,14 +173,13 @@ namespace HappyShoot.Domain.Combat
             }
 
             const int steps = 5;
-            var stepPositions = new Vector2D[steps];
             for (int s = 0; s < steps; s++)
             {
                 float dist = (length / steps) * (s + 1);
-                stepPositions[s] = myPos + normDir * dist;
+                GroundStompStepBuffer[s] = myPos + normDir * dist;
             }
 
-            eventBus?.Publish(new GroundStompExecutedEvent(myPos, normDir, length, width, level, stepPositions));
+            eventBus?.Publish(new GroundStompExecutedEvent(myPos, normDir, length, width, level, GroundStompStepBuffer));
             eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack));
             return affected;
         }
@@ -278,9 +278,7 @@ namespace HappyShoot.Domain.Combat
             int hitCount = ChainHitPositions.Count;
             if (hitCount > 0)
             {
-                var positionsSnapshot = new List<Vector2D>(hitCount);
-                for (int i = 0; i < hitCount; i++) positionsSnapshot.Add(ChainHitPositions[i]);
-                eventBus?.Publish(new ChainLightningExecutedEvent(companion.Position, positionsSnapshot, actualDamage));
+                eventBus?.Publish(new ChainLightningExecutedEvent(companion.Position, ChainHitPositions, actualDamage));
                 eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 0.50f));
             }
 

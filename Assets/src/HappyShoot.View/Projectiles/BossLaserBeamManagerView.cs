@@ -214,7 +214,7 @@ namespace HappyShoot.View.Projectiles
                 }
             }
             tex.SetPixels(px);
-            tex.Apply();
+            tex.Apply(false, true);
             _beamSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0f, 0.5f), h);
             return _beamSprite;
         }

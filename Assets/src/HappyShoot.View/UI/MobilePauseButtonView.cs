@@ -13,6 +13,8 @@ namespace HappyShoot.View.UI
     /// </summary>
     public class MobilePauseButtonView : MonoBehaviour
     {
+        private static Sprite _cachedPauseIconSprite;
+
         private GameSessionEntity _gameSession;
         private EventBus _eventBus;
         private Button _button;
@@ -73,7 +75,7 @@ namespace HappyShoot.View.UI
             var img = btnGo.GetComponent<Image>();
             img.sprite = UiIconProvider.HasIcon(UiIconRichText.Pause)
                 ? UiIconProvider.GetIcon(UiIconRichText.Pause)
-                : CreatePauseIconSprite();
+                : GetOrCreatePauseIconSprite();
             img.color = Color.white;
             img.raycastTarget = true;
 
@@ -92,6 +94,13 @@ namespace HappyShoot.View.UI
             btn.onClick.AddListener(view.OnPauseButtonClicked);
 
             return view;
+        }
+
+        private static Sprite GetOrCreatePauseIconSprite()
+        {
+            if (_cachedPauseIconSprite != null) return _cachedPauseIconSprite;
+            _cachedPauseIconSprite = CreatePauseIconSprite();
+            return _cachedPauseIconSprite;
         }
 
         private static Sprite CreatePauseIconSprite()
@@ -137,7 +146,7 @@ namespace HappyShoot.View.UI
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
         }

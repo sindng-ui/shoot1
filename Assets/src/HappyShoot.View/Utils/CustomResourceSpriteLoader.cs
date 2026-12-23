@@ -72,21 +72,30 @@ namespace HappyShoot.View.Utils
             string diskPath = Path.Combine(Application.dataPath, "Resources", "Resources", subFolder, $"{fileName}.png");
             if (File.Exists(diskPath))
             {
+                Texture2D diskTex = null;
                 try
                 {
                     byte[] fileData = File.ReadAllBytes(diskPath);
-                    var diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
-                    if (diskTex.LoadImage(fileData))
+                    diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
+                    if (diskTex.LoadImage(fileData, markNonReadable: true))
                     {
                         diskTex.filterMode = FilterMode.Bilinear;
                         diskTex.anisoLevel = 2;
-                        diskTex.Apply(updateMipmaps: false, makeNoLongerReadable: false);
                         tex = diskTex;
+                        diskTex = null;
                     }
                 }
                 catch (System.Exception ex)
                 {
                     Debug.LogWarning($"[CustomResourceSpriteLoader] Failed loading {diskPath}: {ex.Message}");
+                }
+                finally
+                {
+                    if (diskTex != null)
+                    {
+                        if (Application.isPlaying) Object.Destroy(diskTex);
+                        else Object.DestroyImmediate(diskTex);
+                    }
                 }
             }
 #endif

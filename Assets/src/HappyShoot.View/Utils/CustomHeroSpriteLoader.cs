@@ -12,6 +12,7 @@ namespace HappyShoot.View.Utils
     public static class CustomHeroSpriteLoader
     {
         private static readonly Dictionary<string, Sprite> _customCache = new Dictionary<string, Sprite>(32);
+        private static readonly List<Texture2D> _ownedDiskTextures = new List<Texture2D>(16);
 
         // Class-specific high-res PPU tuning:
         // Warrior: canvas 350x450, char height ~405px -> PPU 520f (scaled height ~1.29m)
@@ -86,6 +87,14 @@ namespace HappyShoot.View.Utils
         public static void ClearCache()
         {
             _customCache.Clear();
+            for (int i = 0; i < _ownedDiskTextures.Count; i++)
+            {
+                var tex = _ownedDiskTextures[i];
+                if (tex == null) continue;
+                if (Application.isPlaying) Object.Destroy(tex);
+                else Object.DestroyImmediate(tex);
+            }
+            _ownedDiskTextures.Clear();
         }
 
         private static Sprite LoadSpriteInternal(string subFolder, string fileName, Vector2 pivot, float ppu)
@@ -98,21 +107,31 @@ namespace HappyShoot.View.Utils
             string diskPath = Path.Combine(Application.dataPath, "Resources", subFolder, $"{fileName}.png");
             if (File.Exists(diskPath))
             {
+                Texture2D diskTex = null;
                 try
                 {
                     byte[] fileData = File.ReadAllBytes(diskPath);
-                    var diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
-                    if (diskTex.LoadImage(fileData))
+                    diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
+                    if (diskTex.LoadImage(fileData, markNonReadable: true))
                     {
                         diskTex.filterMode = FilterMode.Point;
                         diskTex.anisoLevel = 0;
-                        diskTex.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+                        _ownedDiskTextures.Add(diskTex);
                         tex = diskTex;
+                        diskTex = null;
                     }
                 }
                 catch
                 {
                     // Ignore and fallback to Resources.Load
+                }
+                finally
+                {
+                    if (diskTex != null)
+                    {
+                        if (Application.isPlaying) Object.Destroy(diskTex);
+                        else Object.DestroyImmediate(diskTex);
+                    }
                 }
             }
 #endif

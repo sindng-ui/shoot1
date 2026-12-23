@@ -28,6 +28,14 @@ namespace HappyShoot.View.CharacterMotion
         private float _lastGlintPhase = -2f;
         private Vector2 _lastShear;
 
+        private bool _wasDisabledCleared;
+        private bool _hasAppliedBlock;
+        private Color _appliedRimColor;
+        private float _appliedRimIntensity;
+        private float _appliedGlintPhase = -2f;
+        private float _appliedGlintStrength;
+        private Vector2 _appliedShear;
+
         public float LastRimIntensity => _lastRimIntensity;
         public float LastGlintPhase => _lastGlintPhase;
         public Vector2 LastShear => _lastShear;
@@ -59,7 +67,12 @@ namespace HappyShoot.View.CharacterMotion
         public static void ClearSharedCacheForTests()
         {
             _shaderSearched = false;
-            _sharedHeroMaterial = null;
+            if (_sharedHeroMaterial != null)
+            {
+                if (Application.isPlaying) Object.Destroy(_sharedHeroMaterial);
+                else Object.DestroyImmediate(_sharedHeroMaterial);
+                _sharedHeroMaterial = null;
+            }
         }
 
         public void Reset()
@@ -68,6 +81,8 @@ namespace HappyShoot.View.CharacterMotion
             _lastRimIntensity = 0f;
             _lastGlintPhase = -2f;
             _lastShear = Vector2.zero;
+            _wasDisabledCleared = false;
+            _hasAppliedBlock = false;
         }
 
         public void ApplyMaterialToRig(SpriteRenderer bodySr, HeroDualHandRigController dualHandRig, SpriteRenderer weaponSr)
@@ -106,9 +121,15 @@ namespace HappyShoot.View.CharacterMotion
                 _lastRimIntensity = 0f;
                 _lastGlintPhase = -2f;
                 _lastShear = Vector2.zero;
-                ApplyBlockToAll(bodySr, dualHandRig, weaponSr, Color.white, 0f, Color.white, -2f, 0f, Vector2.zero);
+                _hasAppliedBlock = false;
+                if (!_wasDisabledCleared)
+                {
+                    _wasDisabledCleared = true;
+                    ApplyBlockToAll(bodySr, dualHandRig, weaponSr, Color.white, 0f, Color.white, -2f, 0f, Vector2.zero);
+                }
                 return;
             }
+            _wasDisabledCleared = false;
 
             float safeDt = Mathf.Clamp(dt, 0.001f, 0.05f);
             Vector2 vel = new Vector2(deltaMove.x / safeDt, deltaMove.y / safeDt);
@@ -133,6 +154,23 @@ namespace HappyShoot.View.CharacterMotion
             float shearScale = cfg.GetClampedShearStrength() * (isDashing ? 1.35f : 1.0f);
             HeroStageEShaderMath.ComputeVelocityShear(vel.x, vel.y, shearScale, out float sx, out float sy);
             _lastShear = new Vector2(sx, sy);
+
+            bool dirty = !_hasAppliedBlock
+                || Mathf.Abs(_appliedRimIntensity - _lastRimIntensity) > 0.005f
+                || Mathf.Abs(_appliedGlintPhase - _lastGlintPhase) > 0.01f
+                || Mathf.Abs(_appliedGlintStrength - glintStrength) > 0.005f
+                || Mathf.Abs(_appliedShear.x - _lastShear.x) > 0.002f
+                || Mathf.Abs(_appliedShear.y - _lastShear.y) > 0.002f
+                || _appliedRimColor != rimColor;
+
+            if (!dirty) return;
+
+            _hasAppliedBlock = true;
+            _appliedRimColor = rimColor;
+            _appliedRimIntensity = _lastRimIntensity;
+            _appliedGlintPhase = _lastGlintPhase;
+            _appliedGlintStrength = glintStrength;
+            _appliedShear = _lastShear;
 
             ApplyBlockToAll(bodySr, dualHandRig, weaponSr, rimColor, _lastRimIntensity, glintColor, _lastGlintPhase, glintStrength, _lastShear);
         }

@@ -184,6 +184,17 @@ namespace HappyShoot.View.Bootstrap
                 if (isDevMode) ui.DevConsoleView.Show();
 #endif
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (isSkillTestMode)
+                {
+                    _gameSession.EnterSandboxMode();
+                    spawnerView.IsSpawningSuppressed = true;
+                    spawnerView.SpawnTrainingDummies(playerView.Entity.Position, 5);
+                    ui.SkillTuningView.Show();
+                    return;
+                }
+#endif
+
                 if (startPhase == 4)
                 {
                     Debug.Log("[GameBootstrap] Starting Act 2: Bastion Defense (120s Core Defense)!");
@@ -209,14 +220,6 @@ namespace HappyShoot.View.Bootstrap
                 {
                     Debug.Log($"[GameBootstrap] Starting directly in Phase {startPhase} via Dev Mode!");
                     spawnerView.JumpToPhase(startPhase);
-                }
-
-                if (isSkillTestMode)
-                {
-                    _gameSession.EnterSandboxMode();
-                    spawnerView.IsSpawningSuppressed = true;
-                    spawnerView.SpawnTrainingDummies(playerView.Entity.Position, 5);
-                    ui.SkillTuningView.Show();
                 }
 #endif
             });

@@ -52,6 +52,8 @@ namespace HappyShoot.View.UI
         private string _cachedTimerString;
 
         private readonly CooldownTrigger[] _slotCooldownTriggers = new CooldownTrigger[InGameHudBuilder.MaxSkillSlots];
+        private readonly float[] _cachedSlotCooldownFills = new float[InGameHudBuilder.MaxSkillSlots];
+        private float _cachedDashMaskFill = -1f;
         private int _activeSkillSlotCount;
 
         private Image[] _skillSlotIcons;
@@ -148,7 +150,6 @@ namespace HappyShoot.View.UI
             _eventBus.Subscribe<GoldGainedEvent>(OnGoldGained);
             _eventBus.Subscribe<SurvivalTimeUpdatedEvent>(OnSurvivalTimeUpdated);
             _eventBus.Subscribe<PlayerLoadoutChangedEvent>(OnLoadoutChanged);
-            _eventBus.Subscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             _eventBus.Subscribe<SkillEvolvedEvent>(OnSkillEvolved);
         }
 
@@ -164,39 +165,58 @@ namespace HappyShoot.View.UI
             _eventBus.Unsubscribe<GoldGainedEvent>(OnGoldGained);
             _eventBus.Unsubscribe<SurvivalTimeUpdatedEvent>(OnSurvivalTimeUpdated);
             _eventBus.Unsubscribe<PlayerLoadoutChangedEvent>(OnLoadoutChanged);
-            _eventBus.Unsubscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             _eventBus.Unsubscribe<SkillEvolvedEvent>(OnSkillEvolved);
         }
 
         private void Update()
         {
-            if (_expSlider != null && Mathf.Abs(_currentExpFill - _targetExpFill) > 0.001f)
+            if (_expSlider != null && Mathf.Abs(_currentExpFill - _targetExpFill) > 0.002f)
             {
                 _currentExpFill = Mathf.Lerp(_currentExpFill, _targetExpFill, Time.unscaledDeltaTime * 10f);
+                if (Mathf.Abs(_currentExpFill - _targetExpFill) <= 0.002f) _currentExpFill = _targetExpFill;
                 _expSlider.value = _currentExpFill;
             }
 
-            if (_healthSlider != null && Mathf.Abs(_currentHpFill - _targetHpFill) > 0.001f)
+            if (_healthSlider != null && Mathf.Abs(_currentHpFill - _targetHpFill) > 0.002f)
             {
                 _currentHpFill = Mathf.Lerp(_currentHpFill, _targetHpFill, Time.unscaledDeltaTime * 12f);
+                if (Mathf.Abs(_currentHpFill - _targetHpFill) <= 0.002f) _currentHpFill = _targetHpFill;
                 _healthSlider.value = _currentHpFill;
             }
 
-            // 0-GC cooldown mask sweep using cached trigger references only
+            // 0-GC quantized cooldown mask sweep inside isolated SkillSlotsRow Sub-Canvas
             for (int i = 0; i < _activeSkillSlotCount; i++)
             {
                 var cd = _slotCooldownTriggers[i];
-                if (cd != null && _skillSlotCooldownMasks[i] != null)
+                var mask = _skillSlotCooldownMasks[i];
+                if (cd != null && mask != null)
                 {
-                    _skillSlotCooldownMasks[i].fillAmount = Mathf.Clamp01(1.0f - cd.NormalizedProgress);
+                    float targetFill = Mathf.Clamp01(1.0f - cd.NormalizedProgress);
+                    float prevFill = _cachedSlotCooldownFills[i];
+                    if (Mathf.Abs(prevFill - targetFill) > 0.015f || (targetFill <= 0.0001f && prevFill > 0f))
+                    {
+                        _cachedSlotCooldownFills[i] = targetFill;
+                        mask.fillAmount = targetFill;
+                    }
                 }
             }
 
             UpdateDashCooldownDisplay();
         }
 
-        private void OnPlayerDamaged(PlayerDamagedEvent evt) => UpdateHpDisplay(evt.RemainingHealth, evt.MaxHealth);
-        private void OnPlayerHealed(PlayerHealedEvent evt) => UpdateHpDisplay(evt.CurrentHealth, evt.MaxHealth);
+        private bool IsActiveLeaderEvent(int playerId) => _playerView != null && _playerView.Entity != null && _playerView.Entity.Id == playerId;
+
+        private void OnPlayerDamaged(PlayerDamagedEvent evt)
+        {
+            if (!IsActiveLeaderEvent(evt.PlayerId)) return;
+            UpdateHpDisplay(evt.RemainingHealth, evt.MaxHealth);
+        }
+
+        private void OnPlayerHealed(PlayerHealedEvent evt)
+        {
+            if (!IsActiveLeaderEvent(evt.PlayerId)) return;
+            UpdateHpDisplay(evt.CurrentHealth, evt.MaxHealth);
+        }
 
         private void OnLevelUp(PlayerLevelUpEvent evt)
         {
@@ -219,7 +239,6 @@ namespace HappyShoot.View.UI
         private void OnGoldGained(GoldGainedEvent evt) => UpdateGoldDisplay(evt.TotalGold);
         private void OnSurvivalTimeUpdated(SurvivalTimeUpdatedEvent evt) => UpdateTimerDisplay();
         private void OnLoadoutChanged(PlayerLoadoutChangedEvent evt) => UpdateSkillsDisplay();
-        private void OnLeaderSwitched(LeaderSwitchedEvent evt) => UpdateAllUi(immediate: true);
         private void OnSkillEvolved(SkillEvolvedEvent evt) => UpdateSkillsDisplay();
 
         private void UpdateTimerDisplay()
@@ -292,12 +311,14 @@ namespace HappyShoot.View.UI
                     }
                     if (_skillSlotCountTexts != null && slotIdx < _skillSlotCountTexts.Length && _skillSlotCountTexts[slotIdx] != null)
                     {
-                        int projCount = GetSkillProjectileCount(skill);
+                        int projCount = InGameSlotBuilder.GetSkillProjectileCount(skill, _playerView.Entity);
                         _skillSlotCountTexts[slotIdx].text = projCount > 1 ? UiZeroGcFormatHelper.GetIntegerString(projCount) : "";
                     }
                     if (_skillSlotCooldownMasks[slotIdx] != null)
                     {
-                        _skillSlotCooldownMasks[slotIdx].fillAmount = Mathf.Clamp01(1.0f - cd.NormalizedProgress);
+                        float fill = Mathf.Clamp01(1.0f - cd.NormalizedProgress);
+                        _cachedSlotCooldownFills[slotIdx] = fill;
+                        _skillSlotCooldownMasks[slotIdx].fillAmount = fill;
                     }
 
                     slotIdx++;
@@ -343,7 +364,7 @@ namespace HappyShoot.View.UI
                     }
                     if (_passiveSlotValueTexts[slotIdx] != null)
                     {
-                        _passiveSlotValueTexts[slotIdx].text = GetPassiveValueText(id, level);
+                        _passiveSlotValueTexts[slotIdx].text = InGameSlotBuilder.GetPassiveValueText(id, level);
                     }
 
                     slotIdx++;
@@ -354,46 +375,6 @@ namespace HappyShoot.View.UI
             {
                 if (_passiveSlotRoots[i] != null) _passiveSlotRoots[i].SetActive(false);
             }
-        }
-
-        private string GetPassiveValueText(string passiveId, int level)
-        {
-            var cfg = Config.SkillConfigRepository.Instance?.GetConfig()?.Passives;
-            switch (passiveId)
-            {
-                case "passive_fang": return $"+{level * (cfg != null ? cfg.FangAttackPowerPercent : 15f):0}% ATK";
-                case "passive_feather": return $"+{level * (cfg != null ? cfg.FeatherProjSpeedPercent : 12f):0}% SPD";
-                case "passive_rune": return $"+{level * (cfg != null ? cfg.RuneAreaMultiplierPercent : 15f):0}% RNG";
-                case "passive_armor": return $"+{level * (cfg != null ? cfg.ArmorAmount : 5f):0} ARM";
-                case "passive_ring": return $"+{level * (cfg != null ? cfg.RingPickupRadius : 0.5f):0.0}m 자석";
-                case "passive_heart": return $"+{level * (cfg != null ? cfg.HeartMaxHp : 20f):0} HP";
-                case "passive_crit": return $"+{level * (cfg != null ? cfg.CritEyeChancePercent : 8f):0}% CRT";
-                case "passive_ignition": return $"+{level * 15}% {UiIconRichText.Tag(UiIconRichText.Fire)}";
-                case "passive_overcharge": return $"+{level * 15}% {UiIconRichText.Tag(UiIconRichText.Lightning)}";
-                default: return UiZeroGcFormatHelper.GetLevelLabel(level);
-            }
-        }
-
-        private int GetSkillProjectileCount(ISkill skill)
-        {
-            if (skill == null) return 0;
-            int extraProj = _playerView != null && _playerView.Entity != null ? _playerView.Entity.Stats.ExtraProjectiles : 0;
-
-            if (skill is CompositeSkill comp)
-            {
-                if (comp.Effect is Domain.Skills.Effects.FireballEffect fb) return fb.FireballCount + extraProj;
-                if (comp.Effect is Domain.Skills.Effects.MeteorStrikeEffect ms) return ms.FireballCount + extraProj;
-                if (comp.Effect is Domain.Skills.Effects.PiercingArrowEffect pa) return pa.ArrowCount + extraProj;
-                if (comp.Effect is Domain.Skills.Effects.StormArrowEffect sb) return sb.BaseArrowCount + extraProj;
-                if (comp.Effect is Domain.Skills.Effects.WindGlaiveEffect wg) return wg.GlaiveCount + extraProj;
-                if (comp.Effect is Domain.Skills.Effects.PhantomGlaiveEffect pg) return pg.PhantomCount + extraProj;
-                if (comp.Effect is Domain.Skills.Effects.ChainLightningEffect cl) return cl.ChainCount;
-                if (comp.Effect is Domain.Skills.Effects.GigastormLightningEffect gsl) return gsl.ChainCount;
-                if (comp.Effect is Domain.Skills.Effects.BlizzardNovaEffect bn) return bn.ShardCount;
-                if (comp.Effect is Domain.Skills.Effects.GlacialCataclysmEffect gc) return 8;
-                if (comp.Effect is Domain.Skills.Effects.TempestWhirlwindEffect tw) return tw.SlashWaveCount;
-            }
-            return 0;
         }
 
         private void UpdateHpDisplay(float currentHp, float maxHp, bool immediate = false)
@@ -479,7 +460,12 @@ namespace HappyShoot.View.UI
 
                 if (_dashCooldownMask != null)
                 {
-                    _dashCooldownMask.fillAmount = onCooldown ? _dashController.CooldownRatio : 0f;
+                    float targetDashFill = onCooldown ? _dashController.CooldownRatio : 0f;
+                    if (Mathf.Abs(_cachedDashMaskFill - targetDashFill) > 0.015f || (targetDashFill <= 0.0001f && _cachedDashMaskFill > 0f))
+                    {
+                        _cachedDashMaskFill = targetDashFill;
+                        _dashCooldownMask.fillAmount = targetDashFill;
+                    }
                 }
 
                 if (_dashCooldownText != null)

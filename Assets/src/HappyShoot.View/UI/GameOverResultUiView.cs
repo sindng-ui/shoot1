@@ -117,12 +117,13 @@ namespace HappyShoot.View.UI
                 if (_levelReachedText != null)
                     _levelReachedText.text = $"{UiIconRichText.Tag(UiIconRichText.Star)} 달성 레벨: Lv.{_gameSession.PlayerLevel}";
 
+                int unsettledGold = _gameSession.ConsumeUnsettledGold();
                 if (_goldEarnedText != null)
-                    _goldEarnedText.text = $"{UiIconRichText.Tag(UiIconRichText.Gold)} 획득 골드: +{_gameSession.GoldEarned} G (저장 완료)";
+                    _goldEarnedText.text = $"{UiIconRichText.Tag(UiIconRichText.Gold)} 획득 골드: +{unsettledGold} G (저장 완료)";
 
-                if (_skillTreeManager != null && _gameSession.GoldEarned > 0)
+                if (_skillTreeManager != null && unsettledGold > 0)
                 {
-                    _skillTreeManager.AddGold(_gameSession.GoldEarned);
+                    _skillTreeManager.AddGold(unsettledGold);
                 }
 
                 string gemTag = UiIconRichText.Tag(UiIconRichText.Gem);
@@ -132,9 +133,11 @@ namespace HappyShoot.View.UI
 
                 if (_gemCounter != null && _skillTreeManager != null)
                 {
-                    int r = _gemCounter.RunRubyCount;
-                    int e = _gemCounter.RunEmeraldCount;
-                    int a = _gemCounter.RunAmethystCount;
+                    _gameSession.ConsumeUnsettledGems(
+                        _gemCounter.RunRubyCount,
+                        _gemCounter.RunEmeraldCount,
+                        _gemCounter.RunAmethystCount,
+                        out int r, out int e, out int a);
 
                     if (r > 0) _skillTreeManager.AddGems(GemType.Ruby, r);
                     if (e > 0) _skillTreeManager.AddGems(GemType.Emerald, e);

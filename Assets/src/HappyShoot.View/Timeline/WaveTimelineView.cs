@@ -19,6 +19,7 @@ namespace HappyShoot.View.Timeline
         [SerializeField] private GameObject _bossWarningBanner;
 
         private WaveTimelineManager _domainTimeline;
+        private int _lastDisplayedSecond = -1;
 
         public WaveTimelineManager DomainTimeline => _domainTimeline;
 
@@ -43,12 +44,17 @@ namespace HappyShoot.View.Timeline
 
             _domainTimeline.Update(Time.deltaTime, spawner, playerPos);
 
-            // Update timer text MM:SS
+            // Update timer text MM:SS only when the displayed whole second changes
             if (_timerText != null)
             {
-                int minutes = Mathf.FloorToInt(_domainTimeline.ElapsedTime / 60f);
-                int seconds = Mathf.FloorToInt(_domainTimeline.ElapsedTime % 60f);
-                _timerText.text = $"{minutes:00}:{seconds:00}";
+                int totalSeconds = Mathf.FloorToInt(_domainTimeline.ElapsedTime);
+                if (totalSeconds != _lastDisplayedSecond)
+                {
+                    _lastDisplayedSecond = totalSeconds;
+                    int minutes = totalSeconds / 60;
+                    int seconds = totalSeconds % 60;
+                    _timerText.text = $"{minutes:00}:{seconds:00}";
+                }
             }
         }
 

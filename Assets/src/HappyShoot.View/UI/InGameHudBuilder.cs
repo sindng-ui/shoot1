@@ -91,9 +91,11 @@ namespace HappyShoot.View.UI
             float expBarWidth = 1040f;
             float expBarHeight = 24f;
 
-            var expRootGo = new GameObject("ExpBarRoot");
+            var expRootGo = new GameObject("ExpBarRoot", typeof(RectTransform));
             expRootGo.transform.SetParent(hudGroupRt, false);
-            var expRootRt = expRootGo.AddComponent<RectTransform>();
+            var expSubCanvas = expRootGo.AddComponent<Canvas>();
+            expSubCanvas.overrideSorting = false;
+            var expRootRt = expRootGo.GetComponent<RectTransform>();
             expRootRt.anchorMin = new Vector2(0.5f, 0f);
             expRootRt.anchorMax = new Vector2(0.5f, 0f);
             expRootRt.pivot = new Vector2(0.5f, 0f);
@@ -104,6 +106,7 @@ namespace HappyShoot.View.UI
             var expBgImg = expRootGo.AddComponent<Image>();
             expBgImg.sprite = HudSpriteHelper.GetOrCreateExpBar10SegmentSprite();
             expBgImg.type = Image.Type.Sliced;
+            expBgImg.raycastTarget = false;
 
             var expFillAreaGo = new GameObject("ExpFillArea");
             expFillAreaGo.transform.SetParent(expRootGo.transform, false);
@@ -124,8 +127,11 @@ namespace HappyShoot.View.UI
             var expFillImg = expFillGo.AddComponent<Image>();
             expFillImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             expFillImg.color = new Color(0.95f, 0.82f, 0.25f, 0.95f);
+            expFillImg.raycastTarget = false;
 
             var expSlider = expRootGo.AddComponent<Slider>();
+            expSlider.interactable = false;
+            expSlider.transition = Selectable.Transition.None;
             expSlider.fillRect = expFillRt;
             expSlider.minValue = 0f;
             expSlider.maxValue = 1f;
@@ -144,6 +150,7 @@ namespace HappyShoot.View.UI
 
             var badgeImg = badgeGo.AddComponent<Image>();
             badgeImg.sprite = HudSpriteHelper.GetOrCreateLevelBadgeSprite();
+            badgeImg.raycastTarget = false;
 
             res.LevelText = UiTextFactory.CreateStretch(
                 badgeGo.transform, "LvText", "1", 20f, new Color(1f, 0.95f, 0.70f, 1f),
@@ -156,9 +163,11 @@ namespace HappyShoot.View.UI
             // =========================================================================
             // LAYER 2 (Middle): 6 Active Skill Slots + Dash Slot + Radial 360 Cooldown
             // =========================================================================
-            var skillRowGo = new GameObject("SkillSlotsRow");
+            var skillRowGo = new GameObject("SkillSlotsRow", typeof(RectTransform));
             skillRowGo.transform.SetParent(hudGroupRt, false);
-            var skillRowRt = skillRowGo.AddComponent<RectTransform>();
+            var skillSubCanvas = skillRowGo.AddComponent<Canvas>();
+            skillSubCanvas.overrideSorting = false;
+            var skillRowRt = skillRowGo.GetComponent<RectTransform>();
             skillRowRt.anchorMin = new Vector2(0.5f, 0f);
             skillRowRt.anchorMax = new Vector2(0.5f, 0f);
             skillRowRt.pivot = new Vector2(0.5f, 0f);
@@ -197,9 +206,11 @@ namespace HappyShoot.View.UI
             float hpWidth = 460f;
             float hpHeight = 28f;
 
-            var hpRootGo = new GameObject("HealthBarRoot");
+            var hpRootGo = new GameObject("HealthBarRoot", typeof(RectTransform));
             hpRootGo.transform.SetParent(hudGroupRt, false);
-            var hpRootRt = hpRootGo.AddComponent<RectTransform>();
+            var hpSubCanvas = hpRootGo.AddComponent<Canvas>();
+            hpSubCanvas.overrideSorting = false;
+            var hpRootRt = hpRootGo.GetComponent<RectTransform>();
             hpRootRt.anchorMin = new Vector2(0.5f, 0f);
             hpRootRt.anchorMax = new Vector2(0.5f, 0f);
             hpRootRt.pivot = new Vector2(0.5f, 0f);
@@ -218,6 +229,7 @@ namespace HappyShoot.View.UI
             var hpBgImg = hpBgGo.AddComponent<Image>();
             hpBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             hpBgImg.color = new Color(0.12f, 0.12f, 0.15f, 0.90f);
+            hpBgImg.raycastTarget = false;
 
             var hpFillAreaGo = new GameObject("HpFillArea");
             hpFillAreaGo.transform.SetParent(hpRootGo.transform, false);
@@ -238,8 +250,11 @@ namespace HappyShoot.View.UI
             var hpFillImg = hpFillGo.AddComponent<Image>();
             hpFillImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             hpFillImg.color = new Color(0.92f, 0.18f, 0.22f, 0.95f);
+            hpFillImg.raycastTarget = false;
 
             var healthSlider = hpRootGo.AddComponent<Slider>();
+            healthSlider.interactable = false;
+            healthSlider.transition = Selectable.Transition.None;
             healthSlider.fillRect = hpFillRt;
             healthSlider.minValue = 0f;
             healthSlider.maxValue = 1f;
@@ -285,6 +300,7 @@ namespace HappyShoot.View.UI
             var statsBg = statsCapsuleGo.AddComponent<Image>();
             statsBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             statsBg.color = new Color(0.06f, 0.08f, 0.13f, 0.90f);
+            statsBg.raycastTarget = false;
 
             var statsOutline = statsCapsuleGo.AddComponent<Outline>();
             statsOutline.effectColor = new Color(0.85f, 0.70f, 0.30f, 0.40f);

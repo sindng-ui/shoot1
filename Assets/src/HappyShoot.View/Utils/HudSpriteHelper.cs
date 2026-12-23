@@ -68,7 +68,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
             _cache[key] = sprite;
@@ -126,7 +126,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             _cache[key] = sprite;
@@ -176,7 +176,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             _cache[key] = sprite;
@@ -248,7 +248,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
             _cache[key] = sprite;
@@ -285,7 +285,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
             _cache[key] = sprite;
@@ -352,7 +352,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             _cache[key] = sprite;
             return sprite;
@@ -423,7 +423,7 @@ namespace HappyShoot.View.Utils
             p[(cy + 4) * size + (cx - 5)] = glint;
 
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             _cache[key] = sprite;
             return sprite;
@@ -484,7 +484,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             _cache[key] = sprite;
             return sprite;

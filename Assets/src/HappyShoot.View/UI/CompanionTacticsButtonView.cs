@@ -227,7 +227,7 @@ namespace HappyShoot.View.UI
                 }
             }
             tex.SetPixels32(colors);
-            tex.Apply();
+            tex.Apply(false, true);
             _circleSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 64);
             return _circleSprite;
         }
@@ -254,7 +254,7 @@ namespace HappyShoot.View.UI
                 }
             }
             tex.SetPixels32(colors);
-            tex.Apply();
+            tex.Apply(false, true);
             _ringSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 64);
             return _ringSprite;
         }

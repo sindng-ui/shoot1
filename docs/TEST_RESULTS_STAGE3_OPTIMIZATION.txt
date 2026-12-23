@@ -1,0 +1,87 @@
+===============================================================================
+HappyShoot — Stage 3 Optimization, URP HLSL Shaders & Regression Guard Results
+===============================================================================
+Date: 2026-12-23
+Unity Version: 6000.7.1f1 (URP 17 / RenderGraph)
+Workspace: k:\unityprojects\shoot1\shoot1
+
+[1] Fast-Track Domain CI (scripts/ci_run_domain_tests.ps1)
+-------------------------------------------------------------------------------
+- Exit Code: 0
+- Static Guardrail 1 (File Size <= 500 lines): [PASS] Max file = 500 lines
+- Static Guardrail 2 (Zero View combat/status leaks): [PASS] 0 leaks
+- Static Guardrail 3 (Zero UI Blur components): [PASS] 0 Blur components
+- Pure C# Domain NUnit Suite: Total: 354 | Passed: 354 | Failed: 0 | Skipped: 0
+
+[2] Unity 6000.7.1f1 EditMode Full Test Runner (-batchmode -nographics)
+-------------------------------------------------------------------------------
+- Unity Exit Code: 0
+- Total: 400 | Passed: 400 | Failed: 0 | Skipped: 0
+- Duration: 0.620s
+- Shader / C# Compile Errors & Warnings: 0
+
+[3] Stage 3 Verified Highlights
+-------------------------------------------------------------------------------
+1. Shaders & RenderGraph (R-C2, R-H1, R-H2):
+   - Migrated SpriteUnlitHitFlash.shader & HeroChibiUnlit.shader to URP HLSLPROGRAM
+     + Core2D.hlsl + CBUFFER_START(UnityPerMaterial) + UniversalPipeline tag.
+   - HeroChibiUnlit rim edge sampling upgraded to GetDimensions + SAMPLE_TEXTURE2D_LOD (mip0).
+   - Removed unused legacy Resources/Shaders/DamageTextOutline.shader (+ .meta).
+   - Converted ShockwaveDistortionRendererFeature from 2-Pass copy+distort to
+     1-Pass Distortion Blit + RenderGraph resourcesData.cameraColor swap (50% bandwidth cut)
+     with preallocated wave snapshot arrays & Heavy crit-kill debounce (0.24s).
+
+2. UI Residual Re-render & Raycast Guards (R-M1~M3):
+   - CarriageEscapeProgressBarView: SetActive(false/true) in Hide/Show, raycastTarget=false,
+     progress delta guard, fake-null ?? cleanup.
+   - DamageMeterPanelView: raycastTarget=false on all decorative images.
+   - MainMenuHeroPreviewAnimator: nested sub-Canvas isolation + eye sprite/enabled change guard.
+   - OnboardingTutorialUiView & ArcaneCoreHealthBarView: quantized fill/pulse guards & raycastTarget=false.
+   - GameBootstrapSystemsFactory: removed dormant WaveTimelineView spawn & fake-null ?? cleanup.
+
+3. EventBus Re-entrancy & CPU Hotpath Optimization (P-H3, P-H4, P-M1~M3):
+   - EventBus: 0-GC _dispatchDepth + deferred null-marking compaction (re-entrancy safe).
+   - MonsterSpawner, ProjectileManager, StormBowManagerView: O(1) swap-back removal.
+   - ProjectileManager <-> ProjectileManagerView: synchronized 256 active cap & cached factory.
+   - MonsterSpawnerView: SpatialGrid2D cellSize tuned to 3.5f (~67% fewer cell lookups).
+   - CompanionView: 10Hz target rescan throttling (immediate re-acquire on dead/out-of-range) +
+     cached skill callbacks (0 closures per cast).
+   - ElementalAwakeningProcessor: 0.25s miss backoff on AutoMeteor / ChainExplosion / EMP / AutoTurret.
+   - SlashHitVfxManagerView: early-return for BurnDot/ShockDot ticks + cached factory.
+   - WarriorCombatChoreographer + ProceduralSlashRibbonMesh: 2 sub-steps -> 1 GPU mesh upload/frame.
+   - CorpseLaunchAndDecalView: ClearFlash on zero flash (batching restored).
+   - PlayerView: cached Camera.main, event-driven + 0.25s throttled SyncWeaponVisualTier.
+
+4. Native Leaks, Apply(false, true) & Combat 0-GC (M-H1, M-H2, M-M1):
+   - AttackTelegraphManagerView & MobilePauseButtonView: static sprite caches (0 scene-reload leaks).
+   - 5 Editor LoadImage loaders: safe Destroy/DestroyImmediate on failure + markNonReadable=true.
+   - Bulk converted 123 procedural Texture2D.Apply() calls across 44 View files to Apply(false, true)
+     (Remaining raw procedural tex.Apply() = 0).
+   - GigastormLightningEffect, FireballEffect, MeteorStrikeEffect, GroundStompEffect,
+     CompanionCombatResolver, MonsterDefinition, WindGlaiveManagerView: preallocated buffers & caches.
+
+5. Motion Lab & Medium/Low Regression Fixes (B-H5, B-M1, B-M4~M6, B-L1~L3):
+   - SkillTuningMotionLabConfigurator + PlayerView + SkillTuningUiView: quick slow-mo auto-reset on
+     close/collapse/tab-switch/save, evolution/HP preview override flags, PartySwitchController hero switch.
+   - PlayerDashController + PartySwitchController: CancelDash() on leader switch.
+   - LevelUpUiView: modal overlap deferral guard across chest/companion/pause/victory/game_over/title.
+   - PlayerEntity + ExpeditionParty + PlayerView: IsActiveFieldLeader thaw guard & PlayerId filtering.
+   - Singleton OnDestroy cleanup: BackgroundManager, CameraFollowView, VacuumBannerTextView.
+   - DevCheatButtonHelper timescale sync, SkillTuningUiView IsNonSkillTab guard,
+     SkillTuningResetController UnifiedSaveManager forge rebind preservation.
+   - CharacterSelectUiView / MainMenuActSelectorHelper / GameBootstrap launch-mode conflict fixes.
+   - SkillTuningCharacterScaleConfigurator Wizard companion scale sync.
+   - SpeedBoostRingView / SideScrollHyperSpeedBuff stacked original-speed preservation & ForceExpire.
+
+[4] New Stage 3 Automated Guard Tests (8 added -> 17 total in Phase8 suites)
+-------------------------------------------------------------------------------
+- Domain (Phase8PerfAndRegressionTests.cs):
+  * EventBus_ReEntrantMultiUnsubscribeAndClear_SafeAndZeroGc (PASS, 0 B GC)
+  * MonsterSpawner_And_ProjectileManager_SwapBackAndActiveCap_PreserveIntegrity (PASS)
+  * MonsterDefinition_FromConfig_CachesUnchangedTuningWithZeroGc (PASS, 0 B GC)
+  * ExpeditionParty_OffFieldHero_DoesNotTriggerDuplicateThawShards (PASS)
+- View (Phase8PerfAndRegressionViewTests.cs):
+  * UrpHlslShaders_CompileCleanlyAndUnusedDamageTextOutlineIsRemoved (PASS)
+  * MotionLab_QuickSlowMoPreviewAndOverrides_ResetWithoutContaminatingConfig (PASS)
+  * SpeedBoostRing_StackedActivations_RestoreOriginalSpeedWithoutPermanentDrift (PASS)
+  * SlashHitVfxManagerView_SkipsBurnAndShockDotTicks (PASS)

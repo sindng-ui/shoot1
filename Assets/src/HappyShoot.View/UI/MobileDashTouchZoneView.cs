@@ -60,7 +60,7 @@ namespace HappyShoot.View.UI
 
         public static MobileDashTouchZoneView Create(Transform parent, Canvas canvas, PlayerDashController dashController, TouchJoystickView joystick)
         {
-            var zoneGo = new GameObject("MobileDashTouchZone", typeof(RectTransform), typeof(Image));
+            var zoneGo = new GameObject("MobileDashTouchZone", typeof(RectTransform), typeof(CanvasRenderer), typeof(Core.NonDrawingGraphic));
             zoneGo.transform.SetParent(parent, false);
 
             var rt = zoneGo.GetComponent<RectTransform>();
@@ -70,9 +70,8 @@ namespace HappyShoot.View.UI
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
-            var img = zoneGo.GetComponent<Image>();
-            img.color = new Color(0f, 0f, 0f, 0f); // Completely invisible
-            img.raycastTarget = true;
+            var graphic = zoneGo.GetComponent<Core.NonDrawingGraphic>();
+            graphic.raycastTarget = true;
 
             var view = zoneGo.AddComponent<MobileDashTouchZoneView>();
             view.Initialize(dashController, joystick);

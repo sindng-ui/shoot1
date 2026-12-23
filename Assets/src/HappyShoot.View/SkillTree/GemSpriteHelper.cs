@@ -87,7 +87,7 @@ namespace HappyShoot.View.SkillTree
             p[25 * size + (cx - 2)] = highlight;
 
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             _rubySprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _rubySprite;
         }
@@ -177,7 +177,7 @@ namespace HappyShoot.View.SkillTree
             p[(maxY - 3) * size + (minX + 5)] = highlight;
 
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             _emeraldSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _emeraldSprite;
         }
@@ -246,7 +246,7 @@ namespace HappyShoot.View.SkillTree
             p[(cy + ry - 4) * size + (cx - 1)] = highlight;
 
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             _amethystSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _amethystSprite;
         }

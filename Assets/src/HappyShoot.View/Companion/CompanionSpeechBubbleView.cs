@@ -183,7 +183,7 @@ namespace HappyShoot.View.Companion
             }
 
             tex.SetPixels32(colors);
-            tex.Apply();
+            tex.Apply(false, true);
 
             _sharedBackdropSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 32);
             return _sharedBackdropSprite;

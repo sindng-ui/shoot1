@@ -92,7 +92,7 @@ namespace HappyShoot.View.Bootstrap
                 MobilePauseButtonView.Create(hudSafeAreaRoot, gameSession, eventBus);
 
                 var vignetteView = new GameObject("PlayerDamageVignetteUI", typeof(RectTransform)).AddComponent<PlayerDamageVignetteView>();
-                vignetteView.Initialize(eventBus, hudFullBleedRoot);
+                vignetteView.Initialize(eventBus, hudFullBleedRoot, playerView);
             }
 
             var gemCounterView = new GameObject("GemCounterHUD").AddComponent<InGameGemCounterHudView>();
@@ -125,8 +125,9 @@ namespace HappyShoot.View.Bootstrap
             partySwitchCtrl.Initialize(playerView, companionManager, spawnerView, sys.ProjManagerView, sys.SoundView, hudView, eventBus);
             companionManager.OnCompanionsChanged += partySwitchCtrl.SyncUnlockFromCompanions;
 
-            new GameObject("PartyTagInChoreographer").AddComponent<CharacterMotion.PartyTagInChoreographer>()
-                .Initialize(playerView, companionManager, eventBus);
+            var tagInChoreo = new GameObject("PartyTagInChoreographer").AddComponent<CharacterMotion.PartyTagInChoreographer>();
+            tagInChoreo.Initialize(playerView, companionManager, eventBus, deferLeaderSwitchToController: true);
+            partySwitchCtrl.SetTagInChoreographer(tagInChoreo);
             new GameObject("PartyTacticsAndCeremony").AddComponent<CharacterMotion.PartyTacticsAndCeremonyView>()
                 .Initialize(playerView, companionManager, eventBus);
 
@@ -139,6 +140,7 @@ namespace HappyShoot.View.Bootstrap
             }
 
             var sideScrollCtrl = new GameObject("SideScrollModeController").AddComponent<SideScrollModeController>();
+            sideScrollCtrl.SetPartySwitchController(partySwitchCtrl);
             sideScrollCtrl.Initialize(playerView, companionManager, spawnerView, victoryView, sys.CamFollow, gameSession, sys.GemManagerView.DomainManager, gameOverView);
 
             var bastionCtrl = new GameObject("BastionDefenseController").AddComponent<BastionDefenseController>();

@@ -34,6 +34,11 @@ namespace HappyShoot.View.UI
 
         public MainMenuLaunchTarget SelectedTarget => _selectedTarget;
 
+        public void SelectTarget(MainMenuLaunchTarget target)
+        {
+            _selectedTarget = target;
+        }
+
         public void BuildControls(
             Transform safeContentRoot,
             Action<MainMenuLaunchTarget> onTargetSelected,
@@ -134,6 +139,13 @@ namespace HappyShoot.View.UI
                 MainMenuLaunchTarget.Act4,
                 MainMenuLaunchTarget.Endless
             };
+
+            // Fallback to Act 1 if the previously selected mode is now locked (e.g. after toggling Dev Mode OFF)
+            int selectedIdx = (int)_selectedTarget - 1;
+            if ((uint)selectedIdx >= (uint)unlocked.Length || !unlocked[selectedIdx])
+            {
+                _selectedTarget = MainMenuLaunchTarget.Act1;
+            }
 
             for (int i = 0; i < 5; i++)
             {

@@ -114,7 +114,7 @@ namespace HappyShoot.View.SkillTree
             }
 
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
         }
 
@@ -160,7 +160,7 @@ namespace HappyShoot.View.SkillTree
                 }
             }
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             _centralHubSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
             return _centralHubSprite;
         }
@@ -258,7 +258,7 @@ namespace HappyShoot.View.SkillTree
             }
 
             tex.SetPixels(p);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16);
         }
     }

@@ -59,7 +59,7 @@ namespace HappyShoot.View.Monsters
             pixels[8] = Color.white; pixels[9] = Color.white; pixels[10] = Color.white; pixels[11] = Color.white;
             pixels[13] = Color.white; pixels[14] = Color.white;
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedParticleSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
             return _cachedParticleSprite;
         }

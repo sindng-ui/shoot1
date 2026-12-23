@@ -102,6 +102,7 @@ namespace HappyShoot.View.Bootstrap
             victoryView.ConfigurePhase5(saveManager, achievementManager, damageMeter, nextAct =>
             {
                 partySwitchCtrl?.Party?.UnlockAllAndFullHealForNextAct();
+                partySwitchCtrl?.SyncAfterPartyStateChanged();
                 fieldObjView.ClearAll();
                 sys.SpawnerView.ClearAllMonstersAndBosses();
 

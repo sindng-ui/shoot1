@@ -70,8 +70,10 @@ namespace HappyShoot.View.Utils
         public static void ApplyActorYSort(SpriteRenderer sr, float worldY, int subOffset = 0)
         {
             if (sr == null) return;
-            sr.sortingLayerID = ActorsId;
-            sr.sortingOrder = ComputeYSortOrder(worldY, subOffset);
+            int actorsId = ActorsId;
+            if (sr.sortingLayerID != actorsId) sr.sortingLayerID = actorsId;
+            int order = ComputeYSortOrder(worldY, subOffset);
+            if (sr.sortingOrder != order) sr.sortingOrder = order;
         }
     }
 }

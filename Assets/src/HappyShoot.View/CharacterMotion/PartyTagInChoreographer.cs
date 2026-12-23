@@ -35,18 +35,19 @@ namespace HappyShoot.View.CharacterMotion
         private float _pulsePhase;
         private Color _activeSynergyColor = new Color(0.76f, 0.48f, 1.0f, 1f);
         private bool _initialized;
+        private bool _subscribedLeaderSwitch;
 
         public bool IsSynergyTetherActive => _synergyTimer > 0f;
         public float SynergyRemainingSeconds => Mathf.Max(0f, _synergyTimer);
 
-        public void Initialize(PlayerView playerView, CompanionManagerView companionManager, EventBus eventBus)
+        public void Initialize(PlayerView playerView, CompanionManagerView companionManager, EventBus eventBus, bool deferLeaderSwitchToController = false)
         {
-            InitializeInternal(playerView, null, null, companionManager, eventBus);
+            InitializeInternal(playerView, null, null, companionManager, eventBus, deferLeaderSwitchToController);
         }
 
-        public void Initialize(HeroCharacterRigView leaderRig, Transform leaderTf, CompanionManagerView companionManager, EventBus eventBus)
+        public void Initialize(HeroCharacterRigView leaderRig, Transform leaderTf, CompanionManagerView companionManager, EventBus eventBus, bool deferLeaderSwitchToController = false)
         {
-            InitializeInternal(null, leaderRig, leaderTf, companionManager, eventBus);
+            InitializeInternal(null, leaderRig, leaderTf, companionManager, eventBus, deferLeaderSwitchToController);
         }
 
         private void InitializeInternal(
@@ -54,7 +55,8 @@ namespace HappyShoot.View.CharacterMotion
             HeroCharacterRigView leaderRigOverride,
             Transform leaderTfOverride,
             CompanionManagerView companionManager,
-            EventBus eventBus)
+            EventBus eventBus,
+            bool deferLeaderSwitchToController)
         {
             if (_initialized) return;
             _initialized = true;
@@ -68,7 +70,11 @@ namespace HappyShoot.View.CharacterMotion
             EnsureSprites();
             BuildVisuals();
 
-            _eventBus?.Subscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
+            if (!deferLeaderSwitchToController)
+            {
+                _eventBus?.Subscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
+                _subscribedLeaderSwitch = true;
+            }
             _eventBus?.Subscribe<ElementalReactionTriggeredEvent>(OnElementalReaction);
         }
 
@@ -77,7 +83,11 @@ namespace HappyShoot.View.CharacterMotion
 
         private void OnDestroy()
         {
-            _eventBus?.Unsubscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
+            if (_subscribedLeaderSwitch)
+            {
+                _eventBus?.Unsubscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
+                _subscribedLeaderSwitch = false;
+            }
             _eventBus?.Unsubscribe<ElementalReactionTriggeredEvent>(OnElementalReaction);
         }
 
@@ -102,6 +112,8 @@ namespace HappyShoot.View.CharacterMotion
             SortingLayerHelper.ApplyLayer(_crestSr, SortingLayerHelper.GroundDecalId, 3);
             _crestGo.SetActive(false);
         }
+
+        public void HandleLeaderSwitched(LeaderSwitchedEvent evt) => OnLeaderSwitched(evt);
 
         private void OnLeaderSwitched(LeaderSwitchedEvent evt)
         {

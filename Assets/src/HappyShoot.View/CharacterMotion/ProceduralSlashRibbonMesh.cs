@@ -97,12 +97,13 @@ namespace HappyShoot.View.CharacterMotion
             _meshRenderer.enabled = true;
         }
 
-        public void PushAngleSample(float angleDeg)
+        public void PushAngleSample(float angleDeg, bool rebuildNow = true)
         {
             if (!_isActive) return;
 
             if (_sampleCount > 0 && Mathf.Abs(Mathf.DeltaAngle(_angleSamples[_sampleCount - 1], angleDeg)) < 1.5f)
             {
+                if (rebuildNow) RebuildMesh(1f);
                 return;
             }
 
@@ -119,7 +120,7 @@ namespace HappyShoot.View.CharacterMotion
                 _angleSamples[MaxSamples - 1] = angleDeg;
             }
 
-            RebuildMesh(1f);
+            if (rebuildNow) RebuildMesh(1f);
         }
 
         public void EndSlash(float fadeDuration = 0.10f)

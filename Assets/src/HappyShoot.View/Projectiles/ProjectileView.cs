@@ -68,9 +68,10 @@ namespace HappyShoot.View.Projectiles
     /// </summary>
     public class ProjectileManagerView : MonoBehaviour
     {
-        private const int MaxPoolCapacity = 128;
+        private const int MaxPoolCapacity = 256;
         private ProjectileManager _domainManager;
         private readonly PooledActiveList<ProjectileView> _viewPool = new PooledActiveList<ProjectileView>(MaxPoolCapacity);
+        private System.Func<int, ProjectileView> _createViewDelegate;
         private Sprite _defaultArrowSprite;
 
         public ProjectileManager DomainManager => _domainManager;
@@ -81,7 +82,8 @@ namespace HappyShoot.View.Projectiles
             _domainManager = new ProjectileManager(initialCapacity: MaxPoolCapacity);
             _domainManager.OnProjectileSpawned += SpawnProjectileView;
             _defaultArrowSprite = SkillSpriteHelper.GetOrCreatePiercingArrowSprite();
-            _viewPool.Prewarm(MaxPoolCapacity, CreateProjectileView);
+            _createViewDelegate = CreateProjectileView;
+            _viewPool.Prewarm(MaxPoolCapacity, _createViewDelegate);
         }
 
         private void OnDestroy()
@@ -126,8 +128,8 @@ namespace HappyShoot.View.Projectiles
             CameraFollowView.Instance?.TriggerShake("bow", duration: 0.06f, intensity: 0.08f, isHeavy: false);
 
             var view = _viewPool.TotalCreated < MaxPoolCapacity
-                ? _viewPool.Acquire(CreateProjectileView)
-                : _viewPool.Acquire();
+                ? _viewPool.Acquire(_createViewDelegate ??= CreateProjectileView)
+                : _viewPool.Acquire(recycleOldestWhenFull: true);
             view?.Bind(entity);
         }
     }

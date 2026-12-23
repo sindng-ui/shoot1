@@ -37,6 +37,16 @@ namespace HappyShoot.View.Player
         public bool CanDash => !_isDashing && _currentCharges > 0;
         public event Action OnDashed;
 
+        /// <summary>
+        /// Immediately cancels an in-progress dash (e.g. during party leader switch) so the new leader is not dragged.
+        /// </summary>
+        public void CancelDash()
+        {
+            _isDashing = false;
+            _dashTimer = 0f;
+            _ghostSpawnTimer = 0f;
+        }
+
         public void Initialize(PlayerView playerView, DashConfigData config = null)
         {
             _playerView = playerView;

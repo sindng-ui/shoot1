@@ -43,6 +43,7 @@ namespace HappyShoot.View.UI
             var bg = _root.AddComponent<Image>();
             bg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             bg.color = new Color(0.06f, 0.08f, 0.14f, 0.94f);
+            bg.raycastTarget = false;
 
             // Header: MVP Portrait + Auto Play Style Title + Overall DPS
             var portraitGo = new GameObject("MvpPortrait", typeof(RectTransform));
@@ -55,6 +56,7 @@ namespace HappyShoot.View.UI
             prt.sizeDelta = new Vector2(54f, 54f);
             _mvpPortrait = portraitGo.AddComponent<Image>();
             _mvpPortrait.preserveAspect = true;
+            _mvpPortrait.raycastTarget = false;
 
             _mvpTitleText = UiTextFactory.Create(
                 _root.transform, "MvpTitle", "", 17f, TextAlignmentOptions.Left,
@@ -80,7 +82,9 @@ namespace HappyShoot.View.UI
                 rrt.pivot = new Vector2(0.5f, 1f);
                 rrt.anchoredPosition = new Vector2(0f, y);
                 rrt.sizeDelta = new Vector2(-24f, 28f);
-                rowGo.AddComponent<Image>().color = new Color(0.12f, 0.14f, 0.22f, 0.95f);
+                var rowBg = rowGo.AddComponent<Image>();
+                rowBg.color = new Color(0.12f, 0.14f, 0.22f, 0.95f);
+                rowBg.raycastTarget = false;
 
                 var fillGo = new GameObject("Fill", typeof(RectTransform));
                 fillGo.transform.SetParent(rowGo.transform, false);
@@ -94,6 +98,7 @@ namespace HappyShoot.View.UI
                 fill.fillMethod = Image.FillMethod.Horizontal;
                 fill.fillOrigin = 0;
                 fill.fillAmount = 0f;
+                fill.raycastTarget = false;
 
                 var leftTxt = UiTextFactory.Create(
                     rowGo.transform, "Left", "", 13f, TextAlignmentOptions.Left,

@@ -89,7 +89,7 @@ namespace HappyShoot.View.Bastion
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             _cachedChassisSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.35f), 16f);
             return _cachedChassisSprite;
@@ -156,7 +156,7 @@ namespace HappyShoot.View.Bastion
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             _cachedWheelSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
             return _cachedWheelSprite;
@@ -185,7 +185,7 @@ namespace HappyShoot.View.Bastion
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
 
             _cachedSpeedLineSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0f, 0.5f), 16f);
             return _cachedSpeedLineSprite;

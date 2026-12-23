@@ -98,7 +98,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _wizardSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _wizardSprite;
         }
@@ -160,7 +160,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _staffSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _staffSprite;
         }
@@ -198,7 +198,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _fireballSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _fireballSprite;
         }
@@ -242,7 +242,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _frostRingSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _frostRingSprite;
         }
@@ -383,7 +383,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             _magicIconCache[skillId] = sprite;
             return sprite;
@@ -411,7 +411,7 @@ namespace HappyShoot.View.Utils
                     else if (d <= 22f && (x + y) % 2 == 0) p[y * size + x] = flame;
                 }
             }
-            tex.SetPixels(p); tex.Apply();
+            tex.SetPixels(p); tex.Apply(false, true);
             return _meteorSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
 
@@ -433,7 +433,7 @@ namespace HappyShoot.View.Utils
                     p[y * size + x] = (intensity > 0.01f) ? Color.Lerp(gold, core, Mathf.Clamp01(intensity * 1.4f)) * intensity : Color.clear;
                 }
             }
-            tex.SetPixels(p); tex.Apply();
+            tex.SetPixels(p); tex.Apply(false, true);
             return _novaFlashSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
 
@@ -457,7 +457,7 @@ namespace HappyShoot.View.Utils
                     }
                 }
             }
-            tex.SetPixels(p); tex.Apply();
+            tex.SetPixels(p); tex.Apply(false, true);
             return _magmaCraterSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
 
@@ -470,7 +470,7 @@ namespace HappyShoot.View.Utils
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                     if (Mathf.Abs(x - 8) <= (size - y) / 2) p[y * size + x] = (Mathf.Abs(x - 8) <= 1) ? iceW : ((Mathf.Abs(x - 8) <= 3) ? iceC : iceB);
-            tex.SetPixels(p); tex.Apply();
+            tex.SetPixels(p); tex.Apply(false, true);
             return _iceShardSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
 
@@ -493,7 +493,7 @@ namespace HappyShoot.View.Utils
                     else if (dist < innerRadius) pixels[y * size + x] = innerFill;
                 }
             }
-            tex.SetPixels(pixels); tex.Apply();
+            tex.SetPixels(pixels); tex.Apply(false, true);
             return _targetIndicatorSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
     }

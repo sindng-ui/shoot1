@@ -253,8 +253,8 @@ namespace HappyShoot.View.UI
             rootRt.offsetMin = Vector2.zero;
             rootRt.offsetMax = Vector2.zero;
 
-            // Touch zone: left 55% of the screen
-            var zoneGo = new GameObject("TouchZone", typeof(RectTransform), typeof(Image));
+            // Touch zone: left 55% of the screen (zero-overdraw raycast-only graphic)
+            var zoneGo = new GameObject("TouchZone", typeof(RectTransform), typeof(CanvasRenderer), typeof(Core.NonDrawingGraphic));
             zoneGo.transform.SetParent(rootGo.transform, false);
             var zoneRt = zoneGo.GetComponent<RectTransform>();
             zoneRt.anchorMin = new Vector2(0f, 0f);
@@ -262,9 +262,8 @@ namespace HappyShoot.View.UI
             zoneRt.offsetMin = Vector2.zero;
             zoneRt.offsetMax = Vector2.zero;
 
-            var zoneImg = zoneGo.GetComponent<Image>();
-            zoneImg.color = new Color(0f, 0f, 0f, 0f);
-            zoneImg.raycastTarget = true;
+            var zoneGraphic = zoneGo.GetComponent<Core.NonDrawingGraphic>();
+            zoneGraphic.raycastTarget = true;
 
             // Base Ring (160x160) - Initially hidden
             var baseGo = new GameObject("JoystickBase", typeof(RectTransform), typeof(Image));

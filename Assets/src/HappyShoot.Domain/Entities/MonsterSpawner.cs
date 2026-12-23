@@ -209,7 +209,12 @@ namespace HappyShoot.Domain.Entities
         private void DespawnMonster(MonsterEntity monster, int index)
         {
             _monsterGrid.Unregister(monster);
-            _activeMonsters.RemoveAt(index);
+            int lastIdx = _activeMonsters.Count - 1;
+            if (index != lastIdx)
+            {
+                _activeMonsters[index] = _activeMonsters[lastIdx];
+            }
+            _activeMonsters.RemoveAt(lastIdx);
             _monsterPool.Despawn(monster);
         }
 

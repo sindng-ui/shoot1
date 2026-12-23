@@ -36,6 +36,7 @@ namespace HappyShoot.View.UI
         private Vector3 _lastPlayerPos;
         private bool _hasLastPlayerPos;
         private float _completeToastTimer;
+        private float _lastFillAmount = -1f;
 
         private static readonly Color PipActiveColor = new Color(1.0f, 0.86f, 0.28f, 1f);
         private static readonly Color PipDoneColor = new Color(0.32f, 0.92f, 0.55f, 1f);
@@ -136,7 +137,12 @@ namespace HappyShoot.View.UI
 
             if (_progressFillImg != null && _tracker.IsActive)
             {
-                _progressFillImg.fillAmount = 1f - _tracker.StepProgressNormalized;
+                float targetFill = 1f - _tracker.StepProgressNormalized;
+                if (Mathf.Abs(targetFill - _lastFillAmount) >= 0.012f || targetFill <= 0.001f || targetFill >= 0.999f)
+                {
+                    _lastFillAmount = targetFill;
+                    _progressFillImg.fillAmount = targetFill;
+                }
             }
         }
 

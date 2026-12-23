@@ -29,6 +29,7 @@ namespace HappyShoot.View.Bastion
         private SpriteRenderer _wheelFrontRenderer;
 
         private float _flashTimer = 0f;
+        private bool _wasFlashing = false;
         private float _rumbleTimer = 0f;
         private bool _isMounted = false;
 
@@ -122,17 +123,19 @@ namespace HappyShoot.View.Bastion
             float rumbleY = Mathf.Sin(_rumbleTimer) * 0.035f;
             _chassisRenderer.transform.localPosition = new Vector3(0f, rumbleY, 0f);
 
-            // Flash effect recovery (LDR Hit-Flash shader + tint)
+            // Flash effect recovery (LDR Hit-Flash shader + tint, guarded to avoid per-frame MPB churn)
             if (_flashTimer > 0f)
             {
+                _wasFlashing = true;
                 _flashTimer -= dt;
                 float t = Mathf.Clamp01(_flashTimer / 0.15f);
                 Color c = Color.Lerp(Color.white, new Color(1f, 0.3f, 0.3f, 1f), t);
                 _chassisRenderer.color = c;
                 HitFlashMaterialHelper.SetFlash(_chassisRenderer, Color.white, t * 0.7f);
             }
-            else
+            else if (_wasFlashing)
             {
+                _wasFlashing = false;
                 _chassisRenderer.color = Color.white;
                 HitFlashMaterialHelper.ClearFlash(_chassisRenderer);
             }
@@ -156,23 +159,25 @@ namespace HappyShoot.View.Bastion
                 _playerView.transform.position = new Vector3(wizPos.X, wizPos.Y, 0f);
             }
 
-            // 2. AI Companions (Warrior rear-guard, Ranger forward sniper)
+            // 2. Active AI Companions (dynamically mount up to 2 active companions — Warrior, Ranger, or Wizard)
             if (_companionManager != null)
             {
-                if (_companionManager.WarriorView != null && _companionManager.WarriorView.Entity != null)
-                {
-                    var warPos = Entity.WarriorWorldPosition;
-                    _companionManager.WarriorView.Entity.Position = warPos;
-                    _companionManager.WarriorView.transform.position = new Vector3(warPos.X, warPos.Y, 0f);
-                }
-
-                if (_companionManager.RangerView != null && _companionManager.RangerView.Entity != null)
-                {
-                    var ranPos = Entity.RangerWorldPosition;
-                    _companionManager.RangerView.Entity.Position = ranPos;
-                    _companionManager.RangerView.transform.position = new Vector3(ranPos.X, ranPos.Y, 0f);
-                }
+                int seatIndex = 0;
+                MountCompanionIfActive(_companionManager.WarriorView, ref seatIndex);
+                MountCompanionIfActive(_companionManager.RangerView, ref seatIndex);
+                MountCompanionIfActive(_companionManager.WizardView, ref seatIndex);
             }
+        }
+
+        private void MountCompanionIfActive(CompanionView companion, ref int seatIndex)
+        {
+            if (companion == null || !companion.gameObject.activeSelf || companion.Entity == null || seatIndex >= 2)
+                return;
+
+            var seatPos = seatIndex == 0 ? Entity.WarriorWorldPosition : Entity.RangerWorldPosition;
+            companion.Entity.Position = seatPos;
+            companion.transform.position = new Vector3(seatPos.X, seatPos.Y, 0f);
+            seatIndex++;
         }
 
         private void OnCarriageDamaged(CarriageDamagedEvent evt)

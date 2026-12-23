@@ -119,6 +119,11 @@ namespace HappyShoot.Domain.Progression
                         _autoMeteorTimer = 0f;
                         DealAoEFire(player, target.Position, 2.5f * player.Stats.AreaMultiplier, 45f * ap, 4.0f, enemyGrid, eventBus);
                     }
+                    else
+                    {
+                        // Backoff 0.25s on empty range to avoid scanning 400+ spatial grid cells every single frame
+                        _autoMeteorTimer = Math.Max(0f, interval - 0.25f);
+                    }
                 }
             }
 
@@ -146,6 +151,10 @@ namespace HappyShoot.Domain.Progression
                             DealAoEFire(player, burningTarget.Position, 2.2f, blastDmg, 3.0f, enemyGrid, eventBus);
                         }
                     }
+                }
+                else
+                {
+                    _chainExplosionCooldown = 0.25f;
                 }
             }
 
@@ -195,6 +204,10 @@ namespace HappyShoot.Domain.Progression
                     {
                         eventBus?.Publish(new ChainLightningExecutedEvent(player.Position, _chainPosBuffer, empDmg));
                     }
+                }
+                else
+                {
+                    _empCooldown = 0.25f;
                 }
             }
 
@@ -248,6 +261,10 @@ namespace HappyShoot.Domain.Progression
                             target.ApplyChill(2.5f, 0.40f);
                             target.TakeDamage(dmg, false, DamageType.Ice, player.Position);
                         }
+                    }
+                    else
+                    {
+                        _autoTurretTimer = Math.Max(0f, interval - 0.25f);
                     }
                 }
             }

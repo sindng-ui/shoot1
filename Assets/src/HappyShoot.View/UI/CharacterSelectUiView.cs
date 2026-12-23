@@ -135,6 +135,7 @@ namespace HappyShoot.View.UI
         private void StartAct2Game()
         {
             _startPhase = 4;
+            _actSelector.SelectTarget(MainMenuLaunchTarget.Act2);
             StartGame();
         }
 

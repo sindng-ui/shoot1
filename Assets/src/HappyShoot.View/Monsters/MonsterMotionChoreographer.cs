@@ -22,13 +22,19 @@ namespace HappyShoot.View.Monsters
         private Transform _rootTf;
         private SpriteRenderer _bodySr;
         private GameObject _shadowGo;
+        private Transform _shadowTf;
         private SpriteRenderer _shadowSr;
+        private float _baseShadowAlpha = 0.42f;
+        private bool _shadowModified;
 
         private GameObject _wingLeftGo, _wingRightGo;
+        private Transform _wingLeftTf, _wingRightTf;
         private SpriteRenderer _wingLeftSr, _wingRightSr;
         private GameObject _glintGo;
+        private Transform _glintTf;
         private SpriteRenderer _glintSr;
         private GameObject _bossPartLeftGo, _bossPartRightGo;
+        private Transform _bossPartLeftTf, _bossPartRightTf;
         private SpriteRenderer _bossPartLeftSr, _bossPartRightSr;
 
         private MonsterMotionArchetype _archetype = MonsterMotionArchetype.Standard;
@@ -49,7 +55,9 @@ namespace HappyShoot.View.Monsters
             _rootTf = rootTf;
             _bodySr = bodySr;
             _shadowGo = shadowGo;
+            _shadowTf = shadowGo != null ? shadowGo.transform : null;
             _shadowSr = shadowSr;
+            if (_shadowSr != null) _baseShadowAlpha = _shadowSr.color.a;
             EnsureSprites();
         }
 
@@ -59,12 +67,23 @@ namespace HappyShoot.View.Monsters
             _telegraphTimer = 0f;
             _telegraphDuration = 0f;
             _lastSample = default;
+            _shadowModified = false;
 
             if (shadowGo != null)
             {
                 _shadowGo = shadowGo;
-                _baseShadowLocalPos = shadowGo.transform.localPosition;
-                _baseShadowLocalScale = shadowGo.transform.localScale;
+                _shadowTf = shadowGo.transform;
+                _baseShadowLocalPos = _shadowTf.localPosition;
+                _baseShadowLocalScale = _shadowTf.localScale;
+                if (_shadowSr != null)
+                {
+                    Color sc = _shadowSr.color;
+                    if (Mathf.Abs(sc.a - _baseShadowAlpha) > 0.001f)
+                    {
+                        sc.a = _baseShadowAlpha;
+                        _shadowSr.color = sc;
+                    }
+                }
             }
 
             bool wantWings = _archetype == MonsterMotionArchetype.WingedFlap && CharacterMotionRuntime.ActiveConfig.EnableMonsterPartMotion;
@@ -124,6 +143,7 @@ namespace HappyShoot.View.Monsters
                 SetActiveSafe(_bossPartLeftGo, false);
                 SetActiveSafe(_bossPartRightGo, false);
                 SetActiveSafe(_glintGo, false);
+                RestoreBaseShadowIfModified();
                 return;
             }
 
@@ -147,8 +167,15 @@ namespace HappyShoot.View.Monsters
                 addTiltZ = sample.TiltZ;
             }
 
-            // Grounded 2.5D shadow separation when Slimes hop or Winged enemies hover!
-            UpdateGroundedShadow(jumpOffsetY, baseScale);
+            // Grounded 2.5D shadow separation only when Slimes hop or Winged enemies hover (0-cost for grounded mobs!)
+            if (jumpOffsetY > 0.001f)
+            {
+                UpdateGroundedShadow(jumpOffsetY, baseScale);
+            }
+            else if (_shadowModified)
+            {
+                RestoreBaseShadowIfModified();
+            }
 
             float worldY = entity.Position.Y;
             if (_archetype == MonsterMotionArchetype.WingedFlap)
@@ -157,10 +184,8 @@ namespace HappyShoot.View.Monsters
                 SetActiveSafe(_wingLeftGo, true);
                 SetActiveSafe(_wingRightGo, true);
                 float angle = sample.WingAngleDeg;
-                _wingLeftGo.transform.localPosition = new Vector3(-0.24f, 0.06f, 0f);
-                _wingLeftGo.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
-                _wingRightGo.transform.localPosition = new Vector3(0.24f, 0.06f, 0f);
-                _wingRightGo.transform.localRotation = Quaternion.Euler(0f, 0f, -angle);
+                _wingLeftTf.localRotation = Quaternion.Euler(0f, 0f, angle);
+                _wingRightTf.localRotation = Quaternion.Euler(0f, 0f, -angle);
                 SortingLayerHelper.ApplyActorYSort(_wingLeftSr, worldY, -1);
                 SortingLayerHelper.ApplyActorYSort(_wingRightSr, worldY, -1);
             }
@@ -172,13 +197,13 @@ namespace HappyShoot.View.Monsters
                 float lift = 0.04f + (sample.BossEnragePulse * 0.08f);
                 float swing = sample.WeaponWindupDeg;
                 float pulseScale = 1.0f + (sample.BossEnragePulse * 0.16f);
-                _bossPartLeftGo.transform.localPosition = new Vector3(-0.34f, lift, 0f);
-                _bossPartLeftGo.transform.localRotation = Quaternion.Euler(0f, 0f, swing);
-                _bossPartLeftGo.transform.localScale = Vector3.one * pulseScale;
+                _bossPartLeftTf.localPosition = new Vector3(-0.34f, lift, 0f);
+                _bossPartLeftTf.localRotation = Quaternion.Euler(0f, 0f, swing);
+                _bossPartLeftTf.localScale = Vector3.one * pulseScale;
 
-                _bossPartRightGo.transform.localPosition = new Vector3(0.34f, lift, 0f);
-                _bossPartRightGo.transform.localRotation = Quaternion.Euler(0f, 0f, -swing);
-                _bossPartRightGo.transform.localScale = Vector3.one * pulseScale;
+                _bossPartRightTf.localPosition = new Vector3(0.34f, lift, 0f);
+                _bossPartRightTf.localRotation = Quaternion.Euler(0f, 0f, -swing);
+                _bossPartRightTf.localScale = Vector3.one * pulseScale;
 
                 SortingLayerHelper.ApplyActorYSort(_bossPartLeftSr, worldY, 1);
                 SortingLayerHelper.ApplyActorYSort(_bossPartRightSr, worldY, 1);
@@ -192,8 +217,8 @@ namespace HappyShoot.View.Monsters
                 SetActiveSafe(_glintGo, true);
                 float glintPulse = 0.72f + Mathf.Abs(Mathf.Sin(animTimer * 3.8f)) * 0.55f;
                 float facingSign = (_bodySr != null && _bodySr.flipX) ? -1f : 1f;
-                _glintGo.transform.localPosition = new Vector3(facingSign * 0.08f, 0.16f, 0f);
-                _glintGo.transform.localScale = Vector3.one * glintPulse;
+                _glintTf.localPosition = new Vector3(facingSign * 0.08f, 0.16f, 0f);
+                _glintTf.localScale = Vector3.one * glintPulse;
                 _glintSr.color = sample.BossEnragePulse > 0.01f
                     ? new Color(1.00f, 0.32f, 0.22f, 0.96f)
                     : new Color(1.00f, 0.88f, 0.26f, 0.96f);
@@ -205,11 +230,26 @@ namespace HappyShoot.View.Monsters
             }
         }
 
+        private void RestoreBaseShadowIfModified()
+        {
+            if (!_shadowModified || _shadowTf == null) return;
+            _shadowModified = false;
+            _shadowTf.localPosition = _baseShadowLocalPos;
+            _shadowTf.localScale = _baseShadowLocalScale;
+            if (_shadowSr != null)
+            {
+                Color c = _shadowSr.color;
+                c.a = _baseShadowAlpha;
+                _shadowSr.color = c;
+            }
+        }
+
         private void UpdateGroundedShadow(float jumpHeight, float baseScale)
         {
-            if (_shadowGo == null) return;
+            if (_shadowTf == null) return;
+            _shadowModified = true;
             float invScale = baseScale > 0.1f ? (1f / baseScale) : 1f;
-            _shadowGo.transform.localPosition = new Vector3(
+            _shadowTf.localPosition = new Vector3(
                 _baseShadowLocalPos.x,
                 _baseShadowLocalPos.y - (jumpHeight * invScale),
                 0f);
@@ -221,7 +261,7 @@ namespace HappyShoot.View.Monsters
                 out float sx,
                 out float sy,
                 out float alpha);
-            _shadowGo.transform.localScale = new Vector3(sx, sy, 1f);
+            _shadowTf.localScale = new Vector3(sx, sy, 1f);
             if (_shadowSr != null)
             {
                 Color c = _shadowSr.color;
@@ -235,6 +275,10 @@ namespace HappyShoot.View.Monsters
             if (_wingLeftGo != null || _rootTf == null) return;
             _wingLeftGo = CreateChild("MonsterWingLeft", _wingSprite, out _wingLeftSr);
             _wingRightGo = CreateChild("MonsterWingRight", _wingSprite, out _wingRightSr);
+            _wingLeftTf = _wingLeftGo.transform;
+            _wingRightTf = _wingRightGo.transform;
+            _wingLeftTf.localPosition = new Vector3(-0.24f, 0.06f, 0f);
+            _wingRightTf.localPosition = new Vector3(0.24f, 0.06f, 0f);
             _wingRightSr.flipX = true;
         }
 
@@ -243,6 +287,8 @@ namespace HappyShoot.View.Monsters
             if (_bossPartLeftGo != null || _rootTf == null) return;
             _bossPartLeftGo = CreateChild("BossArticulatedLeft", _bossPartSprite, out _bossPartLeftSr);
             _bossPartRightGo = CreateChild("BossArticulatedRight", _bossPartSprite, out _bossPartRightSr);
+            _bossPartLeftTf = _bossPartLeftGo.transform;
+            _bossPartRightTf = _bossPartRightGo.transform;
             _bossPartRightSr.flipX = true;
         }
 
@@ -250,6 +296,7 @@ namespace HappyShoot.View.Monsters
         {
             if (_glintGo != null || _rootTf == null) return;
             _glintGo = CreateChild("MonsterDangerGlint", _glintSprite, out _glintSr);
+            _glintTf = _glintGo.transform;
         }
 
         private GameObject CreateChild(string name, Sprite sprite, out SpriteRenderer sr)

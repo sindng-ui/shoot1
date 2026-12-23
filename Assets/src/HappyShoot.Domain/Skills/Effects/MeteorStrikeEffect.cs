@@ -20,6 +20,7 @@ namespace HappyShoot.Domain.Skills.Effects
         public int PierceCount { get; set; }
 
         private readonly List<ISpatialEntity> _targetQueryBuffer = new List<ISpatialEntity>(16);
+        private readonly List<Vector2D> _targetsToBlastBuffer = new List<Vector2D>(8);
 
         public MeteorStrikeEffect(float baseDamage = 85f, float explosionRadius = 2.8f, float speed = 15f, int fireballCount = 3, int pierceCount = 1)
         {
@@ -63,38 +64,38 @@ namespace HappyShoot.Domain.Skills.Effects
             // Multi-target search for hellfire spread
             float searchRadius = Math.Max(primaryDist + 3.0f, 9.0f);
             int foundEnemies = context.TargetGrid.QueryRadiusNonAlloc(context.CasterPosition, searchRadius, _targetQueryBuffer);
-            List<Vector2D> targetsToBlast = new List<Vector2D>(totalFireballs);
-            targetsToBlast.Add(primaryTarget);
+            _targetsToBlastBuffer.Clear();
+            _targetsToBlastBuffer.Add(primaryTarget);
 
-            for (int i = 0; i < foundEnemies && targetsToBlast.Count < totalFireballs; i++)
+            for (int i = 0; i < foundEnemies && _targetsToBlastBuffer.Count < totalFireballs; i++)
             {
                 if (_targetQueryBuffer[i] is MonsterEntity m && m.IsActive && !m.IsDead)
                 {
                     if ((m.Position - primaryTarget).SqrMagnitude > 1.0f)
                     {
-                        targetsToBlast.Add(m.Position);
+                        _targetsToBlastBuffer.Add(m.Position);
                     }
                 }
             }
 
             // Fallback fan spread targets relative to primary distance
             float fanDist = Math.Max(2.0f, primaryDist);
-            while (targetsToBlast.Count < totalFireballs)
+            while (_targetsToBlastBuffer.Count < totalFireballs)
             {
-                int idx = targetsToBlast.Count;
+                int idx = _targetsToBlastBuffer.Count;
                 float angleOffset = (-20f + (40f / totalFireballs) * idx) * (float)Math.PI / 180f;
                 float baseAngle = (float)Math.Atan2(primaryDir.Y, primaryDir.X) + angleOffset;
                 Vector2D fanTarget = context.CasterPosition + new Vector2D((float)Math.Cos(baseAngle), (float)Math.Sin(baseAngle)) * fanDist;
-                targetsToBlast.Add(fanTarget);
+                _targetsToBlastBuffer.Add(fanTarget);
             }
 
             bool isFacingLeft = primaryDir.X < -0.05f;
             Vector2D staffTipPos = context.CasterPosition + new Vector2D(isFacingLeft ? -0.38f : 0.38f, 0.22f);
 
             // Launch penetrating inferno fireball comets from staff tip
-            for (int b = 0; b < targetsToBlast.Count; b++)
+            for (int b = 0; b < _targetsToBlastBuffer.Count; b++)
             {
-                Vector2D targetPos = targetsToBlast[b];
+                Vector2D targetPos = _targetsToBlastBuffer[b];
                 context.EventBus?.Publish(new MeteorStrikeLaunchedEvent(staffTipPos, targetPos, effectiveRadius, effectiveDamage, Speed, totalPierce));
                 context.EventBus?.Publish(new MeteorStrikeExecutedEvent(targetPos, effectiveRadius, effectiveDamage));
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.Fireball, volume: 1.0f));

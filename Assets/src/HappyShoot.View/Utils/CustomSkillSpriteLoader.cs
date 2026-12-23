@@ -278,13 +278,27 @@ namespace HappyShoot.View.Utils
                 {
                     if (File.Exists(diskPath))
                     {
+                        Texture2D diskTex = null;
                         try
                         {
                             byte[] fileData = File.ReadAllBytes(diskPath);
-                            var diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
-                            if (diskTex.LoadImage(fileData)) return diskTex;
+                            diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
+                            if (diskTex.LoadImage(fileData, markNonReadable: true))
+                            {
+                                var result = diskTex;
+                                diskTex = null;
+                                return result;
+                            }
                         }
                         catch { }
+                        finally
+                        {
+                            if (diskTex != null)
+                            {
+                                if (Application.isPlaying) Object.Destroy(diskTex);
+                                else Object.DestroyImmediate(diskTex);
+                            }
+                        }
                     }
                 }
             }

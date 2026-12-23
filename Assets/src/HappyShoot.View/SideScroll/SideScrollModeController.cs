@@ -26,6 +26,7 @@ namespace HappyShoot.View.SideScroll
 
         private PlayerView _playerView;
         private CompanionManagerView _companionManager;
+        private PartySwitchController _partySwitchController;
         private MonsterSpawnerView _mainSpawner;
         private StageVictoryUiView _victoryUiView;
         private GameOverResultUiView _gameOverUiView;
@@ -45,6 +46,8 @@ namespace HappyShoot.View.SideScroll
         private int _cachedDisplayMeters = -1;
         private int _cachedDisplayLives = -1;
         private bool _cachedReachedTarget;
+        private float _cachedProgress = -1f;
+        private readonly System.Collections.Generic.List<CompanionView> _hiddenCompanions = new System.Collections.Generic.List<CompanionView>(3);
         private bool _hasSavedPreOverdriveStats;
         private Domain.Entities.CharacterStats _preOverdriveStats;
         private float _savedOrthoSize = 9.0f;
@@ -62,6 +65,8 @@ namespace HappyShoot.View.SideScroll
         {
             Instance = this;
         }
+
+        public void SetPartySwitchController(PartySwitchController ctrl) => _partySwitchController = ctrl;
 
         public void Initialize(
             PlayerView playerView,
@@ -90,6 +95,8 @@ namespace HappyShoot.View.SideScroll
             _cachedDisplayMeters = -1;
             _cachedDisplayLives = -1;
             _cachedReachedTarget = false;
+            _cachedProgress = -1f;
+            _hiddenCompanions.Clear();
             _gameSession?.EnterSideScrollMode();
 
             Debug.Log("[SideScrollModeController] 🌀 Entering Side-Scrolling Dimension Mode!");
@@ -126,11 +133,15 @@ namespace HappyShoot.View.SideScroll
                 inputHandler.SideScrollFixedY = -1.8f;
             }
 
-            // 3. Hide Companions so only the Wizard tackles the Side-Scrolling Dimension Corridor!
+            // 3. Hide only currently active Companions so we never resurrect locked/leader-clone companions on exit
             var companions = FindObjectsByType<CompanionView>(FindObjectsSortMode.None);
             for (int i = 0; i < companions.Length; i++)
             {
-                companions[i].gameObject.SetActive(false);
+                if (companions[i] != null && companions[i].gameObject.activeSelf)
+                {
+                    _hiddenCompanions.Add(companions[i]);
+                    companions[i].gameObject.SetActive(false);
+                }
             }
 
             // 4. Lock Camera Y, adjust wide view, and bias camera to the right so player stays on the left ~35% of screen
@@ -285,8 +296,9 @@ namespace HappyShoot.View.SideScroll
                 }
             }
 
-            if (_progressBarFill != null)
+            if (_progressBarFill != null && Mathf.Abs(_cachedProgress - progress) > 0.002f)
             {
+                _cachedProgress = progress;
                 _progressBarFill.rectTransform.anchorMax = new Vector2(progress, 1f);
             }
         }
@@ -304,6 +316,8 @@ namespace HappyShoot.View.SideScroll
 
         private void OnChasmEliminated()
         {
+            if (!_isActive) return;
+            CancelInvoke();
             Debug.Log("[SideScrollModeController] 2nd Chasm Fall! Player Eliminated from Dimension Run!");
             if (_distanceText != null)
             {
@@ -317,6 +331,8 @@ namespace HappyShoot.View.SideScroll
 
         private void OnVoidCoreDefeated()
         {
+            if (!_isActive) return;
+            CancelInvoke();
             Debug.Log("[SideScrollModeController] Void Core Defeated! Triggering Final True Victory!");
 
             if (_distanceText != null)
@@ -352,6 +368,8 @@ namespace HappyShoot.View.SideScroll
 
         private void ExitSideScroll(bool isVictory)
         {
+            if (!_isActive) return;
+            CancelInvoke();
             if (_platformManager != null) Destroy(_platformManager);
             if (_hudGo != null) Destroy(_hudGo);
             if (_bgView != null) Destroy(_bgView.gameObject);
@@ -397,13 +415,29 @@ namespace HappyShoot.View.SideScroll
                 _mainSpawner.IsSpawningSuppressed = false;
             }
 
-            // Restore inactive companions properly using FindObjectsInactive.Include
-            var companions = FindObjectsByType<CompanionView>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            for (int i = 0; i < companions.Length; i++)
+            // Restore companions strictly via PartySwitchController (never resurrect leader clones or locked heroes)
+            for (int i = 0; i < _hiddenCompanions.Count; i++)
             {
-                companions[i].IsSideScrollMode = false;
-                companions[i].gameObject.SetActive(true);
+                if (_hiddenCompanions[i] != null)
+                {
+                    _hiddenCompanions[i].IsSideScrollMode = false;
+                }
             }
+            if (_partySwitchController != null)
+            {
+                _partySwitchController.SyncAfterPartyStateChanged();
+            }
+            else
+            {
+                for (int i = 0; i < _hiddenCompanions.Count; i++)
+                {
+                    if (_hiddenCompanions[i] != null)
+                    {
+                        _hiddenCompanions[i].gameObject.SetActive(true);
+                    }
+                }
+            }
+            _hiddenCompanions.Clear();
 
             if (isVictory)
             {

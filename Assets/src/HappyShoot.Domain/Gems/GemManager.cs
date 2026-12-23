@@ -205,7 +205,7 @@ namespace HappyShoot.Domain.Gems
         {
             float mult = Config != null ? Config.GemExpMultiplier : 1.0f;
 
-            // 1. Update Exp Gems
+            // 1. Update Exp Gems (O(1) swap-back removal)
             for (int i = _activeGems.Count - 1; i >= 0; i--)
             {
                 var gem = _activeGems[i];
@@ -215,17 +215,17 @@ namespace HappyShoot.Domain.Gems
                 {
                     int effectiveExp = Math.Max(1, (int)Math.Round(gem.ExpValue * mult));
                     OnExpCollected?.Invoke(effectiveExp);
-                    _activeGems.RemoveAt(i);
+                    RemoveAtSwapBack(_activeGems, i);
                     _pool.Despawn(gem);
                 }
                 else if (!gem.IsActive)
                 {
-                    _activeGems.RemoveAt(i);
+                    RemoveAtSwapBack(_activeGems, i);
                     _pool.Despawn(gem);
                 }
             }
 
-            // 2. Update Progression Gem Stones
+            // 2. Update Progression Gem Stones (O(1) swap-back removal)
             for (int i = _activeGemStones.Count - 1; i >= 0; i--)
             {
                 var stone = _activeGemStones[i];
@@ -235,32 +235,39 @@ namespace HappyShoot.Domain.Gems
                 {
                     OnGemStoneCollected?.Invoke(stone.GemType);
                     _eventBus?.Publish(new GemStoneCollectedEvent(stone.GemType));
-                    _activeGemStones.RemoveAt(i);
+                    RemoveAtSwapBack(_activeGemStones, i);
                     _gemStonePool.Despawn(stone);
                 }
                 else if (!stone.IsActive)
                 {
-                    _activeGemStones.RemoveAt(i);
+                    RemoveAtSwapBack(_activeGemStones, i);
                     _gemStonePool.Despawn(stone);
                 }
             }
 
-            // 3. Update Vacuum Magnet Orbs
+            // 3. Update Vacuum Magnet Orbs (O(1) swap-back removal)
             for (int i = _activeVacuumOrbs.Count - 1; i >= 0; i--)
             {
                 var orb = _activeVacuumOrbs[i];
                 if (orb.CheckPickup(playerPosition))
                 {
                     OnVacuumOrbCollected?.Invoke(orb);
-                    _activeVacuumOrbs.RemoveAt(i);
+                    RemoveAtSwapBack(_activeVacuumOrbs, i);
                     _vacuumOrbPool.Despawn(orb);
                 }
                 else if (!orb.IsActive)
                 {
-                    _activeVacuumOrbs.RemoveAt(i);
+                    RemoveAtSwapBack(_activeVacuumOrbs, i);
                     _vacuumOrbPool.Despawn(orb);
                 }
             }
+        }
+
+        private static void RemoveAtSwapBack<T>(List<T> list, int index)
+        {
+            int last = list.Count - 1;
+            if (index < last) list[index] = list[last];
+            list.RemoveAt(last);
         }
 
         /// <summary>

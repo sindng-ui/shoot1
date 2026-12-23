@@ -69,7 +69,7 @@ namespace HappyShoot.View.Utils
             }
 
             texture.SetPixels(pixels);
-            texture.Apply();
+            texture.Apply(false, true);
             // Pivot at center (0.35, 0.5) so it projects forward smoothly
             _upheavalWaveSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.35f, 0.5f), 24);
             return _upheavalWaveSprite;
@@ -112,7 +112,7 @@ namespace HappyShoot.View.Utils
             }
 
             texture.SetPixels(pixels);
-            texture.Apply();
+            texture.Apply(false, true);
             _upheavalChunkSprite = Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(0.5f, 0.2f), 24);
             return _upheavalChunkSprite;
         }
@@ -171,7 +171,7 @@ namespace HappyShoot.View.Utils
             }
 
             texture.SetPixels(pixels);
-            texture.Apply();
+            texture.Apply(false, true);
             _upheavalSpikeSprite = Sprite.Create(texture, new Rect(0, 0, w, h), new Vector2(0.5f, 0.0f), 48);
             return _upheavalSpikeSprite;
         }

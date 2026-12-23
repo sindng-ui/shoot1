@@ -1,6 +1,8 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Skills;
 using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
@@ -43,6 +45,7 @@ namespace HappyShoot.View.UI
             var frameImg = frameGo.AddComponent<Image>();
             frameImg.sprite = HudSpriteHelper.GetOrCreateSkillSlotFrameSprite();
             frameImg.type = Image.Type.Sliced;
+            frameImg.raycastTarget = false;
 
             // Icon Image
             var iconGo = new GameObject("Icon");
@@ -98,6 +101,7 @@ namespace HappyShoot.View.UI
             var frameImg = root.AddComponent<Image>();
             frameImg.sprite = HudSpriteHelper.GetOrCreateSkillSlotFrameSprite();
             frameImg.type = Image.Type.Sliced;
+            frameImg.raycastTarget = false;
 
             // Icon Image
             var iconGo = new GameObject("Icon");
@@ -159,6 +163,46 @@ namespace HappyShoot.View.UI
             }
 
             return root;
+        }
+
+        public static string GetPassiveValueText(string passiveId, int level)
+        {
+            var cfg = Config.SkillConfigRepository.Instance?.GetConfig()?.Passives;
+            switch (passiveId)
+            {
+                case "passive_fang": return $"+{level * (cfg != null ? cfg.FangAttackPowerPercent : 15f):0}% ATK";
+                case "passive_feather": return $"+{level * (cfg != null ? cfg.FeatherProjSpeedPercent : 12f):0}% SPD";
+                case "passive_rune": return $"+{level * (cfg != null ? cfg.RuneAreaMultiplierPercent : 15f):0}% RNG";
+                case "passive_armor": return $"+{level * (cfg != null ? cfg.ArmorAmount : 5f):0} ARM";
+                case "passive_ring": return $"+{level * (cfg != null ? cfg.RingPickupRadius : 0.5f):0.0}m 자석";
+                case "passive_heart": return $"+{level * (cfg != null ? cfg.HeartMaxHp : 20f):0} HP";
+                case "passive_crit": return $"+{level * (cfg != null ? cfg.CritEyeChancePercent : 8f):0}% CRT";
+                case "passive_ignition": return $"+{level * 15}% {UiIconRichText.Tag(UiIconRichText.Fire)}";
+                case "passive_overcharge": return $"+{level * 15}% {UiIconRichText.Tag(UiIconRichText.Lightning)}";
+                default: return UiZeroGcFormatHelper.GetLevelLabel(level);
+            }
+        }
+
+        public static int GetSkillProjectileCount(ISkill skill, PlayerEntity player)
+        {
+            if (skill == null) return 0;
+            int extraProj = player != null ? player.Stats.ExtraProjectiles : 0;
+
+            if (skill is CompositeSkill comp)
+            {
+                if (comp.Effect is Domain.Skills.Effects.FireballEffect fb) return fb.FireballCount + extraProj;
+                if (comp.Effect is Domain.Skills.Effects.MeteorStrikeEffect ms) return ms.FireballCount + extraProj;
+                if (comp.Effect is Domain.Skills.Effects.PiercingArrowEffect pa) return pa.ArrowCount + extraProj;
+                if (comp.Effect is Domain.Skills.Effects.StormArrowEffect sb) return sb.BaseArrowCount + extraProj;
+                if (comp.Effect is Domain.Skills.Effects.WindGlaiveEffect wg) return wg.GlaiveCount + extraProj;
+                if (comp.Effect is Domain.Skills.Effects.PhantomGlaiveEffect pg) return pg.PhantomCount + extraProj;
+                if (comp.Effect is Domain.Skills.Effects.ChainLightningEffect cl) return cl.ChainCount;
+                if (comp.Effect is Domain.Skills.Effects.GigastormLightningEffect gsl) return gsl.ChainCount;
+                if (comp.Effect is Domain.Skills.Effects.BlizzardNovaEffect bn) return bn.ShardCount;
+                if (comp.Effect is Domain.Skills.Effects.GlacialCataclysmEffect gc) return 8;
+                if (comp.Effect is Domain.Skills.Effects.TempestWhirlwindEffect tw) return tw.SlashWaveCount;
+            }
+            return 0;
         }
     }
 }

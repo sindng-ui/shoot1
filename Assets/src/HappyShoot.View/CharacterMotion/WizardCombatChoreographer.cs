@@ -71,7 +71,7 @@ namespace HappyShoot.View.CharacterMotion
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _cachedOrbSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 28f);
             return _cachedOrbSprite;
         }

@@ -87,7 +87,7 @@ namespace HappyShoot.View.SideScroll
                 }
             }
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _ringSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _ringSprite;
         }
@@ -102,6 +102,7 @@ namespace HappyShoot.View.SideScroll
         private PlayerView _playerView;
         private MonsterSpawnerView _mainSpawner;
         private float _originalSpeed;
+        private bool _hasCapturedOriginalSpeed;
 
         private readonly Queue<PlayerDashGhostTrail> _ghostRing = new Queue<PlayerDashGhostTrail>(16);
         private GameObject _ghostPoolRoot;
@@ -123,7 +124,11 @@ namespace HappyShoot.View.SideScroll
 
             if (_playerView?.Entity != null)
             {
-                _originalSpeed = _playerView.Entity.Stats.MoveSpeed;
+                if (!_hasCapturedOriginalSpeed)
+                {
+                    _originalSpeed = _playerView.Entity.Stats.MoveSpeed;
+                    _hasCapturedOriginalSpeed = true;
+                }
                 _playerView.Entity.Stats = SideScrollCombatResolver.CreateHyperSpeedStats(_playerView.Entity.Stats, _originalSpeed, 1.7f);
             }
         }
@@ -155,12 +160,25 @@ namespace HappyShoot.View.SideScroll
 
             if (_remainingTimer <= 0f)
             {
-                if (_playerView?.Entity != null)
-                {
-                    _playerView.Entity.Stats = SideScrollCombatResolver.RestoreBaseSpeedStats(_playerView.Entity.Stats, _originalSpeed);
-                }
-                Cleanup();
-                Destroy(this);
+                ForceExpire();
+            }
+        }
+
+        public void ForceExpire()
+        {
+            _remainingTimer = 0f;
+            RestoreOriginalSpeedIfNeeded();
+            Cleanup();
+            if (Application.isPlaying) Destroy(this);
+            else DestroyImmediate(this);
+        }
+
+        private void RestoreOriginalSpeedIfNeeded()
+        {
+            if (_hasCapturedOriginalSpeed && _playerView?.Entity != null)
+            {
+                _playerView.Entity.Stats = SideScrollCombatResolver.RestoreBaseSpeedStats(_playerView.Entity.Stats, _originalSpeed);
+                _hasCapturedOriginalSpeed = false;
             }
         }
 
@@ -194,13 +212,16 @@ namespace HappyShoot.View.SideScroll
         {
             if (_ghostPoolRoot != null)
             {
-                Destroy(_ghostPoolRoot);
+                if (Application.isPlaying) Destroy(_ghostPoolRoot);
+                else DestroyImmediate(_ghostPoolRoot);
+                _ghostPoolRoot = null;
             }
             _ghostRing.Clear();
         }
 
         private void OnDestroy()
         {
+            RestoreOriginalSpeedIfNeeded();
             Cleanup();
         }
     }

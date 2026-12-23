@@ -17,6 +17,7 @@ Shader "HappyShoot/SpriteUnlitHitFlash"
             "RenderType"="Transparent"
             "PreviewType"="Plane"
             "CanUseSpriteAtlas"="True"
+            "RenderPipeline"="UniversalPipeline"
         }
 
         Cull Off
@@ -26,51 +27,58 @@ Shader "HappyShoot/SpriteUnlitHitFlash"
 
         Pass
         {
-            CGPROGRAM
+            HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
-            #include "UnityCG.cginc"
 
-            struct appdata_t
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+
+            struct Attributes
             {
-                float4 vertex   : POSITION;
-                float4 color    : COLOR;
-                float2 texcoord : TEXCOORD0;
+                float3 positionOS : POSITION;
+                half4 color       : COLOR;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            struct v2f
+            struct Varyings
             {
-                float4 vertex   : SV_POSITION;
-                fixed4 color    : COLOR;
-                float2 texcoord : TEXCOORD0;
+                float4 positionCS : SV_POSITION;
+                half4 color       : COLOR;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            sampler2D _MainTex;
-            fixed4 _Color;
-            fixed4 _FlashColor;
-            float _FlashAmount;
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
 
-            v2f vert(appdata_t IN)
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                half4 _FlashColor;
+                half _FlashAmount;
+            CBUFFER_END
+
+            Varyings vert(Attributes input)
             {
-                v2f OUT;
-                UNITY_SETUP_INSTANCE_ID(IN);
-                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
-                OUT.vertex = UnityObjectToClipPos(IN.vertex);
-                OUT.texcoord = IN.texcoord;
-                OUT.color = IN.color * _Color;
-                return OUT;
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+
+                float3 posOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
+                output.positionCS = TransformObjectToHClip(posOS);
+                output.uv = input.uv;
+                output.color = input.color * _Color * unity_SpriteColor;
+                return output;
             }
 
-            fixed4 frag(v2f IN) : SV_Target
+            half4 frag(Varyings input) : SV_Target
             {
-                fixed4 c = tex2D(_MainTex, IN.texcoord) * IN.color;
+                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
                 c.rgb = lerp(c.rgb, _FlashColor.rgb, saturate(_FlashAmount));
                 return c;
             }
-            ENDCG
+            ENDHLSL
         }
     }
 }

@@ -26,6 +26,7 @@ namespace HappyShoot.View.Effects
         private const int InitialPoolCapacity = 32;
         private const int MaxPoolCapacity = 64;
         private readonly PooledActiveList<SlashVfxItem> _pool = new PooledActiveList<SlashVfxItem>(InitialPoolCapacity);
+        private System.Func<int, SlashVfxItem> _createItemDelegate;
         private EventBus _eventBus;
         private static Sprite _slashCutSprite;
 
@@ -39,7 +40,8 @@ namespace HappyShoot.View.Effects
                 _slashCutSprite = SpriteAtlasProvider.TryGetSprite("vfx_slash_spark") ?? CreateSlashCutSprite();
             }
 
-            _pool.Prewarm(InitialPoolCapacity, CreateNewItem);
+            _createItemDelegate = CreateNewItem;
+            _pool.Prewarm(InitialPoolCapacity, _createItemDelegate);
         }
 
         private void OnDestroy()
@@ -49,6 +51,9 @@ namespace HappyShoot.View.Effects
 
         private void OnMonsterDamaged(MonsterDamagedEvent evt)
         {
+            // Skip passive Burn/Shock DoT ticks so 200+ burning enemies do not thrash the 64-slot spark pool
+            if (evt.DamageType == DamageType.BurnDot || evt.DamageType == DamageType.ShockDot) return;
+
             // Spawn crisp diagonal cutting blade spark right on the monster
             SpawnSlashHitVfx(evt.Position, evt.IsCritical);
         }
@@ -56,7 +61,7 @@ namespace HappyShoot.View.Effects
         public void SpawnSlashHitVfx(Vector2D position, bool isCritical = false)
         {
             var item = _pool.TotalCreated < MaxPoolCapacity
-                ? _pool.Acquire(CreateNewItem)
+                ? _pool.Acquire(_createItemDelegate ??= CreateNewItem)
                 : _pool.Acquire(recycleOldestWhenFull: true);
             if (item == null) return;
 
@@ -199,7 +204,7 @@ namespace HappyShoot.View.Effects
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 32);
         }
     }

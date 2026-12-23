@@ -23,6 +23,7 @@ Shader "HappyShoot/HeroChibiUnlit"
             "RenderType"="Transparent"
             "PreviewType"="Plane"
             "CanUseSpriteAtlas"="True"
+            "RenderPipeline"="UniversalPipeline"
         }
 
         Cull Off
@@ -32,87 +33,98 @@ Shader "HappyShoot/HeroChibiUnlit"
 
         Pass
         {
-            CGPROGRAM
+            HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
-            #include "UnityCG.cginc"
 
-            struct appdata_t
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+
+            struct Attributes
             {
-                float4 vertex   : POSITION;
-                float4 color    : COLOR;
-                float2 texcoord : TEXCOORD0;
+                float3 positionOS : POSITION;
+                half4 color       : COLOR;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            struct v2f
+            struct Varyings
             {
-                float4 vertex   : SV_POSITION;
-                fixed4 color    : COLOR;
-                float2 texcoord : TEXCOORD0;
+                float4 positionCS : SV_POSITION;
+                half4 color       : COLOR;
+                float2 uv         : TEXCOORD0;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            sampler2D _MainTex;
-            float4 _MainTex_TexelSize;
-            fixed4 _Color;
-            fixed4 _FlashColor;
-            float _FlashAmount;
-            fixed4 _RimColor;
-            float _RimIntensity;
-            fixed4 _GlintColor;
-            float _GlintPhase;
-            float _GlintStrength;
-            float4 _ShearXY;
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
 
-            v2f vert(appdata_t IN)
+            CBUFFER_START(UnityPerMaterial)
+                half4 _Color;
+                half4 _FlashColor;
+                half _FlashAmount;
+                half4 _RimColor;
+                half _RimIntensity;
+                half4 _GlintColor;
+                float _GlintPhase;
+                half _GlintStrength;
+                float4 _ShearXY;
+            CBUFFER_END
+
+            Varyings vert(Attributes input)
             {
-                v2f OUT;
-                UNITY_SETUP_INSTANCE_ID(IN);
-                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(OUT);
+                Varyings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
                 // Subtle clamped velocity directional shear (Zero-Blur vertex stretch)
-                float4 pos = IN.vertex;
-                pos.x += pos.y * _ShearXY.x;
-                pos.y += pos.x * _ShearXY.y;
+                float3 posOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
+                posOS.x += posOS.y * _ShearXY.x;
+                posOS.y += posOS.x * _ShearXY.y;
 
-                OUT.vertex = UnityObjectToClipPos(pos);
-                OUT.texcoord = IN.texcoord;
-                OUT.color = IN.color * _Color;
-                return OUT;
+                output.positionCS = TransformObjectToHClip(posOS);
+                output.uv = input.uv;
+                output.color = input.color * _Color * unity_SpriteColor;
+                return output;
             }
 
-            fixed4 frag(v2f IN) : SV_Target
+            half4 frag(Varyings input) : SV_Target
             {
-                fixed4 c = tex2D(_MainTex, IN.texcoord) * IN.color;
+                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
 
-                // 1) Crisp 1px Zero-Blur dynamic rim highlight on opaque silhouette edges
-                if (_RimIntensity > 0.001 && c.a > 0.12)
+                // 1) Crisp 1px Zero-Blur dynamic rim highlight on opaque silhouette edges (mip0-locked)
+                UNITY_BRANCH
+                if (_RimIntensity > 0.001h && c.a > 0.12h)
                 {
-                    float aL = tex2D(_MainTex, IN.texcoord + float2(-_MainTex_TexelSize.x, 0)).a;
-                    float aR = tex2D(_MainTex, IN.texcoord + float2( _MainTex_TexelSize.x, 0)).a;
-                    float aU = tex2D(_MainTex, IN.texcoord + float2(0,  _MainTex_TexelSize.y)).a;
-                    float aD = tex2D(_MainTex, IN.texcoord + float2(0, -_MainTex_TexelSize.y)).a;
-                    float minNeighbor = min(min(aL, aR), min(aU, aD));
-                    float edgeMask = step(minNeighbor, 0.15);
-                    c.rgb = lerp(c.rgb, _RimColor.rgb, saturate(edgeMask * _RimIntensity * 0.85));
+                    float texW = 1.0;
+                    float texH = 1.0;
+                    _MainTex.GetDimensions(texW, texH);
+                    float2 texel = rcp(max(float2(texW, texH), float2(1.0, 1.0)));
+
+                    half aL = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2(-texel.x, 0.0), 0.0).a;
+                    half aR = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2( texel.x, 0.0), 0.0).a;
+                    half aU = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2(0.0,  texel.y), 0.0).a;
+                    half aD = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2(0.0, -texel.y), 0.0).a;
+                    half minNeighbor = min(min(aL, aR), min(aU, aD));
+                    half edgeMask = step(minNeighbor, 0.15h);
+                    c.rgb = lerp(c.rgb, _RimColor.rgb, saturate(edgeMask * _RimIntensity * 0.85h));
                 }
 
                 // 2) Crisp diagonal metallic/gem glint sweep across weapons & armor
-                if (_GlintStrength > 0.001 && c.a > 0.12)
+                UNITY_BRANCH
+                if (_GlintStrength > 0.001h && c.a > 0.12h)
                 {
-                    float diag = IN.texcoord.x + IN.texcoord.y;
-                    float band = 1.0 - saturate(abs(diag - _GlintPhase) * 7.5);
-                    float crispGlint = step(0.35, band) * band;
-                    c.rgb = saturate(c.rgb + (_GlintColor.rgb * crispGlint * _GlintStrength * 0.72));
+                    float diag = input.uv.x + input.uv.y;
+                    half band = (half)(1.0 - saturate(abs(diag - _GlintPhase) * 7.5));
+                    half crispGlint = step(0.35h, band) * band;
+                    c.rgb = saturate(c.rgb + (_GlintColor.rgb * crispGlint * _GlintStrength * 0.72h));
                 }
 
                 // 3) 100% compatible LDR hit-flash override (HitFlashMaterialHelper)
                 c.rgb = lerp(c.rgb, _FlashColor.rgb, saturate(_FlashAmount));
                 return c;
             }
-            ENDCG
+            ENDHLSL
         }
     }
 }

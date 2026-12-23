@@ -229,10 +229,31 @@ namespace HappyShoot.View.Bastion
             CameraFollowView.Instance?.TriggerDirectionalKick(Vector2.left, 0.18f);
         }
 
+        private void CleanupCarriageAndSpeedLines()
+        {
+            if (_speedLineTransforms != null)
+            {
+                for (int i = 0; i < _speedLineTransforms.Length; i++)
+                {
+                    if (_speedLineTransforms[i] != null && _speedLineTransforms[i].gameObject.activeSelf)
+                    {
+                        _speedLineTransforms[i].gameObject.SetActive(false);
+                    }
+                }
+            }
+
+            if (ActiveCarriageView != null)
+            {
+                Destroy(ActiveCarriageView.gameObject);
+                ActiveCarriageView = null;
+            }
+        }
+
         private void OnCarriageDestroyed(CarriageDestroyedEvent evt)
         {
             IsEscapeActive = false;
             ReleaseEscapeLocks();
+            CleanupCarriageAndSpeedLines();
             _progressBarView?.Hide();
             _gameOverUiView?.ShowGameOverPopup();
         }
@@ -243,6 +264,7 @@ namespace HappyShoot.View.Bastion
             _isVictoryTriggered = true;
             IsEscapeActive = false;
             ReleaseEscapeLocks();
+            CleanupCarriageAndSpeedLines();
             _progressBarView?.Hide();
 
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.6f));

@@ -144,7 +144,7 @@ namespace HappyShoot.View.SideScroll
                 }
             }
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _backdropSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _backdropSprite;
         }
@@ -167,7 +167,7 @@ namespace HappyShoot.View.SideScroll
                 }
             }
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _nebulaSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _nebulaSprite;
         }
@@ -194,7 +194,7 @@ namespace HappyShoot.View.SideScroll
                 }
             }
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _monolithSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _monolithSprite;
         }
@@ -220,7 +220,7 @@ namespace HappyShoot.View.SideScroll
                 }
             }
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _railFloorSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _railFloorSprite;
         }

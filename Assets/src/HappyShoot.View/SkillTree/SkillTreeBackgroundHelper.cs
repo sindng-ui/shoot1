@@ -97,7 +97,7 @@ namespace HappyShoot.View.SkillTree
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _dialSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100);
             return _dialSprite;
         }

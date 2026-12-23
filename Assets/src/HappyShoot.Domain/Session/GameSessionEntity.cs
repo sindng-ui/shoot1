@@ -41,6 +41,12 @@ namespace HappyShoot.Domain.Session
              CurrentMode == GamePlayMode.Act4VoidCitadel ||
              CurrentMode == GamePlayMode.EndlessSurvival);
 
+        private int _settledGold;
+        private int _settledRuby;
+        private int _settledEmerald;
+        private int _settledAmethyst;
+        private bool _hasIncrementedClearCount;
+
         private readonly EventBus _eventBus;
         private float _timeSyncTimer;
         private int _cachedFormattedSeconds = -1;
@@ -194,10 +200,35 @@ namespace HappyShoot.Domain.Session
             return true;
         }
 
+        public int ConsumeUnsettledGold()
+        {
+            int delta = Math.Max(0, GoldEarned - _settledGold);
+            if (delta > 0) _settledGold = GoldEarned;
+            return delta;
+        }
+
+        public void ConsumeUnsettledGems(int totalRuby, int totalEmerald, int totalAmethyst, out int deltaRuby, out int deltaEmerald, out int deltaAmethyst)
+        {
+            deltaRuby = Math.Max(0, totalRuby - _settledRuby);
+            deltaEmerald = Math.Max(0, totalEmerald - _settledEmerald);
+            deltaAmethyst = Math.Max(0, totalAmethyst - _settledAmethyst);
+            _settledRuby += deltaRuby;
+            _settledEmerald += deltaEmerald;
+            _settledAmethyst += deltaAmethyst;
+        }
+
+        public bool TryConsumeRunClearCountIncrement()
+        {
+            if (_hasIncrementedClearCount) return false;
+            _hasIncrementedClearCount = true;
+            return true;
+        }
+
         public void ResetGold()
         {
             int oldGold = GoldEarned;
             GoldEarned = 0;
+            _settledGold = 0;
             _eventBus?.Publish(new GoldGainedEvent(0, -oldGold));
         }
 
@@ -209,6 +240,11 @@ namespace HappyShoot.Domain.Session
             _cachedFormattedTime = "00:00";
             KillCount = 0;
             GoldEarned = 0;
+            _settledGold = 0;
+            _settledRuby = 0;
+            _settledEmerald = 0;
+            _settledAmethyst = 0;
+            _hasIncrementedClearCount = false;
             PlayerLevel = 1;
             SetMode(GameAct.Act1, GamePlayMode.TopDownSurvival);
             SetState(GameState.Playing);

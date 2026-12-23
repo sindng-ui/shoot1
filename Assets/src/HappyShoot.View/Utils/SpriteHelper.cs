@@ -26,7 +26,7 @@ namespace HappyShoot.View.Utils
             tex.filterMode = FilterMode.Point;
             Color[] pixels = new Color[] { Color.white, Color.white, Color.white, Color.white };
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _whiteSprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 2);
             return _whiteSprite;
         }
@@ -123,7 +123,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _rangerSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _rangerSprite;
         }
@@ -166,7 +166,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _bowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _bowSprite;
         }
@@ -232,7 +232,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _warriorSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.4f), size);
             return _warriorSprite;
         }
@@ -287,7 +287,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _swordSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(5f / size, 16f / size), size);
             return _swordSprite;
         }
@@ -332,7 +332,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _gemSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
             return _gemSprite;
         }
@@ -370,7 +370,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             // PPU = 24 maintains exact 2.0x1.0 world unit size as original 32x16 with PPU 16
             _blobShadowSprite = Sprite.Create(tex, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 24);
             return _blobShadowSprite;

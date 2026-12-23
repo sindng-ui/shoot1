@@ -38,12 +38,16 @@ namespace HappyShoot.View.Audio
         private float _bgmStateMultiplier = 1.0f;
         private GameState _currentGameState = GameState.None;
         private EventBus _eventBus;
+        private Action _refreshBgmPitchAction;
+        private Action<SoundEffectType, float, float> _playSfxAction;
 
         public static SoundManagerView Instance { get; private set; }
 
         private void Awake()
         {
             if (Instance == null) Instance = this;
+            _refreshBgmPitchAction = RefreshBgmPitch;
+            _playSfxAction = PlaySfx;
         }
 
         public void Initialize(EventBus eventBus)
@@ -127,10 +131,10 @@ namespace HappyShoot.View.Audio
 
         private void Update()
         {
-            _tension.Tick(_currentGameState, Time.unscaledDeltaTime, RefreshBgmPitch, PlaySfx);
+            _tension.Tick(_currentGameState, Time.unscaledDeltaTime, _refreshBgmPitchAction, _playSfxAction);
         }
 
-        private void OnMonsterDamaged(MonsterDamagedEvent evt) => _tension.HandleMonsterDamaged(Time.frameCount, evt.IsCritical, evt.DamageType, PlaySfx, evt.WasBlockedByShield);
+        private void OnMonsterDamaged(MonsterDamagedEvent evt) => _tension.HandleMonsterDamaged(Time.frameCount, evt.IsCritical, evt.DamageType, _playSfxAction, evt.WasBlockedByShield);
         private void OnMonsterDied(MonsterDiedEvent evt)
         {
             _tension.RecordKill();

@@ -32,6 +32,14 @@ namespace HappyShoot.View.Monsters
 
         public void ClearActiveBoss() => _activeBoss = null;
 
+        public void ResetAll()
+        {
+            _spawnedBoss1 = false;
+            _spawnedBoss2 = false;
+            _spawnedBoss3 = false;
+            _activeBoss = null;
+        }
+
         public void CheckBossSpawns(
             float elapsedTime,
             Vector2D playerPos,
@@ -112,7 +120,7 @@ namespace HappyShoot.View.Monsters
 
         public void HandleBossDied(
             BossDiedEvent evt,
-            bool isSideScrollMode,
+            bool allowAct1Progression,
             WavePhaseController phaseCtrl,
             SkillTreeManager skillTreeManager,
             UI.StageVictoryUiView victoryUiView,
@@ -133,7 +141,13 @@ namespace HappyShoot.View.Monsters
                 Cameras.CameraFollowView.Instance?.TriggerDirectionalKick(kickDir, 0.22f);
             }
 
-            if (isSideScrollMode) return;
+            if (!allowAct1Progression)
+            {
+                laserManager?.ClearBoss();
+                hazardManager?.ClearBoss();
+                _activeBoss = null;
+                return;
+            }
 
             string name = evt.BossName ?? "";
             bool isThirdBoss = name.IndexOf("Lich", StringComparison.OrdinalIgnoreCase) >= 0 || name == "Arch-Lich Malakar" || _spawnedBoss3;

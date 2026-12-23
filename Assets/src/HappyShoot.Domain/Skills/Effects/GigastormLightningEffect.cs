@@ -24,6 +24,11 @@ namespace HappyShoot.Domain.Skills.Effects
         private readonly List<ISpatialEntity> _splashBuffer = new List<ISpatialEntity>(16);
         private readonly HashSet<int> _hitMonsterIds = new HashSet<int>();
         private readonly List<MonsterEntity> _startTargets = new List<MonsterEntity>(4);
+        private readonly List<(MonsterEntity monster, float distSq)> _candidateBuffer = new List<(MonsterEntity, float)>(32);
+        private readonly List<Vector2D> _struckPositionsBuffer = new List<Vector2D>(16);
+
+        private static readonly Comparison<(MonsterEntity monster, float distSq)> CandidateDistanceComparer =
+            (a, b) => a.distSq.CompareTo(b.distSq);
 
         public GigastormLightningEffect(
             float baseDamage = 85f,
@@ -69,22 +74,22 @@ namespace HappyShoot.Domain.Skills.Effects
             _queryBuffer.Clear();
             int count = context.TargetGrid.QueryRadiusNonAlloc(context.CasterPosition, effectiveChainRange, _queryBuffer);
 
-            // Sort enemies by distance to caster to pick the closest N distinct enemies
-            var candidates = new List<(MonsterEntity monster, float distSq)>(count);
+            // Sort enemies by distance to caster to pick the closest N distinct enemies (0-GC preallocated buffer)
+            _candidateBuffer.Clear();
             for (int i = 0; i < count; i++)
             {
                 if (_queryBuffer[i] is MonsterEntity m && m.IsActive && !m.IsDead)
                 {
                     float distSq = (float)(m.Position - context.CasterPosition).SqrMagnitude;
-                    candidates.Add((m, distSq));
+                    _candidateBuffer.Add((m, distSq));
                 }
             }
 
-            candidates.Sort((a, b) => a.distSq.CompareTo(b.distSq));
-            int pickCount = Math.Min(forks, candidates.Count);
+            _candidateBuffer.Sort(CandidateDistanceComparer);
+            int pickCount = Math.Min(forks, _candidateBuffer.Count);
             for (int i = 0; i < pickCount; i++)
             {
-                _startTargets.Add(candidates[i].monster);
+                _startTargets.Add(_candidateBuffer[i].monster);
             }
 
             // Fallback: If no enemies within range, nothing happens
@@ -99,9 +104,9 @@ namespace HappyShoot.Domain.Skills.Effects
                 var currentTarget = _startTargets[f];
                 _hitMonsterIds.Add(currentTarget.Id);
 
-                var struckPositions = new List<Vector2D>(totalChains);
+                _struckPositionsBuffer.Clear();
                 Vector2D currentPos = currentTarget.Position;
-                struckPositions.Add(currentPos);
+                _struckPositionsBuffer.Add(currentPos);
 
                 ApplyNodeDamageAndShock(context, currentTarget, effectiveDamage, effectiveSparkRadius);
 
@@ -134,14 +139,14 @@ namespace HappyShoot.Domain.Skills.Effects
 
                     _hitMonsterIds.Add(closestEnemy.Id);
                     currentPos = closestEnemy.Position;
-                    struckPositions.Add(currentPos);
+                    _struckPositionsBuffer.Add(currentPos);
 
                     ApplyNodeDamageAndShock(context, closestEnemy, effectiveDamage, effectiveSparkRadius);
                 }
 
-                if (struckPositions.Count > 0)
+                if (_struckPositionsBuffer.Count > 0)
                 {
-                    context.EventBus?.Publish(new GigastormLightningExecutedEvent(context.CasterPosition, struckPositions, effectiveDamage, effectiveSparkRadius));
+                    context.EventBus?.Publish(new GigastormLightningExecutedEvent(context.CasterPosition, _struckPositionsBuffer, effectiveDamage, effectiveSparkRadius));
 
                     if (!playedSound)
                     {

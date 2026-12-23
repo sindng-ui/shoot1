@@ -3,7 +3,7 @@
 [🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
 
 > **경로**: `Assets/tests/`, `Assets/Editor/`, `scripts/`, `.github/workflows/`  
-> **특징**: 총 **383개(61개 파일) NUnit 단위 테스트 스위트 100% ALL PASS (FAILED 0, SKIPPED 0)** — Domain 346 + View 37 (`v1.0.0`), 라이선스 불필요 ~8~30초 Fast-Track PR CI, 원클릭 크로스플랫폼 에디터 빌드(Windows / Android IL2CPP ARM64)·애셋 파이프라인 자동화 및 GitHub Actions CI/CD 파이프라인
+> **특징**: 총 **400개(63개 파일) NUnit 단위 테스트 스위트 100% ALL PASS (FAILED 0, SKIPPED 0)** — Domain 354 + View 46 (`2026-12-23`), 라이선스 불필요 ~8~30초 Fast-Track PR CI, 원클릭 크로스플랫폼 에디터 빌드(Windows / Android IL2CPP ARM64)·애셋 파이프라인 자동화 및 GitHub Actions CI/CD 파이프라인
 
 ---
 
@@ -18,9 +18,10 @@
 
 ## 📂 파일 및 세부 명세
 
-### 1. NUnit 단위 테스트 스위트 (61개 파일, 383개 케이스 — Phase 7 Stage F `v1.0.0` 기준 383/383 100% ALL PASS, FAILED 0)
+### 1. NUnit 단위 테스트 스위트 (63개 파일, 400개 케이스 — 1~3단계 성능·리그레션 안정화 기준 400/400 100% ALL PASS, FAILED 0)
 | 테스트 스위트 파일 | 대상 모듈 | 주요 검증 내용 |
 | :--- | :--- | :--- |
+| `Phase8PerfAndRegressionTests.cs` + `Phase8PerfAndRegressionViewTests.cs` | `GameSessionEntity`, `DamageTextManager`, `OrbitingBladesEffect`, `GemManager`, `EventBus`, `MonsterSpawner`, `ProjectileManager`, `MonsterDefinition`, `ExpeditionParty`, `HitFlashMaterialHelper`, `HeroPartSpriteCatalog`, `NonDrawingGraphic`, `PartySwitchController`, `PartyTagInChoreographer`, `PlayerDamageVignetteView`, URP HLSL Shaders, `SkillTuningMotionLabConfigurator`, `SideScrollHyperSpeedBuff`, `SlashHitVfxManagerView` | 🌟 **성능·리그레션 자동 가드 스위트 (Domain 8 + View 9 = 17종 100% ALL PASS)**: 연속 출격 재화/클리어 워터마크, `DamageTextManager` 64 상한·예산, `OrbitingBladesEffect`/`HeroPartSpriteCatalog`/`EventBus`/`MonsterDefinition` 실측 0-GC, `EventBus` 재진입 다중 구독해제/`Clear`, `MonsterSpawner`/`ProjectileManager`/`GemManager` O(1) swap-back & 256 cap, 오프필드 `PlayerEntity` 해동 파편 차단, `HitFlashMaterialHelper` MPB 배칭 복구, URP HLSL 3종 컴파일·레거시 셰이더 제거, `Motion Lab` 프리뷰/슬로우모션 원복, `SpeedBoostRing` 중첩 원복, `SlashHitVfx` DoT 필터 (`docs/TEST_RESULTS_PERF_AND_REGRESSION_FIX.txt`, `docs/TEST_RESULTS_STAGE3_OPTIMIZATION.txt`) |
 | `Phase7StageFMotionLabTests.cs` + `Phase7StageFViewTests.cs` | `AppVersion`, `MonsterStageFMotionMath`, `MonsterMotionChoreographer`, `SkillTuningUiBuilder`, `SkillTuningMotionLabConfigurator` | 🌟 **Phase 7 Stage F 몬스터 파츠 모션 & 모션 놀이터 테스트 (Domain 5 + View 4 = 9종 100% ALL PASS)**: `AppVersion v1.0.0` 검증, 몬스터 6대 아키타입·점프/날개/경고눈빛/보스 광폭화 수학, 슬라임 2.5D 그림자 분리·박쥐 날개 펄럭임·보스 관절 파츠·경고 눈빛 틱, `🎭 모션 놀이터` 탭 등록·버튼/슬로우모션/진화 프리뷰 동작 검증 (`docs/TEST_RESULTS_PHASE7_STAGE_F.txt`) |
 | `Phase7StageEShaderTests.cs` + `Phase7StageEViewTests.cs` | `HeroStageEShaderMath`, `HeroChibiUnlit.shader`, `HeroChibiShaderController`, `HeroDynamicShadowView`, `BackgroundAmbientDustView`, `ImpactCutLineVfxView` | 🌟 **Phase 7 Stage E Zero-Blur 셰이더·2.5D 그림자·검압 먼지·일섬 컷라인 테스트 (Domain 5 + View 4 = 9종 100% ALL PASS)**: `HeroChibiUnlit` 셰이더 0에러 로드 및 림/광택/전단 `MaterialPropertyBlock` 갱신·OFF 제로화, 도약 시 2.5D 그림자 축소·연화, 28개 부유 먼지 검압 충격파 및 지수 감쇠, 16슬롯 일섬 컷라인 포이즈 파괴(2중)/강타 크리 필터 및 재활용 검증 (`docs/TEST_RESULTS_PHASE7_STAGE_E.txt`) |
 | `Phase7StageDPartyTests.cs` + `Phase7StageDViewTests.cs` | `HeroStageDResolver`, `HeroVisualEvolutionController`, `ElementalWeaponInfusionView`, `HeroStageDActionAnimator`, `PartyTagInChoreographer`, `PartyTacticsAndCeremonyView` | 🌟 **Phase 7 Stage D 파티 태그-인·시각 진화·원소 무기 전이·세리머니 테스트 (Domain 6 + View 5 = 11종 100% ALL PASS)**: Lv.1→Lv.5→궁극진화 + 대장간 12종 룬 광택/부유 룬(0~3개) 리졸빙, 원소 반응/태그-인 속성 전이, 진화 오라/공전 룬 활성·토글, 7종 강림/전술/승리 포즈 3영웅 틱, 3초 시너지 공명선 및 보스/승리 세리머니 이벤트 연동 (`docs/TEST_RESULTS_PHASE7_STAGE_D.txt`) |

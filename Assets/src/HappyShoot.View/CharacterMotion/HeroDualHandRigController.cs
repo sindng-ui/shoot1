@@ -32,6 +32,9 @@ namespace HappyShoot.View.CharacterMotion
         private float _capeSwayZ;
         private bool _partsActive;
         private Color _currentTint = Color.white;
+        private CharacterClassType _cachedSpriteClass;
+        private HeroSpriteHelper.ViewDirection _cachedSpriteDir;
+        private bool _hasCachedBodySprites;
 
         public SpriteRenderer HeadRenderer => _headSr;
         public SpriteRenderer FootLeftRenderer => _footLeftSr;
@@ -62,6 +65,7 @@ namespace HappyShoot.View.CharacterMotion
             _stridePhase = 0f;
             _headLagY = 0f;
             _capeSwayZ = 0f;
+            _hasCachedBodySprites = false;
             ApplyUnifiedTint(Color.white);
         }
 
@@ -123,10 +127,14 @@ namespace HappyShoot.View.CharacterMotion
                 if (_partsActive)
                 {
                     _partsActive = false;
+                    _hasCachedBodySprites = false;
                     SetPartsVisible(false);
                 }
-                if (_torsoSr != null)
+                if (_torsoSr != null && (!_hasCachedBodySprites || _cachedSpriteClass != classType || _cachedSpriteDir != viewDir))
                 {
+                    _cachedSpriteClass = classType;
+                    _cachedSpriteDir = viewDir;
+                    _hasCachedBodySprites = true;
                     _torsoSr.sprite = HeroSpriteHelper.GetHeroSprite(classType, viewDir, 32);
                 }
                 return;
@@ -135,12 +143,19 @@ namespace HappyShoot.View.CharacterMotion
             if (!_partsActive)
             {
                 _partsActive = true;
+                _hasCachedBodySprites = false;
                 SetPartsVisible(true);
             }
 
-            // 1. Apply segmented Torso & Head sprites (0-offset seamless alignment)
-            _torsoSr.sprite = HeroPartSpriteCatalog.TryGetTorsoSprite(classType, viewDir);
-            _headSr.sprite = HeroPartSpriteCatalog.TryGetHeadSprite(classType, viewDir);
+            // 1. Apply segmented Torso & Head sprites only when class or direction changes
+            if (!_hasCachedBodySprites || _cachedSpriteClass != classType || _cachedSpriteDir != viewDir)
+            {
+                _cachedSpriteClass = classType;
+                _cachedSpriteDir = viewDir;
+                _hasCachedBodySprites = true;
+                _torsoSr.sprite = HeroPartSpriteCatalog.TryGetTorsoSprite(classType, viewDir);
+                _headSr.sprite = HeroPartSpriteCatalog.TryGetHeadSprite(classType, viewDir);
+            }
             _headSr.flipX = visualFacingLeft;
             _headSr.color = _currentTint;
 
@@ -358,7 +373,7 @@ namespace HappyShoot.View.CharacterMotion
 
         private static void ClearFlashIfValid(SpriteRenderer sr)
         {
-            if (sr != null) HitFlashMaterialHelper.ClearFlash(sr);
+            if (sr != null) HitFlashMaterialHelper.ClearFlashPreservingBlock(sr);
         }
     }
 }

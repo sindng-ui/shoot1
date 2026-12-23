@@ -70,7 +70,7 @@ namespace HappyShoot.View.Gems
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _proceduralCoreSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 96f);
             return _proceduralCoreSprite;
         }
@@ -96,7 +96,7 @@ namespace HappyShoot.View.Gems
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _auraSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 96f);
             return _auraSprite;
         }
@@ -131,7 +131,7 @@ namespace HappyShoot.View.Gems
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _ringSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 96f);
             return _ringSprite;
         }
@@ -162,7 +162,7 @@ namespace HappyShoot.View.Gems
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _starFlareSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 64f);
             return _starFlareSprite;
         }
@@ -187,7 +187,7 @@ namespace HappyShoot.View.Gems
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _sparkleSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 32f);
             return _sparkleSprite;
         }
@@ -223,7 +223,7 @@ namespace HappyShoot.View.Gems
             }
 
             tex.SetPixels(pixels);
-            tex.Apply();
+            tex.Apply(false, true);
             _glyphSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 64f);
             return _glyphSprite;
         }

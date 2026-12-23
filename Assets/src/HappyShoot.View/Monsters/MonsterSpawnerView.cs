@@ -45,8 +45,11 @@ namespace HappyShoot.View.Monsters
 
         private float _timer;
         private float _elapsedTime;
+        private Camera _mainCam;
+        private System.Func<int, MonsterView> _createMonsterViewFactory;
+        private System.Action<MonsterEntity> _ensureViewAction;
 
-        public MonsterSpawner DomainSpawner => _domainSpawner;
+        public MonsterSpawner DomainSpawner => EnsureDomainSpawner();
         public SpatialGrid2D<MonsterEntity> MonsterGrid => _monsterGrid;
         public int ActiveViewCount => _viewPool.ActiveCount;
         public bool IsSpawningSuppressed { get; set; }
@@ -86,10 +89,10 @@ namespace HappyShoot.View.Monsters
 
         public void JumpToPhase(int phaseNumber)
         {
+            ClearAllMonstersAndBosses();
             _phaseCtrl.JumpToPhase(phaseNumber);
             _bossCoordinator.ResetForPhase(phaseNumber);
             _elapsedTime = phaseNumber switch { 2 => 65f, 3 => 120f, _ => 0f };
-            ClearAllMonstersAndBosses();
         }
 
         public void ClearAllMonstersAndBosses()
@@ -97,17 +100,27 @@ namespace HappyShoot.View.Monsters
             _domainSpawner?.DespawnAll();
             _activeViewMap.Clear();
             _viewPool.ReleaseAll(v => { if (v != null) v.gameObject.SetActive(false); });
-            _bossCoordinator.ClearActiveBoss();
+            _bossCoordinator.ResetAll();
             _lichPatternCtrl?.Clear();
             _laserManager?.ClearBoss();
             _hazardManager?.ClearBoss();
         }
 
+        private MonsterSpawner EnsureDomainSpawner()
+        {
+            if (_domainSpawner == null)
+            {
+                _domainSpawner = new MonsterSpawner(_monsterGrid, _eventBus, initialPoolSize: MaxPoolCapacity);
+            }
+            return _domainSpawner;
+        }
+
         private void Awake()
         {
-            _monsterGrid = new SpatialGrid2D<MonsterEntity>(cellSize: 2.0f);
-            _domainSpawner = new MonsterSpawner(_monsterGrid, initialPoolSize: MaxPoolCapacity);
-            _viewPool.Prewarm(MaxPoolCapacity, CreateMonsterView);
+            _createMonsterViewFactory = CreateMonsterView;
+            _ensureViewAction = EnsureViewForEntity;
+            _monsterGrid = new SpatialGrid2D<MonsterEntity>(cellSize: 3.5f);
+            _viewPool.Prewarm(MaxPoolCapacity, _createMonsterViewFactory);
 
             var laserGo = new GameObject("BossLaserManager");
             laserGo.transform.SetParent(transform, false);
@@ -139,12 +152,12 @@ namespace HappyShoot.View.Monsters
 
         public void SpawnTrainingDummies(Vector2D center, int count = 5)
         {
-            MonsterTrainingDummyHelper.SpawnTrainingDummies(center, count, _domainSpawner, ClearAllMonstersAndBosses, GetOrCreateView);
+            MonsterTrainingDummyHelper.SpawnTrainingDummies(center, count, EnsureDomainSpawner(), ClearAllMonstersAndBosses, GetOrCreateView);
         }
 
         public void SpawnBatDummies(Vector2D center, int batCount = 10)
         {
-            MonsterTrainingDummyHelper.SpawnBatDummies(center, batCount, _domainSpawner, GetOrCreateView);
+            MonsterTrainingDummyHelper.SpawnBatDummies(center, batCount, EnsureDomainSpawner(), GetOrCreateView);
         }
 
         public void Initialize(PlayerView playerView, LevelSystem levelSystem = null)
@@ -160,6 +173,10 @@ namespace HappyShoot.View.Monsters
                 _laserManager.Initialize(_eventBus, playerView);
                 _hazardManager.Initialize(_eventBus, playerView);
             }
+            else
+            {
+                EnsureDomainSpawner();
+            }
         }
 
         private void OnMonsterDamaged(MonsterDamagedEvent evt)
@@ -170,8 +187,9 @@ namespace HappyShoot.View.Monsters
 
         private void OnBossDied(BossDiedEvent evt)
         {
+            bool allowAct1Progression = !IsSideScrollActive() && !IsCustomSpawningModeActive();
             _bossCoordinator.HandleBossDied(
-                evt, IsSideScrollActive(), _phaseCtrl, _skillTreeManager, _victoryUiView, _playerView,
+                evt, allowAct1Progression, _phaseCtrl, _skillTreeManager, _victoryUiView, _playerView,
                 _lichPatternCtrl, _laserManager, _hazardManager, ClearAllMonstersAndBosses, SpawnDimensionPortal);
         }
 
@@ -196,8 +214,8 @@ namespace HappyShoot.View.Monsters
             if (!IsCustomSpawningModeActive())
             {
                 _bossCoordinator.CheckBossSpawns(
-                    _elapsedTime, playerPos, _phaseCtrl, _domainSpawner, _levelSystem, _playerView,
-                    _enemyProjManager, _laserManager, _hazardManager, _lichPatternCtrl, EnsureViewForEntity);
+                    _elapsedTime, playerPos, _phaseCtrl, EnsureDomainSpawner(), _levelSystem, _playerView,
+                    _enemyProjManager, _laserManager, _hazardManager, _lichPatternCtrl, _ensureViewAction);
 
                 float currentSpawnInterval = MonsterScalingCalculator.GetSpawnInterval(_elapsedTime, _phaseCtrl, _levelSystem);
                 int currentMaxMonsters = MonsterScalingCalculator.GetMaxMonsters(_elapsedTime, _phaseCtrl, _levelSystem, MaxPoolCapacity);
@@ -285,11 +303,35 @@ namespace HappyShoot.View.Monsters
 
         private void SyncActiveViews()
         {
+            float dt = Time.deltaTime;
+            float udt = Time.unscaledDeltaTime;
+            var monsterCfg = Config.SkillConfigRepository.Instance?.GetConfig()?.Monsters;
+
+            bool hasBounds = false;
+            float minX = 0f, maxX = 0f, minY = 0f, maxY = 0f;
+            if (_mainCam == null) _mainCam = Camera.main;
+            if (_mainCam != null && _mainCam.orthographic)
+            {
+                float halfH = _mainCam.orthographicSize + 3.0f;
+                float halfW = (_mainCam.orthographicSize * _mainCam.aspect) + 3.0f;
+                Vector3 camPos = _mainCam.transform.position;
+                minX = camPos.x - halfW;
+                maxX = camPos.x + halfW;
+                minY = camPos.y - halfH;
+                maxY = camPos.y + halfH;
+                hasBounds = true;
+            }
+
             for (int i = _viewPool.ActiveCount - 1; i >= 0; i--)
             {
                 var view = _viewPool[i];
                 var entity = view.Entity;
-                view.UpdateView();
+                bool visible = !hasBounds || entity == null || entity.IsBoss ||
+                    (entity.Position.X >= minX && entity.Position.X <= maxX &&
+                     entity.Position.Y >= minY && entity.Position.Y <= maxY);
+                float visualScale = (monsterCfg != null && entity != null) ? monsterCfg.GetVisualScale(entity.Type) : 1.0f;
+
+                view.UpdateView(visible, dt, udt, visualScale);
                 if (!view.gameObject.activeSelf)
                 {
                     if (entity != null) _activeViewMap.Remove(entity.Id);
@@ -302,7 +344,7 @@ namespace HappyShoot.View.Monsters
         {
             if (entity == null) return null;
 
-            var view = _viewPool.Acquire(CreateMonsterView);
+            var view = _viewPool.Acquire(_createMonsterViewFactory);
             view.Bind(entity);
             _activeViewMap[entity.Id] = view;
             return view;

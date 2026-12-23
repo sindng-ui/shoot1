@@ -20,8 +20,11 @@ namespace HappyShoot.Domain.Skills.Effects
         public int BladeCount { get; set; }
 
         private float _currentAngle = 0f;
+        private float _elapsedTime = 0f;
+        private float _nextPruneTime = 1.5f;
         private readonly List<ISpatialEntity> _hitBuffer = new List<ISpatialEntity>(16);
-        private readonly Dictionary<int, float> _monsterHitTimers = new Dictionary<int, float>(64);
+        private readonly Dictionary<int, float> _monsterHitExpiry = new Dictionary<int, float>(64);
+        private readonly List<int> _pruneKeysBuffer = new List<int>(64);
 
         public OrbitingBladesEffect(float baseDamage = 25f, float orbitRadius = 2.0f, float rotationSpeed = 4.18879f, int bladeCount = 2)
         {
@@ -58,25 +61,26 @@ namespace HappyShoot.Domain.Skills.Effects
         {
             if (context?.TargetGrid == null || deltaTime <= 0f || BladeCount <= 0) return;
 
-            // 1. Advance orbital angle
+            // 1. Advance orbital angle & monotonic clock
+            _elapsedTime += deltaTime;
             _currentAngle += RotationSpeed * deltaTime;
             if (_currentAngle >= (float)(Math.PI * 2.0))
             {
                 _currentAngle -= (float)(Math.PI * 2.0);
             }
 
-            // 2. Decay monster hit debounce timers
-            if (_monsterHitTimers.Count > 0)
+            // 2. Periodically prune expired debounce timestamps using preallocated buffer (strictly 0-GC)
+            if (_monsterHitExpiry.Count > 0 && _elapsedTime >= _nextPruneTime)
             {
-                var keys = new List<int>(_monsterHitTimers.Keys);
-                for (int k = 0; k < keys.Count; k++)
+                _nextPruneTime = _elapsedTime + 1.5f;
+                _pruneKeysBuffer.Clear();
+                foreach (var kvp in _monsterHitExpiry)
                 {
-                    int id = keys[k];
-                    _monsterHitTimers[id] -= deltaTime;
-                    if (_monsterHitTimers[id] <= 0f)
-                    {
-                        _monsterHitTimers.Remove(id);
-                    }
+                    if (kvp.Value <= _elapsedTime) _pruneKeysBuffer.Add(kvp.Key);
+                }
+                for (int k = 0; k < _pruneKeysBuffer.Count; k++)
+                {
+                    _monsterHitExpiry.Remove(_pruneKeysBuffer[k]);
                 }
             }
 
@@ -110,12 +114,12 @@ namespace HappyShoot.Domain.Skills.Effects
                 {
                     if (_hitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                     {
-                        if (!_monsterHitTimers.TryGetValue(monster.Id, out float timer) || timer <= 0f)
+                        if (!_monsterHitExpiry.TryGetValue(monster.Id, out float expiry) || expiry <= _elapsedTime)
                         {
                             CombatHitResolver.ResolveHit(
                                 context.CasterEntity, monster, damage, DamageType.Default,
                                 bladePos, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "orbital");
-                            _monsterHitTimers[monster.Id] = HitDebounce;
+                            _monsterHitExpiry[monster.Id] = _elapsedTime + HitDebounce;
                             hitAny = true;
                         }
                     }

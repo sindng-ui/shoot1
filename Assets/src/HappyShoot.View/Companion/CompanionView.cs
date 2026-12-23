@@ -32,9 +32,15 @@ namespace HappyShoot.View.Companion
         private HeroCharacterRigView _rigView;
         private CompanionSpeechBubbleView _speechBubble;
 
+        private const float TargetRescanInterval = 0.10f;
+
         private Vector2 _formationOffset;
         private Vector3 _lastPos;
         private MonsterEntity _currentTarget;
+        private float _targetScanTimer;
+        private SkillConfigData _activeSkillCfg;
+        private System.Action<float> _cachedOnSlashTriggered;
+        private System.Action<string, Vector2, int> _cachedOnSkillVisualTriggered;
         private bool _isRegrouping;
         private Vector3 _regroupTarget;
         private CompanionTacticsMode _lastTacticsMode = CompanionTacticsMode.Assault;
@@ -63,6 +69,8 @@ namespace HappyShoot.View.Companion
             _eventBus?.Subscribe<CompanionRoleAbilityTriggeredEvent>(OnRoleAbilityTriggered);
             _eventBus?.Subscribe<PlayerLevelUpEvent>(OnPlayerLevelUp);
             _eventBus?.Subscribe<GameStateChangedEvent>(OnGameStateChanged);
+            _cachedOnSlashTriggered = HandleSlashTriggered;
+            _cachedOnSkillVisualTriggered = HandleSkillVisualTriggered;
             BuildVisuals();
         }
 
@@ -157,7 +165,7 @@ namespace HappyShoot.View.Companion
             {
                 CompanionRoleResolver.TickRoleAbility(Entity, _playerView.Entity, _spawnerView.MonsterGrid, _eventBus);
             }
-            UpdateCombat(compCfg, cfg);
+            UpdateCombat(dt, compCfg, cfg);
             _rigView?.SetWeaponVisualState(HeroWeaponTierResolver.ResolveForCompanion(Entity));
             _rigView?.SetEvolutionSnapshot(HeroStageDResolver.ResolveEvolutionForCompanion(Entity));
             UpdatePositionAndAnimation(dt, compCfg);
@@ -193,7 +201,19 @@ namespace HappyShoot.View.Companion
 
         private void UpdatePositionAndAnimation(float dt, CompanionTuningConfig compCfg)
         {
-            if (IsMountedOnCarriage) return;
+            if (IsMountedOnCarriage)
+            {
+                ResolveCompanionFacing(Vector3.zero, out var mountedDir, out bool mountedLeft);
+                if (_rigView != null)
+                {
+                    Vector2 lookDir = (_currentTarget != null && !_currentTarget.IsDead)
+                        ? new Vector2(_currentTarget.Position.X - transform.position.x, _currentTarget.Position.Y - transform.position.y)
+                        : Vector2.right;
+                    if (lookDir.sqrMagnitude > 0.001f) _rigView.SetAimDirection(lookDir);
+                    _rigView.UpdateTopDown(dt, Vector3.zero, mountedDir, mountedLeft, transform.position.y);
+                }
+                return;
+            }
 
             Vector3 playerPos = _playerView.transform.position;
             if (IsSideScrollMode)
@@ -345,14 +365,19 @@ namespace HappyShoot.View.Companion
             float currentBaseY = Mathf.MoveTowards(transform.position.y - sideHop, targetGroundY, 12.0f * dt);
 
             float prevX = transform.position.x;
+            Vector3 prevPos = transform.position;
             transform.position = new Vector3(moveX, currentBaseY + sideHop, 0f);
             Entity.Position = new Vector2D(moveX, currentBaseY);
 
-            if (_rigView != null && _rigView.BodyRenderer != null && Mathf.Abs(moveX - prevX) > 0.001f)
-                _rigView.BodyRenderer.flipX = moveX < prevX;
+            if (_rigView != null)
+            {
+                bool faceLeft = Mathf.Abs(moveX - prevX) > 0.001f ? (moveX < prevX) : _rigView.IsFacingLeft;
+                Vector3 sideDelta = transform.position - prevPos;
+                _rigView.UpdateTopDown(dt, sideDelta, HeroSpriteHelper.ViewDirection.Side, faceLeft, currentBaseY);
+            }
         }
 
-        private void UpdateCombat(CompanionTuningConfig compCfg, SkillConfigData cfg)
+        private void UpdateCombat(float dt, CompanionTuningConfig compCfg, SkillConfigData cfg)
         {
             if (_spawnerView == null || Entity == null || Entity.Skills == null || Entity.Skills.Count == 0) return;
 
@@ -363,12 +388,26 @@ namespace HappyShoot.View.Companion
                 _ => compCfg != null ? compCfg.RangerSnipingRange : 12.0f
             };
 
-            bool protectWizard = compCfg != null && compCfg.PrioritizeProtectWizard;
-            Vector2D ownerPos = (_playerView != null && _playerView.Entity != null) ? _playerView.Entity.Position : Entity.Position;
-            _currentTarget = CompanionCombatResolver.FindBestTarget(
-                Entity, ownerPos, _spawnerView.ActiveCore, range, protectWizard, _spawnerView.MonsterGrid);
+            // Throttle expensive SpatialGrid2D target scans to 10Hz while immediately re-acquiring if current target dies or goes out of range
+            _targetScanTimer -= dt;
+            bool needRescan = _targetScanTimer <= 0f || _currentTarget == null || !_currentTarget.IsActive || _currentTarget.IsDead;
+            if (!needRescan)
+            {
+                float dx = _currentTarget.Position.X - Entity.Position.X;
+                float dy = _currentTarget.Position.Y - Entity.Position.Y;
+                if ((dx * dx + dy * dy) > (range * range * 1.25f)) needRescan = true;
+            }
 
-            if (_currentTarget == null || _currentTarget.IsDead) return;
+            if (needRescan)
+            {
+                _targetScanTimer = TargetRescanInterval;
+                bool protectWizard = compCfg != null && compCfg.PrioritizeProtectWizard;
+                Vector2D ownerPos = (_playerView != null && _playerView.Entity != null) ? _playerView.Entity.Position : Entity.Position;
+                _currentTarget = CompanionCombatResolver.FindBestTarget(
+                    Entity, ownerPos, _spawnerView.ActiveCore, range, protectWizard, _spawnerView.MonsterGrid);
+            }
+
+            if (_currentTarget == null || !_currentTarget.IsActive || _currentTarget.IsDead) return;
 
             Vector2 attackDir = new Vector2(
                 _currentTarget.Position.X - Entity.Position.X,
@@ -376,6 +415,7 @@ namespace HappyShoot.View.Companion
 
             var motionCfg = CharacterMotionRuntime.ActiveConfig;
             float leadSeconds = motionCfg.GetClampedLeadSeconds();
+            _activeSkillCfg = cfg;
 
             for (int i = 0; i < Entity.Skills.Count; i++)
             {
@@ -400,11 +440,23 @@ namespace HappyShoot.View.Companion
                     _spawnerView,
                     _projManager,
                     _eventBus,
-                    onSlashTriggered: angle => _rigView?.TriggerWarriorSlash(angle, cfg.Slash.ArcAngle, cfg.Slash.Radius * Entity.GetEffectiveAreaMultiplier(), isBloodEater: false),
+                    onSlashTriggered: _cachedOnSlashTriggered,
                     companionTransform: transform,
-                    onSkillVisualTriggered: (sid, dir, count) => _rigView?.TriggerSkillVisual(sid, dir, cfg.Slash.Radius * Entity.GetEffectiveAreaMultiplier(), cfg.Slash.ArcAngle, count, isEvolved: false));
+                    onSkillVisualTriggered: _cachedOnSkillVisualTriggered);
                 break;
             }
+        }
+
+        private void HandleSlashTriggered(float angle)
+        {
+            if (_rigView == null || _activeSkillCfg == null || Entity == null) return;
+            _rigView.TriggerWarriorSlash(angle, _activeSkillCfg.Slash.ArcAngle, _activeSkillCfg.Slash.Radius * Entity.GetEffectiveAreaMultiplier(), isBloodEater: false);
+        }
+
+        private void HandleSkillVisualTriggered(string sid, Vector2 dir, int count)
+        {
+            if (_rigView == null || _activeSkillCfg == null || Entity == null) return;
+            _rigView.TriggerSkillVisual(sid, dir, _activeSkillCfg.Slash.Radius * Entity.GetEffectiveAreaMultiplier(), _activeSkillCfg.Slash.ArcAngle, count, isEvolved: false);
         }
 
         private static float GetSkillBaseCooldown(string skillId, SkillConfigData cfg) => skillId switch

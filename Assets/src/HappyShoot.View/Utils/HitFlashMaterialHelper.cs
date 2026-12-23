@@ -53,9 +53,25 @@ namespace HappyShoot.View.Utils
             sr.SetPropertyBlock(_sharedBlock);
         }
 
+        /// <summary>
+        /// Detaches the MaterialPropertyBlock completely so non-flashing SpriteRenderers (monsters, corpses, etc.)
+        /// immediately rejoin Unity's 2D Sprite Batcher instead of breaking batching permanently.
+        /// </summary>
         public static void ClearFlash(SpriteRenderer sr)
         {
             if (sr == null) return;
+            if (sr.HasPropertyBlock())
+            {
+                sr.SetPropertyBlock(null);
+            }
+        }
+
+        /// <summary>
+        /// Clears only _FlashAmount while preserving other per-renderer shader properties (e.g. HeroChibiUnlit rim/glint).
+        /// </summary>
+        public static void ClearFlashPreservingBlock(SpriteRenderer sr)
+        {
+            if (sr == null || !sr.HasPropertyBlock()) return;
             if (_sharedBlock == null) _sharedBlock = new MaterialPropertyBlock();
 
             sr.GetPropertyBlock(_sharedBlock);

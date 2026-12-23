@@ -76,9 +76,14 @@ namespace HappyShoot.View.UI
         public void Show() => _panelRoot?.SetActive(true);
         public void Hide()
         {
-            _playerView?.SetPreviewDirection(null, null);
+            SkillTuningMotionLabConfigurator.ResetPreviewState(_playerView, _config?.CharacterMotion);
             _panelRoot?.SetActive(false);
         }
+
+        private static bool IsNonSkillTab(string skillId) =>
+            skillId == "monster_tuning" || skillId == "exp_tuning" || skillId == "crit_tuning" ||
+            skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning" ||
+            skillId == "wizard_staff_tuning" || skillId == "game_juice_tuning" || skillId == "motion_lab_tuning";
 
         private void BuildUi()
         {
@@ -261,10 +266,10 @@ namespace HappyShoot.View.UI
 
             if (skillId != "wizard_staff_tuning" && skillId != "motion_lab_tuning")
             {
-                _playerView?.SetPreviewDirection(null, null);
+                SkillTuningMotionLabConfigurator.ResetPreviewState(_playerView, _config?.CharacterMotion);
             }
 
-            if (skillId == "exp_tuning" || skillId == "crit_tuning" || skillId == "companion_tuning" || skillId == "char_scale_tuning" || skillId == "ui_scale_tuning" || skillId == "wizard_staff_tuning" || skillId == "game_juice_tuning" || skillId == "motion_lab_tuning")
+            if (IsNonSkillTab(skillId))
             {
                 for (int i = 0; i < _levelButtonImgs.Count; i++)
                 {
@@ -316,7 +321,7 @@ namespace HappyShoot.View.UI
 
         private void UnequipSkill(string skillId)
         {
-            if (_playerView?.Entity == null || _selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "game_juice_tuning" || _selectedSkillId == "motion_lab_tuning") return;
+            if (_playerView?.Entity == null || IsNonSkillTab(_selectedSkillId)) return;
             var p = _playerView.Entity;
             if (p.HasSkill(skillId))
             {
@@ -332,7 +337,7 @@ namespace HappyShoot.View.UI
 
         private void SetSkillLevel(int targetLevel)
         {
-            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "game_juice_tuning" || _selectedSkillId == "motion_lab_tuning") return;
+            if (IsNonSkillTab(_selectedSkillId)) return;
             if (_playerView?.Entity == null || _rewardManager == null) return;
             var p = _playerView.Entity;
             p.RemoveSkill(_selectedSkillId);
@@ -434,6 +439,8 @@ namespace HappyShoot.View.UI
 
         private void OnSaveClicked()
         {
+            // Restore temporary quick slow-mo preview before persisting JSON so 0.1x preview never contaminates saved config
+            SkillTuningMotionLabConfigurator.ResetPreviewState(_playerView, _config?.CharacterMotion);
             bool success = SkillTuningPersistenceHelper.SaveConfig(_playerView?.Entity, _selectedSkillId, _config, _gemManager);
 
             if (_statusNoticeText != null)
@@ -448,7 +455,7 @@ namespace HappyShoot.View.UI
             bool hasFile = SkillConfigRepository.Instance.HasSavedConfigFile();
             _config = SkillTuningPersistenceHelper.ResetConfig(_playerView?.Entity, _levelSystem, _gemManager);
 
-            if (_selectedSkillId == "exp_tuning" || _selectedSkillId == "monster_tuning" || _selectedSkillId == "crit_tuning" || _selectedSkillId == "game_juice_tuning" || _selectedSkillId == "motion_lab_tuning")
+            if (IsNonSkillTab(_selectedSkillId))
                 RebuildSlidersForSelectedSkill();
             else
                 SetSkillLevel(1);
@@ -471,13 +478,13 @@ namespace HappyShoot.View.UI
 
             if (_isCollapsed)
             {
-                _playerView?.SetPreviewDirection(null, null);
+                SkillTuningMotionLabConfigurator.ResetPreviewState(_playerView, _config?.CharacterMotion);
             }
         }
 
         private void OnDestroy()
         {
-            _playerView?.SetPreviewDirection(null, null);
+            SkillTuningMotionLabConfigurator.ResetPreviewState(_playerView, _config?.CharacterMotion);
         }
     }
 }

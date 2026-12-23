@@ -102,20 +102,23 @@ namespace HappyShoot.View.UI
                 if (_killCountText != null)
                     _killCountText.text = $"{UiIconRichText.Tag(UiIconRichText.Skull)} 격파한 몬스터: {_gameSession.KillCount} 마리";
 
+                int unsettledGold = _gameSession.ConsumeUnsettledGold();
                 if (_goldEarnedText != null)
-                    _goldEarnedText.text = $"{UiIconRichText.Tag(UiIconRichText.Gold)} 획득한 전리품 골드: +{_gameSession.GoldEarned} G";
+                    _goldEarnedText.text = $"{UiIconRichText.Tag(UiIconRichText.Gold)} 획득한 전리품 골드: +{unsettledGold} G (누적 {_gameSession.GoldEarned} G)";
 
-                if (_gameSession.GoldEarned > 0)
+                if (unsettledGold > 0)
                 {
-                    if (_skillTreeManager != null) _skillTreeManager.AddGold(_gameSession.GoldEarned);
-                    else if (_shopManager != null) _shopManager.AddGold(_gameSession.GoldEarned);
+                    if (_skillTreeManager != null) _skillTreeManager.AddGold(unsettledGold);
+                    else if (_shopManager != null) _shopManager.AddGold(unsettledGold);
                 }
 
                 if (_gemCounter != null && _skillTreeManager != null)
                 {
-                    int r = _gemCounter.RunRubyCount;
-                    int e = _gemCounter.RunEmeraldCount;
-                    int a = _gemCounter.RunAmethystCount;
+                    _gameSession.ConsumeUnsettledGems(
+                        _gemCounter.RunRubyCount,
+                        _gemCounter.RunEmeraldCount,
+                        _gemCounter.RunAmethystCount,
+                        out int r, out int e, out int a);
 
                     if (r > 0) _skillTreeManager.AddGems(GemType.Ruby, r);
                     if (e > 0) _skillTreeManager.AddGems(GemType.Emerald, e);
@@ -128,7 +131,10 @@ namespace HappyShoot.View.UI
                     }
                 }
 
-                if (_skillTreeManager != null) _skillTreeManager.IncrementClearCount();
+                if (_skillTreeManager != null && _gameSession.TryConsumeRunClearCountIncrement())
+                {
+                    _skillTreeManager.IncrementClearCount();
+                }
                 int currentClears = _skillTreeManager != null ? _skillTreeManager.ClearCount : 0;
 
                 GameAct clearedAct = _gameSession.CurrentAct;

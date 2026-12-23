@@ -101,7 +101,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels32(colors);
-            tex.Apply();
+            tex.Apply(false, true);
 
             _dreadJuggernautSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.45f), 16);
             return _dreadJuggernautSprite;
@@ -204,7 +204,7 @@ namespace HappyShoot.View.Utils
             }
 
             tex.SetPixels32(colors);
-            tex.Apply();
+            tex.Apply(false, true);
 
             _berserkBalthazarSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.40f), 16);
             return _berserkBalthazarSprite;

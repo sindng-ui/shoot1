@@ -119,9 +119,14 @@ namespace HappyShoot.View.Companion
         {
             if (active)
             {
+                bool wasActive = _warriorView != null && _warriorView.gameObject.activeSelf;
                 if (_warriorView == null)
                 {
                     _warriorView = CreateCompanion(CompanionType.Warrior);
+                }
+                else if (!wasActive)
+                {
+                    SnapCompanionToLeader(_warriorView);
                 }
                 _warriorView.gameObject.SetActive(true);
             }
@@ -137,9 +142,14 @@ namespace HappyShoot.View.Companion
         {
             if (active)
             {
+                bool wasActive = _rangerView != null && _rangerView.gameObject.activeSelf;
                 if (_rangerView == null)
                 {
                     _rangerView = CreateCompanion(CompanionType.Ranger);
+                }
+                else if (!wasActive)
+                {
+                    SnapCompanionToLeader(_rangerView);
                 }
                 _rangerView.gameObject.SetActive(true);
             }
@@ -155,9 +165,14 @@ namespace HappyShoot.View.Companion
         {
             if (active)
             {
+                bool wasActive = _wizardView != null && _wizardView.gameObject.activeSelf;
                 if (_wizardView == null)
                 {
                     _wizardView = CreateCompanion(CompanionType.Wizard);
+                }
+                else if (!wasActive)
+                {
+                    SnapCompanionToLeader(_wizardView);
                 }
                 _wizardView.gameObject.SetActive(true);
             }
@@ -167,6 +182,17 @@ namespace HappyShoot.View.Companion
             }
 
             OnCompanionsChanged?.Invoke();
+        }
+
+        private void SnapCompanionToLeader(CompanionView view)
+        {
+            if (view == null || _playerView == null) return;
+            Vector3 leaderPos = _playerView.transform.position;
+            view.transform.position = leaderPos;
+            if (view.Entity != null)
+            {
+                view.Entity.Position = new Vector2D(leaderPos.x, leaderPos.y);
+            }
         }
 
         /// <summary>

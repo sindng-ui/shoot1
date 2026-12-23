@@ -263,9 +263,9 @@ namespace HappyShoot.View.CharacterMotion
 
                         if (_ribbonMesh != null && CharacterMotionRuntime.ActiveConfig.EnableSlashRibbonMesh)
                         {
-                            // Sub-step 2 samples so fast swings stay buttery smooth
-                            _ribbonMesh.PushAngleSample(Mathf.Lerp(prevAngle, _currentAngle, 0.5f));
-                            _ribbonMesh.PushAngleSample(_currentAngle);
+                            // Sub-step 2 samples with a single GPU mesh upload per frame
+                            _ribbonMesh.PushAngleSample(Mathf.Lerp(prevAngle, _currentAngle, 0.5f), rebuildNow: false);
+                            _ribbonMesh.PushAngleSample(_currentAngle, rebuildNow: true);
                         }
 
                         float lunge = Mathf.Sin(t * Mathf.PI * 0.5f);
@@ -399,8 +399,8 @@ namespace HappyShoot.View.CharacterMotion
 
                         if (_ribbonMesh != null && CharacterMotionRuntime.ActiveConfig.EnableSlashRibbonMesh)
                         {
-                            _ribbonMesh.PushAngleSample(Mathf.Lerp(prevSpin, _whirlwindSpinAngle, 0.5f));
-                            _ribbonMesh.PushAngleSample(_whirlwindSpinAngle);
+                            _ribbonMesh.PushAngleSample(Mathf.Lerp(prevSpin, _whirlwindSpinAngle, 0.5f), rebuildNow: false);
+                            _ribbonMesh.PushAngleSample(_whirlwindSpinAngle, rebuildNow: true);
                         }
 
                         // Cycle 8-direction chibi sprites rapidly like a cute spinning top

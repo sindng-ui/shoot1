@@ -21,6 +21,7 @@ namespace HappyShoot.View.Bastion
         private TMP_Text _healthText;
 
         private float _currentProgress = 0f;
+        private float _appliedProgress = -1f;
         private float _currentHp = 3000f;
         private float _maxHp = 3000f;
         private int _cachedProgressPct = -1;
@@ -52,9 +53,11 @@ namespace HappyShoot.View.Bastion
         private void SetupUI()
         {
             var canvasMgr = UiCanvasManager.EnsureInitialized();
-            _canvasGroup = gameObject.GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
+            _canvasGroup = gameObject.GetComponent<CanvasGroup>();
+            if (_canvasGroup == null) _canvasGroup = gameObject.AddComponent<CanvasGroup>();
 
-            var rootRect = gameObject.GetComponent<RectTransform>() ?? gameObject.AddComponent<RectTransform>();
+            var rootRect = gameObject.GetComponent<RectTransform>();
+            if (rootRect == null) rootRect = gameObject.AddComponent<RectTransform>();
             rootRect.anchorMin = new Vector2(0.5f, 1f);
             rootRect.anchorMax = new Vector2(0.5f, 1f);
             rootRect.pivot = new Vector2(0.5f, 1f);
@@ -62,32 +65,35 @@ namespace HappyShoot.View.Bastion
             rootRect.sizeDelta = new Vector2(520f, 68f);
             canvasMgr.Mount(UiLayer.Hud, rootRect, subPriority: 45, insideSafeArea: true);
 
-            var bgGo = new GameObject("CarriageProgress_BG");
+            var bgGo = new GameObject("CarriageProgress_BG", typeof(RectTransform));
             bgGo.transform.SetParent(transform, false);
-            var bgRect = bgGo.AddComponent<RectTransform>();
+            var bgRect = bgGo.GetComponent<RectTransform>();
             bgRect.anchorMin = Vector2.zero;
             bgRect.anchorMax = Vector2.one;
             bgRect.sizeDelta = Vector2.zero;
             var bgImg = bgGo.AddComponent<Image>();
             bgImg.color = new Color(0.08f, 0.10f, 0.14f, 0.90f);
+            bgImg.raycastTarget = false;
 
-            var trackGo = new GameObject("Track_BG");
+            var trackGo = new GameObject("Track_BG", typeof(RectTransform));
             trackGo.transform.SetParent(transform, false);
-            var trackRect = trackGo.AddComponent<RectTransform>();
+            var trackRect = trackGo.GetComponent<RectTransform>();
             trackRect.anchorMin = new Vector2(0.05f, 0.44f);
             trackRect.anchorMax = new Vector2(0.95f, 0.72f);
             trackRect.sizeDelta = Vector2.zero;
             var trackImg = trackGo.AddComponent<Image>();
             trackImg.color = new Color(0.20f, 0.22f, 0.28f, 1f);
+            trackImg.raycastTarget = false;
 
-            var fillGo = new GameObject("Track_Fill");
+            var fillGo = new GameObject("Track_Fill", typeof(RectTransform));
             fillGo.transform.SetParent(trackGo.transform, false);
-            _progressFillRect = fillGo.AddComponent<RectTransform>();
+            _progressFillRect = fillGo.GetComponent<RectTransform>();
             _progressFillRect.anchorMin = Vector2.zero;
             _progressFillRect.anchorMax = new Vector2(0f, 1f);
             _progressFillRect.sizeDelta = Vector2.zero;
             var fillImg = fillGo.AddComponent<Image>();
             fillImg.color = new Color(0.25f, 0.85f, 0.95f, 1f);
+            fillImg.raycastTarget = false;
 
             // Moving Mini Carriage Sprite Icon
             var iconGo = new GameObject("MiniCarriageIcon", typeof(RectTransform));
@@ -132,10 +138,12 @@ namespace HappyShoot.View.Bastion
 
         public void Show()
         {
+            if (!gameObject.activeSelf) gameObject.SetActive(true);
             if (_canvasGroup != null)
             {
                 _canvasGroup.alpha = 1f;
-                _canvasGroup.blocksRaycasts = true;
+                _canvasGroup.blocksRaycasts = false;
+                _canvasGroup.interactable = false;
             }
         }
 
@@ -145,17 +153,23 @@ namespace HappyShoot.View.Bastion
             {
                 _canvasGroup.alpha = 0f;
                 _canvasGroup.blocksRaycasts = false;
+                _canvasGroup.interactable = false;
             }
+            if (gameObject.activeSelf) gameObject.SetActive(false);
         }
 
         private void OnProgressUpdated(CarriageProgressUpdatedEvent evt)
         {
             _currentProgress = evt.Progress;
-            if (_progressFillRect != null) _progressFillRect.anchorMax = new Vector2(_currentProgress, 1f);
-            if (_carriageIconRect != null)
+            if (Mathf.Abs(_currentProgress - _appliedProgress) >= 0.002f || _appliedProgress < 0f)
             {
-                _carriageIconRect.anchorMin = new Vector2(_currentProgress, 0.5f);
-                _carriageIconRect.anchorMax = new Vector2(_currentProgress, 0.5f);
+                _appliedProgress = _currentProgress;
+                if (_progressFillRect != null) _progressFillRect.anchorMax = new Vector2(_currentProgress, 1f);
+                if (_carriageIconRect != null)
+                {
+                    _carriageIconRect.anchorMin = new Vector2(_currentProgress, 0.5f);
+                    _carriageIconRect.anchorMax = new Vector2(_currentProgress, 0.5f);
+                }
             }
             if (_progressText != null)
             {
