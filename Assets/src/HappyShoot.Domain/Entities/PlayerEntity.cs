@@ -9,7 +9,7 @@ namespace HappyShoot.Domain.Entities
     /// <summary>
     /// Pure C# Player entity containing all player domain logic, stats, passives, and skill execution.
     /// </summary>
-    public class PlayerEntity : ISpatialEntity
+    public partial class PlayerEntity : ISpatialEntity
     {
         public int Id { get; }
         public CharacterClassType ClassType { get; set; } = CharacterClassType.Warrior;
@@ -59,7 +59,7 @@ namespace HappyShoot.Domain.Entities
         private float _pylonMoveSpeedBonus;
 
         public float EffectiveCooldownReduction => Math.Clamp(
-            Stats.CooldownReduction + _tagCdrBonus + _arcaneSurgeCdrBonus + _pylonCdrBonus, 0f, 0.75f);
+            Stats.CooldownReduction + _tagCdrBonus + _arcaneSurgeCdrBonus + _pylonCdrBonus + _overdriveCdrBonus + _feverCdrBonus, 0f, 0.85f);
         public bool HasActiveTagSynergyBuff => _tagBuffTimer > 0f;
         public bool HasCompanionAegis => _companionAegisReduction > 0f;
         public bool HasArcaneSurgeBuff => _arcaneSurgeTimer > 0f;
@@ -185,7 +185,7 @@ namespace HappyShoot.Domain.Entities
             Vector2D norm = direction.Normalized;
             if (norm.SqrMagnitude > 0f)
             {
-                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus + _tagMoveSpeedBonus + _pylonMoveSpeedBonus);
+                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus + _tagMoveSpeedBonus + _pylonMoveSpeedBonus + _overdriveMoveBonus + _feverMoveBonus + _relicMoveSpeedBonus);
                 Position += norm * (effectiveSpeed * deltaTime);
                 _skillContext.CasterPosition = Position;
                 _eventBus?.Publish(new PlayerMovedEvent(Id, Position));
@@ -271,7 +271,7 @@ namespace HappyShoot.Domain.Entities
         {
             if (rawDamage <= 0f) return (0f, false);
 
-            float effectiveCrit = Stats.CritChance + _tagCritBonus;
+            float effectiveCrit = Stats.CritChance + _tagCritBonus + GetEffectiveRelicCritBonus();
             bool isCrit = effectiveCrit > 0f && (_random.NextDouble() < effectiveCrit);
             float finalDmg = isCrit ? rawDamage * Stats.CritDamageMultiplier : rawDamage;
             return (finalDmg, isCrit);
@@ -448,6 +448,8 @@ namespace HappyShoot.Domain.Entities
                 }
             }
 
+            TickCombatModifiers(deltaTime);
+
             _lifeStealWindowTimer += deltaTime;
             if (_lifeStealWindowTimer >= 1.0f)
             {
@@ -469,7 +471,7 @@ namespace HappyShoot.Domain.Entities
             _skillContext.CasterPosition = Position;
             _skillContext.AimDirection = AimDirection;
             _skillContext.AimTargetPosition = AimTargetPosition;
-            _skillContext.BaseDamage = 10f * Stats.AttackPowerMultiplier * (1f + _auraAttackBonus + _arcaneSurgeAttackBonus + _pylonAttackBonus);
+            _skillContext.BaseDamage = 10f * Stats.AttackPowerMultiplier * (1f + _auraAttackBonus + _arcaneSurgeAttackBonus + _pylonAttackBonus + _feverAttackBonus + GetEffectiveRelicAttackBonus());
             _skillContext.AreaMultiplier = Stats.AreaMultiplier;
             _skillContext.SpeedMultiplier = Stats.ProjectileSpeedMultiplier;
             _skillContext.DeltaTime = deltaTime;

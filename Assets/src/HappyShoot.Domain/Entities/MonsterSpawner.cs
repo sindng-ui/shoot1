@@ -21,6 +21,8 @@ namespace HappyShoot.Domain.Entities
         public IReadOnlyList<MonsterEntity> ActiveMonsters => _activeMonsters;
         public int ActiveCount => _activeMonsters.Count;
         public ArcaneCoreEntity ActiveCore { get; set; }
+        public float EnemyTimeScale { get; set; } = 1.0f;
+        public float EnemySpeedMultiplier { get; set; } = 1.0f;
 
         public MonsterSpawner(SpatialGrid2D<MonsterEntity> grid, EventBus eventBus = null, int initialPoolSize = 64)
         {
@@ -158,16 +160,18 @@ namespace HappyShoot.Domain.Entities
             if (player == null) return;
 
             int bowlingBudget = 8;
+            float aiScale = Math.Clamp(EnemyTimeScale * EnemySpeedMultiplier, 0.05f, 3.0f);
             for (int i = _activeMonsters.Count - 1; i >= 0; i--)
             {
                 var monster = _activeMonsters[i];
                 if (!monster.IsActive || monster.IsDead)
                 {
+                    HandleAffixOnDeathBeforeDespawn(monster);
                     DespawnMonster(monster, i);
                     continue;
                 }
 
-                monster.UpdateAI(player, core, deltaTime);
+                monster.UpdateAI(player, core, deltaTime, aiScale);
                 if (bowlingBudget > 0 && monster.IsActive && !monster.IsDead)
                 {
                     monster.TryResolveKnockbackBowling(_monsterGrid, ref bowlingBudget);
@@ -204,6 +208,18 @@ namespace HappyShoot.Domain.Entities
         private void OnMonsterDied(MonsterDiedEvent evt)
         {
             // Cleaned up on next update loop or explicit call
+        }
+
+        private void HandleAffixOnDeathBeforeDespawn(MonsterEntity monster)
+        {
+            if (monster == null || monster.Affix != LevelDesign.EliteAffixType.Splitter) return;
+            if (_activeMonsters.Count >= 1150) return;
+
+            float childHp = Math.Max(20f, monster.MaxHealth * 0.20f);
+            float childSpeed = Math.Max(2.8f, monster.MoveSpeed * 1.25f);
+            Vector2D p = monster.Position;
+            SpawnMonster("분열 슬라임", childHp, childSpeed, Math.Max(6f, monster.ContactDamage * 0.6f), 2, 2, p + new Vector2D(-0.8f, 0.4f), MonsterType.Slime);
+            SpawnMonster("분열 슬라임", childHp, childSpeed, Math.Max(6f, monster.ContactDamage * 0.6f), 2, 2, p + new Vector2D(0.8f, -0.4f), MonsterType.Slime);
         }
 
         private void DespawnMonster(MonsterEntity monster, int index)

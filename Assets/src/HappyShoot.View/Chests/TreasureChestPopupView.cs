@@ -26,6 +26,8 @@ namespace HappyShoot.View.Chests
         private EventBus _eventBus;
         private TMP_Text _confirmButtonText;
         private float _openUnscaledTime = 0f;
+        private int _revealedCardCount;
+        private float _nextRevealUnscaledTime;
 
         public void Initialize(EventBus eventBus)
         {
@@ -56,9 +58,9 @@ namespace HappyShoot.View.Chests
             }
         }
 
-        private void OnChestOpened(TreasureChestOpenedEvent evt) => ShowChestPopup(evt.Rewards, evt.BonusGold);
+        private void OnChestOpened(TreasureChestOpenedEvent evt) => ShowChestPopup(evt.Rewards, evt.BonusGold, evt.JackpotTier);
 
-        public void ShowChestPopup(IReadOnlyList<SkillRewardOption> rewards, int bonusGold)
+        public void ShowChestPopup(IReadOnlyList<SkillRewardOption> rewards, int bonusGold, int jackpotTier = 3)
         {
             EnsureUiElements();
             if (_panelRoot != null) _panelRoot.SetActive(true);
@@ -66,11 +68,20 @@ namespace HappyShoot.View.Chests
 
             if (_bonusGoldText != null)
             {
-                _bonusGoldText.text = $"{UiIconRichText.Tag(UiIconRichText.Gold)} +{bonusGold} GOLD 획득!";
+                string tierBanner = jackpotTier >= 5
+                    ? $"{UiIconRichText.Tag(UiIconRichText.Star)} 5성 황금 잭팟!! {UiIconRichText.Tag(UiIconRichText.Star)}  "
+                    : (jackpotTier >= 3 ? $"{UiIconRichText.Tag(UiIconRichText.Star)} 3성 트리플 보물!  " : string.Empty);
+                _bonusGoldText.text = $"{tierBanner}{UiIconRichText.Tag(UiIconRichText.Gold)} +{bonusGold} GOLD 획득!";
             }
 
             OnInputModeChanged(InputDevicePromptHelper.IsTouchMode);
             PopulateRewardCards(rewards);
+            _revealedCardCount = 0;
+            _nextRevealUnscaledTime = Time.unscaledTime + 0.10f;
+            for (int i = 0; i < _spawnedCardObjects.Count; i++)
+            {
+                if (_spawnedCardObjects[i] != null) _spawnedCardObjects[i].SetActive(false);
+            }
 
             HitStopManager.Instance?.CancelHitStop();
             TimeScaleManager.PushPause("chest_popup");
@@ -183,6 +194,16 @@ namespace HappyShoot.View.Chests
         private void Update()
         {
             if (_panelRoot == null || !_panelRoot.activeSelf) return;
+
+            if (_revealedCardCount < _spawnedCardObjects.Count && Time.unscaledTime >= _nextRevealUnscaledTime)
+            {
+                var card = _spawnedCardObjects[_revealedCardCount];
+                if (card != null) card.SetActive(true);
+                _revealedCardCount++;
+                _nextRevealUnscaledTime = Time.unscaledTime + 0.18f;
+                _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.GemCollect, 0.85f));
+            }
+
             if (Time.unscaledTime - _openUnscaledTime < 0.20f) return;
 
             bool confirm = false;
@@ -200,7 +221,21 @@ namespace HappyShoot.View.Chests
             var gamepad = Gamepad.current;
             if (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame) confirm = true;
 
-            if (confirm) OnConfirmClicked();
+            if (confirm)
+            {
+                if (_revealedCardCount < _spawnedCardObjects.Count)
+                {
+                    for (int i = 0; i < _spawnedCardObjects.Count; i++)
+                    {
+                        if (_spawnedCardObjects[i] != null) _spawnedCardObjects[i].SetActive(true);
+                    }
+                    _revealedCardCount = _spawnedCardObjects.Count;
+                }
+                else
+                {
+                    OnConfirmClicked();
+                }
+            }
         }
 
         private void EnsureUiElements()

@@ -26,7 +26,10 @@ namespace HappyShoot.View.Chests
         {
             _playerView = playerView;
             _rewardManager = rewardManager;
-            _domainManager = new TreasureChestManager(playerView != null ? playerView.EventBus : null);
+            _domainManager = new TreasureChestManager(playerView != null ? playerView.EventBus : null)
+            {
+                UseJackpotRoulette = true
+            };
 
             if (_viewPool == null)
             {

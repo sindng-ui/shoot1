@@ -180,12 +180,14 @@ namespace HappyShoot.View.Bootstrap
 
                 ui.Phase5?.DamageMeter?.Reset();
                 ui.Phase5?.AchievementManager?.ResetRunCounters();
+                rewardManager.ResetPityCounter();
 
                 rewardManager.OnPassiveApplied = (pId, pDef) => party.SyncSharedPassiveToAll(pId, pDef);
                 rewardManager.OnPartyHealRequested = ratio => party.HealAllMembers(ratio);
 
                 playerView.BindPartyEntity(party.ActiveLeader, isGameStarted: true);
                 ui.PartySwitchCtrl.BindParty(party);
+                ui.Phase10?.EventManagerView?.BeginNewRun(unifiedSaveManager.Data.SelectedAscensionTier);
                 _gameSession.StartGame();
                 if (!isSkillTestMode) ui.TutorialView.BeginIfNeeded();
 

@@ -57,7 +57,38 @@ namespace HappyShoot.View.Monsters
         public SpatialGrid2D<MonsterEntity> MonsterGrid => _monsterGrid;
         public int ActiveViewCount => _viewPool.ActiveCount;
         public bool IsSpawningSuppressed { get; set; }
+        public bool HasActiveBoss => _domainSpawner != null && HasLiveBossInSpawner();
         public ArcaneCoreEntity ActiveCore => _domainSpawner?.ActiveCore;
+
+        private bool HasLiveBossInSpawner()
+        {
+            var list = _domainSpawner.ActiveMonsters;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].IsActive && !list[i].IsDead && list[i].IsBoss) return true;
+            }
+            return false;
+        }
+
+        public MonsterEntity SpawnAffixElite(Vector2D spawnPos, Domain.LevelDesign.EliteAffixType affix, bool isCursedPact = false)
+        {
+            var cfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters;
+            var def = MonsterDefinition.FromConfig(_elapsedTime < 90f ? MonsterType.Skeleton : MonsterType.DarkKnight, cfg);
+            float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, _elapsedTime);
+            var m = EnsureDomainSpawner().SpawnByDefinition(def, spawnPos, hpScale, MonsterScalingCalculator.AscensionDamageMultiplier);
+            m.ApplyEliteAffix(affix, isCursedPact);
+            GetOrCreateView(m);
+            return m;
+        }
+
+        public MonsterEntity SpawnTreasureGoblin(Vector2D spawnPos)
+        {
+            float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, _elapsedTime);
+            var m = EnsureDomainSpawner().SpawnMonster("황금 고블린", 240f * hpScale, 4.1f, 0f, 35, 320, spawnPos, MonsterType.Slime);
+            m.ConfigureAsTreasureGoblin(240f * hpScale, 4.1f, 320);
+            GetOrCreateView(m);
+            return m;
+        }
 
         public void SetGameSession(GameSessionEntity session) => _gameSession = session;
 
@@ -245,7 +276,7 @@ namespace HappyShoot.View.Monsters
                             ? _phaseCtrl.RollPhase2Archetype(monsterCfg)
                             : _phaseCtrl.RollPhase1Archetype(_elapsedTime, monsterCfg));
 
-                    float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem);
+                    float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, _elapsedTime);
                     var monster = _domainSpawner.SpawnDefinitionAroundPlayer(playerPos, _spawnRadius, spawnAngle, archetype, hpMultiplier: hpScale);
                     GetOrCreateView(monster);
                 }
@@ -304,6 +335,15 @@ namespace HappyShoot.View.Monsters
                     {
                         float a = baseAng + s * 0.24f;
                         _enemyProjManager.SpawnSoulOrbProjectile(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed: 4.2f, damage: m.ContactDamage * 0.85f);
+                    }
+                }
+                else if (m.Affix == Domain.LevelDesign.EliteAffixType.Barrage)
+                {
+                    float baseAng = Mathf.Atan2(dir.y, dir.x);
+                    for (int s = -1; s <= 1; s++)
+                    {
+                        float a = baseAng + s * 0.28f;
+                        _enemyProjManager.SpawnSoulOrbProjectile(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed: 3.8f, damage: Mathf.Max(14f, m.ContactDamage * 0.75f));
                     }
                 }
                 else

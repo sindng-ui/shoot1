@@ -55,9 +55,15 @@ namespace HappyShoot.Domain.Gems
                 }
             }
         }
-        public int VacuumDropChanceDenominator { get; set; } = 200;
+        public int VacuumDropChanceDenominator { get; set; } = 900;
+        public float VacuumDropCooldownSeconds { get; set; } = 75.0f;
+        public int MaxConcurrentVacuumOrbs { get; set; } = 1;
+        public float VacuumDropCooldownRemaining => _vacuumDropCooldownTimer;
         public float VacuumFreezeDuration { get; set; } = 0.10f;
         public string VacuumBannerText { get; set; } = "VACUUM!";
+        public float BonusExpMultiplier { get; set; } = 1.0f;
+        public float BonusGemDropChance { get; set; } = 0.0f;
+        private float _vacuumDropCooldownTimer;
 
         public IReadOnlyList<ExpGemEntity> ActiveGems => _activeGems;
         public int ActiveCount => _activeGems.Count;
@@ -123,16 +129,20 @@ namespace HappyShoot.Domain.Gems
                     SpawnGemStone(evt.Position + offset, randomType);
                 }
             }
-            // 2) Normal monsters have 1% chance to drop 1 random gem
-            else if (_random.NextDouble() < 0.01)
+            // 2) Normal monsters have 1% (+Ascension bonus) chance to drop 1 random gem
+            else if (_random.NextDouble() < (0.01 + BonusGemDropChance))
             {
                 GemType randomType = (GemType)_random.Next(0, 3);
                 SpawnGemStone(evt.Position, randomType);
             }
 
-            // 3) Vacuum Magnet Orb Drop: 1/N chance (Default: 1/200, tunable via Sandbox)
-            if (VacuumDropChanceDenominator > 0 && _random.Next(0, VacuumDropChanceDenominator) == 0)
+            // 3) Vacuum Magnet Orb Drop: 1/N chance (Default: 1/900) with 75s global cooldown & concurrent cap
+            if (VacuumDropChanceDenominator > 0
+                && _vacuumDropCooldownTimer <= 0f
+                && _activeVacuumOrbs.Count < MaxConcurrentVacuumOrbs
+                && _random.Next(0, VacuumDropChanceDenominator) == 0)
             {
+                _vacuumDropCooldownTimer = VacuumDropCooldownSeconds;
                 SpawnVacuumOrb(evt.Position);
             }
         }
@@ -205,11 +215,48 @@ namespace HappyShoot.Domain.Gems
         }
 
         /// <summary>
+        /// Zero-GC localized radius vacuum used by GoldMagnetObelisk so it doesn't duplicate full-screen Vacuum Orbs.
+        /// </summary>
+        public int TriggerRadiusVacuum(Vector2D origin, float radius)
+        {
+            if (radius <= 0f) return 0;
+            float rSqr = radius * radius;
+            int affectedCount = 0;
+
+            for (int i = 0; i < _activeGems.Count; i++)
+            {
+                var gem = _activeGems[i];
+                if (gem.IsActive && Vector2D.SqrDistance(gem.Position, origin) <= rSqr)
+                {
+                    gem.TriggerVacuumSuction();
+                    affectedCount++;
+                }
+            }
+
+            for (int i = 0; i < _activeGemStones.Count; i++)
+            {
+                var stone = _activeGemStones[i];
+                if (stone.IsActive && Vector2D.SqrDistance(stone.Position, origin) <= rSqr)
+                {
+                    stone.TriggerVacuumSuction();
+                    affectedCount++;
+                }
+            }
+
+            return affectedCount;
+        }
+
+        /// <summary>
         /// Updates magnet attraction for all active gems, gem stones, and checks pickup for vacuum orbs.
         /// </summary>
         public void Update(Vector2D playerPosition, float pickupRadius, float deltaTime)
         {
-            float mult = Config != null ? Config.GemExpMultiplier : 1.0f;
+            if (_vacuumDropCooldownTimer > 0f && deltaTime > 0f)
+            {
+                _vacuumDropCooldownTimer = Math.Max(0f, _vacuumDropCooldownTimer - deltaTime);
+            }
+
+            float mult = (Config != null ? Config.GemExpMultiplier : 1.0f) * Math.Max(0.1f, BonusExpMultiplier);
 
             // 1. Update Exp Gems (O(1) swap-back removal)
             for (int i = _activeGems.Count - 1; i >= 0; i--)
@@ -338,6 +385,7 @@ namespace HappyShoot.Domain.Gems
         public void Clear()
         {
             _mergeTimer = 0f;
+            _vacuumDropCooldownTimer = 0f;
             _mergeBuckets.Clear();
             for (int i = _activeGems.Count - 1; i >= 0; i--)
             {

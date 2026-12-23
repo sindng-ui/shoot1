@@ -168,6 +168,7 @@ namespace HappyShoot.Domain.Entities
             MarkedDamageAmplify = 0f;
             GuardBrokenTimer = 0f;
             InitializePhysicsAndPoise(type);
+            ResetEliteAffixState();
             IsActive = true;
 
             if (IsBoss)
@@ -230,6 +231,7 @@ namespace HappyShoot.Domain.Entities
             MarkedDamageAmplify = 0f;
             GuardBrokenTimer = 0f;
             ResetPhysicsAndPoise();
+            ResetEliteAffixState();
             IsPrimingExplosion = false;
             ExplosionCountdown = 1.5f;
             HasExploded = false;
@@ -319,6 +321,11 @@ namespace HappyShoot.Domain.Entities
             bool wasShocked = IsShocked;
 
             bool poiseBroken = ApplyHitImpact(hitDir, knockbackImpulse, poiseDamage, carryDamage, isCritical, wasBlocked);
+
+            if (GlobalChronoStasisActive && damageType != DamageType.BurnDot && damageType != DamageType.ShockDot)
+            {
+                AddChronoStoredDamage(damage * 0.50f);
+            }
 
             CurrentHealth = Math.Max(0f, CurrentHealth - damage);
             bool isKillingBlow = CurrentHealth <= 0f;

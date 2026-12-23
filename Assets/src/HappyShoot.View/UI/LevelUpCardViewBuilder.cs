@@ -40,18 +40,18 @@ namespace HappyShoot.View.UI
             btn.onClick.AddListener(() => onSelect?.Invoke(index));
 
             var outline = cardGo.AddComponent<Outline>();
-            outline.effectColor = GetCategoryBorderColor(option.Category);
-            outline.effectDistance = new Vector2(3f, -3f);
+            outline.effectColor = GetRarityBorderColor(option.Rarity, option.Category);
+            outline.effectDistance = option.Rarity >= RewardRarity.Epic ? new Vector2(4f, -4f) : new Vector2(3f, -3f);
 
             var uiCfg = Config.SkillConfigRepository.Instance.GetConfig()?.UiScale;
             float fontMul = (uiCfg != null && uiCfg.LevelUpFontScale > 0.01f) ? uiCfg.LevelUpFontScale : 1.0f;
 
-            // 1. Top Category Badge
+            // 1. Top Category & Rarity Badge
             UiTextFactory.Create(
                 cardGo.transform, "BadgeText", GetCategoryBadgeText(option), 18f, TextAlignmentOptions.Center,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -14f), new Vector2(-18f, 30f),
-                GetCategoryBorderColor(option.Category), FontStyles.Bold, withOutline: false);
+                GetRarityBorderColor(option.Rarity, option.Category), FontStyles.Bold, withOutline: false);
 
             // 2. 96x96 Icon Frame & Image
             var iconBgGo = new GameObject("IconFrame");
@@ -124,6 +124,7 @@ namespace HappyShoot.View.UI
             switch (category)
             {
                 case RewardCategory.EvolveSkill: return UiIconRichText.Tag(UiIconRichText.Star);
+                case RewardCategory.Relic: return UiIconRichText.Tag(UiIconRichText.Star);
                 case RewardCategory.NewActiveSkill:
                 case RewardCategory.UpgradeActiveSkill: return UiIconRichText.Tag(UiIconRichText.Sword);
                 case RewardCategory.NewPassive:
@@ -138,6 +139,7 @@ namespace HappyShoot.View.UI
             switch (category)
             {
                 case RewardCategory.EvolveSkill: return new Color(0.28f, 0.12f, 0.35f, 0.96f);
+                case RewardCategory.Relic: return new Color(0.32f, 0.22f, 0.08f, 0.96f);
                 case RewardCategory.NewActiveSkill: return new Color(0.12f, 0.22f, 0.35f, 0.96f);
                 case RewardCategory.UpgradeActiveSkill: return new Color(0.14f, 0.26f, 0.24f, 0.96f);
                 case RewardCategory.NewPassive:
@@ -161,18 +163,38 @@ namespace HappyShoot.View.UI
             }
         }
 
+        public static Color GetRarityBorderColor(RewardRarity rarity, RewardCategory category)
+        {
+            switch (rarity)
+            {
+                case RewardRarity.Legendary: return new Color(1.0f, 0.84f, 0.18f, 1f);
+                case RewardRarity.Epic: return new Color(0.84f, 0.42f, 1.0f, 1f);
+                case RewardRarity.Rare: return new Color(0.32f, 0.78f, 1.0f, 1f);
+                default: return GetCategoryBorderColor(category);
+            }
+        }
+
         public static string GetCategoryBadgeText(SkillRewardOption opt)
         {
             string star = UiIconRichText.Tag(UiIconRichText.Star);
+            if (opt.Category == RewardCategory.Relic) return $"{star} 전설 고대 성물 {star}";
+            if (opt.Category == RewardCategory.EvolveSkill) return $"{star} 궁극 무기 진화 {star}";
+
+            string rarityPrefix = opt.Rarity switch
+            {
+                RewardRarity.Legendary => $"{star} 전설 ",
+                RewardRarity.Epic => $"{star} 영웅 ",
+                RewardRarity.Rare => "희귀 ",
+                _ => string.Empty
+            };
             switch (opt.Category)
             {
-                case RewardCategory.EvolveSkill: return $"{star} 궁극 무기 진화 {star}";
-                case RewardCategory.NewActiveSkill: return "[ 신규 무기 획득 ]";
-                case RewardCategory.UpgradeActiveSkill: return $"[ 무기 강화 Lv.{opt.CurrentLevel + 1} ]";
-                case RewardCategory.NewPassive: return "[ 신규 패시브 획득 ]";
-                case RewardCategory.UpgradePassive: return $"[ 패시브 강화 Lv.{opt.CurrentLevel + 1} ]";
+                case RewardCategory.NewActiveSkill: return $"[ {rarityPrefix}신규 무기 획득 ]";
+                case RewardCategory.UpgradeActiveSkill: return $"[ {rarityPrefix}무기 강화 Lv.{opt.NextLevel} ]";
+                case RewardCategory.NewPassive: return $"[ {rarityPrefix}신규 패시브 획득 ]";
+                case RewardCategory.UpgradePassive: return $"[ {rarityPrefix}패시브 강화 Lv.{opt.NextLevel} ]";
                 case RewardCategory.ConsumableBonus: return $"[ {star} 원정대 특별 보급 ]";
-                default: return "[ 능력 강화 ]";
+                default: return $"[ {rarityPrefix}능력 강화 ]";
             }
         }
     }

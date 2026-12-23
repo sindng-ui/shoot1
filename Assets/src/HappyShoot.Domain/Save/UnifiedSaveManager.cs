@@ -48,6 +48,18 @@ namespace HappyShoot.Domain.Save
             if (_data.MetaUpgradeLevels == null) _data.MetaUpgradeLevels = new SerializableDict();
             if (_data.UnlockedAchievementIds == null) _data.UnlockedAchievementIds = new List<string>();
             if (_data.ClaimedAchievementIds == null) _data.ClaimedAchievementIds = new List<string>();
+            if (_data.UnlockedRelicIds == null) _data.UnlockedRelicIds = new List<string>();
+
+            // Schema v3 -> v4 migration: ensure starter relics are unlocked & unlock Ascension 1 if Act 1 cleared
+            for (int i = 0; i < LevelDesign.RelicIds.StarterIds.Length; i++)
+            {
+                string id = LevelDesign.RelicIds.StarterIds[i];
+                if (!_data.UnlockedRelicIds.Contains(id)) _data.UnlockedRelicIds.Add(id);
+            }
+            if (_data.HighestClearedAct >= 1 && _data.HighestAscensionUnlocked < 1)
+            {
+                _data.HighestAscensionUnlocked = 1;
+            }
 
             // Schema v2 -> v3 forward migration: veteran saves with ClearCount >= 1 retain Act 2 & Endless unlock
             if (_data.SkillTree.ClearCount >= 1)
@@ -350,7 +362,29 @@ namespace HappyShoot.Domain.Save
             _data.TotalBossesDefeated = 0;
             _data.TotalFieldObjectsActivated = 0;
             _data.TotalSwitchCount = 0;
+            _data.HighestAscensionUnlocked = 0;
+            _data.SelectedAscensionTier = 0;
+            _data.HighestAscensionCleared = 0;
+            _data.UnlockedRelicIds.Clear();
+            _data.TotalBountiesCompleted = 0;
+            _data.TotalProjectilesReflected = 0;
 
+            Save();
+        }
+
+        public void SetSelectedAscensionTier(int tier)
+        {
+            int clamped = Math.Clamp(tier, 0, Math.Min(LevelDesign.AscensionContract.MaxTier, _data.HighestAscensionUnlocked));
+            _data.SelectedAscensionTier = clamped;
+            Save();
+        }
+
+        public void RecordAscensionClear(int clearedTier)
+        {
+            int t = Math.Clamp(clearedTier, 0, LevelDesign.AscensionContract.MaxTier);
+            if (t > _data.HighestAscensionCleared) _data.HighestAscensionCleared = t;
+            int nextUnlock = Math.Min(LevelDesign.AscensionContract.MaxTier, Math.Max(_data.HighestAscensionUnlocked, t + 1));
+            _data.HighestAscensionUnlocked = nextUnlock;
             Save();
         }
 

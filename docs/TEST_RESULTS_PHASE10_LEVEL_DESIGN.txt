@@ -1,0 +1,59 @@
+================================================================================
+Phase 10 Level Design, Pacing, Rule-Breaker Events & Replayability - Test Report
+Date: 2026-12-24
+Project: HappyShoot (k:/unityprojects/shoot1/shoot1)
+================================================================================
+
+1. Fast-Track Domain CI Verification
+Command: pwsh -File scripts/ci_run_domain_tests.ps1
+Result: ALL CHECKS PASSED (Exit Code 0)
+
+- [PASS] File Size Guardrail: All C# files under Assets/ are <= 500 lines.
+- [PASS] Architecture Guardrail: 0 View combat/status leaks.
+- [PASS] UI Performance Guardrail: 0 UI Blur components.
+- [PASS] Domain Unit Tests (FastNUnitRunner):
+  Total: 376 | Passed: 376 | Failed: 0 | Skipped: 0
+
+2. Newly Added Automated Tests (17 Tests Total)
+[Domain Tests] Assets/tests/HappyShoot.Domain.Tests/Phase10LevelDesignAndPacingTests.cs (13 tests)
+- PacingSimulator_SixMinuteRun_ReachesHealthyLevelRangeAndLimitedVacuumDrops (6-min virtual run simulator!)
+- LevelSystem_ThreeTierSCurve_PreservesEarlyHookAndAcceleratesMidLate
+- GemManager_VacuumDrop_RespectsCooldownAndMaxConcurrentCap
+- FieldObjectManager_Obelisk_UsesLocalizedRadiusInsteadOfInfiniteMap
+- EnemyProjectileSimulation_MirrorReflector_BouncesMissilesIntoMonstersWithBonusDamage
+- BattleEventDirector_ChronoStasis_SlowsEnemiesAndDetonatesStoredDamageOnRelease
+- BattleEventDirector_OverdriveSingularityAndCursedShrine_ExecuteCleanly
+- FeverGaugeSystem_ChargesOnKillsAndTriggersAwakeningFever
+- SkillRewardManager_EvolutionLevelGate_AndRaritySpikes_WorkAsDesigned
+- TreasureChest_JackpotRoulette_SupportsFiveStarMegaJackpot
+- RelicManager_StarterUnlocks_EquipCapThree_AndRuleHooks_Work
+- AscensionContract_MetaShopTierCap_RunBounties_AndSaveSchemaV4_Work
+- AppVersion_UpdatedToV111
+
+[View Tests] Assets/tests/HappyShoot.View.Tests/Phase10LevelDesignViewTests.cs (4 tests)
+- BattleEventManagerView_InitializesCleanlyWithoutBlur
+- Phase10HudOverlayView_MountsOnHudLayer_ZeroBlur
+- LevelUpCardViewBuilder_RarityColorsAndRelicBadge_RenderDistinctly
+- EnemyProjectileManagerView_ExposesSimulationAndTimeScale
+
+3. Implemented Systems Summary (Phase 10A + 10B + 10C + Bonus 3)
+- Phase 10A (Pacing, Vacuum Scarcity, 6 Rule-Breaker Events, Affix Elites, Fever):
+  * LevelSystem 3-tier S-curve + skill_configs.json (BaseRequiredExp 5, ExpGrowthFactor 0.95, MobHpScalingRatio 0.14).
+  * GemManager Vacuum scarcity (1/900 default, 75s cooldown, max 1 concurrent) + FieldObjectManager Obelisk 6% weight & 14m localized vacuum.
+  * WavePacingDirector heartbeat cycle (Calm/SwarmRush/EliteHunt/WildEvent/BossShowdown) + Act 1 5.5m boss schedule (90s / +105s / +120s).
+  * EliteAffixType (Molten/Splitter/Barrage/Gilded) + MonsterEntity.EliteAffix + Splitter child spawn + Barrage 3-way shots.
+  * BattleEventDirector 6 Rule-Breakers (MirrorReflector homing 2.5x reflection, OverdriveFrenzy, ChronoStasis 90% slow + 50% stored burst, SingularityCore 12m vortex, TreasureGoblinRush 20s chase, CursedShrine 3-elite pact) + WeatherCycle (BloodMoon / MeteorShower).
+  * FeverGaugeSystem (kill-streak 0..100 -> 10s Awakening Fever + BGM tension).
+- Phase 10B (Power Spikes & Build Variety):
+  * SkillRewardManager 4-tier Rarity (Common/Rare/Epic +2Lv/Legendary + Relic offer) + 6-roll pity + Evolution MinLevel 12 gate.
+  * TreasureChest 1/3/5-star Golden Jackpot Roulette + sequential slot reveal animation in TreasureChestPopupView.
+  * RelicManager 12 rule-bending Ancient Relics (4 starters + 8 unlockable), 3 active slots.
+- Phase 10C (Long-Term Replay Motivation):
+  * AscensionContract 0..10 tiers integrated into HubPortalGateUiView (HubAscensionSectionBuilder).
+  * RunBountyManager (3 randomized tactical missions per run from 9-mission pool) + Phase10HudOverlayView live tracker.
+  * MetaShop progressive tier caps + UnifiedSaveData Schema v4 migration.
+
+4. Unity Editor Verification Note
+- Open Unity Editor window to recompile new C# scripts and generate Unity .meta files automatically.
+- Run EditMode Test Runner to verify Phase10LevelDesignViewTests (4 tests).
+================================================================================

@@ -17,6 +17,7 @@
 - **Unified Save, Expedition Party & UI/UX Core**: Schema v2 통합 세이브(`UnifiedSaveManager`, `TutorialCompleted`), 3영웅 실시간 리더 스위칭(`ExpeditionParty`), SafeArea 정규화(`SafeAreaCalculator`), 다중 레벨업 큐(`LevelUpQueue`), 30초 4단계 온보딩 튜토리얼(`OnboardingTutorialTracker`)
 - **Combat Resolvers & Phase 5 Systems**: 7대 Phase 4 리졸버 + **Phase 5 원소 반응 콤보(`ElementalReactionResolver`), 동료 탱/딜/서폿 역할(`CompanionRoleResolver`), 필드 오브젝트 4종(`FieldObjectManager`), 0-GC 딜 미터기(`DamageMeterTracker`), 도전과제 15종(`AchievementManager`), 무한 모드(`EndlessModeSimulation`), Act 3 화산(`Act3VolcanoSimulation`) & Act 4 공허(`Act4VoidSimulation`)**
 - **Spatial & Pool**: O(1) 내부 버킷 풀링(`Stack<List<T>>`, cap 512) & 빈 셀 즉시 프루닝 + 스왑-백 공간 분할 해시 그리드(`SpatialGrid2D`) 및 제네릭 무할당 풀러
+- **Phase 10 Level Design (`HappyShoot.Domain.LevelDesign`)**: `WavePacingDirector` 파동 웨이브, `EliteAffixType`(4종), `BattleEventDirector`+`BattleEventModels`(6대 룰 브레이커 + 이상기후), `FeverGaugeSystem`, `RelicManager`(고대 성물 12종·3슬롯), `AscensionContract`(재앙 0~10단·메타 상한), `RunBountyManager`(출격 현상금 3종), `LevelDesignEvents`, `SkillRewardModels` + `SkillRewardManager.RarityAndRelics`, `PlayerEntity.CombatModifiers`, `MonsterEntity.EliteAffix`
 
 ---
 
@@ -25,14 +26,14 @@
 ### 1. Entities & Characters
 | 카테고리 | 파일명 | 주요 클래스 / 인터페이스 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Player** | `PlayerEntity.cs` | `PlayerEntity`, `ISpatialEntity` | 플레이어 순수 도메인 엔티티. 이동, 스탯/패시브 보유, 피격/대시 무적, 수호 오라 버프, 크리티컬 롤러, `AwakeningProcessor`, `SuppressDeathEvent`, **`IsActiveFieldLeader` (오프필드 해동 파편 오발동 차단)**, **`SuppressSkills` (Phase 9 평화 허브 스킬 억제)**, 3초 태그 시너지 버프, 흡혈 캡 회복, 부활, `EffectiveCooldownReduction`, 로드아웃 변경 시 `PlayerLoadoutChangedEvent` 발행 |
+| **Player** | `PlayerEntity.cs` + `PlayerEntity.CombatModifiers.cs` | `PlayerEntity` (`partial class`), `ISpatialEntity` | 플레이어 순수 도메인 엔티티. 이동, 스탯/패시브, 피격/대시 무적, 수호 오라, 크리티컬 롤러, `AwakeningProcessor`, `IsActiveFieldLeader`, `SuppressSkills`, 태그 시너지, 흡혈 캡, 부활 + **🎯 Phase 10 `MirrorReflector`/`OverdriveFrenzy`/`FeverBuff`/성물 수정자 & `TryReflectEnemyProjectile`** |
 | **Party** | `ExpeditionParty.cs` | `ExpeditionParty` | 🌟 **Phase 2 3영웅 실시간 리더 스위칭 매니저**: 마법사·전사·궁수 영속 `PlayerEntity` 3슬롯, 2.5초 교대 쿨다운, 6초 태그-인 시그니처 스킬 + 3초 태그 시너지 버프, 오프필드 2.5%/s HP 자연 회복, 20초 부활 타이머, KO 자동 긴급 교대, 전멸 시 단일 `PlayerDiedEvent` 발행, `IsActiveFieldLeader` 자동 동기화 |
 | **Stats** | `CharacterStats.cs` | `CharacterStats` | 기본 크리티컬 확률 10%(0.10f), 치명타 배율(1.5x), 이동속도, 공격력, 방어력, 쿨다운 감소 등 캐릭터 종합 스탯 모델 |
 | **Factory** | `PlayerClassFactory.cs` | `PlayerClassFactory`, `CharacterClassType` | 마법사/전사/궁수 생성 팩토리 (피격 무적 `0.45f` 기본 부여, 시작 스킬 분기 및 영웅별 기본 스탯 설정) |
 | **Companions** | `CompanionEntity.cs` | `CompanionEntity`, `CompanionType` | AI 동료 순수 도메인 엔티티. **🌟 Phase 2: `CompanionType.Wizard` & `WizardSkillPool` 추가, `SyncSkillsFromPlayer` 동기화**, `RebindOwner(PlayerEntity)`, 패시브 1/3 스케일링, Act 2 전술 지휘 모드(`Assault` / `DefendCore`) |
 | | `CompanionTacticsMode.cs` | `CompanionTacticsMode` | 🌟 **동료 전술 지휘 열거형**: `Assault`(플레이어 호위 및 돌격) vs `DefendCore`(아케인 코어 거점 방어 및 공성몹 요격) |
 | | `CompanionSkillInstance.cs` | `CompanionSkillInstance` | 컴패니언 개별 스킬 인스턴스 (Lv.1~5 레벨, 독립 쿨다운 타이머 + **🌟 Phase 7 Stage A `TryConsumeAnticipation(leadSeconds)` 0ms 선행 예비동작 1회성 소비/리셋**) |
-| **Monsters** | `MonsterEntity.cs` + `MonsterEntity.AiAndStatus.cs` + `MonsterEntity.PhysicsAndPoise.cs` | `MonsterEntity` (`partial class`) | 몬스터 순수 도메인 엔티티 (**Phase 4~6 3분할 <= 500줄**: 코어/피격 vs AI·상태이상 vs **🌟 Phase 6 물리 감쇠 넉백·무게 저항·포이즈 강인도·경직·넉백 볼링 연쇄 충돌**). `TakeDamageWithImpact`, 횡스크롤 X축 전용 넉백 보호, 포이즈 파괴/3초 재생 |
+| **Monsters** | `MonsterEntity.cs` + `MonsterEntity.AiAndStatus.cs` + `MonsterEntity.PhysicsAndPoise.cs` + `MonsterEntity.EliteAffix.cs` | `MonsterEntity` (`partial class`) | 몬스터 순수 도메인 엔티티 (4분할 <= 500줄: 코어/피격 · AI/상태이상/시간배율/고블린 도주 · 넉백/포이즈/볼링 · **🎯 Phase 10 수식어 엘리트 4종 `ApplyEliteAffix`, `ConfigureAsTreasureGoblin`, `ChronoStoredDamage`**) |
 | | `MonsterType.cs` | `MonsterType`, `MonsterDefinition`, `MonsterTargetType` | 29종 몬스터·보스 아키타입 정의 (**전 정적 아키타입 readonly 캐싱 + `FromConfig` 튜닝 변경 감지 0-GC 캐시**) |
 | | `MonsterTuningConfig.cs` | `MonsterTuningConfigData`, `BossStatConfig` | 일반 몬스터 7종 및 전체 4대 보스(고블린 킹, 드래곤 핀드, 아크리치 말라카르, 차원의 핵) 스탯 및 광선/장판 패턴 튜닝 데이터 정의 |
 | | `MonsterSpawner.cs` | `MonsterSpawner` | 도메인 몬스터 스포너. 1,280 오브젝트 풀링, **O(1) swap-back 디스폰**, `SpawnBoss` (`Boss`/`Boss2`/`Boss3` 분기), SpatialGrid2D 공간분할 쿼리, `ActiveCore` 듀얼 타겟팅 지원 |
@@ -184,7 +185,7 @@
 | `ObjectPool.cs` / `IPoolable.cs` | `ObjectPool<T>`, `IPoolable` | 제네릭 무할당 메모리 풀러 및 풀 라이프사이클 인터페이스 |
 | `ISaveStorage.cs` | `ISaveStorage` | 메타 세이브 스토리지 추상 인터페이스 |
 | `GameSettings.cs` | `GameSettings`, `ISettingsStorage` | 음량/음소거/자동조준/데미지텍스트/화면흔들림/히트스톱/UI스케일 + **🌟 Phase 6 `ShockwaveEnabled` & `GameJuiceIntensity`(0~2)** 영속 설정 도메인 모델 |
-| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (**`v1.1.0`**, `2026-12-24` — Phase 9/9.5 플레이어블 허브 성역 & Phase 9.6 성능·체감 대최적화) |
+| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (**`v1.1.1`**, `2026-12-24` — Phase 10 레벨 디자인·페이싱·룰 브레이커·리플레이 동기 대격변) |
 | `ITimeProvider.cs` / `VirtualTimeProvider.cs` | `ITimeProvider`, `VirtualTimeProvider` | 단위 테스트 및 결정적 시간 제어를 위한 가상 시간 공급자 |
 | `WaveStep.cs` | `WaveStep` | 시간축 웨이브 스텝 데이터 모델 |
 | `SkillConfigModels.cs` | `ExpConfig`, `SkillConfigData`, `CharacterScaleConfig` | 경험치/몬스터 스탯, 자석 오브 드롭 확률(`VacuumDropChanceDenominator`), 순간 정지 시간(`VacuumFreezeDuration`), 배너 텍스트(`VacuumBannerText`), 캐릭터 3종 외형 크기 설정 직렬화 모델 |

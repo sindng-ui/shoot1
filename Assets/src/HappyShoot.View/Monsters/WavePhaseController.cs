@@ -31,16 +31,16 @@ namespace HappyShoot.View.Monsters
         public bool Boss2Defeated { get; private set; }
         public bool Boss3Defeated { get; private set; }
 
-        // Phase 2 intervals - Snappy 15s pacing (Boss 2 in 45s!)
-        private const float Wave2IntroTime = 15f; // Toxic Spider at 15s
-        private const float Wave3IntroTime = 30f; // Dark Knight at 30s
-        private const float Wave4IntroTime = 45f; // Boss 2 (Dragon Fiend) at 45s!
+        // Phase 2 intervals - Act 1 extended pacing (Boss 2 at +105s!)
+        private const float Wave2IntroTime = 35f; // Toxic Spider at 35s
+        private const float Wave3IntroTime = 70f; // Dark Knight at 70s
+        private const float Wave4IntroTime = 105f; // Boss 2 (Dragon Fiend) at 105s!
 
-        // Phase 3 speed: 15s per new monster, 60s to final boss!
-        private const float P3Wave2IntroTime = 15f;
-        private const float P3Wave3IntroTime = 30f;
-        private const float P3Wave4IntroTime = 45f;
-        private const float P3Boss3IntroTime = 60f;
+        // Phase 3 intervals - Act 1 extended climax (Boss 3 at +120s, total Act 1 ~5.5 min!)
+        private const float P3Wave2IntroTime = 30f;
+        private const float P3Wave3IntroTime = 60f;
+        private const float P3Wave4IntroTime = 90f;
+        private const float P3Boss3IntroTime = 120f;
 
         private float _phaseTimer;
 

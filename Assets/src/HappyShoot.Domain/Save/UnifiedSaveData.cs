@@ -16,7 +16,7 @@ namespace HappyShoot.Domain.Save
     [Serializable]
     public class UnifiedSaveData
     {
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
 
         public int SchemaVersion = CurrentSchemaVersion;
         public string LastSavedUtc = "";
@@ -51,6 +51,14 @@ namespace HappyShoot.Domain.Save
         public int TotalBossesDefeated = 0;
         public int TotalFieldObjectsActivated = 0;
         public int TotalSwitchCount = 0;
+
+        // Phase 10: Ascension (Calamity Contract), Ancient Relics & Run Bounties
+        public int HighestAscensionUnlocked = 0;
+        public int SelectedAscensionTier = 0;
+        public int HighestAscensionCleared = 0;
+        public List<string> UnlockedRelicIds = new List<string>();
+        public int TotalBountiesCompleted = 0;
+        public int TotalProjectilesReflected = 0;
 
         [NonSerialized]
         private MetaUpgradeSaveData _runtimeMetaShop;

@@ -91,19 +91,23 @@ namespace HappyShoot.View.Shop
                 if (_shopManager.Definitions.TryGetValue(id, out var def))
                 {
                     int currentLevel = _shopManager.SaveData.GetLevel(id);
-                    bool isMax = currentLevel >= def.MaxLevel;
+                    int effectiveMax = _shopManager.GetEffectiveMaxLevel(id);
+                    bool isCapLocked = currentLevel >= effectiveMax && effectiveMax < def.MaxLevel;
+                    bool isMax = currentLevel >= effectiveMax;
                     int cost = isMax ? 0 : def.GetCostForLevel(currentLevel);
 
                     if (descText != null)
                     {
-                        descText.text = isMax
-                            ? $"{def.Name} (MAX Lv.{def.MaxLevel})\n{def.Description}"
-                            : $"{def.Name} (Lv.{currentLevel}/{def.MaxLevel})\n{def.Description}";
+                        descText.text = isCapLocked
+                            ? $"{def.Name} (Lv.{currentLevel}/{effectiveMax} · 상한해방 필요)\n{def.Description}"
+                            : (isMax
+                                ? $"{def.Name} (MAX Lv.{def.MaxLevel})\n{def.Description}"
+                                : $"{def.Name} (Lv.{currentLevel}/{effectiveMax})\n{def.Description}");
                     }
 
                     if (costText != null)
                     {
-                        costText.text = isMax ? "MAXED" : $"{goldTag} {cost}";
+                        costText.text = isCapLocked ? "진행 해금" : (isMax ? "MAXED" : $"{goldTag} {cost}");
                     }
 
                     if (buyBtn != null)

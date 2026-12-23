@@ -1,0 +1,400 @@
+using System.Collections.Generic;
+using UnityEngine;
+using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Gems;
+using HappyShoot.Domain.LevelDesign;
+using HappyShoot.Domain.Leveling;
+using HappyShoot.Domain.Save;
+using HappyShoot.Domain.Session;
+using HappyShoot.Domain.Spatial;
+using HappyShoot.View.Chests;
+using HappyShoot.View.Monsters;
+using HappyShoot.View.Player;
+using HappyShoot.View.Projectiles;
+using HappyShoot.View.Utils;
+
+namespace HappyShoot.View.LevelDesign
+{
+    /// <summary>
+    /// Thin Unity presentation coordinator for Phase 10 Domain systems:
+    /// WavePacingDirector, BattleEventDirector (6 Rule-Breaker events + Weather),
+    /// FeverGaugeSystem, RelicManager, and RunBountyManager.
+    /// Zero direct combat/status mutations; all gameplay math executes in HappyShoot.Domain.
+    /// </summary>
+    public sealed class BattleEventManagerView : MonoBehaviour
+    {
+        private sealed class OrbVisualSlot
+        {
+            public int BoundOrbId;
+            public BattleOrbEntity Entity;
+            public GameObject Root;
+            public Transform Tf;
+            public SpriteRenderer BodySr;
+            public SpriteRenderer RingSr;
+            public Transform RingTf;
+        }
+
+        private readonly List<OrbVisualSlot> _orbSlots = new List<OrbVisualSlot>(BattleEventDirector.MaxOrbPoolCapacity);
+        private readonly SpriteRenderer[] _meteorRings = new SpriteRenderer[4];
+
+        private WavePacingDirector _pacingDirector;
+        private BattleEventDirector _eventDirector;
+        private FeverGaugeSystem _feverSystem;
+        private RelicManager _relicManager;
+        private RunBountyManager _bountyManager;
+
+        private PlayerView _playerView;
+        private MonsterSpawnerView _spawnerView;
+        private EnemyProjectileManagerView _enemyProjView;
+        private GemManager _gemManager;
+        private TreasureChestManagerView _chestView;
+        private GameSessionEntity _gameSession;
+        private UnifiedSaveManager _saveManager;
+        private EventBus _eventBus;
+
+        private GameObject _mirrorShieldGo;
+        private SpriteRenderer _mirrorShieldSr;
+        private GameObject _singularityGo;
+        private SpriteRenderer _singularitySr;
+        private Sprite _ringSprite;
+        private Sprite _orbSprite;
+        private float _animTime;
+        private AscensionContract _activeContract = AscensionContract.ForTier(0);
+
+        public WavePacingDirector PacingDirector => _pacingDirector;
+        public BattleEventDirector EventDirector => _eventDirector;
+        public FeverGaugeSystem FeverSystem => _feverSystem;
+        public RelicManager RelicManager => _relicManager;
+        public RunBountyManager BountyManager => _bountyManager;
+        public AscensionContract ActiveContract => _activeContract;
+
+        public void Initialize(
+            PlayerView playerView,
+            MonsterSpawnerView spawnerView,
+            EnemyProjectileManagerView enemyProjView,
+            GemManager gemManager,
+            TreasureChestManagerView chestView,
+            GameSessionEntity gameSession,
+            UnifiedSaveManager saveManager,
+            EventBus eventBus,
+            WavePacingDirector pacingDirector,
+            BattleEventDirector eventDirector,
+            FeverGaugeSystem feverSystem,
+            RelicManager relicManager,
+            RunBountyManager bountyManager)
+        {
+            _playerView = playerView;
+            _spawnerView = spawnerView;
+            _enemyProjView = enemyProjView;
+            _gemManager = gemManager;
+            _chestView = chestView;
+            _gameSession = gameSession;
+            _saveManager = saveManager;
+            _eventBus = eventBus;
+            _pacingDirector = pacingDirector;
+            _eventDirector = eventDirector;
+            _feverSystem = feverSystem;
+            _relicManager = relicManager;
+            _bountyManager = bountyManager;
+
+            _ringSprite = SpriteHelper.GetOrCreateWarningCircleSprite(64);
+            _orbSprite = SpriteHelper.GetOrCreateWhiteSprite();
+
+            BuildVisualPools();
+            WireCallbacks();
+        }
+
+        private void BuildVisualPools()
+        {
+            for (int i = 0; i < BattleEventDirector.MaxOrbPoolCapacity; i++)
+            {
+                var root = new GameObject($"RuleBreakerOrb_{i}");
+                root.transform.SetParent(transform, false);
+
+                var bodyGo = new GameObject("Body");
+                bodyGo.transform.SetParent(root.transform, false);
+                bodyGo.transform.localScale = Vector3.one * 0.72f;
+                var bodySr = bodyGo.AddComponent<SpriteRenderer>();
+                bodySr.sprite = _orbSprite;
+                SortingLayerHelper.ApplyLayer(bodySr, SortingLayerHelper.VfxProjectilesId, 18);
+
+                var ringGo = new GameObject("Ring");
+                ringGo.transform.SetParent(root.transform, false);
+                var ringSr = ringGo.AddComponent<SpriteRenderer>();
+                ringSr.sprite = _ringSprite;
+                SortingLayerHelper.ApplyLayer(ringSr, SortingLayerHelper.GroundDecalId, 16);
+
+                root.SetActive(false);
+                _orbSlots.Add(new OrbVisualSlot
+                {
+                    Root = root,
+                    Tf = root.transform,
+                    BodySr = bodySr,
+                    RingSr = ringSr,
+                    RingTf = ringGo.transform
+                });
+            }
+
+            _mirrorShieldGo = new GameObject("MirrorReflectorShield");
+            _mirrorShieldGo.transform.SetParent(transform, false);
+            _mirrorShieldSr = _mirrorShieldGo.AddComponent<SpriteRenderer>();
+            _mirrorShieldSr.sprite = _ringSprite;
+            _mirrorShieldSr.color = new Color(0.32f, 0.96f, 1.0f, 0.78f);
+            SortingLayerHelper.ApplyLayer(_mirrorShieldSr, SortingLayerHelper.VfxProjectilesId, 20);
+            _mirrorShieldGo.SetActive(false);
+
+            _singularityGo = new GameObject("SingularityVortex");
+            _singularityGo.transform.SetParent(transform, false);
+            _singularitySr = _singularityGo.AddComponent<SpriteRenderer>();
+            _singularitySr.sprite = _ringSprite;
+            _singularitySr.color = new Color(0.62f, 0.20f, 1.0f, 0.72f);
+            SortingLayerHelper.ApplyLayer(_singularitySr, SortingLayerHelper.GroundDecalId, 17);
+            _singularityGo.SetActive(false);
+
+            for (int i = 0; i < _meteorRings.Length; i++)
+            {
+                var mGo = new GameObject($"WeatherMeteorRing_{i}");
+                mGo.transform.SetParent(transform, false);
+                var sr = mGo.AddComponent<SpriteRenderer>();
+                sr.sprite = _ringSprite;
+                sr.color = new Color(1.0f, 0.35f, 0.12f, 0.65f);
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.GroundDecalId, 18);
+                mGo.SetActive(false);
+                _meteorRings[i] = sr;
+            }
+        }
+
+        private void WireCallbacks()
+        {
+            if (_eventDirector != null)
+            {
+                _eventDirector.OnSpawnTreasureGoblinRequested = pos => _spawnerView?.SpawnTreasureGoblin(pos);
+                _eventDirector.OnSpawnCursedEliteRequested = (pos, affix) => _spawnerView?.SpawnAffixElite(pos, affix, isCursedPact: true);
+                _eventDirector.OnMajorEventRewardRequested = (pos, isShrine) =>
+                {
+                    _chestView?.DomainManager?.SpawnChest(pos, isShrine ? 220 : 180);
+                    if (isShrine) _relicManager?.OnFieldOrShrineActivated(_playerView?.Entity);
+                };
+            }
+
+            if (_eventBus != null)
+            {
+                _eventBus.Subscribe<MonsterDiedEvent>(OnMonsterDied);
+                _eventBus.Subscribe<FieldObjectActivatedEvent>(OnFieldObjectActivated);
+                _eventBus.Subscribe<GameModeChangedEvent>(OnModeChanged);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<MonsterDiedEvent>(OnMonsterDied);
+                _eventBus.Unsubscribe<FieldObjectActivatedEvent>(OnFieldObjectActivated);
+                _eventBus.Unsubscribe<GameModeChangedEvent>(OnModeChanged);
+            }
+            _bountyManager?.Unsubscribe();
+        }
+
+        public void BeginNewRun(int ascensionTier)
+        {
+            _activeContract = AscensionContract.ForTier(ascensionTier);
+            MonsterScalingCalculator.ApplyAscensionContract(_activeContract);
+
+            _pacingDirector?.Reset();
+            _eventDirector?.Reset();
+            _feverSystem?.Reset();
+            _relicManager?.SyncUnlocksFromSave(_saveManager?.Data);
+            _relicManager?.ResetRun();
+            _relicManager?.ApplyModifiersTo(_playerView?.Entity, _feverSystem);
+            _bountyManager?.RollNewRunBounties();
+
+            if (_gemManager != null)
+            {
+                _gemManager.BonusGemDropChance = _activeContract.GemDropBonusChance;
+                _gemManager.BonusExpMultiplier = 1.0f;
+            }
+            if (_enemyProjView != null)
+            {
+                _enemyProjView.ProjectileSpeedMultiplier = _activeContract.EnemyProjectileSpeedMult;
+                _enemyProjView.EnemyTimeScale = 1.0f;
+            }
+        }
+
+        public void NotifyPlayerDashed()
+        {
+            if (_playerView == null || _spawnerView == null) return;
+            _relicManager?.OnPlayerDashed(_playerView.Entity, _spawnerView.MonsterGrid);
+        }
+
+        private void OnMonsterDied(MonsterDiedEvent evt)
+        {
+            var leader = _playerView?.Entity;
+            if (leader == null || leader.IsDead) return;
+
+            _feverSystem?.RegisterKill(evt.IsBoss, evt.IsElite, leader);
+            _relicManager?.OnMonsterKilled(leader, evt.Position, evt.IsBoss ? 600f : (evt.IsElite ? 220f : 60f), _spawnerView?.MonsterGrid);
+
+            if (_eventDirector != null && _eventDirector.CursedElitesRemaining > 0 && evt.IsElite && !evt.IsBoss)
+            {
+                _eventDirector.NotifyCursedEliteKilled(evt.Position, _gameSession);
+            }
+        }
+
+        private void OnFieldObjectActivated(FieldObjectActivatedEvent _)
+        {
+            _relicManager?.OnFieldOrShrineActivated(_playerView?.Entity);
+        }
+
+        private void OnModeChanged(GameModeChangedEvent evt)
+        {
+            if (evt.NewMode == GamePlayMode.HubSanctuary)
+            {
+                _eventDirector?.Reset();
+                _feverSystem?.Reset();
+                MonsterScalingCalculator.ResetModifiers();
+                if (_mirrorShieldGo != null) _mirrorShieldGo.SetActive(false);
+                if (_singularityGo != null) _singularityGo.SetActive(false);
+            }
+        }
+
+        private void Update()
+        {
+            if (_gameSession == null || !_gameSession.IsPlaying || !_gameSession.AllowFieldObjects) return;
+            if (_playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead) return;
+
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            _animTime += dt;
+
+            var leader = _playerView.Entity;
+            var spawner = _spawnerView?.DomainSpawner;
+
+            // 1. Heartbeat Wave Pacing Director
+            if (_pacingDirector != null)
+            {
+                _pacingDirector.IsBossActive = _spawnerView != null && _spawnerView.HasActiveBoss;
+                var step = _pacingDirector.Update(dt, _activeContract.EliteAffixRateMult);
+                float weatherSpawn = _eventDirector != null ? _eventDirector.WeatherSpawnMultiplier : 1.0f;
+                MonsterScalingCalculator.ExternalSpawnRateMultiplier = step.SpawnRateMultiplier * weatherSpawn;
+
+                if (step.ShouldSpawnAffixElite && _spawnerView != null)
+                {
+                    float ang = Random.Range(0f, Mathf.PI * 2f);
+                    Vector2D pos = leader.Position + new Vector2D(Mathf.Cos(ang) * 14f, Mathf.Sin(ang) * 14f);
+                    _spawnerView.SpawnAffixElite(pos, step.EliteAffix);
+                }
+                if (step.ShouldTriggerWildEvent && _eventDirector != null)
+                {
+                    _eventDirector.TriggerRandomWildEvent(leader.Position);
+                }
+            }
+
+            // 2. Rule-Breaker Battle Event Director, Fever & Relics
+            _eventDirector?.Update(dt, leader, spawner, _gameSession, allowWeatherCycle: true);
+            _feverSystem?.Update(dt, leader);
+            _relicManager?.Update(dt, leader, _spawnerView?.MonsterGrid);
+
+            // 3. Sync Time Scale & Weather EXP Boost
+            float enemyTime = _eventDirector != null ? _eventDirector.EnemyTimeScale : 1.0f;
+            float enemySpd = _activeContract.MonsterSpeedMult * (_eventDirector != null ? _eventDirector.EnemySpeedBonusMultiplier : 1.0f);
+            if (spawner != null)
+            {
+                spawner.EnemyTimeScale = enemyTime;
+                spawner.EnemySpeedMultiplier = enemySpd;
+            }
+            if (_enemyProjView != null) _enemyProjView.EnemyTimeScale = enemyTime;
+            if (_gemManager != null && _eventDirector != null)
+            {
+                _gemManager.BonusExpMultiplier = _eventDirector.WeatherRewardMultiplier;
+            }
+
+            SyncWorldVisuals(leader);
+        }
+
+        private void SyncWorldVisuals(PlayerEntity leader)
+        {
+            // Orbs
+            var activeOrbs = _eventDirector != null ? _eventDirector.ActiveOrbs : null;
+            for (int i = 0; i < _orbSlots.Count; i++)
+            {
+                var slot = _orbSlots[i];
+                if (activeOrbs != null && i < activeOrbs.Count && activeOrbs[i].IsActive)
+                {
+                    var orb = activeOrbs[i];
+                    slot.Entity = orb;
+                    slot.BoundOrbId = orb.Id;
+                    float bob = Mathf.Sin(_animTime * 4.5f + i) * 0.14f;
+                    slot.Tf.position = new Vector3(orb.Position.X, orb.Position.Y + bob, 0f);
+                    Color c = GetOrbColor(orb.EventType);
+                    slot.BodySr.color = c;
+                    slot.BodySr.transform.rotation = Quaternion.Euler(0f, 0f, _animTime * 75f);
+                    float diam = orb.PickupRadius * 2.0f;
+                    slot.RingTf.localScale = new Vector3(diam, diam, 1f);
+                    slot.RingSr.color = new Color(c.r, c.g, c.b, 0.50f + orb.ChannelProgress * 0.40f);
+                    slot.Root.SetActive(true);
+                }
+                else if (slot.Root.activeSelf)
+                {
+                    slot.Root.SetActive(false);
+                }
+            }
+
+            // Mirror Reflector Shield Ring
+            bool showMirror = leader.HasMirrorReflector;
+            if (_mirrorShieldGo.activeSelf != showMirror) _mirrorShieldGo.SetActive(showMirror);
+            if (showMirror)
+            {
+                _mirrorShieldGo.transform.position = new Vector3(leader.Position.X, leader.Position.Y, 0f);
+                float pulse = 1.0f + Mathf.Sin(_animTime * 10f) * 0.05f;
+                float d = leader.MirrorReflectRadius * 2.0f * pulse;
+                _mirrorShieldGo.transform.localScale = new Vector3(d, d, 1f);
+                _mirrorShieldGo.transform.rotation = Quaternion.Euler(0f, 0f, _animTime * 90f);
+            }
+
+            // Singularity Vortex
+            var sing = _eventDirector != null ? _eventDirector.Singularity : default;
+            if (_singularityGo.activeSelf != sing.IsActive) _singularityGo.SetActive(sing.IsActive);
+            if (sing.IsActive)
+            {
+                _singularityGo.transform.position = new Vector3(sing.Position.X, sing.Position.Y, 0f);
+                float d = Mathf.Lerp(1.6f, 6.5f, Mathf.Clamp01(sing.RemainingDuration / BattleEventDirector.SingularityDuration));
+                _singularityGo.transform.localScale = new Vector3(d, d, 1f);
+                _singularityGo.transform.rotation = Quaternion.Euler(0f, 0f, -_animTime * 180f);
+            }
+
+            // Weather Meteors
+            var meteors = _eventDirector != null ? _eventDirector.PendingMeteors : null;
+            for (int i = 0; i < _meteorRings.Length; i++)
+            {
+                var sr = _meteorRings[i];
+                if (meteors != null && i < meteors.Count)
+                {
+                    var m = meteors[i];
+                    sr.transform.position = new Vector3(m.Position.X, m.Position.Y, 0f);
+                    float d = m.Radius * 2.0f;
+                    sr.transform.localScale = new Vector3(d, d, 1f);
+                    sr.gameObject.SetActive(true);
+                }
+                else if (sr.gameObject.activeSelf)
+                {
+                    sr.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        private static Color GetOrbColor(BattleRuleBreakerType type)
+        {
+            switch (type)
+            {
+                case BattleRuleBreakerType.MirrorReflector: return new Color(0.28f, 0.95f, 1.0f, 1f);
+                case BattleRuleBreakerType.OverdriveFrenzy: return new Color(1.0f, 0.85f, 0.20f, 1f);
+                case BattleRuleBreakerType.ChronoStasis: return new Color(0.65f, 0.55f, 1.0f, 1f);
+                case BattleRuleBreakerType.SingularityCore: return new Color(0.75f, 0.25f, 1.0f, 1f);
+                case BattleRuleBreakerType.CursedShrine: return new Color(0.95f, 0.22f, 0.45f, 1f);
+                default: return new Color(1.0f, 0.88f, 0.25f, 1f);
+            }
+        }
+    }
+}

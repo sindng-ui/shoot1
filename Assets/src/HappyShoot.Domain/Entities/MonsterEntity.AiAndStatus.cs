@@ -156,13 +156,35 @@ namespace HappyShoot.Domain.Entities
 
         public void UpdateAI(PlayerEntity player, ArcaneCoreEntity core, float deltaTime)
         {
+            UpdateAI(player, core, deltaTime, 1.0f);
+        }
+
+        public void UpdateAI(PlayerEntity player, ArcaneCoreEntity core, float deltaTime, float aiTimeScale)
+        {
             if (!IsActive || IsDead || deltaTime <= 0f) return;
 
+            float scaledDt = deltaTime * Math.Clamp(aiTimeScale, 0.05f, 3.0f);
             bool hasValidPlayer = player != null && !player.IsDead;
             bool hasValidCore = core != null && !core.IsDestroyed;
             if (!hasValidPlayer && !hasValidCore) return;
 
             Vector2D targetPos = ResolveTargetPosition(player, core, hasValidPlayer, hasValidCore);
+
+            // Fleeing Treasure Goblin: runs away from player instead of attacking!
+            if (IsFleeingGoblin && hasValidPlayer)
+            {
+                Vector2D away = Position - player.Position;
+                Vector2D fleeDir = away.SqrMagnitude > 0.001f ? away.Normalized : Vector2D.Right;
+                FacingDirection = fleeDir;
+                UpdateStatusEffects(scaledDt);
+                UpdateKnockbackPhysics(deltaTime);
+                if (!IsDead && !IsFrozen)
+                {
+                    float fleeSpeed = MoveSpeed * (IsChilled ? Math.Max(0.25f, 1f - ChillSlowFactor) : 1f);
+                    Position += fleeDir * (fleeSpeed * scaledDt);
+                }
+                return;
+            }
 
             // Suicide Bomber Goblin Logic
             if (Type == MonsterType.BomberGoblin)
@@ -205,7 +227,7 @@ namespace HappyShoot.Domain.Entities
                 FacingDirection = moveDiff.Normalized;
             }
 
-            UpdateAI(targetPos, deltaTime);
+            UpdateAI(targetPos, scaledDt);
 
             // Contact Damage Checks (Core vs Player)
             if (hasValidCore)
@@ -213,7 +235,7 @@ namespace HappyShoot.Domain.Entities
                 float coreContactDist = Radius + core.Radius;
                 if ((core.Position - Position).SqrMagnitude <= coreContactDist * coreContactDist)
                 {
-                    _coreContactAttackTimer += deltaTime;
+                    _coreContactAttackTimer += scaledDt;
                     if (_coreContactAttackTimer >= ContactAttackInterval)
                     {
                         _coreContactAttackTimer = 0f;
@@ -232,7 +254,7 @@ namespace HappyShoot.Domain.Entities
                 float playerContactDist = Radius + player.Radius;
                 if ((player.Position - Position).SqrMagnitude <= playerContactDist * playerContactDist)
                 {
-                    _contactAttackTimer += deltaTime;
+                    _contactAttackTimer += scaledDt;
                     if (_contactAttackTimer >= ContactAttackInterval)
                     {
                         _contactAttackTimer = 0f;

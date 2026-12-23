@@ -15,8 +15,16 @@ namespace HappyShoot.Domain.Meta
         public MetaUpgradeSaveData SaveData => _saveData;
         public int TotalGold => _saveData.TotalGold;
         public IReadOnlyDictionary<string, MetaUpgradeDefinition> Definitions => _upgradeDefinitions;
+        public Func<string, int, int> EffectiveMaxLevelResolver { get; set; }
 
         public event Action OnShopStateChanged;
+
+        public int GetEffectiveMaxLevel(string upgradeId)
+        {
+            if (!_upgradeDefinitions.TryGetValue(upgradeId, out var def)) return 0;
+            if (EffectiveMaxLevelResolver == null) return def.MaxLevel;
+            return Math.Clamp(EffectiveMaxLevelResolver(upgradeId, def.MaxLevel), 1, def.MaxLevel);
+        }
 
         public MetaShopManager(ISaveStorage storage)
         {
@@ -63,7 +71,8 @@ namespace HappyShoot.Domain.Meta
                 return false;
 
             int currentLevel = _saveData.GetLevel(upgradeId);
-            if (currentLevel >= def.MaxLevel)
+            int effectiveMax = GetEffectiveMaxLevel(upgradeId);
+            if (currentLevel >= effectiveMax)
                 return false;
 
             int cost = def.GetCostForLevel(currentLevel);

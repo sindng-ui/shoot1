@@ -15,7 +15,10 @@ namespace HappyShoot.Domain.Chests
         private readonly ObjectPool<TreasureChestEntity> _pool;
         private readonly List<TreasureChestEntity> _activeChests = new List<TreasureChestEntity>(16);
         private readonly EventBus _eventBus;
+        private readonly System.Random _random = new System.Random();
         private int _idCounter = 3000;
+
+        public bool UseJackpotRoulette { get; set; } = false;
 
         public IReadOnlyList<TreasureChestEntity> ActiveChests => _activeChests;
         public int ActiveCount => _activeChests.Count;
@@ -55,7 +58,14 @@ namespace HappyShoot.Domain.Chests
 
                 if ((chest.Position - playerPos).SqrMagnitude <= radiusSqr)
                 {
-                    chest.Open(player, rewardManager, rewardCount: 3);
+                    if (UseJackpotRoulette)
+                    {
+                        chest.OpenJackpot(player, rewardManager, _random);
+                    }
+                    else
+                    {
+                        chest.Open(player, rewardManager, rewardCount: 3);
+                    }
                     _activeChests.RemoveAt(i);
                     _pool.Despawn(chest);
                 }

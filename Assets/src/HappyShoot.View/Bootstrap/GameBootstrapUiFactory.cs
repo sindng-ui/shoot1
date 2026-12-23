@@ -33,6 +33,7 @@ namespace HappyShoot.View.Bootstrap
         public CharacterSelectUiView CharSelectView;
         public Hub.HubSanctuaryController HubController;
         public BootstrappedPhase5Context Phase5;
+        public BootstrappedPhase10Context Phase10;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public DevSkillSelectorUiView DevConsoleView;
         public SkillTuningUiView SkillTuningView;
@@ -100,7 +101,8 @@ namespace HappyShoot.View.Bootstrap
             gemCounterView.Initialize(eventBus, hudView.Components);
 
             new GameObject("BossHealthBarUI").AddComponent<BossHealthBarView>().Initialize(eventBus);
-            new GameObject("TreasureChestManager").AddComponent<TreasureChestManagerView>().Initialize(playerView, rewardManager);
+            var chestView = new GameObject("TreasureChestManager").AddComponent<TreasureChestManagerView>();
+            chestView.Initialize(playerView, rewardManager);
             new GameObject("TreasureChestPopupUI").AddComponent<TreasureChestPopupView>().Initialize(eventBus);
 
             var pauseView = new GameObject("PauseMenuUI").AddComponent<PauseMenuUiView>();
@@ -222,6 +224,8 @@ namespace HappyShoot.View.Bootstrap
             ctx.Phase5 = GameBootstrapPhase5Factory.CreateAndWirePhase5(
                 sys, gameSession, unifiedSaveManager, skillTreeManager,
                 partySwitchCtrl, bastionCtrl, victoryView, gameOverView, charSelectView);
+            ctx.Phase10 = GameBootstrapPhase10Factory.CreateAndWirePhase10(
+                sys, gameSession, rewardManager, metaShopManager, unifiedSaveManager, chestView);
             ctx.HubController = new GameObject("HubSanctuaryController").AddComponent<Hub.HubSanctuaryController>();
 
             return ctx;

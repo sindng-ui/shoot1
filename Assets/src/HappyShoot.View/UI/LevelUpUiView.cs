@@ -164,7 +164,8 @@ namespace HappyShoot.View.UI
             }
 
             _rerollCountThisPopup = 0;
-            _currentOptions = _rewardManager.RollRewards(_playerView.Entity, count: 3);
+            float luckBonus = _rewardManager.ActiveRelicManager != null ? _rewardManager.ActiveRelicManager.GetRarityLuckBonus() : 0f;
+            _currentOptions = _rewardManager.RollRewards(_playerView.Entity, count: 3, excludeIds: null, playerLevel: targetLevel, isChestRoll: false, rarityLuckBonus: luckBonus);
             if (_currentOptions == null || _currentOptions.Count == 0)
             {
                 _levelUpQueue.Clear();

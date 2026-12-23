@@ -60,17 +60,18 @@ namespace HappyShoot.View.Monsters
                 phaseCtrl.OnBossDefeated(2);
 
             var monsterCfg = SkillConfigRepository.Instance.GetConfig()?.Monsters;
-            float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(levelSystem);
+            float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(levelSystem, elapsedTime);
+            float dmgScale = MonsterScalingCalculator.AscensionDamageMultiplier;
 
-            if (elapsedTime >= 60f && !_spawnedBoss1)
+            if (elapsedTime >= 90f && !_spawnedBoss1)
             {
                 _spawnedBoss1 = true;
                 var cfg = monsterCfg?.Boss;
                 var boss = domainSpawner.SpawnBoss(
                     playerPos, "Goblin King",
                     hp: (cfg != null ? cfg.MaxHealth : 800f) * hpScale,
-                    speed: cfg != null ? cfg.MoveSpeed : 2.2f,
-                    damage: cfg != null ? cfg.ContactDamage : 25f,
+                    speed: (cfg != null ? cfg.MoveSpeed : 2.2f) * MonsterScalingCalculator.AscensionSpeedMultiplier,
+                    damage: (cfg != null ? cfg.ContactDamage : 25f) * dmgScale,
                     exp: cfg != null ? cfg.ExpValue : 30,
                     gold: cfg != null ? cfg.GoldValue : 100);
                 BindBoss(boss, ensureView, laserManager, hazardManager);
@@ -82,8 +83,8 @@ namespace HappyShoot.View.Monsters
                 var boss = domainSpawner.SpawnBoss(
                     playerPos, "Dragon Fiend",
                     hp: (cfg != null ? cfg.MaxHealth : 7500f) * hpScale,
-                    speed: cfg != null ? cfg.MoveSpeed : 2.6f,
-                    damage: cfg != null ? cfg.ContactDamage : 50f,
+                    speed: (cfg != null ? cfg.MoveSpeed : 2.6f) * MonsterScalingCalculator.AscensionSpeedMultiplier,
+                    damage: (cfg != null ? cfg.ContactDamage : 50f) * dmgScale,
                     exp: cfg != null ? cfg.ExpValue : 200,
                     gold: cfg != null ? cfg.GoldValue : 800,
                     type: MonsterType.Boss2);
@@ -96,8 +97,8 @@ namespace HappyShoot.View.Monsters
                 var boss = domainSpawner.SpawnBoss(
                     playerPos, "Arch-Lich Malakar",
                     hp: (cfg != null ? cfg.MaxHealth : 45000f) * hpScale,
-                    speed: cfg != null ? cfg.MoveSpeed : 2.8f,
-                    damage: cfg != null ? cfg.ContactDamage : 80f,
+                    speed: (cfg != null ? cfg.MoveSpeed : 2.8f) * MonsterScalingCalculator.AscensionSpeedMultiplier,
+                    damage: (cfg != null ? cfg.ContactDamage : 80f) * dmgScale,
                     exp: cfg != null ? cfg.ExpValue : 800,
                     gold: cfg != null ? cfg.GoldValue : 3000,
                     type: MonsterType.Boss3);

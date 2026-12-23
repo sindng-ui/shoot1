@@ -16,6 +16,7 @@
 - **UI, HUD & Menus**: 인게임 3단 메인 HUD, 마법사 메인 메뉴, 360° 대마법사 성좌 UI, 대장간 모달
 - **Combat Sandbox**: 6대 카테고리 밸런스 샌드박스, 핫리로드, Git 영구 동기화
 - **Audio, Background & Mobile**: 프로시저럴 사운드, 3x3 무한 지형 타일링, 모바일 가상 조이스틱
+- **Phase 10 Level Design Views (`HappyShoot.View.LevelDesign`, `Hub`, `Bootstrap`)**: `GameBootstrapPhase10Factory`, `BattleEventManagerView`(6대 룰 브레이커/블랙홀/유성우 0-GC 월드 비주얼), `Phase10HudOverlayView`(Zero-Blur 피버/버프/성물/현상금 HUD), `HubAscensionSectionBuilder`(재앙 0~10단 선택기), `TreasureChestPopupView`(1/3/5성 잭팟 슬롯 연출), `LevelUpCardViewBuilder`(4단계 희귀도·성물 카드), `EnemyProjectileManagerView`(반사 탄막 청록 틴트·회전)
 
 ---
 
@@ -24,7 +25,7 @@
 ### 1. Bootstrap, Save & Party Lifecycle
 | 파일명 | 주요 컴포넌트 | 설명 |
 | :--- | :--- | :--- |
-| `GameBootstrap.cs` + `GameBootstrapSystemsFactory.cs` + `GameBootstrapUiFactory.cs` | `GameBootstrap`, `GameBootstrapSystemsFactory`, `GameBootstrapUiFactory` | 마스터 부트스트랩 (**🌟 Phase 4 500줄 이하 3분할 + `SetGameSession`/`EnterSandboxMode` 배선 + `#if UNITY_EDITOR || DEVELOPMENT_BUILD` `PerformanceDiagnosticsHudView` 초기화**). Phase 3 `UiCanvasManager` 4계층, `OnboardingTutorialUiView`, Phase 2 `FileUnifiedSaveStorage` + `ExpeditionPartyBuilder` 총괄 |
+| `GameBootstrap.cs` + `GameBootstrapSystemsFactory.cs` + `GameBootstrapUiFactory.cs` + `GameBootstrapPhase5Factory.cs` + `GameBootstrapPhase10Factory.cs` | `GameBootstrap`, `GameBootstrapSystemsFactory`, `GameBootstrapUiFactory`, `GameBootstrapPhase5Factory`, `GameBootstrapPhase10Factory` | 마스터 부트스트랩 (5분할 <= 500줄): Phase 1~10 전체 시스템 배선 (`Phase10` 파동 웨이브·6대 룰 브레이커·피버·성물·현상금·재앙 계약·메타 상한 해방 통합 초기화) |
 | `ExpeditionPartyBuilder.cs` | `ExpeditionPartyBuilder` | 🌟 **Phase 2 3영웅 원정대 빌더**: 선택 시작 리더 + 해금 동료(Act 2는 3영웅 전원 해금) 기반 `ExpeditionParty`, `PartySwitchController`, `PartyHudView`, `CompanionManagerView` 일괄 생성 및 배선 |
 | `FileUnifiedSaveStorage.cs` | `FileUnifiedSaveStorage` | 🌟 **Phase 2 원자적 파일 저장소** (`Assets/src/HappyShoot.View/Save/`): `persistentDataPath/happyshoot_save.json` `.tmp ➔ .bak ➔ replace` 무손실 쓰기, 손상 시 `.bak` 자동 복구, 최초 실행 시 기존 PlayerPrefs 3종 세이브 자동 마이그레이션 |
 

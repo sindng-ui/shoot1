@@ -11,6 +11,25 @@ namespace HappyShoot.View.Monsters
     /// </summary>
     public static class MonsterScalingCalculator
     {
+        public static float AscensionHpMultiplier { get; set; } = 1.0f;
+        public static float AscensionDamageMultiplier { get; set; } = 1.0f;
+        public static float AscensionSpeedMultiplier { get; set; } = 1.0f;
+        public static float ExternalSpawnRateMultiplier { get; set; } = 1.0f;
+
+        public static void ApplyAscensionContract(Domain.LevelDesign.AscensionContract contract)
+        {
+            AscensionHpMultiplier = contract.MonsterHpMult;
+            AscensionDamageMultiplier = contract.MonsterDamageMult;
+            AscensionSpeedMultiplier = contract.MonsterSpeedMult;
+        }
+
+        public static void ResetModifiers()
+        {
+            AscensionHpMultiplier = 1.0f;
+            AscensionDamageMultiplier = 1.0f;
+            AscensionSpeedMultiplier = 1.0f;
+            ExternalSpawnRateMultiplier = 1.0f;
+        }
         public static float GetBiasedSpawnAngle(Vector2 moveDir)
         {
             if (moveDir.sqrMagnitude < 0.01f) return Random.Range(0f, Mathf.PI * 2f);
@@ -39,22 +58,16 @@ namespace HappyShoot.View.Monsters
             return Mathf.Max(1.0f, 1.0f + (expIncrease * expCfg.MobScalingRatio));
         }
 
-        public static float GetExpGrowthHpScale(LevelSystem levelSystem)
+        public static float GetExpGrowthHpScale(LevelSystem levelSystem, float elapsedSeconds = 0f)
         {
             var expCfg = SkillConfigRepository.Instance.GetConfig()?.Exp;
-            if (expCfg == null || !expCfg.EnableLevelExpScaling || levelSystem == null) return 1.0f;
+            float ratio = expCfg != null ? expCfg.MobHpScalingRatio : 0.14f;
+            float maxCap = (expCfg != null && expCfg.MobHpMaxCapMultiplier > 1.0f) ? expCfg.MobHpMaxCapMultiplier : 6.0f;
+            int lv = levelSystem != null ? levelSystem.Level : 1;
+            if (expCfg != null && !expCfg.EnableLevelExpScaling) lv = 1;
 
-            int currentLevel = levelSystem.Level;
-            if (currentLevel <= 1) return 1.0f;
-
-            int baseExp = levelSystem.CalculateRequiredExp(1);
-            int currentReqExp = levelSystem.CalculateRequiredExp(currentLevel);
-            if (baseExp <= 0) return 1.0f;
-
-            float expIncrease = Mathf.Max(0f, ((float)currentReqExp / baseExp) - 1.0f);
-            float maxCap = expCfg.MobHpMaxCapMultiplier > 1.0f ? expCfg.MobHpMaxCapMultiplier : 5.0f;
-            float effectiveScale = 1.0f + (Mathf.Sqrt(expIncrease) * expCfg.MobHpScalingRatio);
-            return Mathf.Clamp(effectiveScale, 1.0f, maxCap);
+            return Domain.LevelDesign.WavePacingDirector.ComputeEffectiveMobHpScale(
+                elapsedSeconds, lv, AscensionHpMultiplier, ratio, maxCap);
         }
 
         public static float GetSpawnInterval(float time, WavePhaseController phaseCtrl, LevelSystem levelSystem)
@@ -76,7 +89,7 @@ namespace HappyShoot.View.Monsters
                 else baseInterval = 0.05f;
             }
 
-            float speedMult = Mathf.Clamp(Mathf.Sqrt(GetExpGrowthScale(levelSystem)), 1.0f, 3.5f);
+            float speedMult = Mathf.Clamp(Mathf.Sqrt(GetExpGrowthScale(levelSystem)) * Mathf.Clamp(ExternalSpawnRateMultiplier, 0.4f, 3.0f), 0.5f, 4.0f);
             return Mathf.Max(0.03f, baseInterval / speedMult);
         }
 

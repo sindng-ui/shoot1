@@ -108,6 +108,30 @@ namespace HappyShoot.View.Monsters
                 HitFlashMaterialHelper.ClearPresetFlash(_spriteRenderer);
                 SortingLayerHelper.ApplyActorYSort(_spriteRenderer, entity.Position.Y, 0);
                 _baseScale = MonsterVisualPresetHelper.ApplyMonsterSpriteAndShadow(entity.Type, _spriteRenderer, _shadowGo);
+                if (entity.EliteVisualScaleMultiplier > 1.01f)
+                {
+                    _baseScale *= entity.EliteVisualScaleMultiplier;
+                }
+                if (entity.IsFleeingGoblin)
+                {
+                    _spriteRenderer.color = new Color(1.0f, 0.88f, 0.22f, 1f);
+                }
+                else if (entity.Affix == Domain.LevelDesign.EliteAffixType.Molten)
+                {
+                    _spriteRenderer.color = new Color(1.0f, 0.52f, 0.28f, 1f);
+                }
+                else if (entity.Affix == Domain.LevelDesign.EliteAffixType.Splitter)
+                {
+                    _spriteRenderer.color = new Color(0.55f, 1.0f, 0.45f, 1f);
+                }
+                else if (entity.Affix == Domain.LevelDesign.EliteAffixType.Barrage)
+                {
+                    _spriteRenderer.color = new Color(0.85f, 0.45f, 1.0f, 1f);
+                }
+                else if (entity.Affix == Domain.LevelDesign.EliteAffixType.Gilded)
+                {
+                    _spriteRenderer.color = new Color(1.0f, 0.92f, 0.35f, 1f);
+                }
                 _lastAppliedColor = _spriteRenderer.color;
                 _motionChoreo.OnBind(entity.Type, _shadowGo);
             }

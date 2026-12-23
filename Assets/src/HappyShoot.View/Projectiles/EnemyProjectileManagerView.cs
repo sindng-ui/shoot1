@@ -1,6 +1,7 @@
 using UnityEngine;
 using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Player;
 using HappyShoot.View.Utils;
@@ -31,10 +32,18 @@ namespace HappyShoot.View.Projectiles
         private PlayerView _playerView;
         private ArcaneCoreEntity _coreEntity;
         private DimensionalCarriageEntity _carriageEntity;
+        private ISpatialGrid2D _monsterGrid;
+        private EventBus _eventBus;
+        private static readonly Color ReflectedTintColor = new Color(0.35f, 1.0f, 1.0f, 1f);
 
         public int ActiveCount => _simulation.ActiveCount;
+        public EnemyProjectileSimulation Simulation => _simulation;
+        public float EnemyTimeScale { get; set; } = 1.0f;
+        public float ProjectileSpeedMultiplier { get; set; } = 1.0f;
         public void SetActiveCore(ArcaneCoreEntity core) => _coreEntity = core;
         public void SetActiveCarriage(DimensionalCarriageEntity carriage) => _carriageEntity = carriage;
+        public void SetMonsterGrid(ISpatialGrid2D monsterGrid) => _monsterGrid = monsterGrid;
+        public void SetEventBus(EventBus eventBus) => _eventBus = eventBus;
 
         public void ClearAll() => _simulation.ClearAll();
 
@@ -114,7 +123,7 @@ namespace HappyShoot.View.Projectiles
             int idx = _simulation.Spawn(
                 new Vector2D(spawnPos.x, spawnPos.y),
                 new Vector2D(direction.x, direction.y),
-                speed, damage, lifetime, hitRadiusSqr, kind);
+                speed * Mathf.Max(0.5f, ProjectileSpeedMultiplier), damage, lifetime, hitRadiusSqr, kind);
 
             if (idx < 0) return;
 
@@ -132,14 +141,20 @@ namespace HappyShoot.View.Projectiles
         {
             if (_simulation.ActiveCount == 0) return;
 
-            _simulation.Update(Time.deltaTime, _playerView?.Entity, _coreEntity, _carriageEntity);
+            _simulation.Update(Time.deltaTime, _playerView?.Entity, _coreEntity, _carriageEntity, _monsterGrid, _eventBus, EnemyTimeScale);
 
             var active = _simulation.ActiveIndices;
             for (int i = 0; i < active.Count; i++)
             {
                 int slotIdx = active[i];
                 ref readonly var slot = ref _simulation.GetSlot(slotIdx);
-                _transforms[slotIdx].position = new Vector3(slot.Position.X, slot.Position.Y, 0f);
+                var tf = _transforms[slotIdx];
+                tf.position = new Vector3(slot.Position.X, slot.Position.Y, 0f);
+                if (slot.IsReflected)
+                {
+                    _renderers[slotIdx].color = ReflectedTintColor;
+                    tf.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(slot.Velocity.Y, slot.Velocity.X) * Mathf.Rad2Deg);
+                }
             }
         }
     }

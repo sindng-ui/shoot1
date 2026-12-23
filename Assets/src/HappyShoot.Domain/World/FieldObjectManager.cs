@@ -25,6 +25,7 @@ namespace HappyShoot.Domain.World
         public const float BarrelChainRadius = 5.0f;
         public const float BarrelBaseDamage = 180f;
         public const int ObeliskBonusGold = 80;
+        public const float ObeliskVacuumRadius = 14.0f;
 
         private readonly FieldObjectEntity[] _pool = new FieldObjectEntity[MaxPoolCapacity];
         private readonly List<FieldObjectEntity> _activeObjects = new List<FieldObjectEntity>(MaxPoolCapacity);
@@ -244,7 +245,7 @@ namespace HappyShoot.Domain.World
 
                 case FieldObjectType.GoldMagnetObelisk:
                     session?.AddGold(ObeliskBonusGold);
-                    affected = gemManager != null ? gemManager.TriggerScreenVacuum(null) : 0;
+                    affected = gemManager != null ? gemManager.TriggerRadiusVacuum(obj.Position, ObeliskVacuumRadius) : 0;
                     obj.Consume();
                     _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.ChestOpen, 0.90f));
                     break;
@@ -261,10 +262,10 @@ namespace HappyShoot.Domain.World
             var pos = new Vector2D(playerPos.X + (float)Math.Cos(angle) * dist, playerPos.Y + (float)Math.Sin(angle) * dist);
 
             int roll = _random.Next(100);
-            FieldObjectType type = roll < 40
+            FieldObjectType type = roll < 42
                 ? FieldObjectType.ExplosiveBarrel
-                : (roll < 65 ? FieldObjectType.HealingShrine
-                    : (roll < 85 ? FieldObjectType.PowerPylon : FieldObjectType.GoldMagnetObelisk));
+                : (roll < 69 ? FieldObjectType.HealingShrine
+                    : (roll < 94 ? FieldObjectType.PowerPylon : FieldObjectType.GoldMagnetObelisk));
 
             SpawnObject(type, pos);
         }

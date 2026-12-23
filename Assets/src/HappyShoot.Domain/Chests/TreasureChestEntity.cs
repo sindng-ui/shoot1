@@ -51,9 +51,39 @@ namespace HappyShoot.Domain.Chests
         }
 
         /// <summary>
-        /// Opens the chest, rolling 1-3 instant skill rewards and granting bonus gold.
+        /// Opens the chest, rolling 1-5 instant skill rewards and granting bonus gold.
         /// </summary>
         public IReadOnlyList<SkillRewardOption> Open(PlayerEntity player, SkillRewardManager rewardManager, int rewardCount = 3)
+        {
+            return OpenInternal(player, rewardManager, Math.Clamp(rewardCount, 1, 5), jackpotTier: Math.Clamp(rewardCount, 1, 5), isChestRoll: true);
+        }
+
+        /// <summary>
+        /// Opens the chest with a Vampire-Survivors style 1 / 3 / 5-star Jackpot Roulette roll!
+        /// 45% Standard (1), 40% Triple (3), 15% MEGA JACKPOT (5) + scaled gold bonus.
+        /// </summary>
+        public IReadOnlyList<SkillRewardOption> OpenJackpot(PlayerEntity player, SkillRewardManager rewardManager, Random rng = null, int forcedTier = 0)
+        {
+            int tier = forcedTier;
+            if (tier != 1 && tier != 3 && tier != 5)
+            {
+                var r = rng ?? new Random();
+                int roll = r.Next(100);
+                tier = roll < 45 ? 1 : (roll < 85 ? 3 : 5);
+            }
+
+            if (tier == 5) BonusGold = (int)Math.Round(BonusGold * 2.0f);
+            else if (tier == 3) BonusGold = (int)Math.Round(BonusGold * 1.25f);
+
+            return OpenInternal(player, rewardManager, tier, jackpotTier: tier, isChestRoll: true);
+        }
+
+        private IReadOnlyList<SkillRewardOption> OpenInternal(
+            PlayerEntity player,
+            SkillRewardManager rewardManager,
+            int rewardCount,
+            int jackpotTier,
+            bool isChestRoll)
         {
             if (!IsActive || IsOpened) return Array.Empty<SkillRewardOption>();
 
@@ -61,7 +91,7 @@ namespace HappyShoot.Domain.Chests
             IsActive = false;
 
             var rewards = rewardManager != null && player != null
-                ? rewardManager.RollRewards(player, count: Math.Min(3, rewardCount))
+                ? rewardManager.RollRewards(player, count: rewardCount, excludeIds: null, playerLevel: 99, isChestRoll: isChestRoll)
                 : new List<SkillRewardOption>();
 
             // Automatically apply rewards to player
@@ -73,7 +103,7 @@ namespace HappyShoot.Domain.Chests
                 }
             }
 
-            _eventBus?.Publish(new TreasureChestOpenedEvent(Id, rewards, BonusGold));
+            _eventBus?.Publish(new TreasureChestOpenedEvent(Id, rewards, BonusGold, jackpotTier));
             return rewards;
         }
     }

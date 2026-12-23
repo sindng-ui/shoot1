@@ -31,7 +31,7 @@ namespace HappyShoot.Domain.Entities
         public float CurrentPoise { get; private set; }
         public float PoiseRegenDelayTimer { get; private set; }
         public bool IsPoiseBroken => MaxPoise > 0f && CurrentPoise <= 0f && PoiseRegenDelayTimer > 0f;
-        public bool IsElite => IsEliteMonsterType(Type);
+        public bool IsElite => IsEliteMonsterType(Type) || Affix != LevelDesign.EliteAffixType.None;
 
         private float _bowlingCarryDamage;
         private float _bowlingCooldownTimer;

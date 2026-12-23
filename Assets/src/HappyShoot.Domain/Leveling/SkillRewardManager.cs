@@ -7,82 +7,11 @@ using HappyShoot.Domain.Skills.Evolution;
 
 namespace HappyShoot.Domain.Leveling
 {
-    public enum RewardCategory
-    {
-        NewActiveSkill,
-        UpgradeActiveSkill,
-        NewPassive,
-        UpgradePassive,
-        EvolveSkill,
-        ConsumableBonus
-    }
-
-    public class SkillRewardOption
-    {
-        public string Id { get; }
-        public string Title { get; }
-        public string Description { get; }
-        public RewardCategory Category { get; }
-        public int CurrentLevel { get; }
-        public int NextLevel { get; }
-        public Func<ISkill> SkillFactory { get; }
-        public Action<PlayerEntity> CustomApplier { get; }
-        public SkillEvolutionRecipe EvolutionRecipe { get; }
-
-        public SkillRewardOption(
-            string id,
-            string title,
-            string description,
-            RewardCategory category,
-            int currentLevel,
-            int nextLevel,
-            Func<ISkill> skillFactory = null,
-            Action<PlayerEntity> customApplier = null,
-            SkillEvolutionRecipe evolutionRecipe = null,
-            Action<PlayerEntity> passiveApplier = null)
-        {
-            Id = id;
-            Title = title;
-            Description = description;
-            Category = category;
-            CurrentLevel = currentLevel;
-            NextLevel = nextLevel;
-            SkillFactory = skillFactory;
-            CustomApplier = customApplier ?? passiveApplier;
-            EvolutionRecipe = evolutionRecipe;
-        }
-    }
-
-    public class PassiveDefinition
-    {
-        public string Id { get; }
-        public string Title { get; }
-        public string Description { get; }
-        public int MaxLevel { get; }
-        public Action<PlayerEntity, int> ApplyLevel { get; }
-        public string[] SynergySkillIds { get; }
-
-        public PassiveDefinition(
-            string id,
-            string title,
-            string description,
-            int maxLevel,
-            Action<PlayerEntity, int> applyLevel,
-            string[] synergySkillIds = null)
-        {
-            Id = id;
-            Title = title;
-            Description = description;
-            MaxLevel = maxLevel;
-            ApplyLevel = applyLevel;
-            SynergySkillIds = synergySkillIds ?? Array.Empty<string>();
-        }
-    }
-
     /// <summary>
-    /// Generates 3-4 random non-duplicate skill/passive/evolution upgrades on level up and applies selections.
+    /// Generates 3-4 random non-duplicate skill/passive/evolution/relic upgrades on level up and applies selections.
+    /// Models live in SkillRewardModels.cs; Rarity spikes &amp; Relics live in SkillRewardManager.RarityAndRelics.cs.
     /// </summary>
-    public class SkillRewardManager
+    public partial class SkillRewardManager
     {
         private readonly Dictionary<string, (string title, string description, Func<ISkill> factory, CharacterClassType[] allowedClasses)> _allSkills
             = new Dictionary<string, (string, string, Func<ISkill>, CharacterClassType[])>();
@@ -196,13 +125,25 @@ namespace HappyShoot.Domain.Leveling
         /// </summary>
         public List<SkillRewardOption> RollRewards(PlayerEntity player, int count = 3, ICollection<string> excludeIds = null)
         {
+            return RollRewards(player, count, excludeIds, playerLevel: 99, isChestRoll: false, rarityLuckBonus: 0f);
+        }
+
+        public List<SkillRewardOption> RollRewards(
+            PlayerEntity player,
+            int count,
+            ICollection<string> excludeIds,
+            int playerLevel,
+            bool isChestRoll = false,
+            float rarityLuckBonus = 0f)
+        {
             if (player == null) throw new ArgumentNullException(nameof(player));
             _totalRollCount++;
 
             var result = new List<SkillRewardOption>();
 
-            // 1. Check for ready Skill Evolutions (Top Priority)
-            if (_evolutionManager != null)
+            // 1. Check for ready Skill Evolutions (Top Priority, gated by MinEvolutionPlayerLevel unless chest roll)
+            bool evolutionUnlocked = isChestRoll || MinEvolutionPlayerLevel <= 0 || playerLevel >= MinEvolutionPlayerLevel;
+            if (_evolutionManager != null && evolutionUnlocked)
             {
                 var readyEvolutions = _evolutionManager.GetAvailableEvolutions(player);
                 for (int i = 0; i < readyEvolutions.Count; i++)
@@ -215,7 +156,8 @@ namespace HappyShoot.Domain.Leveling
                         category: RewardCategory.EvolveSkill,
                         currentLevel: 8,
                         nextLevel: 9,
-                        evolutionRecipe: evo
+                        evolutionRecipe: evo,
+                        rarity: RewardRarity.Legendary
                     ));
                 }
             }
@@ -364,6 +306,7 @@ namespace HappyShoot.Domain.Leveling
                 AppendFallbackBonuses(result, count);
             }
 
+            ApplyRaritySpikesAndRelicOffer(player, result, isChestRoll, rarityLuckBonus);
             return result;
         }
 
@@ -464,15 +407,15 @@ namespace HappyShoot.Domain.Leveling
                     }
                 }
             }
+            else if (selectedOption.CustomApplier != null)
+            {
+                selectedOption.CustomApplier.Invoke(player);
+            }
             else if (selectedOption.Category == RewardCategory.NewActiveSkill && selectedOption.SkillFactory != null)
             {
                 var skill = selectedOption.SkillFactory.Invoke();
                 SkillLevelHook?.Invoke(skill, 1);
                 player.AddSkill(skill);
-            }
-            else if (selectedOption.CustomApplier != null)
-            {
-                selectedOption.CustomApplier.Invoke(player);
             }
 
             player.NotifyLoadoutChanged();

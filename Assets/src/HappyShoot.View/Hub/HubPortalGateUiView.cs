@@ -43,6 +43,7 @@ namespace HappyShoot.View.Hub
         private Image _sandboxBtnImg;
         private TMP_Text _sandboxBtnText;
         private TMP_Text _launchBtnText;
+        private readonly HubAscensionSectionBuilder _ascensionSection = new HubAscensionSectionBuilder();
 
         private Action<CharacterClassType, bool, bool, int, string> _onLaunchConfirmed;
         private Action<CharacterClassType> _onLeaderChanged;
@@ -97,6 +98,7 @@ namespace HappyShoot.View.Hub
         {
             RefreshActButtons();
             RefreshLeaderButtons();
+            _ascensionSection.Refresh(_isDevMode);
             RefreshLaunchButtonLabel();
         }
 
@@ -114,7 +116,7 @@ namespace HappyShoot.View.Hub
             frameGo.transform.SetParent(safeRoot, false);
             var frameRt = frameGo.GetComponent<RectTransform>();
             frameRt.anchorMin = frameRt.anchorMax = frameRt.pivot = new Vector2(0.5f, 0.5f);
-            frameRt.sizeDelta = new Vector2(960f, 670f);
+            frameRt.sizeDelta = new Vector2(960f, 720f);
             var frameBg = frameGo.AddComponent<Image>();
             frameBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
             frameBg.color = new Color(0.08f, 0.07f, 0.16f, 0.98f);
@@ -146,6 +148,7 @@ namespace HappyShoot.View.Hub
             _startSkillSelector.Initialize(frameGo.transform, new Vector2(0f, -296f));
             _startSkillSelector.OnStartSkillChanged += id => _onStartSkillChanged?.Invoke(id);
 
+            _ascensionSection.Build(frameGo.transform, _saveManager, () => _isDevMode);
             BuildDevControlsRow(frameGo.transform);
 
             // Launch CTA

@@ -21,12 +21,14 @@ namespace HappyShoot.Domain.Events
         public readonly int ChestId;
         public readonly IReadOnlyList<SkillRewardOption> Rewards;
         public readonly int BonusGold;
+        public readonly int JackpotTier;
 
-        public TreasureChestOpenedEvent(int chestId, IReadOnlyList<SkillRewardOption> rewards, int bonusGold)
+        public TreasureChestOpenedEvent(int chestId, IReadOnlyList<SkillRewardOption> rewards, int bonusGold, int jackpotTier = 3)
         {
             ChestId = chestId;
             Rewards = rewards;
             BonusGold = bonusGold;
+            JackpotTier = jackpotTier;
         }
     }
 }
