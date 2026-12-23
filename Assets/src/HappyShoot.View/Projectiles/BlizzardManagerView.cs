@@ -224,7 +224,7 @@ namespace HappyShoot.View.Projectiles
 
             for (int i = 0; i < targetZone.Icicles.Count; i++) ResetIcicle(targetZone, targetZone.Icicles[i]);
 
-            CameraFollowView.Instance?.TriggerShake("blizzard", duration: 0.14f, intensity: 0.18f);
+            CameraFollowView.Instance?.TriggerShake("blizzard", duration: 0.14f, intensity: 0.18f, isHeavy: false);
         }
 
         private static void ResetIcicle(BlizzardZone zone, FallingIcicle icicle)

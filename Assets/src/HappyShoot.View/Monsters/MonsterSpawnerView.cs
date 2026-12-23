@@ -48,6 +48,10 @@ namespace HappyShoot.View.Monsters
         private Camera _mainCam;
         private System.Func<int, MonsterView> _createMonsterViewFactory;
         private System.Action<MonsterEntity> _ensureViewAction;
+        private readonly float[] _cachedVisualScales = new float[32];
+        private Domain.Entities.MonsterTuningConfigData _lastScaleConfig;
+        private float _scaleCacheRefreshTimer;
+        private int _lastVisibleCount;
 
         public MonsterSpawner DomainSpawner => EnsureDomainSpawner();
         public SpatialGrid2D<MonsterEntity> MonsterGrid => _monsterGrid;
@@ -158,6 +162,16 @@ namespace HappyShoot.View.Monsters
         public void SpawnBatDummies(Vector2D center, int batCount = 10)
         {
             MonsterTrainingDummyHelper.SpawnBatDummies(center, batCount, EnsureDomainSpawner(), GetOrCreateView);
+        }
+
+        public void SpawnStaticHubDummy(Vector2D position, Sprite customSprite = null)
+        {
+            var monster = EnsureDomainSpawner().SpawnMonster("훈련 허수아비", 999999f, 0f, 0f, 1, 0, position, MonsterType.Golem);
+            var view = GetOrCreateView(monster);
+            if (customSprite != null && view != null)
+            {
+                view.SetCustomSpriteOverride(customSprite, customBaseScale: 1.0f);
+            }
         }
 
         public void Initialize(PlayerView playerView, LevelSystem levelSystem = null)
@@ -306,6 +320,7 @@ namespace HappyShoot.View.Monsters
             float dt = Time.deltaTime;
             float udt = Time.unscaledDeltaTime;
             var monsterCfg = Config.SkillConfigRepository.Instance?.GetConfig()?.Monsters;
+            RefreshVisualScaleCacheIfNeeded(monsterCfg, udt);
 
             bool hasBounds = false;
             float minX = 0f, maxX = 0f, minY = 0f, maxY = 0f;
@@ -322,6 +337,12 @@ namespace HappyShoot.View.Monsters
                 hasBounds = true;
             }
 
+            int lodThreshold = Domain.Settings.GameSettings.PerformancePreset == 0 ? 60 : 120;
+            bool crowdLod = _lastVisibleCount >= lodThreshold;
+            MonsterMotionChoreographer.IsCrowdLodActive = crowdLod;
+            int frameParity = Time.frameCount;
+            int visibleCount = 0;
+
             for (int i = _viewPool.ActiveCount - 1; i >= 0; i--)
             {
                 var view = _viewPool[i];
@@ -329,14 +350,40 @@ namespace HappyShoot.View.Monsters
                 bool visible = !hasBounds || entity == null || entity.IsBoss ||
                     (entity.Position.X >= minX && entity.Position.X <= maxX &&
                      entity.Position.Y >= minY && entity.Position.Y <= maxY);
-                float visualScale = (monsterCfg != null && entity != null) ? monsterCfg.GetVisualScale(entity.Type) : 1.0f;
+                if (visible) visibleCount++;
 
-                view.UpdateView(visible, dt, udt, visualScale);
+                float visualScale = 1.0f;
+                if (entity != null)
+                {
+                    int typeIdx = (int)entity.Type;
+                    if (typeIdx >= 0 && typeIdx < _cachedVisualScales.Length)
+                        visualScale = _cachedVisualScales[typeIdx];
+                    else if (monsterCfg != null)
+                        visualScale = monsterCfg.GetVisualScale(entity.Type);
+                }
+
+                bool simplifyAnim = crowdLod && entity != null && !entity.IsBoss && (((entity.Id + frameParity) & 1) != 0);
+                view.UpdateView(visible, dt, udt, visualScale, simplifyAnim);
                 if (!view.gameObject.activeSelf)
                 {
                     if (entity != null) _activeViewMap.Remove(entity.Id);
                     _viewPool.ReleaseAt(i);
                 }
+            }
+
+            _lastVisibleCount = visibleCount;
+        }
+
+        private void RefreshVisualScaleCacheIfNeeded(Domain.Entities.MonsterTuningConfigData monsterCfg, float udt)
+        {
+            _scaleCacheRefreshTimer -= udt;
+            if (ReferenceEquals(_lastScaleConfig, monsterCfg) && _scaleCacheRefreshTimer > 0f) return;
+
+            _lastScaleConfig = monsterCfg;
+            _scaleCacheRefreshTimer = 0.5f;
+            for (int i = 0; i < _cachedVisualScales.Length; i++)
+            {
+                _cachedVisualScales[i] = monsterCfg != null ? monsterCfg.GetVisualScale((MonsterType)i) : 1.0f;
             }
         }
 

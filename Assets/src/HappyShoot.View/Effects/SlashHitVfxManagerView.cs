@@ -25,10 +25,13 @@ namespace HappyShoot.View.Effects
 
         private const int InitialPoolCapacity = 32;
         private const int MaxPoolCapacity = 64;
+        private const int MaxSpawnsPerFrame = 12;
         private readonly PooledActiveList<SlashVfxItem> _pool = new PooledActiveList<SlashVfxItem>(InitialPoolCapacity);
         private System.Func<int, SlashVfxItem> _createItemDelegate;
         private EventBus _eventBus;
         private static Sprite _slashCutSprite;
+        private int _lastSpawnFrame = -1;
+        private int _spawnsThisFrame;
 
         public void Initialize(EventBus eventBus)
         {
@@ -60,6 +63,15 @@ namespace HappyShoot.View.Effects
 
         public void SpawnSlashHitVfx(Vector2D position, bool isCritical = false)
         {
+            int frame = Time.frameCount;
+            if (_lastSpawnFrame != frame)
+            {
+                _lastSpawnFrame = frame;
+                _spawnsThisFrame = 0;
+            }
+            if (_spawnsThisFrame >= MaxSpawnsPerFrame) return;
+            _spawnsThisFrame++;
+
             var item = _pool.TotalCreated < MaxPoolCapacity
                 ? _pool.Acquire(_createItemDelegate ??= CreateNewItem)
                 : _pool.Acquire(recycleOldestWhenFull: true);

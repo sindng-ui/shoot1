@@ -93,6 +93,12 @@ namespace HappyShoot.View.Projectiles
 
         public void Initialize(EventBus eventBus) => _domainManager?.SetEventBus(eventBus);
 
+        public void ClearAll()
+        {
+            _domainManager?.DespawnAll();
+            _viewPool.ReleaseAll(v => { if (v != null) v.gameObject.SetActive(false); });
+        }
+
         private ProjectileView CreateProjectileView(int index)
         {
             var go = new GameObject($"ProjectileView_{index + 1}");

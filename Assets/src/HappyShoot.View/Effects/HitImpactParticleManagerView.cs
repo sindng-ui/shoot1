@@ -26,9 +26,12 @@ namespace HappyShoot.View.Effects
         }
 
         private const int PoolCapacity = 96;
+        private const int MaxShardsPerFrame = 18;
         private readonly PooledActiveList<ImpactShard> _pool = new PooledActiveList<ImpactShard>(PoolCapacity);
         private EventBus _eventBus;
         private static Sprite _shardSprite;
+        private int _lastSpawnFrame = -1;
+        private int _shardsThisFrame;
 
         public void Initialize(EventBus eventBus)
         {
@@ -69,6 +72,14 @@ namespace HappyShoot.View.Effects
             if (!GameJuiceRuntime.ActiveConfig.EnableHitParticles) return;
             if (evt.DamageType == DamageType.BurnDot || evt.DamageType == DamageType.ShockDot) return;
 
+            int frame = Time.frameCount;
+            if (_lastSpawnFrame != frame)
+            {
+                _lastSpawnFrame = frame;
+                _shardsThisFrame = 0;
+            }
+            if (_shardsThisFrame >= MaxShardsPerFrame) return;
+
             Vector2 origin = new Vector2(evt.Position.X, evt.Position.Y);
             Vector2 hitDir = new Vector2(evt.HitDirection.X, evt.HitDirection.Y);
             if (hitDir.sqrMagnitude < 0.001f) hitDir = Vector2.right;
@@ -79,6 +90,11 @@ namespace HappyShoot.View.Effects
             else if (evt.IsPoiseBreak || (evt.IsCritical && evt.IsKillingBlow)) count = 8;
             else if (evt.IsCritical || evt.WeightTier >= HitWeightTier.Heavy) count = 6;
             else count = 3;
+
+            int remaining = MaxShardsPerFrame - _shardsThisFrame;
+            if (count > remaining) count = remaining;
+            if (count <= 0) return;
+            _shardsThisFrame += count;
 
             ResolveColors(evt, out Color startCol, out Color endCol);
             float baseAngle = Mathf.Atan2(hitDir.y, hitDir.x) * Mathf.Rad2Deg;

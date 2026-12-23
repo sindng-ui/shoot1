@@ -1,0 +1,48 @@
+===============================================================================
+HappyShoot — Phase 9 Playable Hub Sanctuary (World-Tree Sky Sanctuary) Test Results
+===============================================================================
+Date: 2026-12-23
+Unity Version: 6000.7.1f1 (URP 17 / RenderGraph)
+Workspace: k:\unityprojects\shoot1\shoot1
+Concept: Concept C — World-Tree Sky Sanctuary (경계의 세계수 섬)
+
+[1] Fast-Track Domain CI (scripts/ci_run_domain_tests.ps1)
+-------------------------------------------------------------------------------
+- Exit Code: 0
+- Static Guardrail 1 (All .cs files <= 500 lines): [PASS] Max Hub file = 476 lines
+- Static Guardrail 2 (Zero View combat/status leaks): [PASS] 0 leaks
+- Static Guardrail 3 (Zero UI Blur components): [PASS] 0 Blur components
+- Pure C# Domain NUnit Suite: Total: 359 | Passed: 359 | Failed: 0 | Skipped: 0
+
+[2] Unity 6000.7.1f1 EditMode Full Test Runner (-batchmode -nographics)
+-------------------------------------------------------------------------------
+- Unity Exit Code: 0
+- Total: 409 | Passed: 409 | Failed: 0 | Skipped: 0
+- Duration: 0.777s
+- Domain Tests: 359 / 359 PASS (+5 new Phase 9 Domain tests)
+- View Tests: 50 / 50 PASS (+4 new Phase 9 View tests)
+- C# / URP HLSL Shader Compile Errors: 0
+
+[3] Phase 9 Verified New Test Cases (9/9 PASS)
+-------------------------------------------------------------------------------
+Domain (Assets/tests/HappyShoot.Domain.Tests/Phase9HubSanctuaryTests.cs):
+  1. GameSession_EnterHubSanctuary_BlocksBattleSpawningAndTransitionsCleanlyToBattle
+  2. PlayerEntity_SuppressSkills_PreventsSkillExecutionInPeacefulHubAndResumesInTrainingZone
+  3. HubWalkableRegion_DefaultConceptC_AllowsIslandsAndBridgesAndClampsVoid
+  4. HubFacilityRegistry_SupportsDefaultEightFacilitiesAndCustomVillagePlugins
+  5. HubSanctuaryState_ProximityIsZeroGc_AndTracksUnlocksBadgesAndRollingDps
+
+View (Assets/tests/HappyShoot.View.Tests/Phase9HubSanctuaryViewTests.cs):
+  6. HubCosmicVoidShader_CompilesAndIsSupportedOnUrp
+  7. HubSpriteFactories_UploadGpuOnlyTexturesAndZeroReadableLeaks
+  8. HubWorldVisualBuilder_CreatesAllEightRegisteredFacilities
+  9. BackgroundManager_SetTilesVisible_TogglesDungeonFloorForHubSanctuary
+
+[4] Performance & Regression Self-Check
+-------------------------------------------------------------------------------
+- Zero-Blur: 0 blur components/shaders across HubCosmicVoid.shader & Hub UI.
+- GPU-Only Procedural Textures: 16/16 Texture2D.Apply(false, true) verified (isReadable == false).
+- 0-GC Hot Paths: HubSanctuaryState.FindNearestInteractable & HubWalkableRegion.ClampPosition
+  verified 0 bytes allocated via GC.GetAllocatedBytesForCurrentThread().
+- File Size Rule: All new & modified .cs files <= 500 lines (HubSanctuaryController split with HubSanctuarySessionHelper).
+- Existing Regression: All 400 previous tests remain 100% PASS (409/409 total).

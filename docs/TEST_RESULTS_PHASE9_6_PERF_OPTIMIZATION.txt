@@ -1,0 +1,62 @@
+================================================================================
+Phase 9.6 Performance & Feel Optimization - Test & Verification Report
+Date: 2026-12-24
+Project: HappyShoot (k:/unityprojects/shoot1/shoot1)
+================================================================================
+
+1. Fast-Track Domain CI Verification
+Command: pwsh -File scripts/ci_run_domain_tests.ps1
+Result: ALL CHECKS PASSED (Exit Code 0)
+
+- [PASS] File Size Guardrail: All C# files under Assets/ are <= 500 lines.
+- [PASS] Architecture Guardrail: 0 View combat/status leaks.
+- [PASS] UI Performance Guardrail: 0 UI Blur components.
+- [PASS] Domain Unit Tests (FastNUnitRunner):
+  Total: 363 | Passed: 363 | Failed: 0 | Skipped: 0
+
+2. Newly Added Automated Tests (7 Tests Total)
+[Domain Tests] Assets/tests/HappyShoot.Domain.Tests/Phase9PerformanceOptimizationTests.cs (4 tests)
+- GemManager_CompactExcessGems_MergesNearbyRestingGemsWithExactExpConservation
+- GemManager_AutoMerge_TriggersWhenExceedingThreshold
+- GameSettings_ApplyPerformancePresetToRuntime_AppliesExpectedProfiles
+- AppVersion_UpdatedToV110
+
+[View Tests] Assets/tests/HappyShoot.View.Tests/Phase9PerformanceOptimizationViewTests.cs (3 tests)
+- HitFlashMaterialHelper_PresetMaterials_AreSharedAndDoNotUseMaterialPropertyBlock
+- MonsterMotionChoreographer_CrowdLodToggle_DefaultsFalseAndTogglesCleanly
+- HitStopManager_DebounceAndCooldown_PreventRapidGlobalTimeScaleThrashing
+
+3. Unity BatchMode EditMode Test Runner Status
+- Attempted: Unity.exe -batchmode -runTests
+- Status: Skipped (Exit Code 1 - "It looks like another Unity instance is running with this project open.")
+- Policy: Active Unity Editor session was NOT terminated.
+- Next Step in Unity Editor:
+  1) Focus Unity Editor to trigger script recompilation & Atlas_Monsters / Atlas_SkillsVfx single-page repacking.
+  2) Run EditMode Test Runner to verify the 3 new View tests in Phase9PerformanceOptimizationViewTests.cs.
+  3) Press F3 in Play Mode to monitor live FPS / Peak ms / Draw Calls / Batches / SetPass / TimeScale / Shockwaves.
+
+4. Summary of Applied Optimizations
+- Step 1 (Hit-Stop / Slow-Mo / Camera Shake):
+  * HitStopManager: Raised debounce cooldowns (0.65s / 0.85s / 6.0s) & shortened durations; added IsHitStopping/IsSlowMoActive.
+  * CriticalHitVfxManagerView: Removed global hitstop on normal trash-mob crits; restricted finisher slow-mo to PoiseBreak + Heavy+ killing blows; added MaxSpawnsPerFrame = 8.
+  * CameraFollowView: Fixed sticky slow trauma decay bug (default 3.6f, clamped 2.4f..6.0f).
+  * Skill VFX views (8 files): Downgraded repetitive skill camera shakes from heavy to light.
+- Step 2 (ShockwaveDistortion RenderGraph):
+  * ShockwaveDistortionManagerView: Raised debounce (0.35s / 0.90s), removed normal fireball/stomp triggers, limited to Tag Resonance & Poise Break.
+- Step 3 (SpriteAtlas Single-Page Packing + SRP Batcher + Wing Crowd LOD):
+  * Atlas_Monsters & Atlas_SkillsVfx: maxTextureSize 4096, generateMipMaps 1, padding 8, enableTightPacking 1 (single-page packing).
+  * HitFlashMaterialHelper / MonsterView / CorpseLaunchAndDecalView: Shared preset flash materials (0 MPB, SRP Batcher compatible).
+  * MonsterMotionChoreographer: Unified child wing material + IsCrowdLodActive toggle hiding non-boss bat wings under swarm load.
+- Step 4 (Crowd CPU LOD & VFX Frame Budgets):
+  * MonsterSpawnerView / MonsterView: 2Hz visual scale cache, alternate-frame simplifyAnim LOD, dirty-guarded transform/flip updates.
+  * Frame spawn caps across HitImpactParticleManagerView (18), SlashHitVfxManagerView (12), MonsterDeathFxManagerView (16), CorpseLaunchAndDecalView (6/6), CriticalHitVfxManagerView (8).
+- Step 5 (Frame Pacing, AimReticle, Hero MPB, F3 Diagnostics HUD):
+  * GameBootstrap: Refresh-rate-aware desktop FPS (60..120fps), mobile 60fps.
+  * AimReticleView: Dirty-checked alpha/pos/scale (0 idle Canvas rebuilds).
+  * PlayerHitFeedbackView: Preserves hero MPB via ClearFlashPreservingBlock.
+  * PerformanceDiagnosticsHudView: Added ProfilerRecorder (Draw/Batch/SetPass), Peak ms, TimeScale, Shockwave count, PerformancePreset.
+- Bonus #1 (Lossless Auto Exp Gem Merge):
+  * ExpGemEntity / GemManager / ExpGemView: Automatic 4m spatial compaction >= 250 gems (0-GC, skips magnetized gems, upgrades visual tier dynamically).
+- Bonus #2 (1-Click Performance / Juice Preset):
+  * GameSettings / SettingsDialogUiView / GameBootstrapSystemsFactory: Added 3 presets (0: 쾌적, 1: 밸런스, 2: 풀연출) in Gameplay settings tab.
+================================================================================

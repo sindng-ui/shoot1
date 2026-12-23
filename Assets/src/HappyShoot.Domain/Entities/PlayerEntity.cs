@@ -40,6 +40,7 @@ namespace HappyShoot.Domain.Entities
         // Party / Tag-In / LifeSteal / Companion Role & Field Object Buffs
         public bool SuppressDeathEvent { get; set; }
         public bool IsActiveFieldLeader { get; set; } = true;
+        public bool SuppressSkills { get; set; }
         public event Action OnTagResonanceTriggered;
         private float _tagBuffTimer;
         private float _tagCdrBonus;
@@ -461,6 +462,7 @@ namespace HappyShoot.Domain.Entities
             }
 
             // Periodic elemental awakening processor tick
+            if (SuppressSkills) return;
             AwakeningProcessor.Tick(this, deltaTime, enemyGrid, projectileManager, _eventBus);
 
             // Update skill context

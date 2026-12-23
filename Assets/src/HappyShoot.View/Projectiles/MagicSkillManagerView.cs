@@ -107,7 +107,7 @@ namespace HappyShoot.View.Projectiles
                 item.Renderer.color = new Color(0.4f, 0.9f, 1.0f, hitOpacity);
                 item.GameObject.SetActive(true);
             }
-            CameraFollowView.Instance?.TriggerShake("frost_nova", duration: 0.14f, intensity: 0.18f);
+            CameraFollowView.Instance?.TriggerShake("frost_nova", duration: 0.14f, intensity: 0.18f, isHeavy: false);
         }
 
         private void OnBlizzardNovaExecuted(BlizzardNovaExecutedEvent e)
@@ -247,7 +247,7 @@ namespace HappyShoot.View.Projectiles
                 SpawnChainNodeSpark(currentPos);
                 prevPos = currentPos;
             }
-            CameraFollowView.Instance?.TriggerShake("chain_lightning", duration: 0.10f, intensity: 0.14f);
+            CameraFollowView.Instance?.TriggerShake("chain_lightning", duration: 0.10f, intensity: 0.14f, isHeavy: false);
         }
 
         private void SpawnChainNodeSpark(Vector3 pos)

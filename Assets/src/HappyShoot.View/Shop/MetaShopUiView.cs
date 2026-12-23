@@ -49,6 +49,7 @@ namespace HappyShoot.View.Shop
         private readonly List<(string id, TMP_Text descText, TMP_Text costText, Button buyBtn)> _cardViews = new List<(string, TMP_Text, TMP_Text, Button)>();
 
         public MetaShopManager ShopManager => _shopManager;
+        public bool IsOpen => _panelRoot != null && _panelRoot.activeSelf;
         public event System.Action OnShopClosed;
 
         public void Initialize(MetaShopManager shopManager = null)

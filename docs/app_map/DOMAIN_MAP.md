@@ -25,7 +25,7 @@
 ### 1. Entities & Characters
 | 카테고리 | 파일명 | 주요 클래스 / 인터페이스 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Player** | `PlayerEntity.cs` | `PlayerEntity`, `ISpatialEntity` | 플레이어 순수 도메인 엔티티. 이동, 스탯/패시브 보유, 피격/대시 무적, 수호 오라 버프, 크리티컬 롤러, `AwakeningProcessor`, `SuppressDeathEvent`, **`IsActiveFieldLeader` (오프필드 해동 파편 오발동 차단)**, 3초 태그 시너지 버프, 흡혈 캡 회복, 부활, `EffectiveCooldownReduction`, 로드아웃 변경 시 `PlayerLoadoutChangedEvent` 발행 |
+| **Player** | `PlayerEntity.cs` | `PlayerEntity`, `ISpatialEntity` | 플레이어 순수 도메인 엔티티. 이동, 스탯/패시브 보유, 피격/대시 무적, 수호 오라 버프, 크리티컬 롤러, `AwakeningProcessor`, `SuppressDeathEvent`, **`IsActiveFieldLeader` (오프필드 해동 파편 오발동 차단)**, **`SuppressSkills` (Phase 9 평화 허브 스킬 억제)**, 3초 태그 시너지 버프, 흡혈 캡 회복, 부활, `EffectiveCooldownReduction`, 로드아웃 변경 시 `PlayerLoadoutChangedEvent` 발행 |
 | **Party** | `ExpeditionParty.cs` | `ExpeditionParty` | 🌟 **Phase 2 3영웅 실시간 리더 스위칭 매니저**: 마법사·전사·궁수 영속 `PlayerEntity` 3슬롯, 2.5초 교대 쿨다운, 6초 태그-인 시그니처 스킬 + 3초 태그 시너지 버프, 오프필드 2.5%/s HP 자연 회복, 20초 부활 타이머, KO 자동 긴급 교대, 전멸 시 단일 `PlayerDiedEvent` 발행, `IsActiveFieldLeader` 자동 동기화 |
 | **Stats** | `CharacterStats.cs` | `CharacterStats` | 기본 크리티컬 확률 10%(0.10f), 치명타 배율(1.5x), 이동속도, 공격력, 방어력, 쿨다운 감소 등 캐릭터 종합 스탯 모델 |
 | **Factory** | `PlayerClassFactory.cs` | `PlayerClassFactory`, `CharacterClassType` | 마법사/전사/궁수 생성 팩토리 (피격 무적 `0.45f` 기본 부여, 시작 스킬 분기 및 영웅별 기본 스탯 설정) |
@@ -36,10 +36,10 @@
 | | `MonsterType.cs` | `MonsterType`, `MonsterDefinition`, `MonsterTargetType` | 29종 몬스터·보스 아키타입 정의 (**전 정적 아키타입 readonly 캐싱 + `FromConfig` 튜닝 변경 감지 0-GC 캐시**) |
 | | `MonsterTuningConfig.cs` | `MonsterTuningConfigData`, `BossStatConfig` | 일반 몬스터 7종 및 전체 4대 보스(고블린 킹, 드래곤 핀드, 아크리치 말라카르, 차원의 핵) 스탯 및 광선/장판 패턴 튜닝 데이터 정의 |
 | | `MonsterSpawner.cs` | `MonsterSpawner` | 도메인 몬스터 스포너. 1,280 오브젝트 풀링, **O(1) swap-back 디스폰**, `SpawnBoss` (`Boss`/`Boss2`/`Boss3` 분기), SpatialGrid2D 공간분할 쿼리, `ActiveCore` 듀얼 타겟팅 지원 |
-| **Gems** | `ExpGemEntity.cs` | `ExpGemEntity` | 경험치 보석 필드 드롭 엔티티 (0-GC 풀링, 자석 흡수) |
+| **Gems** | `ExpGemEntity.cs` | `ExpGemEntity` | 경험치 보석 필드 드롭 엔티티 (0-GC 풀링, 자석 흡수, **Phase 9.6 `MergeExp`/`ForceDespawn` 무손실 병합 지원**) |
 | | `GemStoneEntity.cs` | `GemStoneEntity` | 보석 3종(루비/에메랄드/아메시스트) 필드 드랍 엔티티 (0-GC 풀링, 자석 흡수) |
 | | `VacuumOrbEntity.cs`| `VacuumOrbEntity` | 🌟 200몹 처치 시 드랍되는 진공 자석 구슬 엔티티 (화면 내 경험치/보석 전역 초고속 흡수) |
-| | `GemManager.cs` | `GemManager` | 경험치 보석 + 영구 성장 보석 + 자석 오브 통합 풀링 및 화면 내 전역 진공 흡수 관리자 (일반몹 1% 보석, 1/N 자석 오브 드랍, **O(1) swap-back 수집 제거**) |
+| | `GemManager.cs` | `GemManager` | 경험치 보석 + 영구 성장 보석 + 자석 오브 통합 풀링 및 화면 내 전역 진공 흡수 관리자 (일반몹 1% 보석, 1/N 자석 오브 드랍, O(1) swap-back 수집 제거, **Phase 9.6 `CompactExcessGems` 250개+ 4m 셀 무손실 자동 병합**) |
 | **Projectiles** | `ProjectileEntity.cs` | `ProjectileEntity` | 투사체 관통 적중(`ExtraPierceCount` 지원) 및 미니 AoE 폭발 시 **`CombatHitResolver` 경유(시전자/룬/스킬ID 연동)** 크리티컬·룬·원소각성 판정 지원 |
 | | `ProjectileManager.cs` | `ProjectileManager` | 투사체 생성 및 발사자(`caster`), `ActiveRune`, `skillId`, `CritChance`, `CritDamageMultiplier` 주입 관리 (**활성 상한 256 캡 + O(1) swap-back 만료 제거**) |
 | **Chests** | `TreasureChestEntity.cs` | `TreasureChestEntity` | 필드에 스폰된 황금 보물상자 도메인 엔티티 |
@@ -173,7 +173,10 @@
 | `UnifiedSaveManager.cs` | `UnifiedSaveManager` | 🌟 **Phase 2~5 통합 세이브 매니저**: 단일 골드 지갑 어댑터, v2➔v3 베테랑 세이브 자동 마이그레이션(`ClearCount >= 1` 시 Act 2·무한 즉시 개방), `IsActUnlocked`/`RecordActClear`/`RecordEndlessRun`, 튜토리얼 상태 관리 |
 | `SafeAreaCalculator.cs` | `SafeAreaCalculator`, `SafeAreaSimPreset`, `SafeAreaRect`, `SafeAreaAnchors` | 🌟 **Phase 3 Pure C# SafeArea 정규화 & 노치 시뮬레이터 계산기** (`Assets/src/HappyShoot.Domain/UI/`): 0/음수 해상도 안전 폴백, iPhone Notch / Galaxy PunchHole 프리셋 인셋 계산 |
 | `LevelUpQueue.cs` | `LevelUpQueue` | 🌟 **Phase 3 무손실 다중 레벨업 사전 할당 FIFO 큐** (`Assets/src/HappyShoot.Domain/Leveling/`): 동시 다중 레벨업 시 `Enqueue`/`BeginNext`/`CompleteCurrent`/`PendingCount`/`Clear` 무유실 순차 소비 |
-| `GameSessionEntity.cs` | `GameSessionEntity` | 인런 세션 상태·타이머·킬·골드 관리 (**🌟 Phase 4~5 Act/Mode 상태 머신: `Act3Volcano`/`Act4VoidCitadel`/`EndlessSurvival`, `AllowFieldObjects`, `ResumeForNextAct(...)` 빌드 유지 연속 전이** + 0-GC `GetFormattedTime()`) |
+| `GameSessionEntity.cs` | `GameSessionEntity` | 인런 세션 상태·타이머·킬·골드 관리 (**🌟 Phase 9 `EnterHubSanctuary()`/`IsHubSanctuary` 허브 상태** + Phase 4~5 Act/Mode 상태 머신: `Act3Volcano`/`Act4VoidCitadel`/`EndlessSurvival`, `AllowFieldObjects`, `ResumeForNextAct(...)` 빌드 유지 연속 전이 + 0-GC `GetFormattedTime()`) |
+| `Hub/HubFacilityDefinition.cs` | `HubFacilityType`, `HubFacilityDefinition`, `HubFacilityRegistry` | 🌟 **Phase 9 데이터 주도형 허브 시설 레지스트리**: 경계의 세계수 섬 기본 8종 시설(모닥불·차원 포탈·대장간·보급 마차·트로피 비석·성좌 제단·훈련장·확장 석단) 및 향후 마을 컨텐츠 플러그인 등록 `RegisterFacility(...)` |
+| `Hub/HubWalkableRegion.cs` | `HubEllipseZone`, `HubBridgeZone`, `HubWalkableRegion` | 🌟 **Phase 9 0-GC 부유섬·별빛다리 보행 영역**: Unity Physics 없이 타원·회전 사각형 합집합 판정, 절벽 가장자리 부드러운 슬라이딩 `ClampPosition`, 훈련장 구역 판정, 향후 위성섬 동적 확장 `AddIsland`/`AddBridge` |
+| `Hub/HubSanctuaryState.cs` | `HubBadgeSnapshot`, `HubSanctuaryState` | 🌟 **Phase 9 0-GC 허브 상태 코어**: O(N) 근접 시설 탐색 `FindNearestInteractable`, 시설 해금/알림 `!` 배지 판정, 훈련장 10초 이동평균 DPS 링버퍼 추적기 |
 | `MetaShopManager.cs` | `MetaShopManager` | 8종 원정대 공용 영구 강화 구매, 100% 무료 환불 및 `UnifiedSaveManager` 단일 골드 지갑 연동 |
 | `MetaUpgradeDefinition.cs` | `MetaUpgradeDefinition`, `MetaUpgradeSaveData` | 8종 영구 강화 항목 정의 및 세이브 데이터 모델 |
 | `MetaUpgradeApplier.cs` | `MetaUpgradeApplier` | 세이브 데이터를 읽어 플레이어 시작 스탯에 영구 증강 적용 |
@@ -181,7 +184,7 @@
 | `ObjectPool.cs` / `IPoolable.cs` | `ObjectPool<T>`, `IPoolable` | 제네릭 무할당 메모리 풀러 및 풀 라이프사이클 인터페이스 |
 | `ISaveStorage.cs` | `ISaveStorage` | 메타 세이브 스토리지 추상 인터페이스 |
 | `GameSettings.cs` | `GameSettings`, `ISettingsStorage` | 음량/음소거/자동조준/데미지텍스트/화면흔들림/히트스톱/UI스케일 + **🌟 Phase 6 `ShockwaveEnabled` & `GameJuiceIntensity`(0~2)** 영속 설정 도메인 모델 |
-| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (**`v1.0.0`**, `2026-12-23` — Phase 7 Stage A~F 완료) |
+| `AppVersion.cs` | `AppVersion` | 앱 공식 단일 버전 레지스트리 (**`v1.1.0`**, `2026-12-24` — Phase 9/9.5 플레이어블 허브 성역 & Phase 9.6 성능·체감 대최적화) |
 | `ITimeProvider.cs` / `VirtualTimeProvider.cs` | `ITimeProvider`, `VirtualTimeProvider` | 단위 테스트 및 결정적 시간 제어를 위한 가상 시간 공급자 |
 | `WaveStep.cs` | `WaveStep` | 시간축 웨이브 스텝 데이터 모델 |
 | `SkillConfigModels.cs` | `ExpConfig`, `SkillConfigData`, `CharacterScaleConfig` | 경험치/몬스터 스탯, 자석 오브 드롭 확률(`VacuumDropChanceDenominator`), 순간 정지 시간(`VacuumFreezeDuration`), 배너 텍스트(`VacuumBannerText`), 캐릭터 3종 외형 크기 설정 직렬화 모델 |

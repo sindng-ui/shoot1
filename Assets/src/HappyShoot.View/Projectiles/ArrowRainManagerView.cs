@@ -147,7 +147,7 @@ namespace HappyShoot.View.Projectiles
             zone.ZoneIndicator.gameObject.SetActive(true);
             zone.RootGo.SetActive(true);
 
-            CameraFollowView.Instance?.TriggerShake(isStellar ? "stellar_rain" : "arrow_rain", duration: isStellar ? 0.16f : 0.12f, intensity: isStellar ? 0.20f : 0.14f);
+            CameraFollowView.Instance?.TriggerShake(isStellar ? "stellar_rain" : "arrow_rain", duration: isStellar ? 0.16f : 0.12f, intensity: isStellar ? 0.20f : 0.14f, isHeavy: isStellar);
 
             int activeArrowCount = Mathf.Clamp(arrowCount > 0 ? arrowCount : 32, 16, ArrowsPerZone);
             zone.ActiveArrowLimit = activeArrowCount;

@@ -124,7 +124,7 @@ namespace HappyShoot.View.Projectiles
         {
             if (_pool == null) PrewarmPool();
 
-            CameraFollowView.Instance?.TriggerShake(isTempest ? "tempest_whirlwind" : "whirlwind", duration: isTempest ? 0.16f : 0.12f, intensity: isTempest ? 0.22f : 0.15f);
+            CameraFollowView.Instance?.TriggerShake(isTempest ? "tempest_whirlwind" : "whirlwind", duration: isTempest ? 0.16f : 0.12f, intensity: isTempest ? 0.22f : 0.15f, isHeavy: isTempest);
 
             var fx = _pool.Rent();
             if (fx == null) return;

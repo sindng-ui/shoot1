@@ -1,4 +1,5 @@
 using System;
+using HappyShoot.Domain.Combat;
 
 namespace HappyShoot.Domain.Settings
 {
@@ -30,6 +31,7 @@ namespace HappyShoot.Domain.Settings
         private const string KeyFullscreen = "Settings_Fullscreen";
         private const string KeyShockwave = "Settings_Shockwave";
         private const string KeyGameJuiceIntensity = "Settings_GameJuiceIntensity";
+        private const string KeyPerformancePreset = "Settings_PerformancePreset";
 
         public static bool AutoTargeting { get; private set; } = true;
         public static float BgmVolume { get; private set; } = 0.6f;
@@ -42,6 +44,7 @@ namespace HappyShoot.Domain.Settings
         public static bool IsFullscreen { get; private set; } = true;
         public static bool ShockwaveEnabled { get; private set; } = true;
         public static int GameJuiceIntensity { get; private set; } = 1;
+        public static int PerformancePreset { get; private set; } = 1;
 
         private static ISettingsStorage _storage;
 
@@ -66,6 +69,7 @@ namespace HappyShoot.Domain.Settings
             IsFullscreen = _storage.GetInt(KeyFullscreen, 1) == 1;
             ShockwaveEnabled = _storage.GetInt(KeyShockwave, 1) == 1;
             GameJuiceIntensity = Math.Max(0, Math.Min(2, _storage.GetInt(KeyGameJuiceIntensity, 1)));
+            PerformancePreset = Math.Max(0, Math.Min(2, _storage.GetInt(KeyPerformancePreset, 1)));
         }
 
         public static void SetAutoTargeting(bool enable)
@@ -159,6 +163,45 @@ namespace HappyShoot.Domain.Settings
             _storage?.SetInt(KeyGameJuiceIntensity, GameJuiceIntensity);
             _storage?.Save();
             OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetPerformancePreset(int preset)
+        {
+            PerformancePreset = Math.Max(0, Math.Min(2, preset));
+            _storage?.SetInt(KeyPerformancePreset, PerformancePreset);
+            _storage?.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Applies the 3-tier Performance / Juice preset (0: Performance, 1: Balanced, 2: FullJuice)
+        /// cleanly onto active GameJuice and CharacterMotion runtime configs.
+        /// </summary>
+        public static void ApplyPerformancePresetToRuntime(int preset, GameJuiceConfigData juiceCfg, CharacterMotionConfigData motionCfg)
+        {
+            int clamped = Math.Max(0, Math.Min(2, preset));
+            if (clamped == 0)
+            {
+                if (juiceCfg != null)
+                {
+                    juiceCfg.ApplyPreset(GameJuicePreset.Subtle);
+                    juiceCfg.EnableHitStop = false;
+                    juiceCfg.EnableShockwave = false;
+                    juiceCfg.EnableFinisherSlowMo = false;
+                    juiceCfg.EnableCorpseLaunchAndDecal = false;
+                }
+                if (motionCfg != null) motionCfg.EnableMonsterPartMotion = false;
+            }
+            else if (clamped == 2)
+            {
+                juiceCfg?.ApplyPreset(GameJuicePreset.Overdrive);
+                if (motionCfg != null) motionCfg.EnableMonsterPartMotion = true;
+            }
+            else
+            {
+                juiceCfg?.ApplyPreset(GameJuicePreset.Standard);
+                if (motionCfg != null) motionCfg.EnableMonsterPartMotion = true;
+            }
         }
     }
 }

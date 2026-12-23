@@ -185,7 +185,7 @@ namespace HappyShoot.View.Projectiles
                 glaive.GameObject.SetActive(true);
             }
 
-            CameraFollowView.Instance?.TriggerShake("glaive", duration: 0.10f, intensity: 0.14f);
+            CameraFollowView.Instance?.TriggerShake("glaive", duration: 0.10f, intensity: 0.14f, isHeavy: false);
         }
 
         private void OnWindGlaiveExecuted(WindGlaiveExecutedEvent evt)
@@ -246,7 +246,7 @@ namespace HappyShoot.View.Projectiles
                 glaive.GameObject.SetActive(true);
             }
 
-            CameraFollowView.Instance?.TriggerShake("phantom_glaive", duration: 0.12f, intensity: 0.18f);
+            CameraFollowView.Instance?.TriggerShake("phantom_glaive", duration: 0.12f, intensity: 0.18f, isHeavy: false);
         }
     }
 }

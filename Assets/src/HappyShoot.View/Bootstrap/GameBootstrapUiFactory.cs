@@ -31,6 +31,7 @@ namespace HappyShoot.View.Bootstrap
         public BastionDefenseController BastionCtrl;
         public OnboardingTutorialUiView TutorialView;
         public CharacterSelectUiView CharSelectView;
+        public Hub.HubSanctuaryController HubController;
         public BootstrappedPhase5Context Phase5;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public DevSkillSelectorUiView DevConsoleView;
@@ -221,6 +222,7 @@ namespace HappyShoot.View.Bootstrap
             ctx.Phase5 = GameBootstrapPhase5Factory.CreateAndWirePhase5(
                 sys, gameSession, unifiedSaveManager, skillTreeManager,
                 partySwitchCtrl, bastionCtrl, victoryView, gameOverView, charSelectView);
+            ctx.HubController = new GameObject("HubSanctuaryController").AddComponent<Hub.HubSanctuaryController>();
 
             return ctx;
         }

@@ -28,6 +28,7 @@ namespace HappyShoot.View.UI
         private TMP_Text _claimAllLabel;
         private readonly List<GameObject> _rowObjects = new List<GameObject>(16);
 
+        public bool IsOpen => _panelRoot != null && _panelRoot.activeSelf;
         public event Action OnClosed;
 
         public void Initialize(AchievementManager achievementManager, SkillTreeManager wallet, DamageMeterTracker meter = null)

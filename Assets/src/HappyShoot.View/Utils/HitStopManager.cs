@@ -34,9 +34,12 @@ namespace HappyShoot.View.Utils
         private float _lastLightTime = -10f;
         private float _lastHeavyTime = -10f;
 
-        private const float LightDebounceCooldown = 0.18f;
-        private const float HeavyDebounceCooldown = 0.22f;
-        private const float FinisherSlowMoCooldown = 3.0f;
+        private const float LightDebounceCooldown = 0.65f;
+        private const float HeavyDebounceCooldown = 0.85f;
+        private const float FinisherSlowMoCooldown = 6.0f;
+
+        public bool IsHitStopping => _isHitStopping;
+        public bool IsSlowMoActive => _isSlowMoActive;
 
         private void Awake()
         {
@@ -77,17 +80,17 @@ namespace HappyShoot.View.Utils
             switch (tier)
             {
                 case HitStopTier.Dramatic:
-                    duration = customDuration > 0f ? customDuration : 0.115f;
+                    duration = customDuration > 0f ? customDuration : 0.105f;
                     slowScale = customSlowScale > 0f ? customSlowScale : 0.02f;
                     break;
                 case HitStopTier.Heavy:
-                    duration = customDuration > 0f ? customDuration : 0.048f;
-                    slowScale = customSlowScale > 0f ? customSlowScale : 0.10f;
+                    duration = customDuration > 0f ? customDuration : 0.040f;
+                    slowScale = customSlowScale > 0f ? customSlowScale : 0.22f;
                     break;
                 case HitStopTier.Light:
                 default:
-                    duration = customDuration > 0f ? customDuration : 0.028f;
-                    slowScale = customSlowScale > 0f ? customSlowScale : 0.22f;
+                    duration = customDuration > 0f ? customDuration : 0.022f;
+                    slowScale = customSlowScale > 0f ? customSlowScale : 0.55f;
                     break;
             }
 

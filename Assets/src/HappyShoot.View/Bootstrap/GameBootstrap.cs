@@ -81,7 +81,18 @@ namespace HappyShoot.View.Bootstrap
         private void Start()
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-            Application.targetFrameRate = 60;
+            if (Application.isMobilePlatform)
+            {
+                Application.targetFrameRate = 60;
+            }
+            else
+            {
+                double refreshHz = Screen.currentResolution.refreshRateRatio.value;
+                int targetFps = (refreshHz >= 55.0 && refreshHz <= 240.0)
+                    ? Mathf.Clamp(Mathf.RoundToInt((float)refreshHz), 60, 120)
+                    : 60;
+                Application.targetFrameRate = targetFps;
+            }
 
             Debug.Log("[GameBootstrap] Initializing HappyShoot 2D Game Loop...");
 
@@ -155,14 +166,14 @@ namespace HappyShoot.View.Bootstrap
                 skillTreeManager, metaShopManager, runeManager,
                 forgeStorage, unifiedSaveManager, uiCanvasManager);
 
-            // 5. Title Expedition Selection Callback
-            ui.CharSelectView.Initialize((selectedClass, isDevMode, isSkillTestMode, startPhase, startSkillId) =>
+            // 5. Playable Hub Sanctuary (Concept C: World-Tree Sky Sanctuary) & Expedition Launch Callback
+            void LaunchExpedition(CharacterClassType selectedClass, bool isDevMode, bool isSkillTestMode, int startPhase, string startSkillId)
             {
                 _selectedClass = selectedClass;
                 unifiedSaveManager.SetStartingPreferences(selectedClass, startSkillId);
 
                 bool unlockAllHeroes = startPhase >= 4; // Act 2, Act 3, Act 4 & Endless bring the full 3-hero expedition!
-                var startPos = playerView.Entity != null ? playerView.Entity.Position : Domain.Spatial.Vector2D.Zero;
+                var startPos = Domain.Spatial.Vector2D.Zero;
                 var party = ExpeditionPartyBuilder.BuildParty(
                     startPos, playerView.EventBus, skillTreeManager, metaShopManager, runeManager,
                     startingLeader: selectedClass, wizardStartSkillId: startSkillId, unlockAllForAct2: unlockAllHeroes);
@@ -222,7 +233,13 @@ namespace HappyShoot.View.Bootstrap
                     spawnerView.JumpToPhase(startPhase);
                 }
 #endif
-            });
+            }
+
+            ui.CharSelectView?.HideSelectScreen();
+            ui.HubController.Initialize(
+                sys, ui, _gameSession, skillTreeManager, metaShopManager, runeManager,
+                unifiedSaveManager, ui.Phase5?.AchievementManager, LaunchExpedition);
+            ui.HubController.EnterHub();
 
             Debug.Log("[GameBootstrap] Initialization Complete! Press WASD or Arrow Keys to move and survive!");
         }

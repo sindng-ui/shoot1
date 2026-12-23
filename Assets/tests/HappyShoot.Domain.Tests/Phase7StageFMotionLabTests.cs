@@ -18,10 +18,9 @@ namespace HappyShoot.Domain.Tests
         [Test]
         public void AppVersion_UpdatedToV100()
         {
-            Assert.That(AppVersion.Current, Is.EqualTo("v1.0.0"));
             var ver = Version.Parse(AppVersion.Current.TrimStart('v'));
             Assert.That(ver, Is.GreaterThanOrEqualTo(new Version(1, 0, 0)));
-            Assert.That(AppVersion.VersionText, Does.Contain("v1.0.0"));
+            Assert.That(AppVersion.VersionText, Does.Contain(AppVersion.Current));
         }
 
         [Test]

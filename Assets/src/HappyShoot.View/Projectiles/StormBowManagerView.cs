@@ -83,7 +83,7 @@ namespace HappyShoot.View.Projectiles
             _activeBlasts.Add(blast);
 
             // Subtle punch shake
-            CameraFollowView.Instance?.TriggerShake("storm_bow", duration: 0.08f, intensity: 0.12f);
+            CameraFollowView.Instance?.TriggerShake("storm_bow", duration: 0.08f, intensity: 0.12f, isHeavy: false);
         }
 
         private void Update()

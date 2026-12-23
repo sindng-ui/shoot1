@@ -36,6 +36,21 @@ namespace HappyShoot.View.Background
             _ambientDustView?.ApplyWindImpulse(origin, dir, radius, force);
         }
 
+        public void SetTilesVisible(bool visible)
+        {
+            for (int i = 0; i < _tiles.Length; i++)
+            {
+                if (_tiles[i] != null && _tiles[i].gameObject.activeSelf != visible)
+                {
+                    _tiles[i].gameObject.SetActive(visible);
+                }
+            }
+            if (_ambientDustView != null && _ambientDustView.gameObject.activeSelf != visible)
+            {
+                _ambientDustView.gameObject.SetActive(visible);
+            }
+        }
+
         /// <summary>
         /// Zero-GC biome tint switch across Acts 1~4 (applied once per mode change).
         /// </summary>

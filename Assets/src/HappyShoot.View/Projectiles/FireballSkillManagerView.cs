@@ -155,7 +155,7 @@ namespace HappyShoot.View.Projectiles
 
         private void SpawnExplosion(Vector2 pos, float radius)
         {
-            CameraFollowView.Instance?.TriggerShake("fireball", duration: 0.14f, intensity: 0.22f);
+            CameraFollowView.Instance?.TriggerShake("fireball", duration: 0.14f, intensity: 0.22f, isHeavy: false);
             if (_playerView != null)
             {
                 Vector2 kick = new Vector2(_playerView.transform.position.x - pos.x, _playerView.transform.position.y - pos.y);

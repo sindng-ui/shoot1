@@ -168,7 +168,7 @@ namespace HappyShoot.View.CharacterMotion
 
             if (emitCameraFeedback)
             {
-                CameraFollowView.Instance?.TriggerShake("slash", 0.11f, _isHeavyThirdOrBlood ? 0.20f : 0.14f);
+                CameraFollowView.Instance?.TriggerShake("slash", 0.11f, _isHeavyThirdOrBlood ? 0.20f : 0.14f, isHeavy: _isHeavyThirdOrBlood);
                 CameraFollowView.Instance?.TriggerDirectionalKick(_actionDir, _isHeavyThirdOrBlood ? 0.11f : 0.08f);
             }
 

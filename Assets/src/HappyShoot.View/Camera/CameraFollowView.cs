@@ -20,7 +20,7 @@ namespace HappyShoot.View.Cameras
 
         // Trauma-squared Perlin Noise shake (unscaledDeltaTime)
         private float _trauma;
-        private float _traumaDecayRate = 2.6f;
+        private float _traumaDecayRate = 3.6f;
         private float _maxShakeMagnitude = 0.42f;
         private float _noiseClock;
 
@@ -99,9 +99,8 @@ namespace HappyShoot.View.Cameras
             _trauma = Mathf.Clamp01(Mathf.Max(_trauma, addedTrauma));
 
             float safeDur = Mathf.Clamp(duration, 0.08f, 0.75f);
-            float desiredDecay = Mathf.Max(1.4f, _trauma / safeDur);
-            _traumaDecayRate = Mathf.Min(_traumaDecayRate, desiredDecay);
-            if (_trauma >= 0.85f) _traumaDecayRate = desiredDecay;
+            float desiredDecay = Mathf.Clamp(_trauma / safeDur, 2.4f, 6.0f);
+            _traumaDecayRate = desiredDecay;
         }
 
         public void TriggerDirectionalKick(Vector2 direction, float magnitude = 0.18f, float recoverSpeed = 14f)
@@ -210,7 +209,7 @@ namespace HappyShoot.View.Cameras
                 if (_trauma <= 0.0001f)
                 {
                     _trauma = 0f;
-                    _traumaDecayRate = 2.6f;
+                    _traumaDecayRate = 3.6f;
                 }
             }
 

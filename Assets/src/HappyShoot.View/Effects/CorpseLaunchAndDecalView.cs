@@ -39,11 +39,16 @@ namespace HappyShoot.View.Effects
 
         private const int CorpsePoolSize = 24;
         private const int DecalPoolSize = 32;
+        private const int MaxCorpsesPerFrame = 6;
+        private const int MaxDecalsPerFrame = 6;
 
         private readonly PooledActiveList<LaunchedCorpse> _corpsePool = new PooledActiveList<LaunchedCorpse>(CorpsePoolSize);
         private readonly PooledActiveList<GroundDecal> _decalPool = new PooledActiveList<GroundDecal>(DecalPoolSize);
         private EventBus _eventBus;
         private static Sprite _decalSprite;
+        private int _lastSpawnFrame = -1;
+        private int _corpsesThisFrame;
+        private int _decalsThisFrame;
 
         public void Initialize(EventBus eventBus)
         {
@@ -88,9 +93,26 @@ namespace HappyShoot.View.Effects
         {
             if (!GameJuiceRuntime.ActiveConfig.EnableCorpseLaunchAndDecal) return;
 
+            int frame = Time.frameCount;
+            if (_lastSpawnFrame != frame)
+            {
+                _lastSpawnFrame = frame;
+                _corpsesThisFrame = 0;
+                _decalsThisFrame = 0;
+            }
+
+            bool priority = evt.IsBoss || evt.IsElite;
             Vector2 pos = new Vector2(evt.Position.X, evt.Position.Y);
-            SpawnCorpseGhost(evt, pos);
-            SpawnGroundDecal(evt, pos);
+            if (priority || _corpsesThisFrame < MaxCorpsesPerFrame)
+            {
+                _corpsesThisFrame++;
+                SpawnCorpseGhost(evt, pos);
+            }
+            if (priority || _decalsThisFrame < MaxDecalsPerFrame)
+            {
+                _decalsThisFrame++;
+                SpawnGroundDecal(evt, pos);
+            }
         }
 
         private void SpawnCorpseGhost(MonsterDiedEvent evt, Vector2 pos)
@@ -127,7 +149,7 @@ namespace HappyShoot.View.Effects
             slot.Tf.rotation = Quaternion.identity;
             slot.Tf.localScale = Vector3.one * baseScale;
             slot.Sr.color = Color.white;
-            HitFlashMaterialHelper.SetFlash(slot.Sr, Color.white, 0.85f);
+            HitFlashMaterialHelper.ApplyPresetFlash(slot.Sr, HitFlashPreset.White);
             slot.HasFlash = true;
             SortingLayerHelper.ApplyActorYSort(slot.Sr, pos.y, -2);
             slot.Go.SetActive(true);
@@ -170,7 +192,7 @@ namespace HappyShoot.View.Effects
                 {
                     if (c.HasFlash)
                     {
-                        HitFlashMaterialHelper.ClearFlash(c.Sr);
+                        HitFlashMaterialHelper.ClearPresetFlash(c.Sr);
                         c.HasFlash = false;
                     }
                     c.Go.SetActive(false);
@@ -188,14 +210,9 @@ namespace HappyShoot.View.Effects
                 float scaleY = c.BaseScale * Mathf.Lerp(0.84f, 0.38f, t);
                 c.Tf.localScale = new Vector3(scaleX, scaleY, 1f);
 
-                float flashAmount = Mathf.Clamp01(1f - t * 2.4f);
-                if (flashAmount > 0.001f)
+                if (t >= 0.35f && c.HasFlash)
                 {
-                    HitFlashMaterialHelper.SetFlash(c.Sr, Color.white, flashAmount);
-                }
-                else if (c.HasFlash)
-                {
-                    HitFlashMaterialHelper.ClearFlash(c.Sr);
+                    HitFlashMaterialHelper.ClearPresetFlash(c.Sr);
                     c.HasFlash = false;
                 }
                 Color col = Color.white;

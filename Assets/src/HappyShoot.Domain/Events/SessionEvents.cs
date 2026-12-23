@@ -91,7 +91,8 @@ namespace HappyShoot.Domain.Events
         Sandbox = 5,
         Act3Volcano = 6,
         Act4VoidCitadel = 7,
-        EndlessSurvival = 8
+        EndlessSurvival = 8,
+        HubSanctuary = 9
     }
 
     /// <summary>

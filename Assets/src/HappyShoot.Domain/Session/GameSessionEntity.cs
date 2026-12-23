@@ -33,6 +33,7 @@ namespace HappyShoot.Domain.Session
         public bool IsAct4Mode => CurrentAct == GameAct.Act4 || CurrentMode == GamePlayMode.Act4VoidCitadel;
         public bool IsEndlessMode => CurrentMode == GamePlayMode.EndlessSurvival;
         public bool IsSandboxMode => CurrentMode == GamePlayMode.Sandbox;
+        public bool IsHubSanctuary => CurrentMode == GamePlayMode.HubSanctuary;
         public bool AllowPartySwitching => IsPlaying && !IsSideScrollMode && !IsCarriageEscape;
         public bool AllowStandardSpawning => IsPlaying && CurrentMode == GamePlayMode.TopDownSurvival;
         public bool AllowFieldObjects => IsPlaying &&
@@ -70,7 +71,7 @@ namespace HappyShoot.Domain.Session
 
         public void StartGame()
         {
-            if (CurrentMode == GamePlayMode.None)
+            if (CurrentMode == GamePlayMode.None || CurrentMode == GamePlayMode.HubSanctuary)
             {
                 SetMode(GameAct.Act1, GamePlayMode.TopDownSurvival);
             }
@@ -102,6 +103,7 @@ namespace HappyShoot.Domain.Session
         public void StartAct4VoidCitadel() => SetMode(GameAct.Act4, GamePlayMode.Act4VoidCitadel);
         public void StartEndlessSurvival() => SetMode(GameAct.Act1, GamePlayMode.EndlessSurvival);
         public void EnterSandboxMode() => SetMode(GameAct.Act1, GamePlayMode.Sandbox);
+        public void EnterHubSanctuary() => SetMode(GameAct.Act1, GamePlayMode.HubSanctuary);
 
         /// <summary>
         /// Seamlessly resumes an active run from Victory into the next campaign Act while preserving build stats, kills, gold, and level.

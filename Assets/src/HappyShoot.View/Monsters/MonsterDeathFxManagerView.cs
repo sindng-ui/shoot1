@@ -24,9 +24,12 @@ namespace HappyShoot.View.Monsters
         }
 
         private const int PoolSize = 64;
+        private const int MaxParticlesPerFrame = 16;
         private readonly PooledActiveList<DeathParticle> _pool = new PooledActiveList<DeathParticle>(PoolSize);
         private EventBus _eventBus;
         private static Sprite _cachedParticleSprite;
+        private int _lastSpawnFrame = -1;
+        private int _particlesThisFrame;
 
         public void Initialize(EventBus eventBus)
         {
@@ -66,9 +69,26 @@ namespace HappyShoot.View.Monsters
 
         private void OnMonsterDied(MonsterDiedEvent evt)
         {
+            int frame = Time.frameCount;
+            if (_lastSpawnFrame != frame)
+            {
+                _lastSpawnFrame = frame;
+                _particlesThisFrame = 0;
+            }
+
+            bool isBoss = evt.IsBoss || evt.MonsterType == MonsterType.Boss || evt.MonsterType == MonsterType.Boss3;
+            if (!isBoss && _particlesThisFrame >= MaxParticlesPerFrame) return;
+
             Vector2 origin = new Vector2(evt.Position.X, evt.Position.Y);
             Color baseColor = GetDeathColor(evt.MonsterType);
-            int count = (evt.MonsterType == MonsterType.Boss || evt.MonsterType == MonsterType.Boss3 || evt.MonsterType == MonsterType.Golem || evt.MonsterType == MonsterType.Abomination) ? 6 : 4;
+            int count = (isBoss || evt.MonsterType == MonsterType.Golem || evt.MonsterType == MonsterType.Abomination) ? 6 : 4;
+            if (!isBoss)
+            {
+                int remaining = MaxParticlesPerFrame - _particlesThisFrame;
+                if (count > remaining) count = remaining;
+                if (count <= 0) return;
+            }
+            _particlesThisFrame += count;
 
             for (int i = 0; i < count; i++)
             {

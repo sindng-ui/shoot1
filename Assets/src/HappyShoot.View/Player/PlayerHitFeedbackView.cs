@@ -133,7 +133,7 @@ namespace HappyShoot.View.Player
                     if (_bodySr != null)
                     {
                         _bodySr.color = _bodyOrigColor;
-                        HitFlashMaterialHelper.ClearFlash(_bodySr);
+                        HitFlashMaterialHelper.ClearFlashPreservingBlock(_bodySr);
                     }
                     if (_weaponSr != null) _weaponSr.color = _weaponOrigColor;
                 }

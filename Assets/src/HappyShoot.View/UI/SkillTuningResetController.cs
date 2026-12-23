@@ -198,6 +198,7 @@ namespace HappyShoot.View.UI
             {
                 charSelectView.SetSkillTreeManager(_ctx.SkillTreeManager);
             }
+            Hub.HubSanctuaryController.Instance?.RefreshProgressVisuals();
 
             // ── 3) Re-calculate Player Stats without Permanent Progression ──
             if (_ctx?.PlayerView?.Entity != null && _ctx?.SkillTreeManager != null)

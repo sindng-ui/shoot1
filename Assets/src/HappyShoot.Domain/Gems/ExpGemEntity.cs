@@ -93,5 +93,23 @@ namespace HappyShoot.Domain.Gems
             IsMagnetized = true;
             CurrentSpeed = Math.Max(CurrentSpeed, 14.0f);
         }
+
+        /// <summary>
+        /// Absorbs EXP from a nearby resting gem during lossless swarm compaction.
+        /// </summary>
+        public void MergeExp(int extraExp)
+        {
+            if (!IsActive || extraExp <= 0) return;
+            ExpValue += extraExp;
+        }
+
+        /// <summary>
+        /// Immediately deactivates this gem after its EXP has been merged into another anchor gem.
+        /// </summary>
+        public void ForceDespawn()
+        {
+            IsActive = false;
+            IsMagnetized = false;
+        }
     }
 }

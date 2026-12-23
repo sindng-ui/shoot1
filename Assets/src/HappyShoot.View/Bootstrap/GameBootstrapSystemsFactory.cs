@@ -119,6 +119,10 @@ namespace HappyShoot.View.Bootstrap
                 if (initialCfg.CharacterMotion == null) initialCfg.CharacterMotion = new Domain.Combat.CharacterMotionConfigData();
                 Domain.Combat.CharacterMotionRuntime.ActiveConfig = initialCfg.CharacterMotion;
             }
+            Domain.Settings.GameSettings.ApplyPerformancePresetToRuntime(
+                Domain.Settings.GameSettings.PerformancePreset,
+                Domain.Combat.GameJuiceRuntime.ActiveConfig,
+                Domain.Combat.CharacterMotionRuntime.ActiveConfig);
 
             new GameObject("DamageTextManager").AddComponent<DamageTextManagerView>().Initialize(playerView.EventBus);
             new GameObject("SlashHitVfxManager").AddComponent<SlashHitVfxManagerView>().Initialize(playerView.EventBus);

@@ -1,11 +1,13 @@
 using System;
 using TMPro;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Session;
-using HappyShoot.Domain.Spatial;
+using HappyShoot.Domain.Settings;
+using HappyShoot.View.Effects;
 using HappyShoot.View.Gems;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Projectiles;
@@ -16,6 +18,8 @@ namespace HappyShoot.View.UI
 {
     /// <summary>
     /// Lightweight Development/Editor-only F3 Performance Diagnostics HUD (Zero Blur, 0-GC TMP SetText).
+    /// Displays FPS/avg/peak frame time, Render Draw/Batch/SetPass calls (via ProfilerRecorder while visible),
+    /// TimeScale/Shockwave/GC Heap, entity counts, and active mode/performance preset.
     /// Completely compiled out in Release builds.
     /// </summary>
     public class PerformanceDiagnosticsHudView : MonoBehaviour
@@ -28,20 +32,28 @@ namespace HappyShoot.View.UI
 
         private GameObject _panelRoot;
         private TMP_Text _fpsText;
+        private TMP_Text _renderText;
         private TMP_Text _gcText;
         private TMP_Text _entitiesText;
         private TMP_Text _modeText;
+
+        private ProfilerRecorder _drawCallsRecorder;
+        private ProfilerRecorder _batchesRecorder;
+        private ProfilerRecorder _setPassRecorder;
 
         private bool _isVisible;
         private float _sampleTimer;
         private int _frameCount;
         private float _accumulatedDelta;
+        private float _maxFrameDt;
 
         private GameAct _cachedAct = (GameAct)(-1);
         private GamePlayMode _cachedMode = (GamePlayMode)(-1);
+        private int _cachedPerfPreset = -1;
 
         private static readonly string[] ActNames = { "Act?", "Act1", "Act2", "Act3", "Act4" };
-        private static readonly string[] ModeNames = { "None", "Survival", "SideScroll", "Bastion", "Carriage", "Sandbox" };
+        private static readonly string[] ModeNames = { "None", "Survival", "SideScroll", "Bastion", "Carriage", "Sandbox", "Act3Volcano", "Act4Void", "Endless", "HubSanctuary" };
+        private static readonly string[] PresetNames = { "Perf", "Balanced", "FullJuice" };
 
         public void Initialize(
             GameSessionEntity gameSession,
@@ -58,6 +70,25 @@ namespace HappyShoot.View.UI
             SetVisible(false);
         }
 
+        private void OnDestroy()
+        {
+            StopRecorders();
+        }
+
+        private void StartRecorders()
+        {
+            if (!_drawCallsRecorder.Valid) _drawCallsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            if (!_batchesRecorder.Valid) _batchesRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
+            if (!_setPassRecorder.Valid) _setPassRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+        }
+
+        private void StopRecorders()
+        {
+            if (_drawCallsRecorder.Valid) _drawCallsRecorder.Dispose();
+            if (_batchesRecorder.Valid) _batchesRecorder.Dispose();
+            if (_setPassRecorder.Valid) _setPassRecorder.Dispose();
+        }
+
         private void BuildUi()
         {
             if (_panelRoot != null) return;
@@ -70,13 +101,13 @@ namespace HappyShoot.View.UI
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
             rt.anchoredPosition = new Vector2(-14f, -14f);
-            rt.sizeDelta = new Vector2(320f, 114f);
+            rt.sizeDelta = new Vector2(360f, 148f);
             canvasMgr.Mount(UiLayer.System, rt, subPriority: 95, insideSafeArea: true);
 
             // Flat opaque-dark backdrop (strictly zero blur)
             var bg = _panelRoot.AddComponent<Image>();
             bg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            bg.color = new Color(0.05f, 0.07f, 0.11f, 0.84f);
+            bg.color = new Color(0.05f, 0.07f, 0.11f, 0.86f);
             bg.raycastTarget = false;
 
             var border = _panelRoot.AddComponent<Outline>();
@@ -90,27 +121,33 @@ namespace HappyShoot.View.UI
                 new Color(0.45f, 0.90f, 1.0f, 1f), FontStyles.Bold, withOutline: false);
 
             _fpsText = UiTextFactory.Create(
-                _panelRoot.transform, "FpsLine", "FPS: 60 (16.7 ms)", 13f, TextAlignmentOptions.TopLeft,
+                _panelRoot.transform, "FpsLine", "FPS: 60 (16.7ms | Peak 16.7ms)", 13f, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
                 new Vector2(10f, -26f), new Vector2(-20f, 18f),
                 new Color(0.35f, 1.0f, 0.55f, 1f), FontStyles.Bold, withOutline: false);
 
-            _gcText = UiTextFactory.Create(
-                _panelRoot.transform, "GcLine", "GC Heap: 0.0 MB", 12f, TextAlignmentOptions.TopLeft,
+            _renderText = UiTextFactory.Create(
+                _panelRoot.transform, "RenderLine", "Draw:0 | Batch:0 | SetPass:0", 12f, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(10f, -46f), new Vector2(-20f, 18f),
+                new Vector2(10f, -48f), new Vector2(-20f, 18f),
+                new Color(0.60f, 0.95f, 1.0f, 1f), FontStyles.Normal, withOutline: false);
+
+            _gcText = UiTextFactory.Create(
+                _panelRoot.transform, "GcLine", "Time:1.00x | Shock:0 | GC:0.0MB", 12f, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(10f, -68f), new Vector2(-20f, 18f),
                 new Color(1.0f, 0.90f, 0.45f, 1f), FontStyles.Normal, withOutline: false);
 
             _entitiesText = UiTextFactory.Create(
-                _panelRoot.transform, "EntitiesLine", "Mob: 0 | Cell: 0 | Gem: 0 | Proj: 0", 12f, TextAlignmentOptions.TopLeft,
+                _panelRoot.transform, "EntitiesLine", "Mob:0 Cell:0 Gem:0 Prj:0", 12f, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(10f, -66f), new Vector2(-20f, 18f),
+                new Vector2(10f, -88f), new Vector2(-20f, 18f),
                 new Color(0.88f, 0.92f, 1.0f, 1f), FontStyles.Normal, withOutline: false);
 
             _modeText = UiTextFactory.Create(
-                _panelRoot.transform, "ModeLine", "Mode: Act1 / Survival", 12f, TextAlignmentOptions.TopLeft,
+                _panelRoot.transform, "ModeLine", "Mode: Act1 / Survival | Perf: Balanced", 12f, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(10f, -86f), new Vector2(-20f, 18f),
+                new Vector2(10f, -108f), new Vector2(-20f, 18f),
                 new Color(0.75f, 0.85f, 1.0f, 1f), FontStyles.Normal, withOutline: false);
         }
 
@@ -118,7 +155,16 @@ namespace HappyShoot.View.UI
         {
             _isVisible = visible;
             if (_panelRoot != null) _panelRoot.SetActive(visible);
-            if (visible) RefreshMetrics(0.0167f, 60f);
+            if (visible)
+            {
+                StartRecorders();
+                _maxFrameDt = 0f;
+                RefreshMetrics(0.0167f, 0.0167f, 60f);
+            }
+            else
+            {
+                StopRecorders();
+            }
         }
 
         private void Update()
@@ -132,6 +178,7 @@ namespace HappyShoot.View.UI
 
             float dt = Time.unscaledDeltaTime;
             _accumulatedDelta += dt;
+            if (dt > _maxFrameDt) _maxFrameDt = dt;
             _frameCount++;
             _sampleTimer += dt;
 
@@ -139,29 +186,39 @@ namespace HappyShoot.View.UI
             {
                 float avgDt = _frameCount > 0 ? (_accumulatedDelta / _frameCount) : 0.0167f;
                 float fps = avgDt > 0.0001f ? (1f / avgDt) : 0f;
-                RefreshMetrics(avgDt, fps);
+                RefreshMetrics(avgDt, _maxFrameDt, fps);
 
                 _sampleTimer = 0f;
                 _accumulatedDelta = 0f;
+                _maxFrameDt = 0f;
                 _frameCount = 0;
             }
         }
 
-        private void RefreshMetrics(float avgDt, float fps)
+        private void RefreshMetrics(float avgDt, float peakDt, float fps)
         {
             if (_fpsText != null)
             {
                 float ms = avgDt * 1000f;
-                _fpsText.SetText("FPS: {0:0} ({1:1} ms)", fps, ms);
+                float peakMs = peakDt * 1000f;
+                _fpsText.SetText("FPS:{0:0} ({1:1}ms | Peak {2:1}ms)", fps, ms, peakMs);
                 _fpsText.color = fps >= 55f
                     ? new Color(0.35f, 1.0f, 0.55f, 1f)
                     : (fps >= 40f ? new Color(1.0f, 0.85f, 0.30f, 1f) : new Color(1.0f, 0.35f, 0.35f, 1f));
             }
 
+            if (_renderText != null)
+            {
+                long draws = _drawCallsRecorder.Valid ? _drawCallsRecorder.LastValue : 0;
+                long batches = _batchesRecorder.Valid ? _batchesRecorder.LastValue : 0;
+                long setPass = _setPassRecorder.Valid ? _setPassRecorder.LastValue : 0;
+                _renderText.SetText("Draw:{0} | Batch:{1} | SetPass:{2}", draws, batches, setPass);
+            }
+
             if (_gcText != null)
             {
                 float heapMb = GC.GetTotalMemory(false) / (1024f * 1024f);
-                _gcText.SetText("GC Heap: {0:1} MB", heapMb);
+                _gcText.SetText("Time:{0:2}x | Shock:{1} | GC:{2:1}MB", Time.timeScale, ShockwaveDistortionState.ActiveCount, heapMb);
             }
 
             if (_entitiesText != null)
@@ -177,13 +234,15 @@ namespace HappyShoot.View.UI
 
             if (_modeText != null && _gameSession != null)
             {
-                if (_cachedAct != _gameSession.CurrentAct || _cachedMode != _gameSession.CurrentMode)
+                int perfPreset = Mathf.Clamp(GameSettings.PerformancePreset, 0, PresetNames.Length - 1);
+                if (_cachedAct != _gameSession.CurrentAct || _cachedMode != _gameSession.CurrentMode || _cachedPerfPreset != perfPreset)
                 {
                     _cachedAct = _gameSession.CurrentAct;
                     _cachedMode = _gameSession.CurrentMode;
+                    _cachedPerfPreset = perfPreset;
                     int actIdx = Mathf.Clamp((int)_cachedAct, 0, ActNames.Length - 1);
                     int modeIdx = Mathf.Clamp((int)_cachedMode, 0, ModeNames.Length - 1);
-                    _modeText.SetText("Mode: " + ActNames[actIdx] + " / " + ModeNames[modeIdx]);
+                    _modeText.SetText("Mode: " + ActNames[actIdx] + "/" + ModeNames[modeIdx] + " | " + PresetNames[perfPreset]);
                 }
             }
         }

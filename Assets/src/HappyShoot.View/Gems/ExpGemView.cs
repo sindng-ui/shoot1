@@ -17,6 +17,11 @@ namespace HappyShoot.View.Gems
         private ExpGemEntity _entity;
         private SpriteRenderer _spriteRenderer;
         private Transform _transform;
+        private Sprite _exp1Sprite;
+        private Sprite _exp2Sprite;
+        private int _cachedExpValue;
+
+        private static readonly Color SuperMergedGemColor = new Color(1.0f, 0.92f, 0.45f, 1f);
 
         private void Awake()
         {
@@ -34,26 +39,39 @@ namespace HappyShoot.View.Gems
         public void Bind(ExpGemEntity entity, Sprite exp1Sprite, Sprite exp2Sprite)
         {
             _entity = entity;
+            _exp1Sprite = exp1Sprite;
+            _exp2Sprite = exp2Sprite;
+            _cachedExpValue = -1;
             _transform.position = new Vector3(entity.Position.X, entity.Position.Y, 0f);
+            ApplyExpVisual(entity.ExpValue);
+            gameObject.SetActive(true);
+        }
 
-            if (entity.ExpValue >= 10)
+        private void ApplyExpVisual(int expValue)
+        {
+            _cachedExpValue = expValue;
+            if (expValue >= 50)
             {
-                _spriteRenderer.sprite = exp2Sprite;
+                _spriteRenderer.sprite = _exp2Sprite;
+                _spriteRenderer.color = SuperMergedGemColor;
+                _transform.localScale = Vector3.one * 1.0f;
+            }
+            else if (expValue >= 10)
+            {
+                _spriteRenderer.sprite = _exp2Sprite;
                 _spriteRenderer.color = Color.white;
                 _transform.localScale = Vector3.one * 0.85f;
             }
             else
             {
-                _spriteRenderer.sprite = exp1Sprite;
+                _spriteRenderer.sprite = _exp1Sprite;
                 _spriteRenderer.color = Color.white;
                 _transform.localScale = Vector3.one * 0.70f;
             }
-
-            gameObject.SetActive(true);
         }
 
         /// <summary>
-        /// Syncs position only while magnetized (skips static resting gems to eliminate 1,500+ Transform writes/frame).
+        /// Syncs position only while magnetized and updates merged tier visual cleanly (0-GC).
         /// </summary>
         public bool UpdateView()
         {
@@ -62,6 +80,11 @@ namespace HappyShoot.View.Gems
                 _entity = null;
                 gameObject.SetActive(false);
                 return false;
+            }
+
+            if (_entity.ExpValue != _cachedExpValue)
+            {
+                ApplyExpVisual(_entity.ExpValue);
             }
 
             if (_entity.IsMagnetized)

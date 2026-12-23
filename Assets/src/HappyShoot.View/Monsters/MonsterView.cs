@@ -40,6 +40,11 @@ namespace HappyShoot.View.Monsters
         private bool _twoStageCritFlash;
         private bool _critStage2Applied;
         private Color _lastAppliedColor = Color.white;
+        private HitFlashPreset _activeFlashPreset = HitFlashPreset.None;
+        private bool _lastFlipX;
+        private float _lastTiltZ = float.NaN;
+        private float _lastScaleX = float.NaN;
+        private float _lastScaleY = float.NaN;
 
         private GameObject _shadowGo;
         private SpriteRenderer _shadowSr;
@@ -93,19 +98,40 @@ namespace HappyShoot.View.Monsters
             _critStage2Applied = false;
             _bombTelegraphSpawned = false;
             _lastX = entity.Position.X;
+            _lastFlipX = false;
+            _lastTiltZ = 0f;
 
             if (_spriteRenderer != null)
             {
                 _spriteRenderer.flipX = false;
-                HitFlashMaterialHelper.ClearFlash(_spriteRenderer);
+                _activeFlashPreset = HitFlashPreset.None;
+                HitFlashMaterialHelper.ClearPresetFlash(_spriteRenderer);
                 SortingLayerHelper.ApplyActorYSort(_spriteRenderer, entity.Position.Y, 0);
                 _baseScale = MonsterVisualPresetHelper.ApplyMonsterSpriteAndShadow(entity.Type, _spriteRenderer, _shadowGo);
                 _lastAppliedColor = _spriteRenderer.color;
                 _motionChoreo.OnBind(entity.Type, _shadowGo);
             }
 
+            _lastScaleX = _baseScale;
+            _lastScaleY = _baseScale;
             _transform.localScale = Vector3.one * _baseScale;
+            _transform.localRotation = Quaternion.identity;
             gameObject.SetActive(true);
+        }
+
+        /// <summary>
+        /// Overrides the monster visual with a dedicated prop sprite (e.g. straw scarecrow training dummy in Hub Sanctuary).
+        /// Automatically reset on the next Bind() call when recycled for battle.
+        /// </summary>
+        public void SetCustomSpriteOverride(Sprite customSprite, float customBaseScale = 1.0f)
+        {
+            if (customSprite == null || _spriteRenderer == null) return;
+            _spriteRenderer.sprite = customSprite;
+            _spriteRenderer.color = Color.white;
+            _lastAppliedColor = Color.white;
+            _baseScale = customBaseScale;
+            _transform.localScale = Vector3.one * _baseScale;
+            if (_shadowGo != null) _shadowGo.transform.localScale = new Vector3(0.95f, 0.45f, 1f);
         }
 
         public void UpdateView()
@@ -116,6 +142,11 @@ namespace HappyShoot.View.Monsters
         }
 
         public void UpdateView(bool isVisibleOnScreen, float dt, float udt, float visualScale)
+        {
+            UpdateView(isVisibleOnScreen, dt, udt, visualScale, simplifyAnim: false);
+        }
+
+        public void UpdateView(bool isVisibleOnScreen, float dt, float udt, float visualScale, bool simplifyAnim)
         {
             if (_entity == null || !_entity.IsActive || _entity.IsDead)
             {
@@ -136,7 +167,7 @@ namespace HappyShoot.View.Monsters
                     {
                         _twoStageCritFlash = false;
                         _critStage2Applied = false;
-                        HitFlashMaterialHelper.ClearFlash(_spriteRenderer);
+                        SetFlashPreset(HitFlashPreset.None);
                     }
                 }
                 return;
@@ -159,6 +190,30 @@ namespace HappyShoot.View.Monsters
                 _animTimer += dt * 8f;
             }
 
+            float deltaX = _entity.Position.X - _lastX;
+            _lastX = _entity.Position.X;
+            bool origRight = MonsterVisualPresetHelper.IsOriginalArtFacingRight(_entity.Type);
+
+            if (deltaX > 0.005f)
+            {
+                SetFlipXIfChanged(!origRight);
+            }
+            else if (deltaX < -0.005f)
+            {
+                SetFlipXIfChanged(origRight);
+            }
+
+            // Crowd LOD alternate-frame fast path: keeps 60/120Hz smooth position + Y-sort + hit-flash
+            // while halving trig/jelly/transform-scale/rotation writes when 120+ visible mobs swarm the screen.
+            if (simplifyAnim && !locallyFrozen && _hurtJoltTimer <= 0f && !_entity.IsPrimingExplosion)
+            {
+                basePos.y += _motionChoreo.LastSample.JumpHeight;
+                _transform.position = basePos;
+                SortingLayerHelper.ApplyActorYSort(_spriteRenderer, _entity.Position.Y, 0);
+                UpdateHitFlash(udt);
+                return;
+            }
+
             float jumpOffsetY = 0f;
             _motionChoreo.UpdateMotion(
                 _entity, dt, _animTimer, isMotionFrozen, _hurtJoltTimer > 0f, _baseScale,
@@ -167,19 +222,6 @@ namespace HappyShoot.View.Monsters
             basePos.y += jumpOffsetY;
             _transform.position = basePos;
             SortingLayerHelper.ApplyActorYSort(_spriteRenderer, _entity.Position.Y, 0);
-
-            float deltaX = _entity.Position.X - _lastX;
-            _lastX = _entity.Position.X;
-            bool origRight = MonsterVisualPresetHelper.IsOriginalArtFacingRight(_entity.Type);
-
-            if (deltaX > 0.005f)
-            {
-                if (_spriteRenderer != null) _spriteRenderer.flipX = !origRight;
-            }
-            else if (deltaX < -0.005f)
-            {
-                if (_spriteRenderer != null) _spriteRenderer.flipX = origRight;
-            }
 
             float squashX, squashY, tiltZ;
             if (_hurtJoltTimer > 0f)
@@ -238,18 +280,43 @@ namespace HappyShoot.View.Monsters
                 float ping = Mathf.PingPong(_animTimer * pulseSpeed, 1f);
                 if (_spriteRenderer != null)
                 {
-                    _spriteRenderer.color = Color.Lerp(new Color(1f, 0.2f, 0.2f, 1f), Color.white, ping);
-                    HitFlashMaterialHelper.SetFlash(_spriteRenderer, Color.white, ping * 0.65f);
+                    ApplyColorIfChanged(Color.Lerp(new Color(1f, 0.2f, 0.2f, 1f), Color.white, ping));
+                    SetFlashPreset(ping > 0.5f ? HitFlashPreset.White : HitFlashPreset.None);
                 }
                 squashX += primeProgress * 0.35f;
                 squashY += primeProgress * 0.35f;
             }
 
             float finalScale = _baseScale * visualScale;
-            _transform.localScale = new Vector3(finalScale * (1f + squashX), finalScale * (1f + squashY), 1f);
-            _transform.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
+            float targetSx = finalScale * (1f + squashX);
+            float targetSy = finalScale * (1f + squashY);
+            if (Mathf.Abs(_lastScaleX - targetSx) > 0.002f || Mathf.Abs(_lastScaleY - targetSy) > 0.002f)
+            {
+                _lastScaleX = targetSx;
+                _lastScaleY = targetSy;
+                _transform.localScale = new Vector3(targetSx, targetSy, 1f);
+            }
+            if (Mathf.Abs(_lastTiltZ - tiltZ) > 0.25f)
+            {
+                _lastTiltZ = tiltZ;
+                _transform.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
+            }
 
             UpdateHitFlash(udt);
+        }
+
+        private void SetFlipXIfChanged(bool flipX)
+        {
+            if (_spriteRenderer == null || _lastFlipX == flipX) return;
+            _lastFlipX = flipX;
+            _spriteRenderer.flipX = flipX;
+        }
+
+        private void SetFlashPreset(HitFlashPreset preset)
+        {
+            if (_spriteRenderer == null || _activeFlashPreset == preset) return;
+            _activeFlashPreset = preset;
+            HitFlashMaterialHelper.ApplyPresetFlash(_spriteRenderer, preset);
         }
 
         private void ApplyColorIfChanged(Color target)
@@ -273,7 +340,7 @@ namespace HappyShoot.View.Monsters
                     {
                         _critStage2Applied = true;
                         ApplyColorIfChanged(CritGoldColor);
-                        HitFlashMaterialHelper.SetFlash(_spriteRenderer, CritGoldColor, 0.90f);
+                        SetFlashPreset(HitFlashPreset.CritGold);
                     }
                 }
 
@@ -281,7 +348,7 @@ namespace HappyShoot.View.Monsters
                 {
                     _twoStageCritFlash = false;
                     _critStage2Applied = false;
-                    HitFlashMaterialHelper.ClearFlash(_spriteRenderer);
+                    SetFlashPreset(HitFlashPreset.None);
                     ApplyColorIfChanged(MonsterVisualPresetHelper.ResolveStatusTint(_entity, _originalColor));
                 }
             }
@@ -338,14 +405,14 @@ namespace HappyShoot.View.Monsters
             if (evt.WasBlockedByShield)
             {
                 ApplyColorIfChanged(ShieldBlockColor);
-                HitFlashMaterialHelper.SetFlash(_spriteRenderer, ShieldBlockColor, 0.78f);
+                SetFlashPreset(HitFlashPreset.ShieldBlock);
                 _flashTotalDuration = 0.06f;
                 _flashTimer = _flashTotalDuration;
             }
             else if (evt.IsPoiseBreak)
             {
                 ApplyColorIfChanged(PoiseBreakColor);
-                HitFlashMaterialHelper.SetFlash(_spriteRenderer, PoiseBreakColor, 1.0f);
+                SetFlashPreset(HitFlashPreset.PoiseBreak);
                 _flashTotalDuration = Mathf.Max(0.15f, baseFlashDur * 1.8f);
                 _flashTimer = _flashTotalDuration;
             }
@@ -354,14 +421,14 @@ namespace HappyShoot.View.Monsters
                 // Stage 1: pure white impact flash -> Stage 2: bright crit gold
                 _twoStageCritFlash = true;
                 ApplyColorIfChanged(Color.white);
-                HitFlashMaterialHelper.SetFlash(_spriteRenderer, Color.white, 1.0f);
+                SetFlashPreset(HitFlashPreset.White);
                 _flashTotalDuration = Mathf.Max(0.13f, baseFlashDur * 1.7f);
                 _flashTimer = _flashTotalDuration;
             }
             else
             {
                 ApplyColorIfChanged(Color.white);
-                HitFlashMaterialHelper.SetFlash(_spriteRenderer, Color.white, 1.0f);
+                SetFlashPreset(HitFlashPreset.White);
                 _flashTotalDuration = baseFlashDur;
                 _flashTimer = _flashTotalDuration;
             }

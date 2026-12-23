@@ -1,0 +1,43 @@
+===============================================================================
+HappyShoot — Phase 9.5 Concept C Visual & UI Overhaul Test Results
+===============================================================================
+Date: 2026-12-24
+Unity Version: 6000.7.1f1 (URP 17 / RenderGraph)
+Workspace: k:\unityprojects\shoot1\shoot1
+
+[1] Fast-Track Domain CI (scripts/ci_run_domain_tests.ps1)
+-------------------------------------------------------------------------------
+- Exit Code: 0
+- Static Guardrail 1 (All .cs files <= 500 lines): [PASS] Max Hub file = 481 lines
+- Static Guardrail 2 (Zero View combat/status leaks): [PASS] 0 leaks
+- Static Guardrail 3 (Zero UI Blur components): [PASS] 0 Blur components
+- Pure C# Domain NUnit Suite: Total: 359 | Passed: 359 | Failed: 0 | Skipped: 0
+
+[2] Unity 6000.7.1f1 EditMode Full Test Runner (-batchmode -nographics)
+-------------------------------------------------------------------------------
+- Unity Exit Code: 0
+- Total: 412 | Passed: 412 | Failed: 0 | Skipped: 0
+- Duration: 0.929s
+- Domain Tests: 359 / 359 PASS
+- View Tests: 53 / 53 PASS (+3 new Phase 9.5 View tests)
+- C# / URP HLSL Shader Compile Errors: 0
+
+[3] Phase 9.5 Verified Improvements
+-------------------------------------------------------------------------------
+1. 9 High-Art Concept C Transparent Pixel-Art PNG Assets (Assets/Resources/Hub/):
+   - hub_sanctuary_terrain.png (1182x675 unified floating island + 2 arched starlight bridges + 2 islets)
+   - hub_magic_forge.png (320x315), hub_expedition_wagon.png (320x276),
+     hub_constellation_altar.png (316x320), hub_spirit_tree.png (303x320),
+     hub_trophy_board.png (202x260), hub_campfire.png (260x246),
+     hub_training_dummy.png (197x260), hub_expansion_pedestal.png (260x189)
+   - All 9 verified non-null & GPU-only (texture.isReadable == false) via HubCustomArtLoader test.
+2. HubCosmicVoid.shader (URP 2D HLSL, Zero-Blur):
+   - Upgraded to crisp 1~2px pinpoint 3-layer parallax starfield + rich deep-space nebulae.
+3. HUD Clipping Fix (HubSanctuaryHudView):
+   - Moved from UiLayer.Hud to UiLayer.Popup (subPriority: 5, 1920x1080 SafeArea) so
+     combat HudMasterScale zoom never clips top banner, wallet capsule, or 7-button Quick Bar.
+4. World Labels, Scarecrow Dummies & Camera Framing:
+   - HubInteractableView dark pill labels below building footprints, subtitle on proximity only.
+   - MonsterView.SetCustomSpriteOverride replaces Golem training dummies with straw scarecrows
+     and resets cleanly on re-Bind.
+   - Hub camera TargetOrthoSize = 9.6f (restores 9.0f on battle launch).

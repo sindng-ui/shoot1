@@ -25,6 +25,7 @@ namespace HappyShoot.View.Forge
         private TMP_Text _walletGoldText;
 
         public bool IsOpen => _modalRoot != null && _modalRoot.activeSelf;
+        public event System.Action OnClosed;
 
         public void Initialize(RuneManager runeManager, SkillTreeManager walletManager, JsonForgeStorage forgeStorage)
         {
@@ -120,7 +121,11 @@ namespace HappyShoot.View.Forge
 
         public void Hide()
         {
-            if (_modalRoot != null) _modalRoot.SetActive(false);
+            if (_modalRoot != null && _modalRoot.activeSelf)
+            {
+                _modalRoot.SetActive(false);
+                OnClosed?.Invoke();
+            }
         }
 
         private void OnDataChanged()

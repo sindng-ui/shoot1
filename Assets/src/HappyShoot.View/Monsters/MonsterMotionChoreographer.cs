@@ -19,6 +19,13 @@ namespace HappyShoot.View.Monsters
         private static Sprite _glintSprite;
         private static Sprite _bossPartSprite;
 
+        /// <summary>
+        /// Driven by MonsterSpawnerView when visible monster count exceeds crowd threshold (120+).
+        /// Hides non-boss winged child renderers to eliminate interleaved Actor batch breaks during swarms.
+        /// Defaults to false so normal play and unit tests run at full fidelity.
+        /// </summary>
+        public static bool IsCrowdLodActive { get; set; }
+
         private Transform _rootTf;
         private SpriteRenderer _bodySr;
         private GameObject _shadowGo;
@@ -86,7 +93,9 @@ namespace HappyShoot.View.Monsters
                 }
             }
 
-            bool wantWings = _archetype == MonsterMotionArchetype.WingedFlap && CharacterMotionRuntime.ActiveConfig.EnableMonsterPartMotion;
+            bool wantWings = _archetype == MonsterMotionArchetype.WingedFlap
+                && CharacterMotionRuntime.ActiveConfig.EnableMonsterPartMotion
+                && !IsCrowdLodActive;
             bool wantBossParts = _archetype == MonsterMotionArchetype.BossOverlord && CharacterMotionRuntime.ActiveConfig.EnableMonsterPartMotion;
 
             if (wantWings) EnsureWings();
@@ -180,14 +189,22 @@ namespace HappyShoot.View.Monsters
             float worldY = entity.Position.Y;
             if (_archetype == MonsterMotionArchetype.WingedFlap)
             {
-                EnsureWings();
-                SetActiveSafe(_wingLeftGo, true);
-                SetActiveSafe(_wingRightGo, true);
-                float angle = sample.WingAngleDeg;
-                _wingLeftTf.localRotation = Quaternion.Euler(0f, 0f, angle);
-                _wingRightTf.localRotation = Quaternion.Euler(0f, 0f, -angle);
-                SortingLayerHelper.ApplyActorYSort(_wingLeftSr, worldY, -1);
-                SortingLayerHelper.ApplyActorYSort(_wingRightSr, worldY, -1);
+                if (IsCrowdLodActive)
+                {
+                    SetActiveSafe(_wingLeftGo, false);
+                    SetActiveSafe(_wingRightGo, false);
+                }
+                else
+                {
+                    EnsureWings();
+                    SetActiveSafe(_wingLeftGo, true);
+                    SetActiveSafe(_wingRightGo, true);
+                    float angle = sample.WingAngleDeg;
+                    _wingLeftTf.localRotation = Quaternion.Euler(0f, 0f, angle);
+                    _wingRightTf.localRotation = Quaternion.Euler(0f, 0f, -angle);
+                    SortingLayerHelper.ApplyActorYSort(_wingLeftSr, worldY, -1);
+                    SortingLayerHelper.ApplyActorYSort(_wingRightSr, worldY, -1);
+                }
             }
             else if (_archetype == MonsterMotionArchetype.BossOverlord)
             {
@@ -305,6 +322,7 @@ namespace HappyShoot.View.Monsters
             go.transform.SetParent(_rootTf, false);
             sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
+            HitFlashMaterialHelper.ApplyHitFlashMaterial(sr);
             go.SetActive(false);
             return go;
         }

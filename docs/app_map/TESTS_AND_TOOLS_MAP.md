@@ -3,7 +3,7 @@
 [🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
 
 > **경로**: `Assets/tests/`, `Assets/Editor/`, `scripts/`, `.github/workflows/`  
-> **특징**: 총 **400개(63개 파일) NUnit 단위 테스트 스위트 100% ALL PASS (FAILED 0, SKIPPED 0)** — Domain 354 + View 46 (`2026-12-23`), 라이선스 불필요 ~8~30초 Fast-Track PR CI, 원클릭 크로스플랫폼 에디터 빌드(Windows / Android IL2CPP ARM64)·애셋 파이프라인 자동화 및 GitHub Actions CI/CD 파이프라인
+> **특징**: 총 **419개(67개 파일) NUnit 단위 테스트 스위트** — Domain 363 + View 56 (`v1.1.0`, `2026-12-24`), 라이선스 불필요 ~8~30초 Fast-Track PR CI, 원클릭 크로스플랫폼 에디터 빌드(Windows / Android IL2CPP ARM64)·애셋 파이프라인 자동화 및 GitHub Actions CI/CD 파이프라인
 
 ---
 
@@ -18,9 +18,11 @@
 
 ## 📂 파일 및 세부 명세
 
-### 1. NUnit 단위 테스트 스위트 (63개 파일, 400개 케이스 — 1~3단계 성능·리그레션 안정화 기준 400/400 100% ALL PASS, FAILED 0)
+### 1. NUnit 단위 테스트 스위트 (67개 파일, 419개 케이스 — v1.1.0 Phase 9.6 성능·체감 대최적화 반영)
 | 테스트 스위트 파일 | 대상 모듈 | 주요 검증 내용 |
 | :--- | :--- | :--- |
+| `Phase9PerformanceOptimizationTests.cs` + `Phase9PerformanceOptimizationViewTests.cs` | `AppVersion`, `GemManager`, `ExpGemEntity`, `GameSettings`, `HitFlashMaterialHelper`, `HitImpactParticleManagerView`, `SlashHitVfxManagerView`, `MonsterMotionChoreographer` | 🌟 **Phase 9.6 성능·체감 최적화 가드 스위트 (Domain 4 + View 3 = 7종)**: `AppVersion v1.1.0` 검증, `GemManager.CompactExcessGems` 300개 젬 무손실 EXP 100% 보존 및 자석 젬 보호, `Update` 250+ 임계 자동 병합, `GameSettings.PerformancePreset`(0/1/2) 영속화 및 런타임 컨피그 적용, `HitFlashMaterialHelper.ApplyPresetFlash` 무-MPB SRP Batcher 호환 검증, `HitImpactParticle`/`SlashHitVfx` 50동시 타격 프레임 버짓 상한 검증, `MonsterMotionChoreographer.IsCrowdLodActive` 박쥐 날개 숨김·보스 파츠 유지·복구 검증 (`docs/TEST_RESULTS_PHASE9_6_PERF_OPTIMIZATION.txt`) |
+| `Phase9HubSanctuaryTests.cs` + `Phase9HubSanctuaryViewTests.cs` | `GameSessionEntity`, `PlayerEntity`, `HubWalkableRegion`, `HubFacilityRegistry`, `HubSanctuaryState`, `HubCosmicVoid.shader`, `HubCustomArtLoader`, `HubTerrainSpriteFactory`, `HubFacilitySpriteFactory`, `HubWorldVisualBuilder`, `HubSanctuaryHudView`, `MonsterView`, `BackgroundManager` | 🌟 **Phase 9 / 9.5 플레이어블 허브 성역 & 시안 C 비주얼 대격변 테스트 (Domain 5 + View 7 = 12종 100% ALL PASS)**: `EnterHubSanctuary` 전투 스폰 차단·전장 전이, `SuppressSkills` 평화 구역 억제·훈련장 활성, 부유섬·별빛다리 0-GC 클램프 & 동적 위성섬 확장, 데이터 주도형 8시설+커스텀 플러그인 등록, 0-GC 근접 탐색·해금/알림 배지·10초 이동평균 DPS, `HubCosmicVoid` URP HLSL 컴파일, **시안 C 고해상도 투명 PNG 9종 로드 & GPU 전용(`isReadable==false`)**, `HubSanctuaryHudView` `UiLayer.Popup` 무클리핑 마운트, `MonsterView.SetCustomSpriteOverride` 짚단 허수아비 오버라이드 & 재바인드 복구, 8시설 씬 조립, `BackgroundManager.SetTilesVisible` 토글 (`docs/TEST_RESULTS_PHASE9_PLAYABLE_HUB.txt`, `docs/TEST_RESULTS_PHASE9_5_HUB_VISUAL_OVERHAUL.txt`) |
 | `Phase8PerfAndRegressionTests.cs` + `Phase8PerfAndRegressionViewTests.cs` | `GameSessionEntity`, `DamageTextManager`, `OrbitingBladesEffect`, `GemManager`, `EventBus`, `MonsterSpawner`, `ProjectileManager`, `MonsterDefinition`, `ExpeditionParty`, `HitFlashMaterialHelper`, `HeroPartSpriteCatalog`, `NonDrawingGraphic`, `PartySwitchController`, `PartyTagInChoreographer`, `PlayerDamageVignetteView`, URP HLSL Shaders, `SkillTuningMotionLabConfigurator`, `SideScrollHyperSpeedBuff`, `SlashHitVfxManagerView` | 🌟 **성능·리그레션 자동 가드 스위트 (Domain 8 + View 9 = 17종 100% ALL PASS)**: 연속 출격 재화/클리어 워터마크, `DamageTextManager` 64 상한·예산, `OrbitingBladesEffect`/`HeroPartSpriteCatalog`/`EventBus`/`MonsterDefinition` 실측 0-GC, `EventBus` 재진입 다중 구독해제/`Clear`, `MonsterSpawner`/`ProjectileManager`/`GemManager` O(1) swap-back & 256 cap, 오프필드 `PlayerEntity` 해동 파편 차단, `HitFlashMaterialHelper` MPB 배칭 복구, URP HLSL 3종 컴파일·레거시 셰이더 제거, `Motion Lab` 프리뷰/슬로우모션 원복, `SpeedBoostRing` 중첩 원복, `SlashHitVfx` DoT 필터 (`docs/TEST_RESULTS_PERF_AND_REGRESSION_FIX.txt`, `docs/TEST_RESULTS_STAGE3_OPTIMIZATION.txt`) |
 | `Phase7StageFMotionLabTests.cs` + `Phase7StageFViewTests.cs` | `AppVersion`, `MonsterStageFMotionMath`, `MonsterMotionChoreographer`, `SkillTuningUiBuilder`, `SkillTuningMotionLabConfigurator` | 🌟 **Phase 7 Stage F 몬스터 파츠 모션 & 모션 놀이터 테스트 (Domain 5 + View 4 = 9종 100% ALL PASS)**: `AppVersion v1.0.0` 검증, 몬스터 6대 아키타입·점프/날개/경고눈빛/보스 광폭화 수학, 슬라임 2.5D 그림자 분리·박쥐 날개 펄럭임·보스 관절 파츠·경고 눈빛 틱, `🎭 모션 놀이터` 탭 등록·버튼/슬로우모션/진화 프리뷰 동작 검증 (`docs/TEST_RESULTS_PHASE7_STAGE_F.txt`) |
 | `Phase7StageEShaderTests.cs` + `Phase7StageEViewTests.cs` | `HeroStageEShaderMath`, `HeroChibiUnlit.shader`, `HeroChibiShaderController`, `HeroDynamicShadowView`, `BackgroundAmbientDustView`, `ImpactCutLineVfxView` | 🌟 **Phase 7 Stage E Zero-Blur 셰이더·2.5D 그림자·검압 먼지·일섬 컷라인 테스트 (Domain 5 + View 4 = 9종 100% ALL PASS)**: `HeroChibiUnlit` 셰이더 0에러 로드 및 림/광택/전단 `MaterialPropertyBlock` 갱신·OFF 제로화, 도약 시 2.5D 그림자 축소·연화, 28개 부유 먼지 검압 충격파 및 지수 감쇠, 16슬롯 일섬 컷라인 포이즈 파괴(2중)/강타 크리 필터 및 재활용 검증 (`docs/TEST_RESULTS_PHASE7_STAGE_E.txt`) |
@@ -79,7 +81,8 @@
 ### 3. CI/CD Workflows & Local Fast-Track Scripts (`scripts/`, `.github/workflows/`)
 | 파일명 | 워크플로우 / 스크립트 명 | 기능 및 설명 |
 | :--- | :--- | :--- |
-| `scripts/ci_run_domain_tests.ps1` / `.sh` | `Fast-Track Domain CI` | 🌟 **Phase 4 보너스 ③ 라이선스 불필요 ~8~30초 초고속 PR 검증 스크립트**: 1) 전 `.cs` 파일 500줄 이하 제한, 2) View 전투/상태이상 직접 호출 0건, 3) Blur UI 0건 정적 가드레일 + Pure C# Domain NUnit 전체(260/260) 컴파일 및 자동 실행 (Unity 내장 `.NET 10 SDK` 및 `nunit.framework.dll` 자동 감지) |
+| `scripts/ci_run_domain_tests.ps1` / `.sh` | `Fast-Track Domain CI` | 🌟 **Phase 4 보너스 ③ 라이선스 불필요 ~8~30초 초고속 PR 검증 스크립트**: 1) 전 `.cs` 파일 500줄 이하 제한, 2) View 전투/상태이상 직접 호출 0건, 3) Blur UI 0건 정적 가드레일 + Pure C# Domain NUnit 전체(359/359) 컴파일 및 자동 실행 (Unity 내장 `.NET 10 SDK` 및 `nunit.framework.dll` 자동 감지) |
+| `scripts/process_hub_sprites.ps1` + `scripts/split_hub_sheet.ps1` | `Hub Chroma PNG Pipeline` | 🌟 **Phase 9.5 크로마키 투명 PNG 정제 스크립트**: `System.Drawing` `LockBits` 기반 외곽 BFS 플러드필·내부 홀 제거·2패스 Despill·타이트 알파 크롭·2×2 시트 자동 분할 |
 | `.github/workflows/ci-tests.yml` | `CI Tests` | 🌟 **Phase 4 자동화 테스트 워크플로우**: PR/Push 시 라이선스 불필요 Fast-Track Domain 테스트(30초) + `UNITY_LICENSE` 존재 시 Unity `6000.7.1f1` EditMode 전체 테스트 자동 실행 및 XML 리포트 업로드 |
 | `.github/workflows/build.yml` | `CI Build & Release` | 🌟 **Phase 4 Unity `6000.7.1f1` 멀티플랫폼 자동 빌드/릴리스**: `domain-tests` 사전 검증 후 Windows 64-bit(`.exe`) + Android IL2CPP ARM64(`.apk`/`.aab` 수동 선택) 병렬 빌드, 아티팩트 업로드 및 `v*` 태그 자동 GitHub Release 게시 |
 | `.github/workflows/activation.yml` | `Activation Workflow` | **Game-CI v2 공식 Unity 활성화 요청 파일(.alf) 자동 생성**: 수동 라이선스 파일 발급을 위한 간소화 워크플로우 |

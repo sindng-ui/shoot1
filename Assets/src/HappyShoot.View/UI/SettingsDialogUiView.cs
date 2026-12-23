@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Settings;
 using HappyShoot.Domain.UI;
 using HappyShoot.View.UI.Core;
@@ -34,6 +35,7 @@ namespace HappyShoot.View.UI
         private TMP_Text _txtAutoTargetStatus;
         private TMP_Text _txtShowDamageStatus;
         private TMP_Text _txtTutorialResetStatus;
+        private TMP_Text _txtPerfPresetStatus;
 
         private TMP_Text _txtMuteStatus;
         private TMP_Text _txtBgmValue;
@@ -213,6 +215,19 @@ namespace HappyShoot.View.UI
                 {
                     _onResetTutorialCallback?.Invoke();
                     _tutorialJustReset = true;
+                    RefreshAllValues();
+                });
+
+            CreateOptionRow(_panelGameplay.transform, UiIconRichText.WithIcon(UiIconRichText.Lightning, "성능 / 연출 프리셋"), -164f,
+                "쾌적(최고 프레임) / 밸런스(권장) / 풀연출(최대 타격감)",
+                out _txtPerfPresetStatus, () =>
+                {
+                    int next = (GameSettings.PerformancePreset + 1) % 3;
+                    GameSettings.SetPerformancePreset(next);
+                    GameSettings.ApplyPerformancePresetToRuntime(next, GameJuiceRuntime.ActiveConfig, CharacterMotionRuntime.ActiveConfig);
+                    GameSettings.SetHitStopEnabled(next > 0);
+                    GameSettings.SetShockwaveEnabled(next > 0);
+                    GameSettings.SetGameJuiceIntensity(next);
                     RefreshAllValues();
                 });
         }
@@ -395,6 +410,15 @@ namespace HappyShoot.View.UI
                     ? $"{onTag} 초기화 완료"
                     : $"{UiIconRichText.Tag(UiIconRichText.Restart)} 다시 보기";
                 _txtTutorialResetStatus.color = _tutorialJustReset ? new Color(0.4f, 1f, 0.5f) : new Color(1f, 0.90f, 0.45f);
+            }
+
+            if (_txtPerfPresetStatus != null)
+            {
+                int p = GameSettings.PerformancePreset;
+                _txtPerfPresetStatus.text = p == 0
+                    ? $"{UiIconRichText.Tag(UiIconRichText.Lightning)} 쾌적 (최고 성능)"
+                    : (p >= 2 ? $"{UiIconRichText.Tag(UiIconRichText.Explosion)} 풀연출 (최대)" : $"{UiIconRichText.Tag(UiIconRichText.Check)} 밸런스 (권장)");
+                _txtPerfPresetStatus.color = p == 0 ? new Color(0.45f, 0.92f, 1f) : (p >= 2 ? new Color(1f, 0.72f, 0.30f) : new Color(0.4f, 1f, 0.5f));
             }
 
             if (_txtMuteStatus != null)

@@ -17,6 +17,7 @@ namespace HappyShoot.View.Cameras
         public const float MouseIdleTimeout = 2.0f;
         public static bool IsMouseAimActive { get; private set; } = false;
         public static bool IsMouseActivelyMoving { get; private set; } = false;
+        public static bool SuppressInHub { get; set; } = false;
 
         private Image _reticleImage;
         private RectTransform _reticleRt;
@@ -29,6 +30,9 @@ namespace HappyShoot.View.Cameras
         private float _activeMoveCooldown;
         private float _currentAlpha = 0.0f;
         private bool _wasPaused = true;
+        private float _appliedAlpha = -1f;
+        private float _appliedScale = -1f;
+        private Vector2 _appliedPos = new Vector2(float.NaN, float.NaN);
 
         public void Initialize(Camera mainCam = null)
         {
@@ -88,11 +92,12 @@ namespace HappyShoot.View.Cameras
             Cursor.visible = true;
             IsMouseAimActive = false;
             IsMouseActivelyMoving = false;
+            SuppressInHub = false;
         }
 
         private void OnApplicationFocus(bool hasFocus)
         {
-            if (!hasFocus)
+            if (!hasFocus || SuppressInHub)
             {
                 Cursor.visible = true;
             }
@@ -109,12 +114,13 @@ namespace HappyShoot.View.Cameras
                 _mainCamera = Camera.main;
             }
 
-            // If game is paused (Time.timeScale == 0) for UI menus (CharacterSelect, LevelUp, Pause, Settings), show OS cursor and hide aim reticle
-            if (Time.timeScale == 0f)
+            // If game is paused (Time.timeScale == 0) or in peaceful Hub Sanctuary, show OS cursor and hide aim reticle
+            if (Time.timeScale == 0f || SuppressInHub)
             {
                 if (!Cursor.visible) Cursor.visible = true;
                 if (_reticleImage != null && _reticleImage.enabled) _reticleImage.enabled = false;
                 _wasPaused = true;
+                IsMouseAimActive = false;
                 IsMouseActivelyMoving = false;
                 return;
             }
@@ -189,32 +195,56 @@ namespace HappyShoot.View.Cameras
                 return;
             }
 
-            // Reticle Alpha smooth fade in/out based on idle state
+            // Reticle Alpha smooth fade in/out based on idle state (dirty-checked to avoid idle Canvas rebuilds)
             float targetAlpha = IsMouseAimActive ? 1.0f : 0.0f;
-            _currentAlpha = Mathf.MoveTowards(_currentAlpha, targetAlpha, Time.unscaledDeltaTime * 4.0f);
+            if (Mathf.Abs(_currentAlpha - targetAlpha) > 0.001f)
+            {
+                _currentAlpha = Mathf.MoveTowards(_currentAlpha, targetAlpha, Time.unscaledDeltaTime * 4.0f);
+            }
 
             if (_reticleImage != null)
             {
-                Color c = _reticleImage.color;
-                c.a = _currentAlpha;
-                _reticleImage.color = c;
-                _reticleImage.enabled = _currentAlpha > 0.01f;
+                bool shouldEnable = _currentAlpha > 0.01f;
+                if (_reticleImage.enabled != shouldEnable)
+                {
+                    _reticleImage.enabled = shouldEnable;
+                }
+                if (shouldEnable && Mathf.Abs(_appliedAlpha - _currentAlpha) > 0.005f)
+                {
+                    _appliedAlpha = _currentAlpha;
+                    Color c = _reticleImage.color;
+                    c.a = _currentAlpha;
+                    _reticleImage.color = c;
+                }
             }
 
             if (_currentAlpha <= 0.01f || _reticleRt == null)
                 return;
 
-            // Direct smooth screen position interpolation
+            // Direct smooth screen position interpolation (dirty-checked)
             _currentScreenPos = Vector2.Lerp(_currentScreenPos, mouseScreenPos, Time.unscaledDeltaTime * 45f);
-            _reticleRt.position = new Vector3(_currentScreenPos.x, _currentScreenPos.y, 0f);
+            if (float.IsNaN(_appliedPos.x)
+                || Mathf.Abs(_appliedPos.x - _currentScreenPos.x) > 0.25f
+                || Mathf.Abs(_appliedPos.y - _currentScreenPos.y) > 0.25f)
+            {
+                _appliedPos = _currentScreenPos;
+                _reticleRt.position = new Vector3(_currentScreenPos.x, _currentScreenPos.y, 0f);
+            }
 
             // Click impulse decay
-            _clickPulseScale = Mathf.MoveTowards(_clickPulseScale, 1.0f, Time.unscaledDeltaTime * 4.5f);
+            if (_clickPulseScale > 1.001f)
+            {
+                _clickPulseScale = Mathf.MoveTowards(_clickPulseScale, 1.0f, Time.unscaledDeltaTime * 4.5f);
+            }
 
-            // Subtle breathing idle pulse (1.0 ~ 1.08x)
+            // Subtle breathing idle pulse (1.0 ~ 1.08x, dirty-checked)
             float breath = 1.0f + 0.05f * Mathf.Sin(Time.unscaledTime * 4.2f);
             float finalScale = 1.15f * breath * _clickPulseScale;
-            _reticleRt.localScale = new Vector3(finalScale, finalScale, 1f);
+            if (Mathf.Abs(_appliedScale - finalScale) > 0.005f)
+            {
+                _appliedScale = finalScale;
+                _reticleRt.localScale = new Vector3(finalScale, finalScale, 1f);
+            }
         }
     }
 }

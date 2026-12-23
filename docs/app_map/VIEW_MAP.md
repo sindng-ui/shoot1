@@ -66,8 +66,8 @@
 ### 3. Monsters & Bosses
 | 카테고리 | 파일명 | 컴포넌트 / 헬퍼 | 설명 |
 | :--- | :--- | :--- | :--- |
-| **Monsters** | `MonsterView.cs` + `MonsterVisualPresetHelper.cs` + `MonsterMotionChoreographer.cs` | `MonsterView`, `MonsterVisualPresetHelper`, `MonsterMotionChoreographer` | 7종 일반몹 + 보스 7종 + Act 2~4 몬스터 렌더링 (**🌟 Phase 7 Stage F 0-GC 몬스터·보스 호응 파츠 모션**: 슬라임 포물선 점프 2.5D 그림자 분리, 박쥐/가고일/와이번/망령 날개 펄럭임, 공격 예고·자폭·보스 광폭화 경고 눈빛 `DangerGlint`, 7대 보스 관절 파츠 리듬·광폭화 진동) |
-| | `MonsterSpawnerView.cs` + `MonsterScalingCalculator.cs` + `BossSpawnCoordinator.cs` | `MonsterSpawnerView`, `MonsterScalingCalculator`, `BossSpawnCoordinator` | 몬스터 스폰 & 페이즈 관리 (**🌟 Phase 4 500줄 이하 3분할 + O(1) `PooledActiveList<T>` 풀링 + `GameSessionEntity.AllowStandardSpawning` 연동**): 체력/개체수 스케일링(`MonsterScalingCalculator`), 보스 스폰/페이즈 조율(`BossSpawnCoordinator`), Act 2 공성 몬스터 스폰 |
+| **Monsters** | `MonsterView.cs` + `MonsterVisualPresetHelper.cs` + `MonsterMotionChoreographer.cs` | `MonsterView`, `MonsterVisualPresetHelper`, `MonsterMotionChoreographer` | 7종 일반몹 + 보스 7종 + Act 2~4 몬스터 렌더링 (Phase 7 Stage F 파츠 모션 + **Phase 9.6 SRP Batcher 프리셋 플래시, 120+ 교대 프레임 `simplifyAnim` LOD, Transform 변경 가드, `IsCrowdLodActive` 비행몹 날개 LOD 및 공유 머티리얼 통일**) |
+| | `MonsterSpawnerView.cs` + `MonsterScalingCalculator.cs` + `BossSpawnCoordinator.cs` | `MonsterSpawnerView`, `MonsterScalingCalculator`, `BossSpawnCoordinator` | 몬스터 스폰 & 페이즈 관리 (Phase 4 3분할 + O(1) `PooledActiveList<T>` + **Phase 9.6 `_cachedVisualScales` O(1) 배열 캐싱 및 가시 개체수 기반 군집 LOD 구동**) |
 | | `MonsterDeathFxManagerView.cs` | `MonsterDeathFxManagerView` | 암석 파편/형광 독즙/화염 불씨/영혼 가루/골드 룬 처치 미니 파티클 무할당 풀링(64개) |
 | | `MonsterSpriteHelper.cs` | `MonsterSpriteHelper` | 7종 일반 몬스터 + 보스 2종 고해상도 셀 셰이딩/글레어/발광 코어/룬 픽셀아트 생성기 |
 | | `SiegeMonsterSpriteHelper.cs`| `SiegeMonsterSpriteHelper` | 🌟 **Act 2 요새 공성 몬스터 전용 절차적 픽셀아트 생성기**: 거대 강철 충각 뿔 골렘(20x20), 다이너마이트 배럴 짊어진 폭탄 고블린(16x16), 거대 타워실드 철갑 방패병(18x18), 해골 구포 박격포병(18x18), 공성 박격포탄(12x12) 0-GC 정적 캐싱 |
@@ -131,7 +131,7 @@
 | :--- | :--- | :--- | :--- |
 | **UI Core (Phase 3~4)** | `UiCanvasManager.cs` | `UiCanvasManager`, `UiLayer` | 🌟 **Phase 3 4계층 마스터 `ScreenSpaceOverlay` Canvas 통합 관리자** (`Assets/src/HappyShoot.View/UI/Core/`): `Hud(10)` / `Popup(100)` / `Overlay(200)` / `System(300, Raycaster 미부착)` 4개 Canvas만 생성, `FullBleedRoot` vs `SafeAreaRoot` 분리, `Mount(priority)` 정렬, `CreateModalRoot()`, 에디터/개발 빌드 노치 시뮬레이터 2px 시안 가이드 프레임 (Zero Blur) |
 | | `UiZeroGcFormatHelper.cs` + `NonDrawingGraphic.cs` | `UiZeroGcFormatHelper`, `NonDrawingGraphic` | 🌟 **Phase 4 0-GC HUD 포맷팅 헬퍼 & 0-버텍스 터치존 그래픽** (`Assets/src/HappyShoot.View/UI/Core/`): `"Lv.0".."Lv.99"`, `"0".."2048"`, `"0.0".."30.0"` 사전 캐시 테이블·`TMP_Text.SetText` 헬퍼 + `[RequireComponent(typeof(CanvasRenderer))]`·`OnPopulateMesh(vh => vh.Clear())` 기반 투명 터치존 전용 `NonDrawingGraphic`(Overdraw 0%) |
-| | `PerformanceDiagnosticsHudView.cs` | `PerformanceDiagnosticsHudView` | 🌟 **Phase 4 보너스 ② Dev/Editor 전용 `F3` 성능 진단 HUD** (`#if UNITY_EDITOR || DEVELOPMENT_BUILD`, Zero Blur, `UiLayer.System`, 0.25s `TMP_Text.SetText`): FPS/ms, GC Heap MB, 활성 몬스터, `MonsterGrid.OccupiedCellCount`, 활성 보석/투사체, 현재 Act/Mode 실시간 모니터링 |
+| | `PerformanceDiagnosticsHudView.cs` | `PerformanceDiagnosticsHudView` | 🌟 **Phase 9.6 확장 Dev/Editor 전용 `F3` 성능 진단 HUD** (`#if UNITY_EDITOR || DEVELOPMENT_BUILD`, Zero Blur, `UiLayer.System`, 0.25s `TMP_Text.SetText`): FPS/평균·최대(Peak) ms, `ProfilerRecorder` Draw/Batch/SetPass Calls(표시 중에만 활성), 실시간 `Time.timeScale`·`Shockwave`·GC Heap MB, 활성 몬스터/셀/젬/투사체, Act/Mode 및 성능 프리셋 모니터링 |
 | | `SafeAreaFitter.cs` | `SafeAreaFitter` | 🌟 **Phase 3 0-GC `Screen.safeArea` 피터**: 해상도·오리엔테이션·`SafeAreaSimPreset` 변경 시에만 앵커 재계산, 노치/펀치홀/홈바 회피 자동 적용 |
 | | `UiTextFactory.cs` | `UiTextFactory` | 🌟 **Phase 3 `TextMeshProUGUI` / `TextMeshPro` 통합 팩토리**: `HappyShootKR_SDF` + `HappyShootKR_SDF_Outline.mat` 공유 머티리얼 + `HappyShootIcons_SpriteAsset` 자동 연결 및 `UiIconRichText.Format` 일괄 적용 |
 | | `UiIconCatalogAsset.cs` / `UiIconProvider.cs` / `UiIconRichText.cs` | `UiIconCatalogAsset`, `UiIconProvider`, `UiIconRichText` | 🌟 **Phase 3 52종 판타지 UI 아이콘 시스템**: `Atlas_UiIcons.spriteatlasv2` / `UiIconCatalog.asset` O(1) 단독 `Sprite` 캐시 및 메모이제이션 기반 인라인 `<sprite name="...">` 리치텍스트 포매터 |
@@ -156,7 +156,7 @@
 | | `DamageFontHelper.cs` | `DamageFontHelper` | 🌟 **Phase 3 번들 `HappyShootDamage_SDF` (`Pretendard-ExtraBold` 512×512 SDF) 로더** (OS 동적 폰트 의존성 완전 제거) |
 | | `DamageNumberCache.cs` | `DamageNumberCache` | 0~3000 정수 문자열("1,428", "1,428!") 사전 캐싱으로 GC Alloc 0 달성 메모이제이션 캐시 *(레거시 미사용 `DamageTextOutline.shader` 제거 완료)* |
 | | `PauseMenuUiView.cs` | `PauseMenuUiView` | ESC 일시정지 다이얼로그 (계속하기, 환경설정, 다시시작, 종료) |
-| | `SettingsDialogUiView.cs` | `SettingsDialogUiView` | 3개 탭 환경설정 다이얼로그 (Layer 2 Overlay + TMP + SafeArea, Zero Blur): 자동/수동조준, 볼륨, UI스케일, 화면 진동, 히트스톱 토글 + **🌟 Phase 3 보너스 ② 에디터/개발 빌드 SafeArea 노치 시뮬레이터 프리셋 토글 + 보너스 ③ `"튜토리얼 다시 보기"` 리셋 버튼** |
+| | `SettingsDialogUiView.cs` | `SettingsDialogUiView` | 3개 탭 환경설정 다이얼로그 (Layer 2 Overlay + TMP + SafeArea, Zero Blur): 자동/수동조준, 볼륨, UI스케일, 화면 진동, 히트스톱 토글, 노치 시뮬레이터, 튜토리얼 다시 보기 + **🌟 Phase 9.6 게임플레이 탭 1클릭 `성능 / 연출 프리셋` (`쾌적 / 밸런스 / 풀연출`)** |
 | | `GameOverResultUiView.cs` | `GameOverResultUiView` | 사망(Game Over) 시 영구 상점 차단, 재도전 및 3보스 클리어 룰 안내 |
 | | `StageVictoryUiView.cs` | `StageVictoryUiView` | 🏆 최종 스테이지 승리 전용 UI (Canvas Overlay sortingOrder 120), **🌟 Phase 2 단일 골드 지갑 중복 적립 방지**, 영구 성장 & 스킬 트리 개방 |
 | | `CompanionUnlockPopupView.cs` | `CompanionUnlockPopupView` | 🎉 1·2회차 보스 격파 시 신규 동료(전사/궁수) 영입 축하 전용 '짜잔!' 모달 팝업 (대형 도트 아바타 & 팡파레) |
@@ -330,6 +330,19 @@
   - [CameraFollowView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Camera/CameraFollowView.cs): `HeavyShakeOnly` / `GameJuiceIntensity` 연동 + 대검·지면강타·화염구·메테오·보스 처치 `TriggerDirectionalKick` 확대.
   - [SoundManagerView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Audio/SoundManagerView.cs) & [SoundTensionController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Audio/SoundTensionController.cs): 전 전투 타격음 14종 피치 변주 + 0.75초 콤보 피치 상승(최대 +0.18) + 방패 가드 `ShieldBlock`.
   - [DamageTextView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/DamageTextView.cs) & [SettingsDialogUiView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/UI/SettingsDialogUiView.cs): 3단 탄성 팝인 스케일, 방패 가드 저피해 스타일, 디스플레이 탭 `타격감 강도` & `쇼크웨이브 왜곡` 토글 추가.
+
+---
+
+## 🌲✨🌌 13. Phase 9 / 9.5 플레이어블 허브 성역 — 경계의 세계수 섬 (Concept C)
+
+- [HubCustomArtLoader.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubCustomArtLoader.cs) + `Assets/Resources/Hub/*.png` (9종): 🌟 **Phase 9.5 시안 C 원화급 고해상도 2.5D 픽셀아트 투명 PNG 에셋 9종** (`hub_sanctuary_terrain`, `hub_magic_forge`, `hub_expedition_wagon`, `hub_constellation_altar`, `hub_spirit_tree`, `hub_trophy_board`, `hub_campfire`, `hub_training_dummy`, `hub_expansion_pedestal` — 0-GC 정적 캐시, 전량 GPU 전용 `isReadable == false`).
+- [HubCosmicVoid.shader](file:///k:/unityprojects/shoot1/shoot1/Assets/Resources/Shaders/HubCosmicVoid.shader): 🌟 **URP 2D HLSL Zero-Blur 심우주 패럴랙스 셰이더** (`Core2D.hlsl` + `UnityPerMaterial` SRP-Batcher, 단일 드로우콜) — 1~2px 초정밀 핀포인트 3층 패럴랙스 별빛, 보라·청록·마젠타 성운, 은하수 별가루 흐름.
+- [HubTerrainSpriteFactory.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubTerrainSpriteFactory.cs) & [HubFacilitySpriteFactory.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubFacilitySpriteFactory.cs): `HubCustomArtLoader` 우선 로드 + 16종 GPU 전용(`Apply(false, true)`) 프로시저럴 안전 폴백.
+- [HubWorldVisualBuilder.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubWorldVisualBuilder.cs) & [HubInteractableView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubInteractableView.cs): 통합 시안 C 지형 + 4 Act 공전 오브 포탈 + 정령 나무 + 반딧불이/별가루 24개 조립, 건물 발밑 **다크 필(Pill) 월드 라벨**(근접 시에만 부제목 노출) & 정돈된 `!` 배지.
+- [HubCampNpcView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubCampNpcView.cs): 중앙 모닥불 주변 비리더 동료 2인 (`HeroCharacterRigView` + `CompanionSpeechBubbleView` 마을 대사, 리더 교대 시 즉시 동기화).
+- [HubSanctuaryHudView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubSanctuaryHudView.cs) & [HubPortalGateUiView.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubPortalGateUiView.cs): **`UiLayer.Popup` (`subPriority: 5`, `1920x1080` 고정 SafeArea, 전투 `HudMasterScale` 영향 0%)** Zero-Blur 허브 HUD 및 북쪽 차원 포탈 출격 게이트 모달.
+- [HubSanctuaryController.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubSanctuaryController.cs) & [HubSanctuarySessionHelper.cs](file:///k:/unityprojects/shoot1/shoot1/Assets/src/HappyShoot.View/Hub/HubSanctuarySessionHelper.cs): 플레이어블 허브 수명주기 총괄(전투 HUD 숨김·모바일 조이스틱/대시 유지, 허브 카메라 줌 `9.6f`→전투 `9.0f`, 0-GC `HubWalkableRegion` 클램프, 남동쪽 훈련장 **짚단 허수아비 2기** `MonsterView.SetCustomSpriteOverride` + 자동 스킬 시전, 0.65초 포탈 흡입 출격 연출).
+- **최소 통합 훅**: `MonsterView.SetCustomSpriteOverride`, `BackgroundManager.SetTilesVisible`, `AimReticleView.SuppressInHub`, `MonsterSpawnerView.SpawnStaticHubDummy`, `ProjectileManagerView.ClearAll`, `PerformanceDiagnosticsHudView` `HubSanctuary` 모드명, `MagicForgeUiView.OnClosed`, `MetaShopUiView`/`SkillTreeUiView`/`AchievementDialogUiView.IsOpen`, `GameBootstrap` 허브 초기 진입 배선.
 
 
 

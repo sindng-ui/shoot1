@@ -10,13 +10,12 @@ namespace HappyShoot.View.Effects
     /// </summary>
     public sealed class ShockwaveDistortionManagerView : MonoBehaviour
     {
-        private const float StandardDebounceSeconds = 0.08f;
-        private const float HeavyCritKillDebounceSeconds = 0.24f;
+        private const float StandardDebounceSeconds = 0.35f;
+        private const float HeavyCritKillDebounceSeconds = 0.90f;
 
         private EventBus _eventBus;
         private Camera _mainCam;
         private float _lastStandardTriggerTime = -10f;
-        private float _lastHeavyCritKillTime = -10f;
 
         public void Initialize(EventBus eventBus, Camera mainCam = null)
         {
@@ -29,8 +28,6 @@ namespace HappyShoot.View.Effects
             _eventBus.Subscribe<ArcaneCoreSupernovaEvent>(OnSupernova);
             _eventBus.Subscribe<ElementalReactionTriggeredEvent>(OnElementalReaction);
             _eventBus.Subscribe<EarthshakerExecutedEvent>(OnEarthshaker);
-            _eventBus.Subscribe<GroundStompExecutedEvent>(OnGroundStomp);
-            _eventBus.Subscribe<FireballExplodedEvent>(OnFireballExploded);
             _eventBus.Subscribe<MonsterDamagedEvent>(OnMonsterDamaged);
         }
 
@@ -42,8 +39,6 @@ namespace HappyShoot.View.Effects
                 _eventBus.Unsubscribe<ArcaneCoreSupernovaEvent>(OnSupernova);
                 _eventBus.Unsubscribe<ElementalReactionTriggeredEvent>(OnElementalReaction);
                 _eventBus.Unsubscribe<EarthshakerExecutedEvent>(OnEarthshaker);
-                _eventBus.Unsubscribe<GroundStompExecutedEvent>(OnGroundStomp);
-                _eventBus.Unsubscribe<FireballExplodedEvent>(OnFireballExploded);
                 _eventBus.Unsubscribe<MonsterDamagedEvent>(OnMonsterDamaged);
             }
             ShockwaveDistortionState.Clear();
@@ -79,12 +74,11 @@ namespace HappyShoot.View.Effects
 
         private void OnElementalReaction(ElementalReactionTriggeredEvent evt)
         {
+            if (!evt.IsTagResonance) return;
             if (!TryConsumeDebounce()) return;
-            float radius = evt.IsTagResonance ? 0.34f : 0.26f;
-            float strength = evt.IsTagResonance ? 0.040f : 0.030f;
             ShockwaveDistortionState.Trigger(
                 new Vector3(evt.Position.X, evt.Position.Y, 0f),
-                maxRadius: radius, duration: 0.28f, strength: strength, thickness: 0.06f, edgeHighlight: 0.65f);
+                maxRadius: 0.34f, duration: 0.28f, strength: 0.040f, thickness: 0.06f, edgeHighlight: 0.65f);
         }
 
         private void OnEarthshaker(EarthshakerExecutedEvent evt)
@@ -95,41 +89,13 @@ namespace HappyShoot.View.Effects
                 maxRadius: 0.34f, duration: 0.30f, strength: 0.038f, thickness: 0.065f, edgeHighlight: 0.60f);
         }
 
-        private void OnGroundStomp(GroundStompExecutedEvent evt)
-        {
-            if (!TryConsumeDebounce()) return;
-            ShockwaveDistortionState.Trigger(
-                new Vector3(evt.Origin.X, evt.Origin.Y, 0f),
-                maxRadius: 0.20f, duration: 0.22f, strength: 0.024f, thickness: 0.05f, edgeHighlight: 0.45f);
-        }
-
-        private void OnFireballExploded(FireballExplodedEvent evt)
-        {
-            if (!TryConsumeDebounce()) return;
-            ShockwaveDistortionState.Trigger(
-                new Vector3(evt.CenterPosition.X, evt.CenterPosition.Y, 0f),
-                maxRadius: 0.24f, duration: 0.24f, strength: 0.028f, thickness: 0.052f, edgeHighlight: 0.50f);
-        }
-
         private void OnMonsterDamaged(MonsterDamagedEvent evt)
         {
-            if (evt.IsPoiseBreak)
-            {
-                if (!TryConsumeDebounce()) return;
-                ShockwaveDistortionState.Trigger(
-                    new Vector3(evt.Position.X, evt.Position.Y, 0f),
-                    maxRadius: 0.24f, duration: 0.24f, strength: 0.030f, thickness: 0.055f, edgeHighlight: 0.65f);
-            }
-            else if (evt.IsCritical && evt.IsKillingBlow && evt.WeightTier >= HitWeightTier.Heavy)
-            {
-                float now = Time.unscaledTime;
-                if (now - _lastHeavyCritKillTime < HeavyCritKillDebounceSeconds) return;
-                if (!TryConsumeDebounce()) return;
-                _lastHeavyCritKillTime = now;
-                ShockwaveDistortionState.Trigger(
-                    new Vector3(evt.Position.X, evt.Position.Y, 0f),
-                    maxRadius: 0.22f, duration: 0.22f, strength: 0.025f, thickness: 0.050f, edgeHighlight: 0.55f);
-            }
+            if (!evt.IsPoiseBreak) return;
+            if (!TryConsumeDebounce()) return;
+            ShockwaveDistortionState.Trigger(
+                new Vector3(evt.Position.X, evt.Position.Y, 0f),
+                maxRadius: 0.24f, duration: 0.24f, strength: 0.030f, thickness: 0.055f, edgeHighlight: 0.65f);
         }
     }
 }

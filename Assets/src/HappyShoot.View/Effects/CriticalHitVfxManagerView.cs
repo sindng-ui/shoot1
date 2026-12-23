@@ -23,9 +23,12 @@ namespace HappyShoot.View.Effects
         }
 
         private const int MaxPoolCapacity = 64;
+        private const int MaxSpawnsPerFrame = 8;
         private readonly PooledActiveList<CritVfxItem> _pool = new PooledActiveList<CritVfxItem>(32);
         private EventBus _eventBus;
         private static Sprite _sparkSprite;
+        private int _lastSpawnFrame = -1;
+        private int _spawnsThisFrame;
 
         public void Initialize(EventBus eventBus)
         {
@@ -51,24 +54,38 @@ namespace HappyShoot.View.Effects
             {
                 SpawnCritVfx(evt.Position);
 
-                var expCfg = Config.SkillConfigRepository.Instance.GetConfig()?.Exp;
-                if (expCfg == null || expCfg.EnableHitStop)
+                bool allowGlobalHitStop = evt.IsPoiseBreak
+                    || (evt.IsCritical && evt.IsKillingBlow && evt.WeightTier >= Domain.Combat.HitWeightTier.Ultimate);
+                if (allowGlobalHitStop)
                 {
-                    float duration = expCfg != null ? expCfg.HitStopDuration : 0.04f;
-                    float slowScale = expCfg != null ? expCfg.HitStopSlowScale : 0.05f;
-                    var tier = evt.IsPoiseBreak ? Utils.HitStopTier.Heavy : Utils.HitStopTier.Light;
-                    Utils.HitStopManager.Instance?.TriggerTieredHitStop(tier, duration, slowScale);
+                    var expCfg = Config.SkillConfigRepository.Instance.GetConfig()?.Exp;
+                    if (expCfg == null || expCfg.EnableHitStop)
+                    {
+                        float duration = expCfg != null ? Mathf.Min(expCfg.HitStopDuration, 0.045f) : 0.036f;
+                        float slowScale = evt.IsPoiseBreak ? 0.22f : 0.35f;
+                        var tier = evt.IsPoiseBreak ? Utils.HitStopTier.Heavy : Utils.HitStopTier.Light;
+                        Utils.HitStopManager.Instance?.TriggerTieredHitStop(tier, duration, slowScale);
+                    }
                 }
 
-                if (evt.IsKillingBlow && evt.IsCritical && evt.WeightTier >= Domain.Combat.HitWeightTier.Heavy)
+                if (evt.IsKillingBlow && evt.IsPoiseBreak && evt.WeightTier >= Domain.Combat.HitWeightTier.Heavy)
                 {
-                    Utils.HitStopManager.Instance?.TriggerFinisherSlowMo(-1f, 0.18f, bypassCooldown: false);
+                    Utils.HitStopManager.Instance?.TriggerFinisherSlowMo(-1f, 0.16f, bypassCooldown: false);
                 }
             }
         }
 
         public void SpawnCritVfx(Vector2D position)
         {
+            int frame = Time.frameCount;
+            if (_lastSpawnFrame != frame)
+            {
+                _lastSpawnFrame = frame;
+                _spawnsThisFrame = 0;
+            }
+            if (_spawnsThisFrame >= MaxSpawnsPerFrame) return;
+            _spawnsThisFrame++;
+
             var item = _pool.TotalCreated < MaxPoolCapacity
                 ? _pool.Acquire(CreateNewItem)
                 : _pool.Acquire(recycleOldestWhenFull: true);

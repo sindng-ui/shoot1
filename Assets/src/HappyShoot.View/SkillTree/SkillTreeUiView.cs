@@ -43,6 +43,7 @@ namespace HappyShoot.View.SkillTree
         private readonly List<GameObject> _activeLines = new List<GameObject>(32);
 
         public SkillTreeManager Manager => _manager;
+        public bool IsOpen => _panelRoot != null && _panelRoot.activeSelf;
         public event Action OnSkillTreeClosed;
 
         public void Initialize(SkillTreeManager manager)

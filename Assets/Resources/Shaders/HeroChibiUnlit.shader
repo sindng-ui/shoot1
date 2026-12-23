@@ -92,23 +92,8 @@ Shader "HappyShoot/HeroChibiUnlit"
             {
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
 
-                // 1) Crisp 1px Zero-Blur dynamic rim highlight on opaque silhouette edges (mip0-locked)
-                UNITY_BRANCH
-                if (_RimIntensity > 0.001h && c.a > 0.12h)
-                {
-                    float texW = 1.0;
-                    float texH = 1.0;
-                    _MainTex.GetDimensions(texW, texH);
-                    float2 texel = rcp(max(float2(texW, texH), float2(1.0, 1.0)));
-
-                    half aL = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2(-texel.x, 0.0), 0.0).a;
-                    half aR = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2( texel.x, 0.0), 0.0).a;
-                    half aU = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2(0.0,  texel.y), 0.0).a;
-                    half aD = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, input.uv + float2(0.0, -texel.y), 0.0).a;
-                    half minNeighbor = min(min(aL, aR), min(aU, aD));
-                    half edgeMask = step(minNeighbor, 0.15h);
-                    c.rgb = lerp(c.rgb, _RimColor.rgb, saturate(edgeMask * _RimIntensity * 0.85h));
-                }
+                // 1) Crisp silhouette preserved (neighbor-alpha 1px rim disabled to prevent jagged outline aliasing on pixel-art sprites)
+                //    _RimColor / _RimIntensity remain in UnityPerMaterial CBUFFER for SRP Batcher & MPB compatibility.
 
                 // 2) Crisp diagonal metallic/gem glint sweep across weapons & armor
                 UNITY_BRANCH

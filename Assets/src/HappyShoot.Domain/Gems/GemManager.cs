@@ -16,8 +16,14 @@ namespace HappyShoot.Domain.Gems
     /// </summary>
     public class GemManager
     {
+        public const int AutoMergeThreshold = 250;
+        private const float AutoMergeInterval = 0.65f;
+        private const float MergeCellSize = 4.0f;
+
         private readonly ObjectPool<ExpGemEntity> _pool;
         private readonly List<ExpGemEntity> _activeGems;
+        private readonly Dictionary<long, ExpGemEntity> _mergeBuckets = new Dictionary<long, ExpGemEntity>(128);
+        private float _mergeTimer;
 
         private readonly ObjectPool<GemStoneEntity> _gemStonePool;
         private readonly List<GemStoneEntity> _activeGemStones;
@@ -225,6 +231,22 @@ namespace HappyShoot.Domain.Gems
                 }
             }
 
+            // 1b. Lossless auto-compaction when resting floor gems exceed threshold
+            if (_activeGems.Count >= AutoMergeThreshold)
+            {
+                _mergeTimer += deltaTime;
+                if (_mergeTimer >= AutoMergeInterval)
+                {
+                    _mergeTimer = 0f;
+                    float safeMinDist = _activeGems.Count >= 500 ? 0f : (pickupRadius + 1.5f);
+                    CompactExcessGems(playerPosition, safeMinDist);
+                }
+            }
+            else
+            {
+                _mergeTimer = 0f;
+            }
+
             // 2. Update Progression Gem Stones (O(1) swap-back removal)
             for (int i = _activeGemStones.Count - 1; i >= 0; i--)
             {
@@ -263,6 +285,46 @@ namespace HappyShoot.Domain.Gems
             }
         }
 
+        /// <summary>
+        /// Losslessly merges nearby resting EXP gems into spatial cell anchor gems (0-GC).
+        /// Never merges actively magnetized gems or gems within safeMinDistFromPlayer.
+        /// Returns the number of gems merged and despawned.
+        /// </summary>
+        public int CompactExcessGems(Vector2D playerPosition, float safeMinDistFromPlayer = 0f)
+        {
+            _mergeBuckets.Clear();
+            int mergedCount = 0;
+            float safeMinDistSq = safeMinDistFromPlayer > 0f ? (safeMinDistFromPlayer * safeMinDistFromPlayer) : 0f;
+            float invCell = 1.0f / MergeCellSize;
+
+            for (int i = _activeGems.Count - 1; i >= 0; i--)
+            {
+                var gem = _activeGems[i];
+                if (!gem.IsActive || gem.IsMagnetized) continue;
+                if (safeMinDistSq > 0f && Vector2D.SqrDistance(gem.Position, playerPosition) < safeMinDistSq) continue;
+
+                int cx = (int)Math.Floor(gem.Position.X * invCell);
+                int cy = (int)Math.Floor(gem.Position.Y * invCell);
+                long key = ((long)cx << 32) | (uint)cy;
+
+                if (_mergeBuckets.TryGetValue(key, out var anchor))
+                {
+                    anchor.MergeExp(gem.ExpValue);
+                    gem.ForceDespawn();
+                    RemoveAtSwapBack(_activeGems, i);
+                    _pool.Despawn(gem);
+                    mergedCount++;
+                }
+                else
+                {
+                    _mergeBuckets[key] = gem;
+                }
+            }
+
+            _mergeBuckets.Clear();
+            return mergedCount;
+        }
+
         private static void RemoveAtSwapBack<T>(List<T> list, int index)
         {
             int last = list.Count - 1;
@@ -275,6 +337,8 @@ namespace HappyShoot.Domain.Gems
         /// </summary>
         public void Clear()
         {
+            _mergeTimer = 0f;
+            _mergeBuckets.Clear();
             for (int i = _activeGems.Count - 1; i >= 0; i--)
             {
                 _pool.Despawn(_activeGems[i]);
