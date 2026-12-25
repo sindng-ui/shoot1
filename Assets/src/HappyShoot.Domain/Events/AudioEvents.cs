@@ -9,7 +9,10 @@ namespace HappyShoot.Domain.Events
         Act2Escape,
         SideScrollRush,
         Victory,
-        GameOver
+        GameOver,
+        HubSanctuary,
+        Act3Volcano,
+        Act4Void
     }
 
     public enum SoundEffectType
@@ -44,7 +47,13 @@ namespace HappyShoot.Domain.Events
         SupernovaBlast,
         ShieldBlock,
         CarriageImpact,
-        HeartbeatLowHp
+        HeartbeatLowHp,
+        FeverActivate,
+        RelicPickup,
+        RuleBreakerTrigger,
+        JackpotFanfare,
+        ReactionBlast,
+        UiPopupOpen
     }
 
     public readonly struct PlaySoundEvent : IDomainEvent

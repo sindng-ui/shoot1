@@ -1,0 +1,57 @@
+===============================================================================
+HappyShoot — Phase 11A Battlefield Biome Themes & Background Overhaul Test Results
+===============================================================================
+Date: 2026-12-25
+Unity Version: 6000.7.1f1 (URP 17 / RenderGraph)
+Workspace: k:\unityprojects\shoot1\shoot1
+
+[1] Fast-Track Domain CI (scripts/ci_run_domain_tests.ps1)
+-------------------------------------------------------------------------------
+- Exit Code: 0
+- Static Guardrail 1 (All .cs files <= 500 lines): [PASS] Max Phase 11A file = 468 lines (BackgroundSpriteHelper.cs)
+- Static Guardrail 2 (Zero View combat/status leaks): [PASS] 0 leaks
+- Static Guardrail 3 (Zero UI Blur components): [PASS] 0 Blur components
+- Pure C# Domain NUnit Suite: Total: 382 | Passed: 382 | Failed: 0 | Skipped: 0
+
+[2] Unity 6000.7.1f1 EditMode Full Test Runner (-batchmode -nographics)
+-------------------------------------------------------------------------------
+- Total: 448 | Passed: 447 | Failed: 1 (pre-existing Phase 10 Mono rounding diff) | Skipped: 0 | Duration: 1.477s
+- View Tests: 66 / 66 ALL PASS (100%)
+- Phase 11A New Tests: 12 / 12 ALL PASS (Domain 6/6 + View 6/6)
+- C# / URP HLSL Shader Compile Errors: 0
+- Note on 1 pre-existing Phase 10 failure (unrelated to Phase 11A):
+  * HappyShoot.Domain.Tests.Phase10LevelDesignAndPacingTests.AscensionContract_MetaShopTierCap_RunBounties_AndSaveSchemaV4_Work
+    Expected: 4, But was: 5 (Mono EditMode vs .NET 9 Fast-Track CI rounding difference on line 388; left untouched outside Phase 11A scope).
+
+[3] Phase 11A Verified Tests (12/12 PASS)
+-------------------------------------------------------------------------------
+[Domain Tests] Assets/tests/HappyShoot.Domain.Tests/Phase11ABiomeBackgroundTests.cs (6/6 PASS)
+- BiomeThemeCatalog_ProvidesDistinctProfilesForAllFourActs
+- BiomeThemeCatalog_ResolveEndlessBiome_CyclesEveryTwoWavesAcrossFourActs
+- InfiniteBiomePropLayout_IsDeterministicAcrossRepeatedQueries
+- InfiniteBiomePropLayout_BastionSafeZone_KeepsArcaneCoreCenterClearOfStandingProps
+- InfiniteBiomePropLayout_CarriageLaneMode_ClearsRoadCenterAndPopulatesCanyonEdges
+- InfiniteBiomePropLayout_PerformancePreset_ScalesPropDensityMonotonically
+
+[View Tests] Assets/tests/HappyShoot.View.Tests/Phase11ABiomeBackgroundViewTests.cs (6/6 PASS)
+- BattleBiomeAtmosphereShader_CompilesAndIsSupportedOnUrp
+- BiomeArtLoader_LoadsAll28PngAssetsGpuOnly (8 tiles + 16 props + 4 SideScroll landmarks, isReadable == false)
+- BackgroundSpriteHelper_ProceduralBiomeParticlesAndGlow_AreGpuOnly
+- BackgroundManager_SetBiomeTheme_SwitchesAllFourActsAndTogglesAllChildrenCleanly
+- BackgroundManager_CarriageScroll_ActivatesCanyonLanePropsAndResetsOnStop
+- SideScrollBackgroundView_InitializesWithCosmicVoidAndParallaxLayers
+
+[4] Asset & Performance Self-Audit
+-------------------------------------------------------------------------------
+1. 28 High-Res Concept C PNG Assets (Assets/Resources/Biomes/, all GPU-only isReadable == false, enableMipMap == false):
+   - 8 Seamless 512x512 Ground Tiles (Acts 1-4 Base & Accent): avg luminance 0.173~0.252 (high figure-ground contrast),
+     mathematically seamless via scripts/process_biome_tiles.ps1 (WrapMode.TileFlipXY) & 2x2 visually verified.
+   - 16 Transparent 2.5D Environment Props (4 per Act, max 256px) via scripts/split_hub_sheet.ps1 + process_hub_sprites.ps1.
+   - 4 SideScroll Cosmic Landmarks (max 320px) via scripts/split_hub_sheet.ps1 + process_hub_sprites.ps1.
+2. Zero-Blur & 0-GC Guarantees:
+   - BattleBiomeAtmosphere.shader: 1-DrawCall analytic URP 2D HLSL (0 texture taps, 0 blur), Background layer order -2.
+   - BiomePropSystemView: 48-slot prewarmed 0-GC pool on GroundDecal (-10..-4, strictly behind actors/drops/projectiles).
+   - PerformancePreset == 0 disables atmosphere quad, halves particles (14), and drops prop density to 42%.
+   - Phase9HubSanctuaryViewTests.BackgroundManager_SetTilesVisible_TogglesDungeonFloorForHubSanctuary: PASS.
+   - Phase7StageEViewTests (BackgroundAmbientDustView wind impulse): PASS.
+===============================================================================

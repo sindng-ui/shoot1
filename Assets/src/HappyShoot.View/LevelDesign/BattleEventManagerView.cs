@@ -31,12 +31,14 @@ namespace HappyShoot.View.LevelDesign
             public GameObject Root;
             public Transform Tf;
             public SpriteRenderer BodySr;
+            public SpriteRenderer GlowSr;
             public SpriteRenderer RingSr;
             public Transform RingTf;
         }
 
         private readonly List<OrbVisualSlot> _orbSlots = new List<OrbVisualSlot>(BattleEventDirector.MaxOrbPoolCapacity);
         private readonly SpriteRenderer[] _meteorRings = new SpriteRenderer[4];
+        private readonly BattleEventVisualHelper _visualHelper = new BattleEventVisualHelper();
 
         private WavePacingDirector _pacingDirector;
         private BattleEventDirector _eventDirector;
@@ -57,6 +59,7 @@ namespace HappyShoot.View.LevelDesign
         private SpriteRenderer _mirrorShieldSr;
         private GameObject _singularityGo;
         private SpriteRenderer _singularitySr;
+        private Transform _singularityInnerTf;
         private Sprite _ringSprite;
         private Sprite _orbSprite;
         private float _animTime;
@@ -68,6 +71,8 @@ namespace HappyShoot.View.LevelDesign
         public RelicManager RelicManager => _relicManager;
         public RunBountyManager BountyManager => _bountyManager;
         public AscensionContract ActiveContract => _activeContract;
+        public Sprite MirrorShieldSprite => _mirrorShieldSr != null ? _mirrorShieldSr.sprite : null;
+        public Sprite SingularitySprite => _singularitySr != null ? _singularitySr.sprite : null;
 
         public void Initialize(
             PlayerView playerView,
@@ -114,10 +119,17 @@ namespace HappyShoot.View.LevelDesign
 
                 var bodyGo = new GameObject("Body");
                 bodyGo.transform.SetParent(root.transform, false);
-                bodyGo.transform.localScale = Vector3.one * 0.72f;
+                bodyGo.transform.localScale = Vector3.one * 0.95f;
                 var bodySr = bodyGo.AddComponent<SpriteRenderer>();
                 bodySr.sprite = _orbSprite;
                 SortingLayerHelper.ApplyLayer(bodySr, SortingLayerHelper.VfxProjectilesId, 18);
+
+                var glowGo = new GameObject("Glow");
+                glowGo.transform.SetParent(root.transform, false);
+                glowGo.transform.localScale = Vector3.one * 2.2f;
+                var glowSr = glowGo.AddComponent<SpriteRenderer>();
+                glowSr.sprite = BattleEventVisualHelper.GetOrbGlowSprite();
+                SortingLayerHelper.ApplyLayer(glowSr, SortingLayerHelper.GroundDecalId, 17);
 
                 var ringGo = new GameObject("Ring");
                 ringGo.transform.SetParent(root.transform, false);
@@ -131,25 +143,41 @@ namespace HappyShoot.View.LevelDesign
                     Root = root,
                     Tf = root.transform,
                     BodySr = bodySr,
+                    GlowSr = glowSr,
                     RingSr = ringSr,
                     RingTf = ringGo.transform
                 });
             }
 
+            Sprite mirrorSprite = Phase11BArtLoader.MirrorShieldRing;
             _mirrorShieldGo = new GameObject("MirrorReflectorShield");
             _mirrorShieldGo.transform.SetParent(transform, false);
             _mirrorShieldSr = _mirrorShieldGo.AddComponent<SpriteRenderer>();
-            _mirrorShieldSr.sprite = _ringSprite;
-            _mirrorShieldSr.color = new Color(0.32f, 0.96f, 1.0f, 0.78f);
+            _mirrorShieldSr.sprite = mirrorSprite != null ? mirrorSprite : _ringSprite;
+            _mirrorShieldSr.color = mirrorSprite != null
+                ? new Color(0.88f, 0.98f, 1.0f, 0.88f)
+                : new Color(0.32f, 0.96f, 1.0f, 0.78f);
             SortingLayerHelper.ApplyLayer(_mirrorShieldSr, SortingLayerHelper.VfxProjectilesId, 20);
             _mirrorShieldGo.SetActive(false);
 
+            Sprite singSprite = Phase11BArtLoader.SingularityVortex;
             _singularityGo = new GameObject("SingularityVortex");
             _singularityGo.transform.SetParent(transform, false);
             _singularitySr = _singularityGo.AddComponent<SpriteRenderer>();
-            _singularitySr.sprite = _ringSprite;
-            _singularitySr.color = new Color(0.62f, 0.20f, 1.0f, 0.72f);
+            _singularitySr.sprite = singSprite != null ? singSprite : _ringSprite;
+            _singularitySr.color = singSprite != null
+                ? new Color(0.95f, 0.90f, 1.0f, 0.92f)
+                : new Color(0.62f, 0.20f, 1.0f, 0.72f);
             SortingLayerHelper.ApplyLayer(_singularitySr, SortingLayerHelper.GroundDecalId, 17);
+
+            var innerGo = new GameObject("SingularityInnerSwirl");
+            innerGo.transform.SetParent(_singularityGo.transform, false);
+            innerGo.transform.localScale = Vector3.one * 0.58f;
+            var innerSr = innerGo.AddComponent<SpriteRenderer>();
+            innerSr.sprite = singSprite != null ? singSprite : _ringSprite;
+            innerSr.color = new Color(0.45f, 0.88f, 1.0f, 0.65f);
+            SortingLayerHelper.ApplyLayer(innerSr, SortingLayerHelper.GroundDecalId, 18);
+            _singularityInnerTf = innerGo.transform;
             _singularityGo.SetActive(false);
 
             for (int i = 0; i < _meteorRings.Length; i++)
@@ -163,6 +191,8 @@ namespace HappyShoot.View.LevelDesign
                 mGo.SetActive(false);
                 _meteorRings[i] = sr;
             }
+
+            _visualHelper.InitializeMeteorPool(transform);
         }
 
         private void WireCallbacks()
@@ -256,6 +286,7 @@ namespace HappyShoot.View.LevelDesign
                 MonsterScalingCalculator.ResetModifiers();
                 if (_mirrorShieldGo != null) _mirrorShieldGo.SetActive(false);
                 if (_singularityGo != null) _singularityGo.SetActive(false);
+                _visualHelper.HideAllMeteors();
             }
         }
 
@@ -328,8 +359,7 @@ namespace HappyShoot.View.LevelDesign
                     float bob = Mathf.Sin(_animTime * 4.5f + i) * 0.14f;
                     slot.Tf.position = new Vector3(orb.Position.X, orb.Position.Y + bob, 0f);
                     Color c = GetOrbColor(orb.EventType);
-                    slot.BodySr.color = c;
-                    slot.BodySr.transform.rotation = Quaternion.Euler(0f, 0f, _animTime * 75f);
+                    BattleEventVisualHelper.ApplyOrbVisual(slot.BodySr, slot.GlowSr, orb.EventType, _orbSprite, c, _animTime, i);
                     float diam = orb.PickupRadius * 2.0f;
                     slot.RingTf.localScale = new Vector3(diam, diam, 1f);
                     slot.RingSr.color = new Color(c.r, c.g, c.b, 0.50f + orb.ChannelProgress * 0.40f);
@@ -362,9 +392,10 @@ namespace HappyShoot.View.LevelDesign
                 float d = Mathf.Lerp(1.6f, 6.5f, Mathf.Clamp01(sing.RemainingDuration / BattleEventDirector.SingularityDuration));
                 _singularityGo.transform.localScale = new Vector3(d, d, 1f);
                 _singularityGo.transform.rotation = Quaternion.Euler(0f, 0f, -_animTime * 180f);
+                if (_singularityInnerTf != null) _singularityInnerTf.localRotation = Quaternion.Euler(0f, 0f, _animTime * 340f);
             }
 
-            // Weather Meteors
+            // Weather Meteors (ground rings + falling fiery streaks)
             var meteors = _eventDirector != null ? _eventDirector.PendingMeteors : null;
             for (int i = 0; i < _meteorRings.Length; i++)
             {
@@ -382,6 +413,7 @@ namespace HappyShoot.View.LevelDesign
                     sr.gameObject.SetActive(false);
                 }
             }
+            _visualHelper.SyncMeteorStreaks(meteors);
         }
 
         private static Color GetOrbColor(BattleRuleBreakerType type)

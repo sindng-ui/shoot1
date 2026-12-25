@@ -143,6 +143,10 @@ namespace HappyShoot.View.Monsters
 
         private MonsterSpawner EnsureDomainSpawner()
         {
+            if (_monsterGrid == null)
+            {
+                _monsterGrid = new SpatialGrid2D<MonsterEntity>(cellSize: 3.5f);
+            }
             if (_domainSpawner == null)
             {
                 _domainSpawner = new MonsterSpawner(_monsterGrid, _eventBus, initialPoolSize: MaxPoolCapacity);

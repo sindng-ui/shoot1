@@ -22,6 +22,10 @@ namespace HappyShoot.View.UI
         private int _cachedHpCur = -1;
         private int _cachedHpMax = -1;
         private EventBus _eventBus;
+        private HpBarDamageTrailView _damageTrail;
+
+        public RectTransform RootRect => _panelRoot != null ? _panelRoot.GetComponent<RectTransform>() : null;
+        public HpBarDamageTrailView DamageTrail => _damageTrail;
 
         public void Initialize(EventBus eventBus)
         {
@@ -70,7 +74,12 @@ namespace HappyShoot.View.UI
             _targetFill = 1f;
             _currentFill = 1f;
             if (_healthSlider != null) _healthSlider.value = 1f;
+            _damageTrail?.ResetFill(1f);
             UpdateHpText(evt.MaxHealth, evt.MaxHealth);
+            if (_panelRoot != null)
+            {
+                UiMotionHelper.TriggerSpringPopIn(_panelRoot.GetComponent<RectTransform>(), 0f, 0.22f);
+            }
         }
 
         private void OnBossHealthUpdated(BossHealthUpdatedEvent evt)
@@ -114,19 +123,33 @@ namespace HappyShoot.View.UI
             rootRt.anchorMin = new Vector2(0.5f, 1f);
             rootRt.anchorMax = new Vector2(0.5f, 1f);
             rootRt.pivot = new Vector2(0.5f, 1f);
-            rootRt.anchoredPosition = new Vector2(0f, -64f);
-            rootRt.sizeDelta = new Vector2(580f, 52f);
+            rootRt.anchoredPosition = new Vector2(0f, -106f);
+            rootRt.sizeDelta = new Vector2(580f, 56f);
             canvasMgr.Mount(UiLayer.Hud, rootRt, subPriority: 40, insideSafeArea: true);
+
+            var rootFrameImg = _panelRoot.AddComponent<Image>();
+            FantasyUiSkinHelper.ApplySlicedFrame(rootFrameImg, FantasyUiSkinHelper.PanelOrnateGold, new Color(0.26f, 0.10f, 0.14f, 0.94f));
+            rootFrameImg.raycastTarget = false;
 
             string skull = UiIconRichText.Tag(UiIconRichText.Skull);
             _bossNameText = UiTextFactory.Create(
-                _panelRoot.transform, "BossName", $"{skull} BOSS NAME {skull}", 18f, TextAlignmentOptions.Center,
+                _panelRoot.transform, "BossName", $"{skull} BOSS NAME {skull}", 17f, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, 0f), new Vector2(460f, 26f),
-                new Color(1f, 0.35f, 0.35f, 1f), FontStyles.Bold, withOutline: true);
+                new Vector2(0f, -3f), new Vector2(460f, 24f),
+                new Color(1f, 0.84f, 0.45f, 1f), FontStyles.Bold, withOutline: true);
 
-            var bgGo = CreateUiPanel(_panelRoot.transform, "BossHpBg", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(540f, 22f), new Color(0.12f, 0.05f, 0.08f, 0.9f));
-            var fillGo = CreateUiPanel(bgGo.transform, "BossHpFill", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.9f, 0.15f, 0.25f, 1f));
+            var bgGo = CreateUiPanel(_panelRoot.transform, "BossHpBg", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(540f, 22f), new Color(0.24f, 0.14f, 0.18f, 0.96f));
+            FantasyUiSkinHelper.ApplySlicedFrame(bgGo.GetComponent<Image>(), FantasyUiSkinHelper.BarTrackFrame, new Color(0.24f, 0.14f, 0.18f, 0.96f));
+
+            var fillAreaGo = new GameObject("BossHpFillArea", typeof(RectTransform));
+            fillAreaGo.transform.SetParent(bgGo.transform, false);
+            var fillAreaRt = fillAreaGo.GetComponent<RectTransform>();
+            fillAreaRt.anchorMin = Vector2.zero;
+            fillAreaRt.anchorMax = Vector2.one;
+            fillAreaRt.offsetMin = new Vector2(3f, 2f);
+            fillAreaRt.offsetMax = new Vector2(-3f, -2f);
+
+            var fillGo = CreateUiPanel(fillAreaGo.transform, "BossHpFill", new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.92f, 0.16f, 0.24f, 1f));
 
             _healthSlider = bgGo.AddComponent<Slider>();
             _healthSlider.interactable = false;
@@ -136,6 +159,13 @@ namespace HappyShoot.View.UI
             _healthSlider.minValue = 0f;
             _healthSlider.maxValue = 1f;
             _healthSlider.value = 1f;
+
+            _damageTrail = HpBarDamageTrailView.AttachToSlider(_healthSlider, fillAreaGo.transform, new Color(1.0f, 0.84f, 0.36f, 0.92f));
+
+            // 50% Phase / Enrage Tick Marker
+            var tickGo = CreateUiPanel(bgGo.transform, "EnrageTick50", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(3f, 22f), new Color(1.0f, 0.86f, 0.34f, 0.92f));
+            var diamondGo = CreateUiPanel(tickGo.transform, "EnrageDiamond", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(8f, 8f), new Color(1.0f, 0.92f, 0.48f, 1f));
+            diamondGo.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
 
             _healthText = UiTextFactory.Create(
                 bgGo.transform, "HpText", "1000 / 1000", 14f, TextAlignmentOptions.Center,

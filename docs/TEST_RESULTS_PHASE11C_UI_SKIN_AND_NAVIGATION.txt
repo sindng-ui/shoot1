@@ -1,0 +1,40 @@
+================================================================================
+Phase 11C UI 스킨·마이크로 연출·HUD 비겹침·오프스크린 화살표·전환 페이드 테스트 결과
+================================================================================
+일시: 2026-12-25
+엔진: Unity 6000.7.1f1 (URP 17 / 2D RenderGraph) + Fast-Track Domain CI (.NET)
+
+--------------------------------------------------------------------------------
+1. Fast-Track Domain CI & 정적 아키텍처 가드레일 (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- [PASS] All C# files under Assets/ are <= 500 lines.
+- [PASS] 0 View combat/status leaks.
+- [PASS] 0 UI Blur components.
+- [PASS] Pure C# Domain NUnit Test Suite: Total 382 | Passed 382 | Failed 0 | Skipped 0
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 EditMode 전체 테스트 러너 (Batchmode -nographics)
+--------------------------------------------------------------------------------
+- Exit Code: 0
+- Total: 461 | Passed: 461 | Failed: 0 | Skipped: 0 (100% ALL PASS)
+- Duration: 1.2448s (Domain 382 + View 79)
+- Compile Errors: 0
+
+[신규 Phase 11C View 테스트 7/7 ALL PASS]
+  1. FantasyUiSkinHelper_AllNineSliceSprites_AreGpuOnlyAndHaveValidBorders         => Passed (0.0020s)
+  2. TopCenterHudStack_TimerFeverBuffBossCarriageBanner_HaveZeroVerticalOverlap    => Passed (0.0395s)
+  3. HpBarDamageTrailView_HoldsThenDrainsOnDamage_AndSnapsUpOnHeal                 => Passed (0.0087s)
+  4. OffscreenIndicatorOverlayView_TracksOffscreenBossAndChest_HidesOnscreen_RespectsSixSlotCap => Passed (0.0491s)
+  5. BossIntroBannerView_ActivatesOnBossSpawned_AndAutoDisablesAfterDuration       => Passed (0.0046s)
+  6. ScreenTransitionView_PlayRevealFadeIn_FadesAndDisablesWhenIdle                => Passed (0.0017s)
+  7. Phase10HudOverlayView_RelicVisualSlots_RenderThreeSlotsAndLightUpOnEquip      => Passed (0.0093s)
+
+--------------------------------------------------------------------------------
+3. 성능·리그레션 점검 결과
+--------------------------------------------------------------------------------
+- 신규 9-Slice/방향 지시 스프라이트 7종 전량 GPU-Only (isReadable=false, mipmapCount=1) 검증 완료
+- 상단 중앙 HUD 6요소(타이머/피버/버프필/보스바/마차바/전투배너) 수직 경계 비겹침 수학 검증 완료
+- 오프스크린 화살표 6슬롯 풀 0-GC, 유휴/허브/사이드스크롤 시 즉시 비활성화
+- 보스 등장 컷인(1.35s) & 화면 전환 페이드(0.35~0.42s) 종료 즉시 자동 비활성화(유휴 Overdraw 0%)
+- 기존 454개 테스트 100% 회귀 통과 (Side Effect 0건)
+================================================================================

@@ -380,13 +380,13 @@ namespace HappyShoot.View.Projectiles
             if (!hideDecal && zone.RuneCircleRenderer != null)
             {
                 Color rc = zone.RuneCircleRenderer.color;
-                rc.a = zone.DecalOpacity * alpha;
+                rc.a = Utils.SkillVfxOpacityHelper.Apply(zone.DecalOpacity * alpha);
                 zone.RuneCircleRenderer.color = rc;
             }
             if (!hideVortex && zone.VortexRenderer != null)
             {
                 Color vc = zone.VortexRenderer.color;
-                vc.a = 0.75f * alpha;
+                vc.a = Utils.SkillVfxOpacityHelper.Apply(0.75f * alpha);
                 zone.VortexRenderer.color = vc;
             }
         }

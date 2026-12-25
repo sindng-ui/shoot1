@@ -197,6 +197,7 @@ namespace HappyShoot.View.SideScroll
             _playerView.EventBus?.Publish(new Domain.Events.PlayBgmEvent(Domain.Events.BgmTrackType.SideScrollRush, 1.0f, 0.8f));
             _cameraFollow?.SnapToTarget();
             _cameraFollow?.TriggerShake("meteor_strike", 0.5f, 0.35f);
+            ScreenTransitionView.Instance?.PlayRevealFadeIn(0.35f, new Color(0.03f, 0.10f, 0.16f, 0.90f));
         }
 
         private void BuildHud()
@@ -398,6 +399,7 @@ namespace HappyShoot.View.SideScroll
 
             _isActive = false;
             _gameSession?.ExitSideScrollMode();
+            ScreenTransitionView.Instance?.PlayRevealFadeIn(0.35f, new Color(0.03f, 0.10f, 0.16f, 0.90f));
 
             // Restore top-down systems cleanly (including original 9.0f ortho size)
             if (_cameraFollow != null)

@@ -1,0 +1,549 @@
+fileFormatVersion: 2
+guid: fad8025c3a2fad94a99acd2b7a8194a3
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4828604867901106604
+    second: prop_act1_leaf_patch_0
+  - first:
+      213: 8548375679278775082
+    second: prop_act1_leaf_patch_1
+  - first:
+      213: -5674803367401150855
+    second: prop_act1_leaf_patch_2
+  - first:
+      213: -3237636496594471220
+    second: prop_act1_leaf_patch_3
+  - first:
+      213: 7333082471393700316
+    second: prop_act1_leaf_patch_4
+  - first:
+      213: 2840024888555856797
+    second: prop_act1_leaf_patch_5
+  - first:
+      213: 7591400337800223640
+    second: prop_act1_leaf_patch_6
+  - first:
+      213: -9020492986967085617
+    second: prop_act1_leaf_patch_7
+  - first:
+      213: -3097623747412491507
+    second: prop_act1_leaf_patch_8
+  - first:
+      213: 2948288132283397852
+    second: prop_act1_leaf_patch_9
+  - first:
+      213: 2237389095971462488
+    second: prop_act1_leaf_patch_10
+  - first:
+      213: -5442073875046452872
+    second: prop_act1_leaf_patch_11
+  - first:
+      213: -6549744039101008225
+    second: prop_act1_leaf_patch_12
+  - first:
+      213: 8006129331404450200
+    second: prop_act1_leaf_patch_13
+  - first:
+      213: 2268727754123935875
+    second: prop_act1_leaf_patch_14
+  - first:
+      213: -2490795054710827425
+    second: prop_act1_leaf_patch_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 1024
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 1024
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_0
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 14
+        width: 220
+        height: 159
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca9a7f75b86a20340800000000000000
+      internalID: 4828604867901106604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_1
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 169
+        width: 24
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2bfff9936ee1a670800000000000000
+      internalID: 8548375679278775082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_2
+      rect:
+        serializedVersion: 2
+        x: 130
+        y: 167
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9762ddb576c0f31b0800000000000000
+      internalID: -5674803367401150855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_3
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 167
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cc675a492ca9113d0800000000000000
+      internalID: -3237636496594471220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_4
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 111
+        width: 10
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd9a018c7a754c560800000000000000
+      internalID: 7333082471393700316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_5
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 117
+        width: 22
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d93e3abc69bc96720800000000000000
+      internalID: 2840024888555856797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_6
+      rect:
+        serializedVersion: 2
+        x: 226
+        y: 94
+        width: 29
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 89bdc52e2621a5960800000000000000
+      internalID: 7591400337800223640
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_7
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 97
+        width: 24
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fcdace4cb65c0d280800000000000000
+      internalID: -9020492986967085617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_8
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 76
+        width: 9
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d030aa71d970305d0800000000000000
+      internalID: -3097623747412491507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_9
+      rect:
+        serializedVersion: 2
+        x: 6
+        y: 56
+        width: 28
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd670448f6c6ae820800000000000000
+      internalID: 2948288132283397852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_10
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 39
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85d16b1578dcc0f10800000000000000
+      internalID: 2237389095971462488
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_11
+      rect:
+        serializedVersion: 2
+        x: 28
+        y: 13
+        width: 34
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8713c6cd4aed974b0800000000000000
+      internalID: -5442073875046452872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_12
+      rect:
+        serializedVersion: 2
+        x: 189
+        y: 13
+        width: 41
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f96f6ab9f72aa15a0800000000000000
+      internalID: -6549744039101008225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_13
+      rect:
+        serializedVersion: 2
+        x: 82
+        y: 2
+        width: 25
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 899a238653c7b1f60800000000000000
+      internalID: 8006129331404450200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_14
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 9
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38080a44fd32c7f10800000000000000
+      internalID: 2268727754123935875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: prop_act1_leaf_patch_15
+      rect:
+        serializedVersion: 2
+        x: 166
+        y: 1
+        width: 24
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5659a3381bee6dd0800000000000000
+      internalID: -2490795054710827425
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      prop_act1_leaf_patch_0: 4828604867901106604
+      prop_act1_leaf_patch_1: 8548375679278775082
+      prop_act1_leaf_patch_10: 2237389095971462488
+      prop_act1_leaf_patch_11: -5442073875046452872
+      prop_act1_leaf_patch_12: -6549744039101008225
+      prop_act1_leaf_patch_13: 8006129331404450200
+      prop_act1_leaf_patch_14: 2268727754123935875
+      prop_act1_leaf_patch_15: -2490795054710827425
+      prop_act1_leaf_patch_2: -5674803367401150855
+      prop_act1_leaf_patch_3: -3237636496594471220
+      prop_act1_leaf_patch_4: 7333082471393700316
+      prop_act1_leaf_patch_5: 2840024888555856797
+      prop_act1_leaf_patch_6: 7591400337800223640
+      prop_act1_leaf_patch_7: -9020492986967085617
+      prop_act1_leaf_patch_8: -3097623747412491507
+      prop_act1_leaf_patch_9: 2948288132283397852
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

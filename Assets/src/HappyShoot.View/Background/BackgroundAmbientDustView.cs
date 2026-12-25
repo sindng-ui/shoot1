@@ -1,26 +1,33 @@
 using UnityEngine;
+using HappyShoot.Domain.Background;
 using HappyShoot.Domain.Combat;
+using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Settings;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Background
 {
     /// <summary>
-    /// Lightweight zero-allocation ambient floating dust motes / magical ember particles.
-    /// Wraps around the camera viewport and reacts to combat wind shockwaves (< 0.01ms, 0-GC).
+    /// Lightweight zero-allocation biome-aware ambient floating particles (fireflies, arcane sparks,
+    /// volcanic embers, void wisps). Wraps around the camera viewport, scales by PerformancePreset,
+    /// and reacts to combat wind shockwaves (< 0.01ms, 0-GC).
     /// </summary>
     public class BackgroundAmbientDustView : MonoBehaviour
     {
-        private const int ParticleCount = 28;
+        private const int MaxParticleCount = 40;
         private const float ViewportPaddingX = 20.0f; // Covers wide screens
         private const float ViewportPaddingY = 12.0f;
         private const float MaxImpulseSpeed = 14.0f;
 
         private struct DustParticle
         {
+            public GameObject Go;
             public Transform Transform;
             public SpriteRenderer Renderer;
+            public Vector2 BaseVariance;
             public Vector2 Velocity;
             public Vector2 ImpulseVelocity;
+            public Color BaseColor;
             public float BaseAlpha;
             public float PulseSpeed;
             public float PulseOffset;
@@ -32,8 +39,10 @@ namespace HappyShoot.View.Background
         private DustParticle[] _particles;
         private Transform _cameraTransform;
         private Vector2 _scrollVelocity;
+        private int _activeParticleCount = 28;
+        private GameAct _currentAct = GameAct.Act1;
 
-        public int ParticleCountValue => _particles != null ? _particles.Length : 0;
+        public int ParticleCountValue => _particles != null ? _activeParticleCount : 0;
 
         private void Awake()
         {
@@ -63,7 +72,7 @@ namespace HappyShoot.View.Background
         {
             if (_particles == null || !CharacterMotionRuntime.ActiveConfig.EnableDustWindImpulse) return;
 
-            for (int i = 0; i < _particles.Length; i++)
+            for (int i = 0; i < _activeParticleCount; i++)
             {
                 ref var p = ref _particles[i];
                 if (p.Transform == null) continue;
@@ -87,41 +96,92 @@ namespace HappyShoot.View.Background
         {
             _instance = this;
             _cameraTransform = cameraTransform;
-            _particles = new DustParticle[ParticleCount];
+            _particles = new DustParticle[MaxParticleCount];
+            _activeParticleCount = ResolveCountForPreset(GameSettings.PerformancePreset);
 
-            var dustSprite = BackgroundSpriteHelper.GetOrCreateDustMoteSprite();
+            var dustSprite = BackgroundSpriteHelper.GetAmbientParticleSprite(BiomeParticleMode.FireflyLeaf);
             Vector3 camPos = cameraTransform != null ? cameraTransform.position : Vector3.zero;
 
-            for (int i = 0; i < ParticleCount; i++)
+            for (int i = 0; i < MaxParticleCount; i++)
             {
                 var pGo = new GameObject($"DustMote_{i:D2}");
                 pGo.transform.SetParent(transform);
 
                 var sr = pGo.AddComponent<SpriteRenderer>();
                 sr.sprite = dustSprite;
-                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.BackgroundId, -10);
+                SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.BackgroundId, -1);
 
                 float randX = Random.Range(-ViewportPaddingX, ViewportPaddingX);
                 float randY = Random.Range(-ViewportPaddingY, ViewportPaddingY);
                 pGo.transform.position = new Vector3(camPos.x + randX, camPos.y + randY, 0f);
 
-                float scale = Random.Range(0.6f, 1.4f);
+                float scale = Random.Range(0.55f, 1.35f);
                 pGo.transform.localScale = Vector3.one * scale;
 
-                // Subtle drifting velocity (mostly upwards and drifting sideways)
-                float vx = Random.Range(-0.35f, 0.35f);
-                float vy = Random.Range(0.15f, 0.55f);
+                Vector2 variance = new Vector2(Random.Range(-0.35f, 0.35f), Random.Range(-0.18f, 0.35f));
 
                 _particles[i] = new DustParticle
                 {
+                    Go = pGo,
                     Transform = pGo.transform,
                     Renderer = sr,
-                    Velocity = new Vector2(vx, vy),
-                    BaseAlpha = Random.Range(0.15f, 0.35f),
-                    PulseSpeed = Random.Range(1.0f, 2.5f),
+                    BaseVariance = variance,
+                    Velocity = variance + new Vector2(0.25f, 0.20f),
+                    BaseColor = Color.white,
+                    BaseAlpha = Random.Range(0.22f, 0.48f),
+                    PulseSpeed = Random.Range(1.2f, 2.8f),
                     PulseOffset = Random.Range(0f, Mathf.PI * 2f)
                 };
+
+                pGo.SetActive(i < _activeParticleCount);
             }
+
+            SetBiomeTheme(_currentAct);
+        }
+
+        public void SetBiomeTheme(GameAct act)
+        {
+            _currentAct = act;
+            if (_particles == null) return;
+
+            var profile = BiomeThemeCatalog.GetProfile(act);
+            Sprite sprite = BackgroundSpriteHelper.GetAmbientParticleSprite(profile.ParticleMode);
+            Color colA = new Color(profile.ParticleColorA.R, profile.ParticleColorA.G, profile.ParticleColorA.B, profile.ParticleColorA.A);
+            Color colB = new Color(profile.ParticleColorB.R, profile.ParticleColorB.G, profile.ParticleColorB.B, profile.ParticleColorB.A);
+
+            for (int i = 0; i < _particles.Length; i++)
+            {
+                ref var p = ref _particles[i];
+                if (p.Renderer == null) continue;
+
+                Color chosen = (i & 1) == 0 ? colA : colB;
+                p.Renderer.sprite = sprite;
+                p.BaseColor = chosen;
+                p.BaseAlpha = chosen.a * (0.65f + ((i * 17) % 10) * 0.04f);
+                p.Velocity = new Vector2(profile.ParticleDriftX + p.BaseVariance.x, profile.ParticleDriftY + p.BaseVariance.y);
+                p.Renderer.color = new Color(chosen.r, chosen.g, chosen.b, p.BaseAlpha);
+            }
+        }
+
+        public void ApplyPerformancePreset(int preset)
+        {
+            _activeParticleCount = ResolveCountForPreset(preset);
+            if (_particles == null) return;
+            for (int i = 0; i < _particles.Length; i++)
+            {
+                bool shouldBeActive = i < _activeParticleCount;
+                if (_particles[i].Go != null && _particles[i].Go.activeSelf != shouldBeActive)
+                {
+                    _particles[i].Go.SetActive(shouldBeActive);
+                }
+            }
+        }
+
+        private static int ResolveCountForPreset(int preset)
+        {
+            if (preset <= 0) return 14;
+            if (preset >= 2) return MaxParticleCount;
+            return 28;
         }
 
         private void LateUpdate()
@@ -136,14 +196,14 @@ namespace HappyShoot.View.Background
             Vector3 camPos = _cameraTransform != null ? _cameraTransform.position : Vector3.zero;
             float decay = Mathf.Exp(-3.8f * dt);
 
-            for (int i = 0; i < _particles.Length; i++)
+            for (int i = 0; i < _activeParticleCount; i++)
             {
                 ref var p = ref _particles[i];
                 if (p.Transform == null) continue;
 
                 Vector3 pos = p.Transform.position;
 
-                // Gentle drift + optional auto-scroll parallax + wind shockwave impulse
+                // Gentle biome drift + optional auto-scroll parallax + wind shockwave impulse
                 pos.x += (p.Velocity.x + _scrollVelocity.x + p.ImpulseVelocity.x) * dt;
                 pos.y += (p.Velocity.y + _scrollVelocity.y + p.ImpulseVelocity.y) * dt;
                 p.ImpulseVelocity *= decay;
@@ -153,36 +213,19 @@ namespace HappyShoot.View.Background
                 float diffX = pos.x - camPos.x;
                 float diffY = pos.y - camPos.y;
 
-                // Horizontal wrap
-                if (diffX > ViewportPaddingX)
-                {
-                    pos.x -= ViewportPaddingX * 2.0f;
-                }
-                else if (diffX < -ViewportPaddingX)
-                {
-                    pos.x += ViewportPaddingX * 2.0f;
-                }
+                if (diffX > ViewportPaddingX) pos.x -= ViewportPaddingX * 2.0f;
+                else if (diffX < -ViewportPaddingX) pos.x += ViewportPaddingX * 2.0f;
 
-                // Vertical wrap
-                if (diffY > ViewportPaddingY)
-                {
-                    pos.y -= ViewportPaddingY * 2.0f;
-                }
-                else if (diffY < -ViewportPaddingY)
-                {
-                    pos.y += ViewportPaddingY * 2.0f;
-                }
+                if (diffY > ViewportPaddingY) pos.y -= ViewportPaddingY * 2.0f;
+                else if (diffY < -ViewportPaddingY) pos.y += ViewportPaddingY * 2.0f;
 
                 p.Transform.position = pos;
 
-                // Subtle alpha breathing
                 if (p.Renderer != null)
                 {
-                    float alphaMod = Mathf.Sin(time * p.PulseSpeed + p.PulseOffset) * 0.08f;
+                    float alphaMod = Mathf.Sin(time * p.PulseSpeed + p.PulseOffset) * 0.12f;
                     float finalAlpha = Mathf.Clamp01(p.BaseAlpha + alphaMod);
-                    Color c = p.Renderer.color;
-                    c.a = finalAlpha;
-                    p.Renderer.color = c;
+                    p.Renderer.color = new Color(p.BaseColor.r, p.BaseColor.g, p.BaseColor.b, finalAlpha);
                 }
             }
         }

@@ -100,7 +100,9 @@ namespace HappyShoot.View.Bootstrap
             var gemCounterView = new GameObject("GemCounterHUD").AddComponent<InGameGemCounterHudView>();
             gemCounterView.Initialize(eventBus, hudView.Components);
 
+            ScreenTransitionView.EnsureCreated();
             new GameObject("BossHealthBarUI").AddComponent<BossHealthBarView>().Initialize(eventBus);
+            new GameObject("BossIntroBannerUI").AddComponent<BossIntroBannerView>().Initialize(eventBus);
             var chestView = new GameObject("TreasureChestManager").AddComponent<TreasureChestManagerView>();
             chestView.Initialize(playerView, rewardManager);
             new GameObject("TreasureChestPopupUI").AddComponent<TreasureChestPopupView>().Initialize(eventBus);
@@ -122,6 +124,9 @@ namespace HappyShoot.View.Bootstrap
 
             var companionManager = new GameObject("CompanionManager").AddComponent<CompanionManagerView>();
             companionManager.Initialize(playerView, spawnerView, sys.ProjManagerView, eventBus, skillTreeManager);
+
+            new GameObject("HeroCombatBanterController").AddComponent<HeroCombatBanterController>()
+                .Initialize(playerView, companionManager, gameSession, eventBus);
 
             var partySwitchCtrl = new GameObject("PartySwitchController").AddComponent<PartySwitchController>();
             partySwitchCtrl.SetGameSession(gameSession);
@@ -226,6 +231,8 @@ namespace HappyShoot.View.Bootstrap
                 partySwitchCtrl, bastionCtrl, victoryView, gameOverView, charSelectView);
             ctx.Phase10 = GameBootstrapPhase10Factory.CreateAndWirePhase10(
                 sys, gameSession, rewardManager, metaShopManager, unifiedSaveManager, chestView);
+            new GameObject("OffscreenIndicatorOverlayUI").AddComponent<OffscreenIndicatorOverlayView>()
+                .Initialize(spawnerView, chestView, ctx.Phase10?.EventManagerView, ctx.Phase5?.FieldObjectView, gameSession);
             ctx.HubController = new GameObject("HubSanctuaryController").AddComponent<Hub.HubSanctuaryController>();
 
             return ctx;

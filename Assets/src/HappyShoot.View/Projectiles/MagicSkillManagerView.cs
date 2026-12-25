@@ -341,7 +341,7 @@ namespace HappyShoot.View.Projectiles
                 float progress = 1.0f - Mathf.Clamp01(item.Timer / item.Duration);
                 float thrust = 1.0f - Mathf.Pow(1.0f - progress, 4.2f);
                 item.Transform.localScale = Vector3.one * (item.TargetScale * thrust);
-                float alpha = Mathf.Pow(1.0f - progress, 0.85f);
+                float alpha = Utils.SkillVfxOpacityHelper.Apply(Mathf.Pow(1.0f - progress, 0.85f));
                 float flash = Mathf.Max(0f, 1.0f - progress * 4.0f);
                 item.Renderer.color = Color.Lerp(
                     new Color(0.35f, 0.88f, 1.0f, alpha * item.MaxOpacity),
@@ -368,7 +368,7 @@ namespace HappyShoot.View.Projectiles
                     item.Transform.rotation = Quaternion.Euler(0f, 0f, item.BaseAngle + Random.Range(-2.5f, 2.5f));
                 }
 
-                float alpha = Mathf.Clamp01(item.Timer / item.Duration);
+                float alpha = Utils.SkillVfxOpacityHelper.Apply(Mathf.Clamp01(item.Timer / item.Duration));
                 item.Renderer.color = new Color(item.BaseColor.r, item.BaseColor.g, item.BaseColor.b, alpha * item.BaseColor.a * Random.Range(0.85f, 1.15f));
 
                 if (item.Timer <= 0f)
@@ -389,7 +389,7 @@ namespace HappyShoot.View.Projectiles
 
                 float t = item.Timer / item.Lifetime;
                 Color col = item.Renderer.color;
-                col.a = Mathf.Clamp01((1.0f - t) * 1.6f);
+                col.a = Utils.SkillVfxOpacityHelper.Apply(Mathf.Clamp01((1.0f - t) * 1.6f));
                 item.Renderer.color = col;
                 if (t >= 1.0f)
                 {
@@ -408,7 +408,7 @@ namespace HappyShoot.View.Projectiles
 
                 float t = item.Timer / item.Lifetime;
                 Color col = item.Renderer.color;
-                col.a = Mathf.Clamp01((1.0f - t) * item.MaxOpacity);
+                col.a = Utils.SkillVfxOpacityHelper.Apply(Mathf.Clamp01((1.0f - t) * item.MaxOpacity));
                 item.Renderer.color = col;
                 if (t >= 1.0f)
                 {

@@ -271,7 +271,7 @@ namespace HappyShoot.View.Projectiles
                 exp.Root.transform.Rotate(0f, 0f, exp.RotSpeed * dt);
 
                 Color col = Color.Lerp(Color.white, new Color(1f, 0.45f, 0.1f, 1f), progress);
-                col.a = Mathf.Clamp01(1.0f - progress * progress) * exp.MaxOpacity;
+                col.a = Utils.SkillVfxOpacityHelper.Apply(Mathf.Clamp01(1.0f - progress * progress) * exp.MaxOpacity);
                 exp.Renderer.color = col;
 
                 if (exp.Elapsed >= exp.Duration)
@@ -297,7 +297,7 @@ namespace HappyShoot.View.Projectiles
                 ember.Root.transform.position = ember.Position;
 
                 Color col = ember.Renderer.color;
-                col.a = 1.0f - (ember.Elapsed / ember.Lifetime);
+                col.a = Utils.SkillVfxOpacityHelper.Apply(1.0f - (ember.Elapsed / ember.Lifetime));
                 ember.Renderer.color = col;
             }
         }

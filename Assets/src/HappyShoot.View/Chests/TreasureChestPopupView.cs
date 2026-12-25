@@ -25,6 +25,10 @@ namespace HappyShoot.View.Chests
         private readonly List<GameObject> _spawnedCardObjects = new List<GameObject>(4);
         private EventBus _eventBus;
         private TMP_Text _confirmButtonText;
+        private RectTransform _dialogRt;
+        private Image _jackpotFlashImg;
+        private float _jackpotFlashRemaining;
+        private int _lastJackpotTier = 1;
         private float _openUnscaledTime = 0f;
         private int _revealedCardCount;
         private float _nextRevealUnscaledTime;
@@ -65,6 +69,22 @@ namespace HappyShoot.View.Chests
             EnsureUiElements();
             if (_panelRoot != null) _panelRoot.SetActive(true);
             _openUnscaledTime = Time.unscaledTime;
+            _lastJackpotTier = jackpotTier;
+            UiMotionHelper.TriggerSpringPopIn(_dialogRt, 0f, 0.22f);
+            if (_jackpotFlashImg != null)
+            {
+                if (jackpotTier >= 3)
+                {
+                    _jackpotFlashRemaining = 0.26f;
+                    _jackpotFlashImg.color = new Color(1.0f, 0.90f, 0.42f, 0.65f);
+                    _jackpotFlashImg.gameObject.SetActive(true);
+                }
+                else
+                {
+                    _jackpotFlashRemaining = 0f;
+                    _jackpotFlashImg.gameObject.SetActive(false);
+                }
+            }
 
             if (_bonusGoldText != null)
             {
@@ -133,8 +153,7 @@ namespace HappyShoot.View.Chests
             le.minHeight = 128f;
 
             var bgImg = cardGo.AddComponent<Image>();
-            bgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            bgImg.color = new Color(0.12f, 0.14f, 0.20f, 0.96f);
+            FantasyUiSkinHelper.ApplySlicedFrame(bgImg, FantasyUiSkinHelper.RarityCardFrame, new Color(0.18f, 0.20f, 0.28f, 0.96f));
 
             var outline = cardGo.AddComponent<Outline>();
             outline.effectColor = new Color(1f, 0.75f, 0.2f, 0.85f);
@@ -150,8 +169,7 @@ namespace HappyShoot.View.Chests
             iconFrameRt.sizeDelta = new Vector2(92f, 92f);
 
             var iconFrameImg = iconFrameGo.AddComponent<Image>();
-            iconFrameImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            iconFrameImg.color = new Color(0.06f, 0.08f, 0.12f, 0.95f);
+            FantasyUiSkinHelper.ApplySlicedFrame(iconFrameImg, FantasyUiSkinHelper.PanelSlate, new Color(0.10f, 0.13f, 0.20f, 0.96f));
 
             var iconOutline = iconFrameGo.AddComponent<Outline>();
             iconOutline.effectColor = new Color(1f, 0.85f, 0.25f, 0.9f);
@@ -179,6 +197,11 @@ namespace HappyShoot.View.Chests
                 new Vector2(130f, -10f), new Vector2(-148f, -58f),
                 new Color(0.92f, 0.94f, 0.98f, 1.0f), FontStyles.Normal);
 
+            if (_lastJackpotTier >= 3)
+            {
+                UiMotionHelper.AttachShimmer(cardGo.transform, new Color(1f, 0.85f, 0.28f, 1f), _spawnedCardObjects.Count * 0.35f);
+            }
+
             cardGo.SetActive(true);
             return cardGo;
         }
@@ -195,10 +218,29 @@ namespace HappyShoot.View.Chests
         {
             if (_panelRoot == null || !_panelRoot.activeSelf) return;
 
+            if (_jackpotFlashRemaining > 0f && _jackpotFlashImg != null)
+            {
+                _jackpotFlashRemaining -= Time.unscaledDeltaTime;
+                if (_jackpotFlashRemaining <= 0f)
+                {
+                    _jackpotFlashRemaining = 0f;
+                    _jackpotFlashImg.gameObject.SetActive(false);
+                }
+                else
+                {
+                    float a = (_jackpotFlashRemaining / 0.26f) * 0.65f;
+                    _jackpotFlashImg.color = new Color(1.0f, 0.90f, 0.42f, a);
+                }
+            }
+
             if (_revealedCardCount < _spawnedCardObjects.Count && Time.unscaledTime >= _nextRevealUnscaledTime)
             {
                 var card = _spawnedCardObjects[_revealedCardCount];
-                if (card != null) card.SetActive(true);
+                if (card != null)
+                {
+                    card.SetActive(true);
+                    UiMotionHelper.TriggerPunchScale(card.GetComponent<RectTransform>(), 1.07f, 0.18f);
+                }
                 _revealedCardCount++;
                 _nextRevealUnscaledTime = Time.unscaledTime + 0.18f;
                 _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.GemCollect, 0.85f));
@@ -254,9 +296,9 @@ namespace HappyShoot.View.Chests
             dialogRt.anchorMin = new Vector2(0.5f, 0.5f);
             dialogRt.anchorMax = new Vector2(0.5f, 0.5f);
             dialogRt.sizeDelta = new Vector2(780f, 700f);
+            _dialogRt = dialogRt;
             var dialogImg = dialogGo.AddComponent<Image>();
-            dialogImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            dialogImg.color = new Color(0.16f, 0.13f, 0.08f, 0.98f);
+            FantasyUiSkinHelper.ApplySlicedFrame(dialogImg, FantasyUiSkinHelper.PanelOrnateGold, new Color(0.24f, 0.19f, 0.12f, 0.98f));
             var dialogOutline = dialogGo.AddComponent<Outline>();
             dialogOutline.effectColor = new Color(1.0f, 0.80f, 0.25f, 0.90f);
             dialogOutline.effectDistance = new Vector2(3f, -3f);
@@ -296,6 +338,19 @@ namespace HappyShoot.View.Chests
                 dialogGo.transform, "ClaimBtn",
                 $"{UiIconRichText.Tag(UiIconRichText.Star)} {InputDevicePromptHelper.ConfirmHint} {UiIconRichText.Tag(UiIconRichText.Star)}",
                 new Vector2(0f, -290f), new Color(0.95f, 0.70f, 0.15f, 1f), OnConfirmClicked, out _confirmButtonText);
+
+            var flashGo = new GameObject("JackpotFlashOverlay", typeof(RectTransform), typeof(Image));
+            flashGo.transform.SetParent(dialogGo.transform, false);
+            var flashRt = flashGo.GetComponent<RectTransform>();
+            flashRt.anchorMin = Vector2.zero;
+            flashRt.anchorMax = Vector2.one;
+            flashRt.offsetMin = Vector2.zero;
+            flashRt.offsetMax = Vector2.zero;
+            _jackpotFlashImg = flashGo.GetComponent<Image>();
+            _jackpotFlashImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
+            _jackpotFlashImg.color = new Color(1.0f, 0.90f, 0.42f, 0f);
+            _jackpotFlashImg.raycastTarget = false;
+            flashGo.SetActive(false);
         }
 
         private Button CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Color btnColor, UnityEngine.Events.UnityAction onClick, out TMP_Text labelTmp)
@@ -310,8 +365,7 @@ namespace HappyShoot.View.Chests
             rt.sizeDelta = new Vector2(440f, 66f);
 
             var img = btnGo.AddComponent<Image>();
-            img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            img.color = btnColor;
+            FantasyUiSkinHelper.ApplySlicedFrame(img, FantasyUiSkinHelper.ButtonBevel, btnColor);
 
             var btnOutline = btnGo.AddComponent<Outline>();
             btnOutline.effectColor = new Color(0.4f, 0.25f, 0.05f, 0.9f);

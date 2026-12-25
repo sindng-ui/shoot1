@@ -18,18 +18,24 @@ namespace HappyShoot.View.Monsters
         private static Sprite _abyssalKnight;
         private static Sprite _bossOblivion;
 
-        public static Sprite GetSprite(MonsterType type) => type switch
+        public static Sprite GetSprite(MonsterType type)
         {
-            MonsterType.MagmaSlime => _magmaSlime ??= CreateMagmaSlime(),
-            MonsterType.ObsidianGolem => _obsidianGolem ??= CreateObsidianGolem(),
-            MonsterType.CinderWyvern => _cinderWyvern ??= CreateCinderWyvern(),
-            MonsterType.BossIgnisLord => _bossIgnis ??= CreateBossIgnis(),
-            MonsterType.VoidStalker => _voidStalker ??= CreateVoidStalker(),
-            MonsterType.RiftWeaver => _riftWeaver ??= CreateRiftWeaver(),
-            MonsterType.AbyssalKnight => _abyssalKnight ??= CreateAbyssalKnight(),
-            MonsterType.BossOblivionEmperor => _bossOblivion ??= CreateBossOblivion(),
-            _ => _magmaSlime ??= CreateMagmaSlime()
-        };
+            var custom = Utils.Phase11BArtLoader.TryGetAct34Monster(type);
+            if (custom != null) return custom;
+
+            return type switch
+            {
+                MonsterType.MagmaSlime => _magmaSlime ??= CreateMagmaSlime(),
+                MonsterType.ObsidianGolem => _obsidianGolem ??= CreateObsidianGolem(),
+                MonsterType.CinderWyvern => _cinderWyvern ??= CreateCinderWyvern(),
+                MonsterType.BossIgnisLord => _bossIgnis ??= CreateBossIgnis(),
+                MonsterType.VoidStalker => _voidStalker ??= CreateVoidStalker(),
+                MonsterType.RiftWeaver => _riftWeaver ??= CreateRiftWeaver(),
+                MonsterType.AbyssalKnight => _abyssalKnight ??= CreateAbyssalKnight(),
+                MonsterType.BossOblivionEmperor => _bossOblivion ??= CreateBossOblivion(),
+                _ => _magmaSlime ??= CreateMagmaSlime()
+            };
+        }
 
         private static Sprite CreateMagmaSlime()
         {

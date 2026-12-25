@@ -21,6 +21,8 @@ namespace HappyShoot.View.UI
         private TMP_Text _subtitleText;
         private float _remaining;
 
+        public RectTransform BannerRect => _bannerRoot != null ? _bannerRoot.GetComponent<RectTransform>() : null;
+
         public void Initialize(EventBus eventBus)
         {
             _eventBus = eventBus;
@@ -42,18 +44,17 @@ namespace HappyShoot.View.UI
             rt.anchorMin = new Vector2(0.5f, 1f);
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -138f);
+            rt.anchoredPosition = new Vector2(0f, -226f);
             rt.sizeDelta = new Vector2(620f, 68f);
             canvasMgr.Mount(UiLayer.Overlay, rt, subPriority: 30, insideSafeArea: true);
 
             _bgImage = _bannerRoot.AddComponent<Image>();
-            _bgImage.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            _bgImage.color = new Color(0.08f, 0.08f, 0.14f, 0.92f);
+            FantasyUiSkinHelper.ApplySlicedFrame(_bgImage, FantasyUiSkinHelper.PanelOrnateGold, new Color(0.16f, 0.14f, 0.22f, 0.95f));
             _bgImage.raycastTarget = false;
 
             _outline = _bannerRoot.AddComponent<Outline>();
-            _outline.effectColor = new Color(1.0f, 0.82f, 0.28f, 0.90f);
-            _outline.effectDistance = new Vector2(2f, -2f);
+            _outline.effectColor = new Color(1.0f, 0.82f, 0.28f, 0.65f);
+            _outline.effectDistance = new Vector2(1.5f, -1.5f);
 
             _titleText = UiTextFactory.Create(
                 _bannerRoot.transform, "Title", "", 21f, TextAlignmentOptions.Center,
@@ -92,6 +93,7 @@ namespace HappyShoot.View.UI
             _subtitleText.text = evt.Subtitle;
             _remaining = evt.Duration;
             _bannerRoot.SetActive(true);
+            UiMotionHelper.TriggerSpringPopIn(_bannerRoot.GetComponent<RectTransform>(), 0f, 0.18f);
         }
 
         private void Update()

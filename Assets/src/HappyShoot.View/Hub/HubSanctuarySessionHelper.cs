@@ -201,6 +201,7 @@ namespace HappyShoot.View.Hub
                 sys.CamFollow.TargetOrthoSize = 9.0f;
                 sys.CamFollow.SnapToTarget();
             }
+            ScreenTransitionView.Instance?.PlayRevealFadeIn(0.42f, new Color(0.05f, 0.04f, 0.14f, 0.94f));
         }
 
         public static void QuitApplication()

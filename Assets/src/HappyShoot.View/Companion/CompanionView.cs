@@ -88,6 +88,11 @@ namespace HappyShoot.View.Companion
             if (evt.NewState == GameState.Victory) _rigView?.TriggerHappyExpression(4.0f);
         }
 
+        public void ShowBanter(string message, Color themeColor)
+        {
+            _speechBubble?.ShowMessage(message, themeColor);
+        }
+
         private void OnRoleAbilityTriggered(CompanionRoleAbilityTriggeredEvent evt)
         {
             if (Entity == null || evt.CompanionType != Entity.Type || _speechBubble == null) return;

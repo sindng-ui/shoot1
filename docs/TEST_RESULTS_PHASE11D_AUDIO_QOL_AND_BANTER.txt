@@ -1,0 +1,46 @@
+================================================================================
+Phase 11D 앰비언스 버스·전용 BGM/SFX·스킬 투명도·3영웅 전투 밴터 테스트 결과
+================================================================================
+일시: 2026-12-25
+엔진: Unity 6000.7.1f1 (URP 17 / 2D RenderGraph) + Fast-Track Domain CI (.NET)
+
+--------------------------------------------------------------------------------
+1. Fast-Track Domain CI & 정적 아키텍처 가드레일 (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- [PASS] All C# files under Assets/ are <= 500 lines.
+- [PASS] 0 View combat/status leaks.
+- [PASS] 0 UI Blur components.
+- [PASS] Pure C# Domain NUnit Test Suite: Total 388 | Passed 388 | Failed 0 | Skipped 0
+
+--------------------------------------------------------------------------------
+2. Unity 6000.7.1f1 EditMode 전체 테스트 러너 (Batchmode -nographics)
+--------------------------------------------------------------------------------
+- Exit Code: 0
+- Total: 473 | Passed: 473 | Failed: 0 | Skipped: 0 (100% ALL PASS)
+- Duration: 1.6944s (Domain 388 + View 85)
+- Compile Errors: 0
+
+[신규 Phase 11D Domain 테스트 6/6 ALL PASS]
+  1. AudioEvents_Phase11DTracksAndSfx_HaveValidPayloads                          => Passed (0.0033s)
+  2. GameSettings_AmbienceOpacityAndBanter_ClampPersistAndNotify                 => Passed (0.0006s)
+  3. HeroBanterDirector_AllThreeClassesAndTriggers_ReturnDistinctNonRepeatingLines => Passed (0.0021s)
+  4. HeroBanterDirector_GlobalAndCategoryCooldowns_PreventSpam_WhileBossBypassWorks => Passed (0.0004s)
+  5. HeroBanterDirector_DisabledInSettings_SuppressesAllBanter                   => Passed (0.0002s)
+  6. HeroBanterDirector_LowHpWarning_PrefersTeammateCompanionOverLeader          => Passed (0.0003s)
+
+[신규 Phase 11D View 테스트 6/6 ALL PASS]
+  7. Phase11DAudioSynthHelper_SynthesizesBgmSfxAndAmbience_WithNonZeroSamples    => Passed (0.1656s)
+  8. SoundClipCatalogResolver_HubAct3Act4Bgm_ResolveUniqueNonFallbackTracks      => Passed (0.0868s)
+  9. BiomeAmbiencePlayer_CrossfadesAcrossHubAndActs_AndRespectsMuteAndVolume     => Passed (0.0343s)
+ 10. SettingsDialogUiView_ShowsNineSliceSkin_AndExposesNewPhase11DControls       => Passed (0.0295s)
+ 11. SkillVfxOpacityHelper_AppliesClampedGameSettingsOpacity                     => Passed (0.0006s)
+ 12. HeroCombatBanterController_FiresOnBossAndFever_AndSuppressesOutsideCombat   => Passed (0.0065s)
+
+--------------------------------------------------------------------------------
+3. 성능·메모리·회귀 점검 결과
+--------------------------------------------------------------------------------
+- 모든 신규/수정 .cs 파일 500줄 이하 준수 (최대 SoundManagerView 482줄)
+- 프로시저럴 BGM 3종 / SFX 6종 / 앰비언스 5종 전량 비무음 파형 검증 및 OnDestroy 안전 해제
+- 아군 대형 스킬 VFX 8종 투명도 실시간 연동, 적 투사체/장판/레이저 100% 선명도 무손상 유지
+- 기존 461개 테스트 100% 회귀 통과 (Side Effect 0건)
+================================================================================

@@ -11,6 +11,7 @@ using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.Projectiles;
 using HappyShoot.View.UI;
+using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Modes
@@ -109,8 +110,9 @@ namespace HappyShoot.View.Modes
             _gameSession?.StartAct3Volcano();
             _spawnerView?.ClearAllMonstersAndBosses();
             BackgroundManager.Instance?.SetBiomeTheme(GameAct.Act3);
+            ScreenTransitionView.Instance?.PlayRevealFadeIn(0.38f, new Color(0.18f, 0.05f, 0.02f, 0.92f));
 
-            _eventBus?.Publish(new PlayBgmEvent(BgmTrackType.Act2Bastion, 1.0f, 0.9f));
+            _eventBus?.Publish(new PlayBgmEvent(BgmTrackType.Act3Volcano, 1.0f, 0.9f));
             _eventBus?.Publish(new BattleBannerEvent(
                 "Act 3: 화산 심연 진입!", "용암 분출로 적에게 화상을 유도해 원소 반응을 터뜨리세요!", "fire", 3.2f, colorTheme: 1));
         }
@@ -123,8 +125,9 @@ namespace HappyShoot.View.Modes
             _gameSession?.StartAct4VoidCitadel();
             _spawnerView?.ClearAllMonstersAndBosses();
             BackgroundManager.Instance?.SetBiomeTheme(GameAct.Act4);
+            ScreenTransitionView.Instance?.PlayRevealFadeIn(0.38f, new Color(0.07f, 0.03f, 0.18f, 0.92f));
 
-            _eventBus?.Publish(new PlayBgmEvent(BgmTrackType.SideScrollRush, 1.0f, 0.9f));
+            _eventBus?.Publish(new PlayBgmEvent(BgmTrackType.Act4Void, 1.0f, 0.9f));
             _eventBus?.Publish(new BattleBannerEvent(
                 "Act 4: 공허 성채 최종 결전!", "공허 균열을 파괴해 전원 태그-인 쿨다운을 초기화하세요!", "portal", 3.2f, colorTheme: 2));
         }
@@ -148,7 +151,8 @@ namespace HappyShoot.View.Modes
             var go = new GameObject($"Act3MagmaPool_{idx}");
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = _circleSprite;
+            Sprite customMagma = Phase11BArtLoader.MagmaPoolSurface;
+            sr.sprite = customMagma != null ? customMagma : _circleSprite;
             SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.GroundDecalId, 18);
             go.SetActive(false);
             return new MagmaPoolVisual { Root = go, Sr = sr };
@@ -327,7 +331,8 @@ namespace HappyShoot.View.Modes
             pool.PoolRemaining = 3.0f;
             pool.Root.transform.position = new Vector3(pos.X, pos.Y, 0f);
             pool.Root.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
-            pool.Sr.color = new Color(1.0f, 0.36f, 0.08f, 0.42f);
+            bool hasCustomMagma = Phase11BArtLoader.MagmaPoolSurface != null;
+            pool.Sr.color = hasCustomMagma ? new Color(1.0f, 0.94f, 0.88f, 0.88f) : new Color(1.0f, 0.36f, 0.08f, 0.42f);
             pool.Root.SetActive(false);
 
             AttackTelegraphManagerView.Instance?.SpawnCircleTelegraph(new Vector2(pos.X, pos.Y), radius, 1.4f, new Color(1.0f, 0.35f, 0.10f, 0.85f));
@@ -362,8 +367,9 @@ namespace HappyShoot.View.Modes
             go.transform.position = new Vector3(rift.Position.X, rift.Position.Y, 0f);
             go.transform.localScale = Vector3.one * 2.2f;
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = _circleSprite;
-            sr.color = new Color(0.66f, 0.24f, 1.0f, 0.88f);
+            Sprite customRift = Phase11BArtLoader.VoidRiftPortal;
+            sr.sprite = customRift != null ? customRift : _circleSprite;
+            sr.color = customRift != null ? new Color(0.96f, 0.94f, 1.0f, 0.94f) : new Color(0.66f, 0.24f, 1.0f, 0.88f);
             SortingLayerHelper.ApplyLayer(sr, SortingLayerHelper.VfxProjectilesId, 16);
             _riftVisuals.Add(new VoidRiftVisual { RiftId = rift.Id, Root = go, Sr = sr, Tf = go.transform });
         }

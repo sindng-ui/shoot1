@@ -87,7 +87,11 @@ namespace HappyShoot.View.Audio
             // Only destroy procedurally generated runtime AudioClips; NEVER destroy loaded asset AudioClips
             foreach (var clip in _ownedProceduralClips)
             {
-                if (clip != null) UnityEngine.Object.Destroy(clip);
+                if (clip != null)
+                {
+                    if (Application.isPlaying) UnityEngine.Object.Destroy(clip);
+                    else UnityEngine.Object.DestroyImmediate(clip);
+                }
             }
             _ownedProceduralClips.Clear();
             _clipCache.Clear();
@@ -130,6 +134,12 @@ namespace HappyShoot.View.Audio
                 if (loaded != null) return loaded;
             }
 
+            if (Phase11DAudioSynthHelper.TryCreateBgm(track, out var phase11dBgm) && phase11dBgm != null)
+            {
+                _ownedProceduralClips.Add(phase11dBgm);
+                return phase11dBgm;
+            }
+
             if (track != BgmTrackType.Act1Battle)
             {
                 var fallbackBattle = Resources.Load<AudioClip>("Audio/BGM/bgm_act1_battle");
@@ -151,6 +161,9 @@ namespace HappyShoot.View.Audio
                 case BgmTrackType.Act2Bastion: return "bgm_act2_bastion";
                 case BgmTrackType.Act2Escape: return "bgm_act2_escape";
                 case BgmTrackType.SideScrollRush: return "bgm_sidescroll_rush";
+                case BgmTrackType.HubSanctuary: return "bgm_hub_sanctuary";
+                case BgmTrackType.Act3Volcano: return "bgm_act3_volcano";
+                case BgmTrackType.Act4Void: return "bgm_act4_void";
                 case BgmTrackType.Victory: return "bgm_title";
                 case BgmTrackType.GameOver: return "bgm_title";
                 default: return "bgm_act1_battle";

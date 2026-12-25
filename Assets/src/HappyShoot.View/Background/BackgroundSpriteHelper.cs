@@ -1,4 +1,6 @@
 using UnityEngine;
+using HappyShoot.Domain.Background;
+using HappyShoot.Domain.Events;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Background
@@ -19,6 +21,20 @@ namespace HappyShoot.View.Background
         private static Sprite _runicStoneSprite;
         private static Sprite _mossStoneSprite;
         private static Sprite _dustMoteSprite;
+        private static Sprite _fireflyParticleSprite;
+        private static Sprite _arcaneSparkSprite;
+        private static Sprite _volcanoEmberSprite;
+        private static Sprite _voidWispSprite;
+        private static Sprite _softGlowSprite;
+        private static Sprite _propShadowSprite;
+
+        public static Sprite GetTileSprite(GameAct act, int variationIndex)
+        {
+            bool isAccent = (variationIndex & 3) == 2;
+            var custom = BiomeArtLoader.TryGetGroundTile(act, isAccent);
+            if (custom != null) return custom;
+            return GetTileSprite(variationIndex);
+        }
 
         public static Sprite GetTileSprite(int variationIndex)
         {
@@ -100,6 +116,161 @@ namespace HappyShoot.View.Background
 
             _dustMoteSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
             return _dustMoteSprite;
+        }
+
+        public static Sprite GetAmbientParticleSprite(BiomeParticleMode mode)
+        {
+            switch (mode)
+            {
+                case BiomeParticleMode.ArcaneSpark: return _arcaneSparkSprite ??= BuildArcaneSparkSprite();
+                case BiomeParticleMode.VolcanoEmber: return _volcanoEmberSprite ??= BuildVolcanoEmberSprite();
+                case BiomeParticleMode.VoidWisp: return _voidWispSprite ??= BuildVoidWispSprite();
+                case BiomeParticleMode.FireflyLeaf:
+                default: return _fireflyParticleSprite ??= BuildFireflyParticleSprite();
+            }
+        }
+
+        public static Sprite GetOrCreateSoftGlowSprite()
+        {
+            if (_softGlowSprite != null) return _softGlowSprite;
+            const int size = 32;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color[size * size];
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(c, c)) / c;
+                    float t = Mathf.Clamp01(1f - d);
+                    float a = t * t * t;
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            _softGlowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 16f);
+            return _softGlowSprite;
+        }
+
+        public static Sprite GetOrCreatePropShadowSprite()
+        {
+            if (_propShadowSprite != null) return _propShadowSprite;
+            const int w = 32;
+            const int h = 16;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color[w * h];
+            float cx = (w - 1) * 0.5f;
+            float cy = (h - 1) * 0.5f;
+            for (int y = 0; y < h; y++)
+            {
+                float ny = (y - cy) / cy;
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = (x - cx) / cx;
+                    float d = Mathf.Sqrt(nx * nx + ny * ny);
+                    float t = Mathf.Clamp01(1f - d);
+                    pixels[y * w + x] = new Color(0f, 0f, 0f, t * t);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            _propShadowSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);
+            return _propShadowSprite;
+        }
+
+        private static Sprite BuildFireflyParticleSprite()
+        {
+            const int size = 16;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[size * size];
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(c, c)) / c;
+                    float t = Mathf.Clamp01(1f - d);
+                    float a = Mathf.Clamp01(t * t * 0.65f + (d < 0.30f ? 0.45f : 0f));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 18f);
+        }
+
+        private static Sprite BuildArcaneSparkSprite()
+        {
+            const int size = 16;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[size * size];
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float md = (Mathf.Abs(x - c) + Mathf.Abs(y - c)) / c;
+                    float a = md < 0.45f ? 1f : (md < 0.85f ? (1f - md) * 0.9f : 0f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 20f);
+        }
+
+        private static Sprite BuildVolcanoEmberSprite()
+        {
+            const int size = 16;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[size * size];
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y - c) / (c * 0.95f);
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - c) / (c * 0.38f);
+                    float d = Mathf.Sqrt(nx * nx + ny * ny);
+                    float t = Mathf.Clamp01(1f - d);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, t * t);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 18f);
+        }
+
+        private static Sprite BuildVoidWispSprite()
+        {
+            const int size = 16;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[size * size];
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float ax = Mathf.Abs(x - c);
+                    float ay = Mathf.Abs(y - c);
+                    bool cross = (ax < 1.2f && ay < 5.2f) || (ay < 1.2f && ax < 5.2f);
+                    float d = Mathf.Sqrt(ax * ax + ay * ay) / c;
+                    float a = cross ? Mathf.Clamp01(1.1f - d * 0.75f) : (d < 0.45f ? 0.65f : 0f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, a);
+                }
+            }
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 20f);
         }
 
         /// <summary>

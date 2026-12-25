@@ -22,6 +22,7 @@ namespace HappyShoot.View.UI
             public CanvasScaler Scaler;
             public RectTransform SafeRoot;
             public RectTransform ResourceCapsuleRt;
+            public RectTransform TimerCapsuleRt;
             public RectTransform ExpBarRt;
             public RectTransform HealthBarRt;
             public Slider ExpSlider;
@@ -227,8 +228,7 @@ namespace HappyShoot.View.UI
             hpBgRt.offsetMax = Vector2.zero;
 
             var hpBgImg = hpBgGo.AddComponent<Image>();
-            hpBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            hpBgImg.color = new Color(0.12f, 0.12f, 0.15f, 0.90f);
+            FantasyUiSkinHelper.ApplySlicedFrame(hpBgImg, FantasyUiSkinHelper.BarTrackFrame, new Color(0.24f, 0.22f, 0.28f, 0.96f));
             hpBgImg.raycastTarget = false;
 
             var hpFillAreaGo = new GameObject("HpFillArea");
@@ -259,6 +259,7 @@ namespace HappyShoot.View.UI
             healthSlider.minValue = 0f;
             healthSlider.maxValue = 1f;
             healthSlider.value = 1f;
+            HpBarDamageTrailView.AttachToSlider(healthSlider, hpFillAreaGo.transform, new Color(1.0f, 0.86f, 0.45f, 0.92f));
             res.HealthSlider = healthSlider;
 
             var emblemGo = new GameObject("HelmetEmblem");
@@ -279,13 +280,25 @@ namespace HappyShoot.View.UI
                 TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
             // =========================================================================
-            // TOP STATUS: Center Timer & Top-Left Unified 5-Resource Capsule
+            // TOP STATUS: Center Timer Capsule (y=-10..-48) & Top-Left 5-Resource Capsule
             // =========================================================================
-            res.TimerText = UiTextFactory.Create(
-                hudGroupRt, "TimerText", "00:00", 34f, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -18f), new Vector2(180f, 46f),
-                new Color(1f, 0.95f, 0.7f, 1f), FontStyles.Bold, withOutline: true);
+            var timerCapsuleGo = new GameObject("TimerCapsule", typeof(RectTransform));
+            timerCapsuleGo.transform.SetParent(hudGroupRt, false);
+            var timerCapsuleRt = timerCapsuleGo.GetComponent<RectTransform>();
+            timerCapsuleRt.anchorMin = new Vector2(0.5f, 1f);
+            timerCapsuleRt.anchorMax = new Vector2(0.5f, 1f);
+            timerCapsuleRt.pivot = new Vector2(0.5f, 1f);
+            timerCapsuleRt.anchoredPosition = new Vector2(0f, -10f);
+            timerCapsuleRt.sizeDelta = new Vector2(164f, 38f);
+            res.TimerCapsuleRt = timerCapsuleRt;
+
+            var timerBg = timerCapsuleGo.AddComponent<Image>();
+            FantasyUiSkinHelper.ApplySlicedFrame(timerBg, FantasyUiSkinHelper.PanelSlate, new Color(0.10f, 0.13f, 0.20f, 0.94f));
+            timerBg.raycastTarget = false;
+
+            res.TimerText = UiTextFactory.CreateStretch(
+                timerCapsuleGo.transform, "TimerText", "00:00", 28f,
+                new Color(1f, 0.95f, 0.7f, 1f), TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
             var statsCapsuleGo = new GameObject("TopLeftUnifiedResourceCapsule");
             statsCapsuleGo.transform.SetParent(hudGroupRt, false);
@@ -293,18 +306,13 @@ namespace HappyShoot.View.UI
             statsRt.anchorMin = new Vector2(0f, 1f);
             statsRt.anchorMax = new Vector2(0f, 1f);
             statsRt.pivot = new Vector2(0f, 1f);
-            statsRt.anchoredPosition = new Vector2(18f, -14f);
+            statsRt.anchoredPosition = new Vector2(18f, -12f);
             statsRt.sizeDelta = new Vector2(430f, 42f);
             res.ResourceCapsuleRt = statsRt;
 
             var statsBg = statsCapsuleGo.AddComponent<Image>();
-            statsBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            statsBg.color = new Color(0.06f, 0.08f, 0.13f, 0.90f);
+            FantasyUiSkinHelper.ApplySlicedFrame(statsBg, FantasyUiSkinHelper.PanelSlate, new Color(0.14f, 0.16f, 0.22f, 0.94f));
             statsBg.raycastTarget = false;
-
-            var statsOutline = statsCapsuleGo.AddComponent<Outline>();
-            statsOutline.effectColor = new Color(0.85f, 0.70f, 0.30f, 0.40f);
-            statsOutline.effectDistance = new Vector2(1f, -1f);
 
             CreateResourceBadge(statsCapsuleGo.transform, "RubyBadge", 32f, GemSpriteHelper.GetOrCreateRubySprite(32), new Color(1.0f, 0.85f, 0.88f), 56f, out res.RubyIconRt, out res.RubyText);
             CreateResourceBadge(statsCapsuleGo.transform, "EmeraldBadge", 96f, GemSpriteHelper.GetOrCreateEmeraldSprite(32), new Color(0.85f, 1.0f, 0.90f), 56f, out res.EmeraldIconRt, out res.EmeraldText);

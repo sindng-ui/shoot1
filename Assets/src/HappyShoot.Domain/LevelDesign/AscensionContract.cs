@@ -104,25 +104,25 @@ namespace HappyShoot.Domain.LevelDesign
         {
             if (baseMaxLevel <= 1) return baseMaxLevel;
 
-            float ratio;
+            int ratioPct;
             if (highestAscensionCleared >= 2 || highestClearedAct >= 3)
             {
-                ratio = 1.0f;
+                ratioPct = 100;
             }
             else if (highestClearedAct >= 2 || highestAscensionCleared >= 1)
             {
-                ratio = 0.80f;
+                ratioPct = 80;
             }
             else if (highestClearedAct >= 1)
             {
-                ratio = 0.65f;
+                ratioPct = 65;
             }
             else
             {
-                ratio = 0.40f;
+                ratioPct = 40;
             }
 
-            int cap = (int)Math.Ceiling(baseMaxLevel * ratio);
+            int cap = (baseMaxLevel * ratioPct + 99) / 100;
             return Math.Clamp(cap, 1, baseMaxLevel);
         }
     }

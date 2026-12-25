@@ -1,11 +1,12 @@
 using UnityEngine;
+using HappyShoot.Domain.Events;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Background
 {
     /// <summary>
     /// Represents a single repeating ground tile in the infinite background grid.
-    /// Manages its own SpriteRenderer, sorting order (-100), and tile variation.
+    /// Manages its own SpriteRenderer, sorting order (-100), biome tile sprite, and deterministic rotation/flip.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class BackgroundTileView : MonoBehaviour
@@ -31,17 +32,29 @@ namespace HappyShoot.View.Background
         public void Initialize(int gridX, int gridY, int variationIndex)
         {
             GridCoordinate = new Vector2(gridX, gridY);
-            SetVariation(variationIndex);
+            SetVariation(GameAct.Act1, variationIndex, 0, false);
         }
 
         public void SetVariation(int variationIndex)
         {
+            SetVariation(GameAct.Act1, variationIndex, 0, false);
+        }
+
+        public void SetVariation(GameAct act, int variationIndex, int rotQuarter = 0, bool flipX = false)
+        {
             _currentVariation = variationIndex;
+            SetTileSprite(BackgroundSpriteHelper.GetTileSprite(act, variationIndex), rotQuarter, flipX);
+        }
+
+        public void SetTileSprite(Sprite sprite, int rotQuarter = 0, bool flipX = false)
+        {
             if (_spriteRenderer == null)
             {
                 _spriteRenderer = GetComponent<SpriteRenderer>();
             }
-            _spriteRenderer.sprite = BackgroundSpriteHelper.GetTileSprite(variationIndex);
+            _spriteRenderer.sprite = sprite;
+            _spriteRenderer.flipX = flipX;
+            transform.localRotation = Quaternion.Euler(0f, 0f, (rotQuarter & 3) * 90f);
         }
 
         public void SetWorldPosition(Vector2 position)

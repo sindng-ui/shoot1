@@ -183,7 +183,7 @@ namespace HappyShoot.View.Projectiles
                 fx.Transform.localScale = Vector3.one * currentScale;
 
                 Color c = fx.Renderer.color;
-                c.a = progress > 0.50f ? Mathf.Clamp01((1.0f - progress) / 0.50f) : 1.0f;
+                c.a = Utils.SkillVfxOpacityHelper.Apply(progress > 0.50f ? Mathf.Clamp01((1.0f - progress) / 0.50f) : 1.0f);
                 fx.Renderer.color = c;
 
                 for (int s = 0; s < fx.SparkList.Count; s++)
@@ -202,7 +202,7 @@ namespace HappyShoot.View.Projectiles
                     spark.Transform.localPosition += spark.Velocity * dt;
                     spark.Velocity *= Mathf.Pow(0.1f, dt);
 
-                    float sparkAlpha = Mathf.Clamp01(spark.Lifetime / spark.MaxLifetime);
+                    float sparkAlpha = Utils.SkillVfxOpacityHelper.Apply(Mathf.Clamp01(spark.Lifetime / spark.MaxLifetime));
                     Color sc = spark.Renderer.color;
                     sc.a = sparkAlpha;
                     spark.Renderer.color = sc;

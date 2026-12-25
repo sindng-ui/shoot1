@@ -31,6 +31,8 @@ namespace HappyShoot.View.Bastion
         private static readonly string ProgressFormat = UiIconRichText.Tag(UiIconRichText.Lightning) + " 차원 탈출 작전: {0}% (남은 시간: {1:1}s)";
         private static readonly string HealthFormat = UiIconRichText.Tag(UiIconRichText.Shield) + " 마차 내구도: {0} / {1} ({2}%)";
 
+        public RectTransform RootRect => GetComponent<RectTransform>();
+
         public void Initialize(EventBus eventBus, Transform canvasTransform)
         {
             _eventBus = eventBus;
@@ -61,7 +63,7 @@ namespace HappyShoot.View.Bastion
             rootRect.anchorMin = new Vector2(0.5f, 1f);
             rootRect.anchorMax = new Vector2(0.5f, 1f);
             rootRect.pivot = new Vector2(0.5f, 1f);
-            rootRect.anchoredPosition = new Vector2(0f, -66f);
+            rootRect.anchoredPosition = new Vector2(0f, -106f);
             rootRect.sizeDelta = new Vector2(520f, 68f);
             canvasMgr.Mount(UiLayer.Hud, rootRect, subPriority: 45, insideSafeArea: true);
 
@@ -72,7 +74,7 @@ namespace HappyShoot.View.Bastion
             bgRect.anchorMax = Vector2.one;
             bgRect.sizeDelta = Vector2.zero;
             var bgImg = bgGo.AddComponent<Image>();
-            bgImg.color = new Color(0.08f, 0.10f, 0.14f, 0.90f);
+            FantasyUiSkinHelper.ApplySlicedFrame(bgImg, FantasyUiSkinHelper.PanelSlate, new Color(0.14f, 0.18f, 0.25f, 0.94f));
             bgImg.raycastTarget = false;
 
             var trackGo = new GameObject("Track_BG", typeof(RectTransform));
@@ -82,7 +84,7 @@ namespace HappyShoot.View.Bastion
             trackRect.anchorMax = new Vector2(0.95f, 0.72f);
             trackRect.sizeDelta = Vector2.zero;
             var trackImg = trackGo.AddComponent<Image>();
-            trackImg.color = new Color(0.20f, 0.22f, 0.28f, 1f);
+            FantasyUiSkinHelper.ApplySlicedFrame(trackImg, FantasyUiSkinHelper.BarTrackFrame, new Color(0.28f, 0.30f, 0.38f, 1f));
             trackImg.raycastTarget = false;
 
             var fillGo = new GameObject("Track_Fill", typeof(RectTransform));

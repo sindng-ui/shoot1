@@ -19,6 +19,7 @@ namespace HappyShoot.View.Bootstrap
         public RunBountyManager BountyManager;
         public BattleEventManagerView EventManagerView;
         public Phase10HudOverlayView HudOverlayView;
+        public BattleMoodVignetteView MoodVignetteView;
     }
 
     /// <summary>
@@ -80,6 +81,9 @@ namespace HappyShoot.View.Bootstrap
             var hudOverlay = new GameObject("Phase10HudOverlay").AddComponent<Phase10HudOverlayView>();
             hudOverlay.Initialize(sys.PlayerView, eventView, gameSession);
 
+            var moodVignette = new GameObject("BattleMoodVignette", typeof(RectTransform)).AddComponent<BattleMoodVignetteView>();
+            moodVignette.Initialize(sys.PlayerView, eventView, gameSession);
+
             // Hook PlayerDashController -> Flame Dash Boots relic
             if (sys.DashController != null)
             {
@@ -113,7 +117,8 @@ namespace HappyShoot.View.Bootstrap
                 RelicManager = relicManager,
                 BountyManager = bountyManager,
                 EventManagerView = eventView,
-                HudOverlayView = hudOverlay
+                HudOverlayView = hudOverlay,
+                MoodVignetteView = moodVignette
             };
         }
     }

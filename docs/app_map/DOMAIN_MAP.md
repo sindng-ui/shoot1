@@ -17,7 +17,9 @@
 - **Unified Save, Expedition Party & UI/UX Core**: Schema v2 통합 세이브(`UnifiedSaveManager`, `TutorialCompleted`), 3영웅 실시간 리더 스위칭(`ExpeditionParty`), SafeArea 정규화(`SafeAreaCalculator`), 다중 레벨업 큐(`LevelUpQueue`), 30초 4단계 온보딩 튜토리얼(`OnboardingTutorialTracker`)
 - **Combat Resolvers & Phase 5 Systems**: 7대 Phase 4 리졸버 + **Phase 5 원소 반응 콤보(`ElementalReactionResolver`), 동료 탱/딜/서폿 역할(`CompanionRoleResolver`), 필드 오브젝트 4종(`FieldObjectManager`), 0-GC 딜 미터기(`DamageMeterTracker`), 도전과제 15종(`AchievementManager`), 무한 모드(`EndlessModeSimulation`), Act 3 화산(`Act3VolcanoSimulation`) & Act 4 공허(`Act4VoidSimulation`)**
 - **Spatial & Pool**: O(1) 내부 버킷 풀링(`Stack<List<T>>`, cap 512) & 빈 셀 즉시 프루닝 + 스왑-백 공간 분할 해시 그리드(`SpatialGrid2D`) 및 제네릭 무할당 풀러
-- **Phase 10 Level Design (`HappyShoot.Domain.LevelDesign`)**: `WavePacingDirector` 파동 웨이브, `EliteAffixType`(4종), `BattleEventDirector`+`BattleEventModels`(6대 룰 브레이커 + 이상기후), `FeverGaugeSystem`, `RelicManager`(고대 성물 12종·3슬롯), `AscensionContract`(재앙 0~10단·메타 상한), `RunBountyManager`(출격 현상금 3종), `LevelDesignEvents`, `SkillRewardModels` + `SkillRewardManager.RarityAndRelics`, `PlayerEntity.CombatModifiers`, `MonsterEntity.EliteAffix`
+- **Phase 11D Audio, QoL & 3-Hero Banter (`HappyShoot.Domain.Events`, `Settings`, `Party`)**: `AudioEvents`(`BgmTrackType` 3종 `HubSanctuary`/`Act3Volcano`/`Act4Void` + `SoundEffectType` 6종 `FeverActivate`/`RelicPickup`/`RuleBreakerTrigger`/`JackpotFanfare`/`ReactionBlast`/`UiPopupOpen`), `GameSettings`(`AmbienceVolume`, `SkillVfxOpacity` 20~100%, `CombatBanterEnabled`), `HeroBanterDirector`(Pure C# 0-GC 3영웅×8상황 50+종 개성 전투 대사·글로벌/카테고리 쿨다운·보스 바이패스·동료 저체력 경고)
+- **Phase 11A Biome Background (`HappyShoot.Domain.Background`)**: `BiomeThemeCatalog`(Act 1~4 불변 `BiomeThemeProfile`·입자 모드 4종·무한 모드 2웨이브 바이옴 순환 `ResolveEndlessBiome`), `InfiniteBiomePropLayout`(0-GC `8m` 셀 결정론적 프롭 배치·Act 2 코어 `4.6m` 안전 여백·마차 탈출 중앙 주행로 비움+협곡 가장자리 부스트·`PerformancePreset` 0/1/2 밀도 스케일링)
+- **Phase 10 Level Design (`HappyShoot.Domain.LevelDesign`)**: `WavePacingDirector` 파동 웨이브, `EliteAffixType`(4종), `BattleEventDirector`+`BattleEventModels`(6대 룰 브레이커 + 이상기후), `FeverGaugeSystem`, `RelicManager`(고대 성물 12종·3슬롯), `AscensionContract`(재앙 0~10단·메타 상한 — **Phase 11B 정수 백분율 반올림 정합성 수정**), `RunBountyManager`(출격 현상금 3종), `LevelDesignEvents`, `SkillRewardModels` + `SkillRewardManager.RarityAndRelics`, `PlayerEntity.CombatModifiers`, `MonsterEntity.EliteAffix`
 
 ---
 
@@ -27,7 +29,7 @@
 | 카테고리 | 파일명 | 주요 클래스 / 인터페이스 | 설명 |
 | :--- | :--- | :--- | :--- |
 | **Player** | `PlayerEntity.cs` + `PlayerEntity.CombatModifiers.cs` | `PlayerEntity` (`partial class`), `ISpatialEntity` | 플레이어 순수 도메인 엔티티. 이동, 스탯/패시브, 피격/대시 무적, 수호 오라, 크리티컬 롤러, `AwakeningProcessor`, `IsActiveFieldLeader`, `SuppressSkills`, 태그 시너지, 흡혈 캡, 부활 + **🎯 Phase 10 `MirrorReflector`/`OverdriveFrenzy`/`FeverBuff`/성물 수정자 & `TryReflectEnemyProjectile`** |
-| **Party** | `ExpeditionParty.cs` | `ExpeditionParty` | 🌟 **Phase 2 3영웅 실시간 리더 스위칭 매니저**: 마법사·전사·궁수 영속 `PlayerEntity` 3슬롯, 2.5초 교대 쿨다운, 6초 태그-인 시그니처 스킬 + 3초 태그 시너지 버프, 오프필드 2.5%/s HP 자연 회복, 20초 부활 타이머, KO 자동 긴급 교대, 전멸 시 단일 `PlayerDiedEvent` 발행, `IsActiveFieldLeader` 자동 동기화 |
+| **Party** | `ExpeditionParty.cs` + `Party/HeroBanterDirector.cs` | `ExpeditionParty`, `HeroBanterDirector`, `HeroBanterTrigger`, `HeroBanterLine` | 🌟 **Phase 2 3영웅 실시간 리더 스위칭 매니저** + **🎧 Phase 11D Pure C# 0-GC 3영웅 전투 밴터 디렉터**(3클래스×8상황 50+종 대사, 스팸 방지 쿨다운, 보스 우선 출력, 동료 저체력 격려·원소 반응 호응) |
 | **Stats** | `CharacterStats.cs` | `CharacterStats` | 기본 크리티컬 확률 10%(0.10f), 치명타 배율(1.5x), 이동속도, 공격력, 방어력, 쿨다운 감소 등 캐릭터 종합 스탯 모델 |
 | **Factory** | `PlayerClassFactory.cs` | `PlayerClassFactory`, `CharacterClassType` | 마법사/전사/궁수 생성 팩토리 (피격 무적 `0.45f` 기본 부여, 시작 스킬 분기 및 영웅별 기본 스탯 설정) |
 | **Companions** | `CompanionEntity.cs` | `CompanionEntity`, `CompanionType` | AI 동료 순수 도메인 엔티티. **🌟 Phase 2: `CompanionType.Wizard` & `WizardSkillPool` 추가, `SyncSkillsFromPlayer` 동기화**, `RebindOwner(PlayerEntity)`, 패시브 1/3 스케일링, Act 2 전술 지휘 모드(`Assault` / `DefendCore`) |
@@ -178,6 +180,8 @@
 | `Hub/HubFacilityDefinition.cs` | `HubFacilityType`, `HubFacilityDefinition`, `HubFacilityRegistry` | 🌟 **Phase 9 데이터 주도형 허브 시설 레지스트리**: 경계의 세계수 섬 기본 8종 시설(모닥불·차원 포탈·대장간·보급 마차·트로피 비석·성좌 제단·훈련장·확장 석단) 및 향후 마을 컨텐츠 플러그인 등록 `RegisterFacility(...)` |
 | `Hub/HubWalkableRegion.cs` | `HubEllipseZone`, `HubBridgeZone`, `HubWalkableRegion` | 🌟 **Phase 9 0-GC 부유섬·별빛다리 보행 영역**: Unity Physics 없이 타원·회전 사각형 합집합 판정, 절벽 가장자리 부드러운 슬라이딩 `ClampPosition`, 훈련장 구역 판정, 향후 위성섬 동적 확장 `AddIsland`/`AddBridge` |
 | `Hub/HubSanctuaryState.cs` | `HubBadgeSnapshot`, `HubSanctuaryState` | 🌟 **Phase 9 0-GC 허브 상태 코어**: O(N) 근접 시설 탐색 `FindNearestInteractable`, 시설 해금/알림 `!` 배지 판정, 훈련장 10초 이동평균 DPS 링버퍼 추적기 |
+| `Background/BiomeThemeCatalog.cs` | `BiomeParticleMode`, `RgbaColor`, `BiomeThemeProfile`, `BiomeThemeCatalog` | 🌟 **Phase 11A 전장 바이옴 테마 카탈로그 (`2026-12-25`)**: Act 1~4 고유 테마명·카메라 배경색·타일 틴트·분위기 셰이더 모드/색상/강도·입자 듀얼 팔레트/풍향 정의 + 무한 생존 모드 2웨이브 바이옴 순환 `ResolveEndlessBiome(int wave)` |
+| `Background/InfiniteBiomePropLayout.cs` | `BiomePropPlacement`, `InfiniteBiomePropLayout` | 🌟 **Phase 11A 0-GC 결정론적 무한 환경 프롭 레이아웃 (`2026-12-25`)**: `8m×8m` 셀 해시 배치, Act 2 아케인 코어 반경 `4.6m` 비차폐 안전 여백, 마차 탈출 시 중앙 주행로(`|y| < 3.2m`) 비움 + 상하 협곡(`3.6~10.5m`) 랜드마크 부스트, `PerformancePreset`(0/1/2) 밀도 조절 |
 | `MetaShopManager.cs` | `MetaShopManager` | 8종 원정대 공용 영구 강화 구매, 100% 무료 환불 및 `UnifiedSaveManager` 단일 골드 지갑 연동 |
 | `MetaUpgradeDefinition.cs` | `MetaUpgradeDefinition`, `MetaUpgradeSaveData` | 8종 영구 강화 항목 정의 및 세이브 데이터 모델 |
 | `MetaUpgradeApplier.cs` | `MetaUpgradeApplier` | 세이브 데이터를 읽어 플레이어 시작 스탯에 영구 증강 적용 |

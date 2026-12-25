@@ -33,9 +33,15 @@ namespace HappyShoot.View.Audio
         private int _currentUiSourceIndex;
 
         private BgmCrossfadePlayer _bgmPlayer;
+        private BiomeAmbiencePlayer _ambiencePlayer;
+        private Phase11DAudioCoordinator _phase11dCoordinator;
         private BgmTrackType _currentBgmTrack = BgmTrackType.TitleMenu;
+        private BgmTrackType _preBossBgmTrack = BgmTrackType.Act1Battle;
         private bool _hasExplicitModeBgm;
         private float _bgmStateMultiplier = 1.0f;
+        private float _duckTimer;
+        private float _duckTargetMultiplier = 1.0f;
+        private float _currentDuckMultiplier = 1.0f;
         private GameState _currentGameState = GameState.None;
         private EventBus _eventBus;
         private Action _refreshBgmPitchAction;
@@ -74,6 +80,14 @@ namespace HappyShoot.View.Audio
                 bgmGo.transform.SetParent(transform, false);
                 _bgmPlayer = bgmGo.AddComponent<BgmCrossfadePlayer>();
                 _bgmPlayer.Initialize(_resolver.BgmGroup);
+            }
+
+            if (_ambiencePlayer == null)
+            {
+                var ambGo = new GameObject("BiomeAmbiencePlayer");
+                ambGo.transform.SetParent(transform, false);
+                _ambiencePlayer = ambGo.AddComponent<BiomeAmbiencePlayer>();
+                _ambiencePlayer.Initialize(_resolver.SfxGroup);
             }
 
             var sfxRoot = new GameObject("SfxPool");
@@ -125,13 +139,35 @@ namespace HappyShoot.View.Audio
             _eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
             _eventBus.Subscribe<PlayerDiedEvent>(OnPlayerDied);
             _eventBus.Subscribe<GameStateChangedEvent>(OnGameStateChanged);
+            _phase11dCoordinator?.Dispose();
+            _phase11dCoordinator = new Phase11DAudioCoordinator(_eventBus, this, _ambiencePlayer);
 
             Domain.Settings.GameSettings.OnSettingsChanged += ApplySettingsVolume;
         }
 
+        public void TriggerDucking(float holdSeconds = 0.80f, float duckMultiplier = 0.45f)
+        {
+            _duckTimer = Mathf.Max(_duckTimer, holdSeconds);
+            _duckTargetMultiplier = Mathf.Clamp(duckMultiplier, 0.25f, 1.0f);
+        }
+
         private void Update()
         {
-            _tension.Tick(_currentGameState, Time.unscaledDeltaTime, _refreshBgmPitchAction, _playSfxAction);
+            float dt = Time.unscaledDeltaTime;
+            _tension.Tick(_currentGameState, dt, _refreshBgmPitchAction, _playSfxAction);
+
+            if (_duckTimer > 0f)
+            {
+                _duckTimer -= dt;
+                if (_duckTimer <= 0f) _duckTargetMultiplier = 1.0f;
+            }
+
+            if (Mathf.Abs(_currentDuckMultiplier - _duckTargetMultiplier) > 0.004f)
+            {
+                float speed = _duckTargetMultiplier < _currentDuckMultiplier ? 8.0f : 2.4f;
+                _currentDuckMultiplier = Mathf.MoveTowards(_currentDuckMultiplier, _duckTargetMultiplier, dt * speed);
+                ApplySettingsVolume();
+            }
         }
 
         private void OnMonsterDamaged(MonsterDamagedEvent evt) => _tension.HandleMonsterDamaged(Time.frameCount, evt.IsCritical, evt.DamageType, _playSfxAction, evt.WasBlockedByShield);
@@ -154,6 +190,7 @@ namespace HappyShoot.View.Audio
             PlaySfx(SoundEffectType.BossSpawn, 0.85f, 0.5f);
             if (_currentBgmTrack != BgmTrackType.Act2Bastion && _currentBgmTrack != BgmTrackType.Act2Escape && _currentBgmTrack != BgmTrackType.SideScrollRush)
             {
+                if (_currentBgmTrack != BgmTrackType.BossBattle) _preBossBgmTrack = _currentBgmTrack;
                 PlayBgm(BgmTrackType.BossBattle, 1.0f, 0.9f);
             }
         }
@@ -162,7 +199,10 @@ namespace HappyShoot.View.Audio
         {
             if (_currentGameState == GameState.Playing && _currentBgmTrack == BgmTrackType.BossBattle)
             {
-                PlayBgm(BgmTrackType.Act1Battle, 0.95f, 1.1f);
+                BgmTrackType resume = (_preBossBgmTrack == BgmTrackType.Act3Volcano || _preBossBgmTrack == BgmTrackType.Act4Void)
+                    ? _preBossBgmTrack
+                    : BgmTrackType.Act1Battle;
+                PlayBgm(resume, 0.95f, 1.1f);
             }
         }
 
@@ -187,19 +227,22 @@ namespace HappyShoot.View.Audio
             float bgmSetting = muted ? 0f : Domain.Settings.GameSettings.BgmVolume;
             float sfxSetting = muted ? 0f : Domain.Settings.GameSettings.SfxVolume;
 
+            float effectiveStateMul = _bgmStateMultiplier * _currentDuckMultiplier;
             var mixer = _resolver.AudioMixer;
             if (mixer != null)
             {
                 mixer.SetFloat(ParamMasterDb, muted ? -80f : 0f);
-                mixer.SetFloat(ParamBgmDb, LinearToDb(bgmSetting * _bgmStateMultiplier));
+                mixer.SetFloat(ParamBgmDb, LinearToDb(bgmSetting * effectiveStateMul));
                 mixer.SetFloat(ParamSfxDb, LinearToDb(sfxSetting));
                 mixer.SetFloat(ParamUiDb, LinearToDb(sfxSetting));
                 _bgmPlayer?.SetVolumeMultiplier(muted ? 0f : 0.42f);
             }
             else
             {
-                _bgmPlayer?.SetVolumeMultiplier(bgmSetting * 0.38f * _bgmStateMultiplier);
+                _bgmPlayer?.SetVolumeMultiplier(bgmSetting * 0.38f * effectiveStateMul);
             }
+
+            _ambiencePlayer?.SetVolumeMultiplier(effectiveStateMul);
         }
 
         private static float LinearToDb(float linear)
@@ -223,9 +266,13 @@ namespace HappyShoot.View.Audio
         private static bool IsUiSound(SoundEffectType type)
         {
             return type == SoundEffectType.UiClick
+                || type == SoundEffectType.UiPopupOpen
                 || type == SoundEffectType.LevelUp
                 || type == SoundEffectType.WeaponEvolve
                 || type == SoundEffectType.ChestOpen
+                || type == SoundEffectType.FeverActivate
+                || type == SoundEffectType.RelicPickup
+                || type == SoundEffectType.JackpotFanfare
                 || type == SoundEffectType.Victory
                 || type == SoundEffectType.GameOver;
         }
@@ -339,7 +386,9 @@ namespace HappyShoot.View.Audio
             {
                 _hasExplicitModeBgm = evt.TrackType.Value == BgmTrackType.Act2Bastion
                     || evt.TrackType.Value == BgmTrackType.Act2Escape
-                    || evt.TrackType.Value == BgmTrackType.SideScrollRush;
+                    || evt.TrackType.Value == BgmTrackType.SideScrollRush
+                    || evt.TrackType.Value == BgmTrackType.Act3Volcano
+                    || evt.TrackType.Value == BgmTrackType.Act4Void;
                 PlayBgm(evt.TrackType.Value, evt.Volume, evt.FadeDuration);
                 return;
             }
@@ -375,7 +424,7 @@ namespace HappyShoot.View.Audio
             {
                 _bgmStateMultiplier = 1.0f;
                 _resolver.NormalSnapshot?.TransitionTo(0.20f);
-                if (_currentBgmTrack == BgmTrackType.TitleMenu && !_hasExplicitModeBgm)
+                if ((_currentBgmTrack == BgmTrackType.TitleMenu || _currentBgmTrack == BgmTrackType.HubSanctuary) && !_hasExplicitModeBgm)
                 {
                     PlayBgm(BgmTrackType.Act1Battle, 0.95f, 0.9f);
                 }
@@ -426,6 +475,7 @@ namespace HappyShoot.View.Audio
                 _eventBus.Unsubscribe<GameStateChangedEvent>(OnGameStateChanged);
             }
 
+            _phase11dCoordinator?.Dispose();
             _resolver.DisposeProceduralClips();
         }
     }

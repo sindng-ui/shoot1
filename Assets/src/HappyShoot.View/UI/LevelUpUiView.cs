@@ -267,8 +267,7 @@ namespace HappyShoot.View.UI
             qRt.sizeDelta = new Vector2(300f, 36f);
 
             var qBg = _queueBadgeGo.AddComponent<Image>();
-            qBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            qBg.color = new Color(0.52f, 0.28f, 0.08f, 0.95f);
+            FantasyUiSkinHelper.ApplySlicedFrame(qBg, FantasyUiSkinHelper.PanelSlate, new Color(0.56f, 0.32f, 0.12f, 0.96f));
             var qOut = _queueBadgeGo.AddComponent<Outline>();
             qOut.effectColor = new Color(1f, 0.85f, 0.25f, 0.95f);
             qOut.effectDistance = new Vector2(1.5f, -1.5f);
@@ -306,8 +305,7 @@ namespace HappyShoot.View.UI
             rRt.anchoredPosition = new Vector2(0f, 44f);
             rRt.sizeDelta = new Vector2(460f, 64f);
             var rImg = rerollGo.AddComponent<Image>();
-            rImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            rImg.color = new Color(0.62f, 0.42f, 0.12f, 0.98f);
+            FantasyUiSkinHelper.ApplySlicedFrame(rImg, FantasyUiSkinHelper.ButtonBevel, new Color(0.68f, 0.46f, 0.16f, 0.98f));
             var rOutline = rerollGo.AddComponent<Outline>();
             rOutline.effectColor = new Color(1f, 0.85f, 0.25f, 0.9f);
             rOutline.effectDistance = new Vector2(2f, -2f);

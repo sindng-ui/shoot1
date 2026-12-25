@@ -32,10 +32,16 @@ namespace HappyShoot.Domain.Settings
         private const string KeyShockwave = "Settings_Shockwave";
         private const string KeyGameJuiceIntensity = "Settings_GameJuiceIntensity";
         private const string KeyPerformancePreset = "Settings_PerformancePreset";
+        private const string KeyAmbienceVolume = "Settings_AmbienceVolume";
+        private const string KeySkillVfxOpacity = "Settings_SkillVfxOpacity";
+        private const string KeyCombatBanter = "Settings_CombatBanter";
 
         public static bool AutoTargeting { get; private set; } = true;
         public static float BgmVolume { get; private set; } = 0.6f;
         public static float SfxVolume { get; private set; } = 0.8f;
+        public static float AmbienceVolume { get; private set; } = 0.55f;
+        public static float SkillVfxOpacity { get; private set; } = 1.0f;
+        public static bool CombatBanterEnabled { get; private set; } = true;
         public static bool IsMuted { get; private set; } = false;
         public static float UiScale { get; private set; } = 1.0f;
         public static bool ShowDamageText { get; private set; } = true;
@@ -70,6 +76,9 @@ namespace HappyShoot.Domain.Settings
             ShockwaveEnabled = _storage.GetInt(KeyShockwave, 1) == 1;
             GameJuiceIntensity = Math.Max(0, Math.Min(2, _storage.GetInt(KeyGameJuiceIntensity, 1)));
             PerformancePreset = Math.Max(0, Math.Min(2, _storage.GetInt(KeyPerformancePreset, 1)));
+            AmbienceVolume = Math.Max(0f, Math.Min(1f, _storage.GetFloat(KeyAmbienceVolume, 0.55f)));
+            SkillVfxOpacity = Math.Max(0.20f, Math.Min(1f, _storage.GetFloat(KeySkillVfxOpacity, 1.0f)));
+            CombatBanterEnabled = _storage.GetInt(KeyCombatBanter, 1) == 1;
         }
 
         public static void SetAutoTargeting(bool enable)
@@ -169,6 +178,30 @@ namespace HappyShoot.Domain.Settings
         {
             PerformancePreset = Math.Max(0, Math.Min(2, preset));
             _storage?.SetInt(KeyPerformancePreset, PerformancePreset);
+            _storage?.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetAmbienceVolume(float volume)
+        {
+            AmbienceVolume = Math.Max(0f, Math.Min(1f, volume));
+            _storage?.SetFloat(KeyAmbienceVolume, AmbienceVolume);
+            _storage?.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetSkillVfxOpacity(float opacity)
+        {
+            SkillVfxOpacity = Math.Max(0.20f, Math.Min(1f, opacity));
+            _storage?.SetFloat(KeySkillVfxOpacity, SkillVfxOpacity);
+            _storage?.Save();
+            OnSettingsChanged?.Invoke();
+        }
+
+        public static void SetCombatBanterEnabled(bool enabled)
+        {
+            CombatBanterEnabled = enabled;
+            _storage?.SetInt(KeyCombatBanter, enabled ? 1 : 0);
             _storage?.Save();
             OnSettingsChanged?.Invoke();
         }

@@ -27,9 +27,14 @@ namespace HappyShoot.View.UI
             le.minWidth = 340f;
             le.minHeight = 500f;
 
+            bool isOrnate = option.Rarity >= RewardRarity.Legendary
+                || option.Category == RewardCategory.EvolveSkill
+                || option.Category == RewardCategory.Relic;
             var img = cardGo.AddComponent<Image>();
-            img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            img.color = GetCardColor(option.Category);
+            FantasyUiSkinHelper.ApplySlicedFrame(
+                img,
+                isOrnate ? FantasyUiSkinHelper.PanelOrnateGold : FantasyUiSkinHelper.RarityCardFrame,
+                GetCardColor(option.Category));
 
             var btn = cardGo.AddComponent<Button>();
             btn.targetGraphic = img;
@@ -63,8 +68,7 @@ namespace HappyShoot.View.UI
             iconBgRt.anchoredPosition = new Vector2(0f, -52f);
             iconBgRt.sizeDelta = new Vector2(96f, 96f);
             var iconBgImg = iconBgGo.AddComponent<Image>();
-            iconBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            iconBgImg.color = new Color(0.06f, 0.08f, 0.12f, 0.95f);
+            FantasyUiSkinHelper.ApplySlicedFrame(iconBgImg, FantasyUiSkinHelper.PanelSlate, new Color(0.10f, 0.13f, 0.20f, 0.96f));
             var iconOutline = iconBgGo.AddComponent<Outline>();
             iconOutline.effectColor = GetCategoryBorderColor(option.Category) * 0.8f;
             iconOutline.effectDistance = new Vector2(2f, -2f);
@@ -105,8 +109,7 @@ namespace HappyShoot.View.UI
             sBgRt.anchoredPosition = new Vector2(0f, 20f);
             sBgRt.sizeDelta = new Vector2(-40f, 54f);
             var sBgImg = selectBtnBg.AddComponent<Image>();
-            sBgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            sBgImg.color = new Color(0.12f, 0.14f, 0.20f, 0.95f);
+            FantasyUiSkinHelper.ApplySlicedFrame(sBgImg, FantasyUiSkinHelper.ButtonBevel, new Color(0.18f, 0.22f, 0.30f, 0.96f));
             sBgImg.raycastTarget = false;
             var btnOutline = selectBtnBg.AddComponent<Outline>();
             btnOutline.effectColor = new Color(1f, 0.85f, 0.2f, 0.8f);
@@ -114,6 +117,12 @@ namespace HappyShoot.View.UI
 
             string selectLabel = InputDevicePromptHelper.IsTouchMode ? "터치하여 선택" : $"[ {index + 1} ]  선 택";
             UiTextFactory.CreateStretch(selectBtnBg.transform, "Label", selectLabel, 21f, Color.yellow);
+
+            if (option.Rarity >= RewardRarity.Epic || option.Category == RewardCategory.EvolveSkill || option.Category == RewardCategory.Relic)
+            {
+                UiMotionHelper.AttachShimmer(cardGo.transform, GetRarityBorderColor(option.Rarity, option.Category), index * 0.45f);
+            }
+            UiMotionHelper.TriggerSpringPopIn(rt, delay: index * 0.055f, duration: 0.20f);
 
             cardGo.SetActive(true);
             return cardGo;

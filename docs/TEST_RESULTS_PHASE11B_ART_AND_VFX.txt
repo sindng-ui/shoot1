@@ -1,0 +1,50 @@
+===============================================================================
+HappyShoot — Phase 11B Art Parity, Elite Aura & Combat VFX Overhaul Test Results
+===============================================================================
+Date: 2026-12-25
+Unity Version: 6000.7.1f1 (URP 17 / RenderGraph)
+Workspace: k:\unityprojects\shoot1\shoot1
+
+[1] Fast-Track Domain CI (scripts/ci_run_domain_tests.ps1)
+-------------------------------------------------------------------------------
+- Exit Code: 0
+- Static Guardrail 1 (All .cs files <= 500 lines): [PASS] Max modified file = 473 lines (MonsterView.cs)
+- Static Guardrail 2 (Zero View combat/status leaks): [PASS] 0 leaks
+- Static Guardrail 3 (Zero UI Blur components): [PASS] 0 Blur components
+- Pure C# Domain NUnit Suite: Total: 382 | Passed: 382 | Failed: 0 | Skipped: 0
+
+[2] Unity 6000.7.1f1 EditMode Full Test Runner (-batchmode -nographics)
+-------------------------------------------------------------------------------
+- Unity Exit Code: 0
+- Total: 454 | Passed: 454 | Failed: 0 | Skipped: 0 | Duration: 1.096s
+- Domain Tests: 382 / 382 ALL PASS (100% — including fixed AscensionContract integer percentage cap!)
+- View Tests: 72 / 72 ALL PASS (100% — +6 new Phase 11B View tests)
+- C# / URP HLSL Shader Compile Errors: 0
+
+[3] Phase 11B Newly Verified Tests (6/6 PASS)
+-------------------------------------------------------------------------------
+[View Tests] Assets/tests/HappyShoot.View.Tests/Phase11BArtAndVfxViewTests.cs
+- Phase11BArtLoader_LoadsAll20PngAssetsGpuOnly (8 Act3-4 monsters + 4 FieldObjects + 8 Rule-Breaker/Hazard VFX)
+- Act34AndFieldObjectHelpers_PreferHighResPngSpritesOverProceduralFallback
+- MonsterView_EliteAffixAndGoblin_PreserveTintAcrossUpdateAndResetOnRebind
+- BattleMoodVignetteView_IsZeroBlurZeroOverdrawWhenIdleAndSwitchesMoods
+- ElementalReactionVfxManagerView_DifferentiatesAllThreeReactionsZeroGc
+- BattleEventManagerView_UsesCustomOrbAndShieldSprites
+
+[4] Asset & Performance Self-Audit
+-------------------------------------------------------------------------------
+1. 20 New High-Res Concept C Transparent PNG Assets (all GPU-only isReadable == false, enableMipMap == false):
+   - Assets/Resources/Monsters/Act34/ (8): mob_magma_slime, mob_obsidian_golem, mob_cinder_wyvern, boss_ignis_lord,
+     mob_void_stalker, mob_rift_weaver, mob_abyssal_knight, boss_oblivion_emperor.
+   - Assets/Resources/World/FieldObjects/ (4): field_explosive_barrel, field_healing_shrine,
+     field_power_pylon, field_magnet_obelisk.
+   - Assets/Resources/Vfx/Phase11B/ (8): orb_mirror_prism, orb_overdrive_core, orb_chrono_hourglass,
+     orb_singularity_vortex, orb_cursed_shrine, vfx_mirror_shield_ring, vfx_void_rift_portal, vfx_magma_pool_surface.
+2. Zero-Blur, 0-GC & Lazy Allocation Checks:
+   - MonsterEliteAffixVisual: 0 child GameObjects allocated on standard non-elite mobs; lazy-allocated only on elites/goblins
+     and hidden cleanly on rebind; fixes Frame-1 elite tint wipe bug in MonsterView.Bind().
+   - BattleMoodVignetteView: Nested Sub-Canvas, Zero-Blur radial mask + corner speedlines, 0% overdraw when idle
+     (Image.enabled == false), speedlines automatically disabled at PerformancePreset == 0.
+   - ElementalReactionVfxManagerView: 24-slot prewarmed O(1) pool with 4 shards per slot, 0-GC Update/Tick,
+     all 6 procedural sprites GPU-only (Apply(false, true)).
+===============================================================================

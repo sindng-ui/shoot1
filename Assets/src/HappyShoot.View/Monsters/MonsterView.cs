@@ -49,6 +49,7 @@ namespace HappyShoot.View.Monsters
         private GameObject _shadowGo;
         private SpriteRenderer _shadowSr;
         private readonly MonsterMotionChoreographer _motionChoreo = new MonsterMotionChoreographer();
+        private readonly MonsterEliteAffixVisual _eliteAffixVisual = new MonsterEliteAffixVisual();
 
         private float _animTimer;
         private float _baseScale = 1.4f;
@@ -57,6 +58,8 @@ namespace HappyShoot.View.Monsters
 
         public MonsterEntity Entity => _entity;
         public MonsterMotionChoreographer MotionChoreographer => _motionChoreo;
+        public MonsterEliteAffixVisual EliteAffixVisual => _eliteAffixVisual;
+        public Color BaseOriginalColor => _originalColor;
         public void TriggerAttackTelegraph(float duration = 0.28f) => _motionChoreo.TriggerAttackTelegraph(duration);
 
         private void Awake()
@@ -80,6 +83,7 @@ namespace HappyShoot.View.Monsters
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
             SortingLayerHelper.ApplyLayer(_shadowSr, SortingLayerHelper.GroundDecalId, 0);
             _motionChoreo.Initialize(_transform, _spriteRenderer, _shadowGo, _shadowSr);
+            _eliteAffixVisual.Initialize(_transform);
         }
 
         public void Bind(MonsterEntity entity)
@@ -132,8 +136,10 @@ namespace HappyShoot.View.Monsters
                 {
                     _spriteRenderer.color = new Color(1.0f, 0.92f, 0.35f, 1f);
                 }
-                _lastAppliedColor = _spriteRenderer.color;
+                _originalColor = _spriteRenderer.color;
+                _lastAppliedColor = _originalColor;
                 _motionChoreo.OnBind(entity.Type, _shadowGo);
+                _eliteAffixVisual.OnBind(entity);
             }
 
             _lastScaleX = _baseScale;
@@ -152,7 +158,9 @@ namespace HappyShoot.View.Monsters
             if (customSprite == null || _spriteRenderer == null) return;
             _spriteRenderer.sprite = customSprite;
             _spriteRenderer.color = Color.white;
+            _originalColor = Color.white;
             _lastAppliedColor = Color.white;
+            _eliteAffixVisual.Hide();
             _baseScale = customBaseScale;
             _transform.localScale = Vector3.one * _baseScale;
             if (_shadowGo != null) _shadowGo.transform.localScale = new Vector3(0.95f, 0.45f, 1f);
@@ -326,6 +334,10 @@ namespace HappyShoot.View.Monsters
                 _transform.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
             }
 
+            if (_eliteAffixVisual.IsActive)
+            {
+                _eliteAffixVisual.Tick(dt, _animTimer, _entity);
+            }
             UpdateHitFlash(udt);
         }
 

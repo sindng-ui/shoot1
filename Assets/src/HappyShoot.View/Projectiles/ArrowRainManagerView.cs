@@ -200,7 +200,7 @@ namespace HappyShoot.View.Projectiles
                 {
                     if (zone.Elapsed < IndicatorDuration)
                     {
-                        float alpha = Mathf.Lerp(0.25f, 0.0f, zone.Elapsed / IndicatorDuration);
+                        float alpha = Utils.SkillVfxOpacityHelper.Apply(Mathf.Lerp(0.25f, 0.0f, zone.Elapsed / IndicatorDuration));
                         zone.IndicatorRenderer.color = new Color(0.2f, 0.8f, 0.4f, alpha);
                     }
                     else
@@ -240,7 +240,7 @@ namespace HappyShoot.View.Projectiles
                         }
 
                         arrow.LandTimer -= dt;
-                        arrow.Renderer.color = new Color(0.3f, 0.95f, 0.5f, Mathf.Clamp01(arrow.LandTimer / 0.35f));
+                        arrow.Renderer.color = new Color(0.3f, 0.95f, 0.5f, Utils.SkillVfxOpacityHelper.Apply(Mathf.Clamp01(arrow.LandTimer / 0.35f)));
 
                         if (arrow.LandTimer > 0f) anyArrowAlive = true;
                         else

@@ -1,13 +1,17 @@
 using UnityEngine;
+using HappyShoot.Domain.Background;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Settings;
 
 namespace HappyShoot.View.Background
 {
     /// <summary>
-    /// Infinite background tiling system controller.
-    /// Manages a 3x3 grid of 24m x 24m procedural stone floor tiles (total 72m x 72m span)
-    /// that seamlessly wrap around the camera as the player moves across the world.
-    /// Guarantees zero GC allocations per frame and zero seams.
+    /// Infinite biome background orchestrator managing:
+    /// 1) 3x3 seamless Act 1-4 ground tile grid (72m x 72m wrap)
+    /// 2) 48-slot 0-GC deterministic biome scenery prop pool
+    /// 3) 1-DrawCall Zero-Blur URP atmospheric lighting overlay
+    /// 4) Biome-aware wind-reactive ambient particles
+    /// Strictly 0-GC in LateUpdate and hides all children cleanly for Hub Sanctuary.
     /// </summary>
     public class BackgroundManager : MonoBehaviour
     {
@@ -19,15 +23,22 @@ namespace HappyShoot.View.Background
         private Camera _mainCamera;
         private Transform _cameraTransform;
         private readonly BackgroundTileView[] _tiles = new BackgroundTileView[GridDimension * GridDimension];
+        private BiomePropSystemView _propSystemView;
+        private BiomeAtmosphereOverlayView _atmosphereView;
         private BackgroundAmbientDustView _ambientDustView;
         private Vector2 _autoScrollVelocity;
+        private bool _settingsSubscribed;
 
         public static BackgroundManager Instance { get; private set; }
         public GameAct CurrentAct { get; private set; } = GameAct.Act1;
+        public BiomePropSystemView PropSystemView => _propSystemView;
+        public BiomeAtmosphereOverlayView AtmosphereOverlayView => _atmosphereView;
 
         public void SetAutoScrollVelocity(Vector2 worldUnitsPerSec)
         {
             _autoScrollVelocity = worldUnitsPerSec;
+            _propSystemView?.SetAutoScrollVelocity(worldUnitsPerSec);
+            _atmosphereView?.SetScrollVelocity(worldUnitsPerSec);
             _ambientDustView?.SetScrollVelocity(worldUnitsPerSec * 1.35f);
         }
 
@@ -45,6 +56,14 @@ namespace HappyShoot.View.Background
                     _tiles[i].gameObject.SetActive(visible);
                 }
             }
+            if (_propSystemView != null && _propSystemView.gameObject.activeSelf != visible)
+            {
+                _propSystemView.gameObject.SetActive(visible);
+            }
+            if (_atmosphereView != null && _atmosphereView.gameObject.activeSelf != visible)
+            {
+                _atmosphereView.gameObject.SetActive(visible);
+            }
             if (_ambientDustView != null && _ambientDustView.gameObject.activeSelf != visible)
             {
                 _ambientDustView.gameObject.SetActive(visible);
@@ -52,32 +71,38 @@ namespace HappyShoot.View.Background
         }
 
         /// <summary>
-        /// Zero-GC biome tint switch across Acts 1~4 (applied once per mode change).
+        /// Zero-GC biome theme switch across Acts 1-4: swaps dedicated seamless tiles,
+        /// environment props, atmospheric shader mode, ambient particles, and camera backdrop.
         /// </summary>
         public void SetBiomeTheme(GameAct act)
         {
             CurrentAct = act;
-            Color tileTint = act switch
-            {
-                GameAct.Act2 => new Color(0.84f, 0.98f, 0.92f, 1.0f),
-                GameAct.Act3 => new Color(1.0f, 0.62f, 0.48f, 1.0f),
-                GameAct.Act4 => new Color(0.68f, 0.56f, 0.98f, 1.0f),
-                _ => Color.white
-            };
+            var profile = BiomeThemeCatalog.GetProfile(act);
+            bool hasCustomTile = BiomeArtLoader.HasCustomGroundTile(act);
+            RgbaColor tintSrc = hasCustomTile ? profile.TileBaseTint : profile.LegacyFallbackTint;
+            Color tileTint = new Color(tintSrc.R, tintSrc.G, tintSrc.B, tintSrc.A);
+
             for (int i = 0; i < _tiles.Length; i++)
             {
-                _tiles[i]?.SetBiomeTint(tileTint);
+                var tile = _tiles[i];
+                if (tile == null) continue;
+                Vector3 pos = tile.GetWorldPosition();
+                ApplyTileBiomeVisual(tile, pos.x, pos.y, act, tileTint);
             }
+
             if (_mainCamera != null)
             {
-                _mainCamera.backgroundColor = act switch
-                {
-                    GameAct.Act2 => new Color(0.08f, 0.16f, 0.15f, 1.0f),
-                    GameAct.Act3 => new Color(0.20f, 0.08f, 0.06f, 1.0f),
-                    GameAct.Act4 => new Color(0.09f, 0.05f, 0.18f, 1.0f),
-                    _ => new Color(0.12f, 0.14f, 0.18f, 1.0f)
-                };
+                _mainCamera.backgroundColor = new Color(
+                    profile.CameraBackground.R,
+                    profile.CameraBackground.G,
+                    profile.CameraBackground.B,
+                    profile.CameraBackground.A);
             }
+
+            _propSystemView?.SetBiome(act, isBastionCoreSafeZone: act == GameAct.Act2);
+            _atmosphereView?.SetBiome(act);
+            _ambientDustView?.SetBiomeTheme(act);
+            Audio.BiomeAmbiencePlayer.Instance?.SetBiome(act);
         }
 
         private void Awake()
@@ -95,6 +120,11 @@ namespace HappyShoot.View.Background
 
         private void OnDestroy()
         {
+            if (_settingsSubscribed)
+            {
+                GameSettings.OnSettingsChanged -= OnSettingsChanged;
+                _settingsSubscribed = false;
+            }
             if (Instance == this) Instance = null;
         }
 
@@ -108,7 +138,7 @@ namespace HappyShoot.View.Background
 
             Vector3 startPos = _cameraTransform != null ? _cameraTransform.position : Vector3.zero;
 
-            // Spawn 3x3 Tile Grid
+            // 1. Spawn 3x3 Infinite Ground Tile Grid
             int tileIndex = 0;
             for (int y = -1; y <= 1; y++)
             {
@@ -129,13 +159,42 @@ namespace HappyShoot.View.Background
                 }
             }
 
-            // Spawn Ambient Floating Dust Motes for depth
+            // 2. Spawn 48-slot 0-GC Infinite Biome Scenery Prop Pool
+            var propGo = new GameObject("BiomePropSystem");
+            propGo.transform.SetParent(transform, false);
+            _propSystemView = propGo.AddComponent<BiomePropSystemView>();
+            _propSystemView.Initialize(_cameraTransform);
+
+            // 3. Spawn 1-DrawCall Zero-Blur Atmosphere Floor Overlay
+            var atmoGo = new GameObject("BiomeAtmosphereOverlay");
+            atmoGo.transform.SetParent(transform, false);
+            _atmosphereView = atmoGo.AddComponent<BiomeAtmosphereOverlayView>();
+            _atmosphereView.Initialize(_mainCamera);
+
+            // 4. Spawn Biome-Aware Ambient Particles
             var dustGo = new GameObject("AmbientDustSystem");
-            dustGo.transform.SetParent(transform);
+            dustGo.transform.SetParent(transform, false);
             _ambientDustView = dustGo.AddComponent<BackgroundAmbientDustView>();
             _ambientDustView.Initialize(_cameraTransform);
 
-            Debug.Log($"[BackgroundManager] Initialized 3x3 Infinite Background Grid ({GridSpan}m x {GridSpan}m) with 4-variation procedural dungeon tiles.");
+            if (!_settingsSubscribed)
+            {
+                GameSettings.OnSettingsChanged += OnSettingsChanged;
+                _settingsSubscribed = true;
+            }
+
+            SetBiomeTheme(CurrentAct);
+            OnSettingsChanged();
+
+            Debug.Log($"[BackgroundManager] Initialized 3x3 Infinite Biome Grid ({GridSpan}m x {GridSpan}m), 48-slot prop pool, atmosphere shader, and biome particles.");
+        }
+
+        private void OnSettingsChanged()
+        {
+            int preset = GameSettings.PerformancePreset;
+            _propSystemView?.ApplyPerformancePreset(preset);
+            _atmosphereView?.ApplyPerformancePreset(preset);
+            _ambientDustView?.ApplyPerformancePreset(preset);
         }
 
         private void LateUpdate()
@@ -175,7 +234,6 @@ namespace HappyShoot.View.Background
 
                 bool wrapped = false;
 
-                // Horizontal wrap
                 float diffX = tilePos.x - camPos.x;
                 if (diffX > HalfGridSpan)
                 {
@@ -190,7 +248,6 @@ namespace HappyShoot.View.Background
                     wrapped = true;
                 }
 
-                // Vertical wrap
                 float diffY = tilePos.y - camPos.y;
                 if (diffY > HalfGridSpan)
                 {
@@ -210,11 +267,20 @@ namespace HappyShoot.View.Background
                     tile.SetWorldPosition(new Vector2(tilePos.x, tilePos.y));
                     if (wrapped)
                     {
-                        int newVariation = CalculateVariation(tilePos.x, tilePos.y);
-                        tile.SetVariation(newVariation);
+                        var profile = BiomeThemeCatalog.GetProfile(CurrentAct);
+                        RgbaColor tintSrc = BiomeArtLoader.HasCustomGroundTile(CurrentAct) ? profile.TileBaseTint : profile.LegacyFallbackTint;
+                        ApplyTileBiomeVisual(tile, tilePos.x, tilePos.y, CurrentAct, new Color(tintSrc.R, tintSrc.G, tintSrc.B, tintSrc.A));
                     }
                 }
             }
+        }
+
+        private static void ApplyTileBiomeVisual(BackgroundTileView tile, float worldX, float worldY, GameAct act, Color tint)
+        {
+            int variation = CalculateVariation(worldX, worldY);
+            CalculateTileTransform(worldX, worldY, out int rotQuarter, out bool flipX);
+            tile.SetVariation(act, variation, rotQuarter, flipX);
+            tile.SetBiomeTint(tint);
         }
 
         private static float SnapToTileGrid(float pos)
@@ -222,16 +288,21 @@ namespace HappyShoot.View.Background
             return Mathf.Round(pos / TileSize) * TileSize;
         }
 
-        /// <summary>
-        /// Calculates a deterministic tile variation (0 to 3) based on world tile coordinates,
-        /// ensuring a rich, non-repetitive dungeon floor layout.
-        /// </summary>
         private static int CalculateVariation(float worldX, float worldY)
         {
             int gridX = Mathf.RoundToInt(worldX / TileSize);
             int gridY = Mathf.RoundToInt(worldY / TileSize);
             int hash = (gridX * 73856093) ^ (gridY * 19349663);
             return Mathf.Abs(hash) % 4;
+        }
+
+        private static void CalculateTileTransform(float worldX, float worldY, out int rotQuarter, out bool flipX)
+        {
+            int gridX = Mathf.RoundToInt(worldX / TileSize);
+            int gridY = Mathf.RoundToInt(worldY / TileSize);
+            int h = Mathf.Abs((gridX * 83492791) ^ (gridY * 297121507));
+            rotQuarter = h & 3;
+            flipX = ((h >> 2) & 1) != 0;
         }
     }
 }

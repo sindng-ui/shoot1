@@ -86,6 +86,7 @@ namespace HappyShoot.View.Bastion
             _isAct2Cleared = false;
             _timeline.Reset();
             _gameSession?.StartBastionDefense();
+            Background.BackgroundManager.Instance?.SetBiomeTheme(GameAct.Act2);
 
             _spawnerView?.ClearAllMonstersAndBosses();
             SpawnArcaneCore();

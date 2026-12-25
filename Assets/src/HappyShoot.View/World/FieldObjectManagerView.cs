@@ -5,6 +5,7 @@ using HappyShoot.Domain.Gems;
 using HappyShoot.Domain.Session;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.Domain.World;
+using HappyShoot.View.Background;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.Utils;
@@ -24,7 +25,9 @@ namespace HappyShoot.View.World
             public FieldObjectEntity Entity;
             public GameObject Root;
             public Transform RootTf;
+            public Transform BodyTf;
             public SpriteRenderer BodySr;
+            public SpriteRenderer GlowSr;
             public SpriteRenderer RingSr;
             public Transform RingTf;
             public SpriteRenderer FillSr;
@@ -91,6 +94,14 @@ namespace HappyShoot.View.World
             var bodySr = bodyGo.AddComponent<SpriteRenderer>();
             SortingLayerHelper.ApplyActorYSort(bodySr, 0f, 0);
 
+            var glowGo = new GameObject("GlowHalo");
+            glowGo.transform.SetParent(root.transform, false);
+            glowGo.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+            glowGo.transform.localScale = Vector3.one * 2.15f;
+            var glowSr = glowGo.AddComponent<SpriteRenderer>();
+            glowSr.sprite = BackgroundSpriteHelper.GetOrCreateSoftGlowSprite();
+            SortingLayerHelper.ApplyLayer(glowSr, SortingLayerHelper.GroundDecalId, 13);
+
             var ringGo = new GameObject("InteractRing");
             ringGo.transform.SetParent(root.transform, false);
             var ringSr = ringGo.AddComponent<SpriteRenderer>();
@@ -108,7 +119,9 @@ namespace HappyShoot.View.World
             {
                 Root = root,
                 RootTf = root.transform,
+                BodyTf = bodyGo.transform,
                 BodySr = bodySr,
+                GlowSr = glowSr,
                 RingSr = ringSr,
                 RingTf = ringGo.transform,
                 FillSr = fillSr,
@@ -168,6 +181,8 @@ namespace HappyShoot.View.World
             SortingLayerHelper.ApplyActorYSort(slot.BodySr, entity.Position.Y, 0);
 
             Color accent = FieldObjectSpriteHelper.GetAccentColor(entity.Type);
+            if (slot.BodyTf != null) slot.BodyTf.localPosition = Vector3.zero;
+            if (slot.GlowSr != null) slot.GlowSr.color = new Color(accent.r, accent.g, accent.b, 0.34f);
             float diam = entity.InteractionRadius * 2.0f;
             slot.RingTf.localScale = new Vector3(diam, diam, 1f);
             slot.RingSr.color = new Color(accent.r, accent.g, accent.b, 0.45f);
@@ -209,6 +224,16 @@ namespace HappyShoot.View.World
                 }
 
                 Color accent = FieldObjectSpriteHelper.GetAccentColor(entity.Type);
+                if (slot.BodyTf != null && entity.Type != FieldObjectType.ExplosiveBarrel)
+                {
+                    float bob = Mathf.Sin(_animTime * 2.8f + slot.BoundEntityId) * 0.08f;
+                    slot.BodyTf.localPosition = new Vector3(0f, bob, 0f);
+                }
+                if (slot.GlowSr != null)
+                {
+                    float gp = entity.IsFusing ? (0.45f + 0.35f * Mathf.PingPong(_animTime * 18f, 1f)) : (0.26f + 0.14f * Mathf.Sin(_animTime * 3.4f + slot.BoundEntityId));
+                    slot.GlowSr.color = new Color(accent.r, accent.g, accent.b, gp);
+                }
                 if (entity.IsFusing)
                 {
                     float flash = Mathf.PingPong(_animTime * 24f, 1f);

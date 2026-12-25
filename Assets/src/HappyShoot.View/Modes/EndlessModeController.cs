@@ -1,5 +1,6 @@
 using UnityEngine;
 using HappyShoot.Domain.Achievements;
+using HappyShoot.Domain.Background;
 using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
@@ -34,6 +35,7 @@ namespace HappyShoot.View.Modes
         private AchievementManager _achievementManager;
         private EndlessHudView _hudView;
         private EventBus _eventBus;
+        private GameAct _currentEndlessBiome = GameAct.Act1;
 
         public bool IsEndlessActive { get; private set; }
         public int CurrentWave => _sim.CurrentWave;
@@ -76,6 +78,7 @@ namespace HappyShoot.View.Modes
             _sim.Reset();
             _gameSession?.StartEndlessSurvival();
             _spawnerView?.ClearAllMonstersAndBosses();
+            _currentEndlessBiome = GameAct.Act1;
             BackgroundManager.Instance?.SetBiomeTheme(GameAct.Act1);
 
             _hudView?.Show();
@@ -116,7 +119,16 @@ namespace HappyShoot.View.Modes
             if (step.WaveAdvanced)
             {
                 _achievementManager?.EvaluateProgress(_gameSession, DamageMeterTracker.ActiveTracker);
-                if (step.NewWave % 2 == 0)
+                GameAct nextBiome = BiomeThemeCatalog.ResolveEndlessBiome(step.NewWave);
+                if (nextBiome != _currentEndlessBiome)
+                {
+                    _currentEndlessBiome = nextBiome;
+                    BackgroundManager.Instance?.SetBiomeTheme(nextBiome);
+                    string themeName = BiomeThemeCatalog.GetProfile(nextBiome).ThemeNameKo;
+                    _eventBus?.Publish(new BattleBannerEvent(
+                        $"차원 전장 전환: {themeName}", $"무한 Wave {step.NewWave} — 적 강도 x{step.HpMultiplier:F1}", "portal", 2.4f, colorTheme: 2));
+                }
+                else if (step.NewWave % 2 == 0)
                 {
                     _eventBus?.Publish(new BattleBannerEvent(
                         $"무한 Wave {step.NewWave} 돌입!", $"적 강도 x{step.HpMultiplier:F1} — 모든 막의 군단이 몰려옵니다!", "warning", 2.2f, colorTheme: 2));

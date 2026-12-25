@@ -13,14 +13,20 @@ namespace HappyShoot.View.World
         private static Sprite _pylonSprite;
         private static Sprite _obeliskSprite;
 
-        public static Sprite GetSprite(FieldObjectType type) => type switch
+        public static Sprite GetSprite(FieldObjectType type)
         {
-            FieldObjectType.ExplosiveBarrel => _barrelSprite ??= CreateBarrelSprite(),
-            FieldObjectType.HealingShrine => _shrineSprite ??= CreateShrineSprite(),
-            FieldObjectType.PowerPylon => _pylonSprite ??= CreatePylonSprite(),
-            FieldObjectType.GoldMagnetObelisk => _obeliskSprite ??= CreateObeliskSprite(),
-            _ => _barrelSprite ??= CreateBarrelSprite()
-        };
+            var custom = Utils.Phase11BArtLoader.TryGetFieldObject(type);
+            if (custom != null) return custom;
+
+            return type switch
+            {
+                FieldObjectType.ExplosiveBarrel => _barrelSprite ??= CreateBarrelSprite(),
+                FieldObjectType.HealingShrine => _shrineSprite ??= CreateShrineSprite(),
+                FieldObjectType.PowerPylon => _pylonSprite ??= CreatePylonSprite(),
+                FieldObjectType.GoldMagnetObelisk => _obeliskSprite ??= CreateObeliskSprite(),
+                _ => _barrelSprite ??= CreateBarrelSprite()
+            };
+        }
 
         public static Color GetAccentColor(FieldObjectType type) => type switch
         {
