@@ -47,6 +47,11 @@ namespace HappyShoot.View.Projectiles
 
         public void ClearAll() => _simulation.ClearAll();
 
+        public int ClearProjectilesAround(Vector2 center, float radius)
+        {
+            return _simulation.ClearEnemyProjectilesInRadius(new Vector2D(center.x, center.y), radius, _eventBus);
+        }
+
         public void Initialize(PlayerView playerView)
         {
             _playerView = playerView;
@@ -85,37 +90,38 @@ namespace HappyShoot.View.Projectiles
             }
         }
 
-        public void SpawnBoneProjectile(Vector2 spawnPos, Vector2 direction, float speed = 2.75f, float damage = 10f)
+        public void SpawnBoneProjectile(Vector2 spawnPos, Vector2 direction, float speed = 2.75f, float damage = 10f, bool isBossOrElite = false, bool enforceNonBossBudget = false)
         {
-            SpawnVisual(spawnPos, direction, speed, damage, 4.0f, 0.18f, EnemyProjectileKind.Bone, _boneSprite, Vector3.one * 0.75f);
+            SpawnVisual(spawnPos, direction, speed, damage, 4.0f, 0.18f, EnemyProjectileKind.Bone, _boneSprite, Vector3.one * 0.75f, isBossOrElite, enforceNonBossBudget);
         }
 
-        public void SpawnDarkSlashProjectile(Vector2 spawnPos, Vector2 direction, float speed = 4.4f, float damage = 20f)
+        public void SpawnDarkSlashProjectile(Vector2 spawnPos, Vector2 direction, float speed = 4.4f, float damage = 20f, bool isBossOrElite = false, bool enforceNonBossBudget = false)
         {
-            SpawnVisual(spawnPos, direction, speed, damage, 3.8f, 0.15f, EnemyProjectileKind.DarkSlash, _darkSlashSprite, Vector3.one * 0.70f);
+            SpawnVisual(spawnPos, direction, speed, damage, 3.8f, 0.15f, EnemyProjectileKind.DarkSlash, _darkSlashSprite, Vector3.one * 0.70f, isBossOrElite, enforceNonBossBudget);
         }
 
-        public void SpawnSoulOrbProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.2f, float damage = 28f)
+        public void SpawnSoulOrbProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.2f, float damage = 28f, bool isBossOrElite = false, bool enforceNonBossBudget = false)
         {
             var sprite = Phase3MonsterSpriteHelper.GetOrCreateSoulOrbSprite();
-            SpawnVisual(spawnPos, direction, speed, damage, 4.0f, 0.22f, EnemyProjectileKind.SoulOrb, sprite, Vector3.one * 1.15f);
+            SpawnVisual(spawnPos, direction, speed, damage, 4.0f, 0.22f, EnemyProjectileKind.SoulOrb, sprite, Vector3.one * 1.15f, isBossOrElite, enforceNonBossBudget);
         }
 
-        public void SpawnMortarShellProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.2f, float damage = 25f)
+        public void SpawnMortarShellProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.2f, float damage = 25f, bool isBossOrElite = false, bool enforceNonBossBudget = false)
         {
             var sprite = _mortarShellSprite ?? SiegeMonsterSpriteHelper.GetOrCreateMortarShellSprite();
-            SpawnVisual(spawnPos, direction, speed, damage, 5.0f, 0.35f, EnemyProjectileKind.MortarShell, sprite, Vector3.one * 1.25f);
+            SpawnVisual(spawnPos, direction, speed, damage, 5.0f, 0.35f, EnemyProjectileKind.MortarShell, sprite, Vector3.one * 1.25f, isBossOrElite, enforceNonBossBudget);
         }
 
-        public void SpawnBossFlameProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.5f, float damage = 25f)
+        public void SpawnBossFlameProjectile(Vector2 spawnPos, Vector2 direction, float speed = 3.5f, float damage = 25f, bool isBossOrElite = true, bool enforceNonBossBudget = false)
         {
             var sprite = Phase3MonsterSpriteHelper.GetOrCreateSoulOrbSprite();
-            SpawnVisual(spawnPos, direction, speed, damage, 3.2f, 0.28f, EnemyProjectileKind.BossFlame, sprite, Vector3.one * 1.35f);
+            SpawnVisual(spawnPos, direction, speed, damage, 3.2f, 0.28f, EnemyProjectileKind.BossFlame, sprite, Vector3.one * 1.35f, isBossOrElite, enforceNonBossBudget);
         }
 
         private void SpawnVisual(
             Vector2 spawnPos, Vector2 direction, float speed, float damage,
-            float lifetime, float hitRadiusSqr, EnemyProjectileKind kind, Sprite sprite, Vector3 scale)
+            float lifetime, float hitRadiusSqr, EnemyProjectileKind kind, Sprite sprite, Vector3 scale,
+            bool isBossOrElite, bool enforceNonBossBudget)
         {
             if (direction.sqrMagnitude < 0.001f) direction = Vector2.left;
             else direction.Normalize();
@@ -123,7 +129,8 @@ namespace HappyShoot.View.Projectiles
             int idx = _simulation.Spawn(
                 new Vector2D(spawnPos.x, spawnPos.y),
                 new Vector2D(direction.x, direction.y),
-                speed * Mathf.Max(0.5f, ProjectileSpeedMultiplier), damage, lifetime, hitRadiusSqr, kind);
+                speed * Mathf.Max(0.5f, ProjectileSpeedMultiplier), damage, lifetime, hitRadiusSqr, kind,
+                isBossOrElite, enforceNonBossBudget);
 
             if (idx < 0) return;
 
@@ -139,9 +146,8 @@ namespace HappyShoot.View.Projectiles
 
         private void Update()
         {
-            if (_simulation.ActiveCount == 0) return;
-
             _simulation.Update(Time.deltaTime, _playerView?.Entity, _coreEntity, _carriageEntity, _monsterGrid, _eventBus, EnemyTimeScale);
+            if (_simulation.ActiveCount == 0) return;
 
             var active = _simulation.ActiveIndices;
             for (int i = 0; i < active.Count; i++)

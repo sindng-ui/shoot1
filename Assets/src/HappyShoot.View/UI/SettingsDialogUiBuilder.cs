@@ -12,13 +12,13 @@ namespace HappyShoot.View.UI
     /// </summary>
     internal static class SettingsDialogUiBuilder
     {
-        public static Button CreateTabButton(Transform parent, string label, float posX, Action onClick, out Image outImg)
+        public static Button CreateTabButton(Transform parent, string label, float posX, Action onClick, out Image outImg, float width = 215f)
         {
             var btnGo = new GameObject("TabBtn", typeof(RectTransform));
             btnGo.transform.SetParent(parent, false);
             var rect = btnGo.GetComponent<RectTransform>();
             rect.anchoredPosition = new Vector2(posX, 0f);
-            rect.sizeDelta = new Vector2(215f, 50f);
+            rect.sizeDelta = new Vector2(width, 50f);
 
             outImg = btnGo.AddComponent<Image>();
             FantasyUiSkinHelper.ApplySlicedFrame(outImg, FantasyUiSkinHelper.ButtonBevel, new Color(0.20f, 0.25f, 0.34f, 1f));
@@ -27,7 +27,7 @@ namespace HappyShoot.View.UI
             btn.targetGraphic = outImg;
             btn.onClick.AddListener(() => onClick?.Invoke());
 
-            UiTextFactory.CreateStretch(btnGo.transform, "Label", label, 20f, Color.white);
+            UiTextFactory.CreateStretch(btnGo.transform, "Label", label, width < 180f ? 17.5f : 20f, Color.white);
             return btn;
         }
 

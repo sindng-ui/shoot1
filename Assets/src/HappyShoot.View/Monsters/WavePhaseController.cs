@@ -188,9 +188,9 @@ namespace HappyShoot.View.Monsters
 
                 case Phase.Phase2Wave3:
                 case Phase.Boss2Spawned:
-                    if (r < 0.30f) return MonsterType.DarkKnight;
-                    if (r < 0.55f) return MonsterType.ToxicSpider;
-                    if (r < 0.80f) return MonsterType.FireImp;
+                    if (r < 0.18f) return MonsterType.DarkKnight;
+                    if (r < 0.48f) return MonsterType.ToxicSpider;
+                    if (r < 0.78f) return MonsterType.FireImp;
                     return MonsterType.Golem;
 
                 default:
@@ -210,21 +210,21 @@ namespace HappyShoot.View.Monsters
                     return MonsterType.ToxicSpider;
 
                 case Phase.Phase3Wave2: // 15~30s: Necromancer joins
-                    if (r < 0.40f) return MonsterType.Necromancer;
-                    if (r < 0.70f) return MonsterType.Wraith;
-                    if (r < 0.85f) return MonsterType.DarkKnight;
+                    if (r < 0.22f) return MonsterType.Necromancer;
+                    if (r < 0.58f) return MonsterType.Wraith;
+                    if (r < 0.76f) return MonsterType.DarkKnight;
                     return MonsterType.FireImp;
 
                 case Phase.Phase3Wave3: // 30~45s: Abomination joins
-                    if (r < 0.35f) return MonsterType.Abomination;
-                    if (r < 0.60f) return MonsterType.Necromancer;
-                    if (r < 0.85f) return MonsterType.Wraith;
+                    if (r < 0.38f) return MonsterType.Abomination;
+                    if (r < 0.54f) return MonsterType.Necromancer;
+                    if (r < 0.84f) return MonsterType.Wraith;
                     return MonsterType.DarkKnight;
 
                 case Phase.Phase3Wave4: // 45~60s: Reaper joins
                 case Phase.Boss3Spawned:
-                    if (r < 0.35f) return MonsterType.Reaper;
-                    if (r < 0.60f) return MonsterType.Abomination;
+                    if (r < 0.38f) return MonsterType.Reaper;
+                    if (r < 0.66f) return MonsterType.Abomination;
                     if (r < 0.80f) return MonsterType.Necromancer;
                     return MonsterType.Wraith;
 

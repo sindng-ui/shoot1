@@ -42,7 +42,7 @@ namespace HappyShoot.Domain.Entities
             {
                 IsRanged = true;
                 PreferredDistance = Math.Max(PreferredDistance, 5.5f);
-                AttackInterval = 2.4f;
+                AttackInterval = 3.4f;
             }
         }
 

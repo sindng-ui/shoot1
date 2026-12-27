@@ -78,8 +78,8 @@ namespace HappyShoot.Domain.Hub
                 id: "campfire",
                 type: HubFacilityType.Campfire,
                 displayName: "원정대 모닥불",
-                promptVerb: "리더 교대",
-                subtitle: "3영웅 집결 & 시작 스킬",
+                promptVerb: "원정대 편성",
+                subtitle: "선발 리더 & 시작 마법",
                 position: new Vector2D(0f, 0.05f),
                 interactRadius: 2.1f,
                 islandId: 0));
@@ -88,8 +88,8 @@ namespace HappyShoot.Domain.Hub
                 id: "battle_portal",
                 type: HubFacilityType.BattlePortal,
                 displayName: "차원 전장 포탈",
-                promptVerb: "출격 준비",
-                subtitle: "Act 1~4 · 무한 모드 진입",
+                promptVerb: "즉시 출격",
+                subtitle: "진입 즉시 출격 · [R] 전장 변경",
                 position: new Vector2D(0f, 3.85f),
                 interactRadius: 2.3f,
                 islandId: 0));

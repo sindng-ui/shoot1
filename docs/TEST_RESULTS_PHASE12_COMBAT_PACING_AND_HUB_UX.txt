@@ -1,0 +1,43 @@
+================================================================================
+Phase 12 전투 페이싱·탄막 공방 개선 & 허브 GUI·차원문 즉시 출격 검증 결과
+실행 일시: 2026-12-27
+================================================================================
+
+1. 정적 아키텍처 & 위생 가드레일 (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- [PASS] 전 C# 파일 500줄 상한: Assets/ 하위 모든 .cs 파일 <= 500줄
+  * MonsterSpawnerView.cs: 418줄 (MonsterRangedDispatchHelper.cs 분리)
+  * MonsterView.cs: 484줄 (MonsterRangedTelegraphVisual.cs 분리)
+  * HubSanctuaryController.cs: 484줄 (HubExpeditionPreferences.cs / SessionHelper 분리)
+  * HubSanctuaryHudView.cs: 473줄 (HubHudTopBarBuilder.cs 분리)
+  * SettingsDialogUiView.cs: 474줄 (SettingsDevTabBuilder.cs 분리)
+  * HubWorldVisualBuilder.cs: 463줄
+- [PASS] View 레이어 전투/상태 변이 누수: 0건
+- [PASS] UI Blur 컴포넌트/셰이더 사용: 0건
+
+2. Pure C# Domain NUnit 테스트 스위트 (Fast-Track CI)
+--------------------------------------------------------------------------------
+- 결과: Total 394 | Passed 394 | Failed 0 | Skipped 0 (100% ALL PASS)
+- 신규 Phase 12 Domain 테스트 (Phase12CombatPacingAndCounterplayTests.cs, 6/6 PASS):
+  1) MonsterEntity_RangedAttack_BlockedOutOfRange_AndTriggersWindupInFinal035s: PASS
+  2) EnemyProjectileSimulation_NonBossSoftCapAndStaggeredCadence_PreservesBossPriority: PASS
+  3) EnemyProjectileSimulation_ClearEnemyProjectilesInRadius_RemovesEnemyMissilesAndKeepsReflected_ZeroGc: PASS
+  4) WavePressureBalancer_RangedCapSubstitutionAndDirectionalSector_LeavesEscapeLane: PASS
+  5) WavePacingDirector_CalmAndBossShowdownMultipliers_ProvideBreathingRoom: PASS
+  6) DashConfigData_DefaultsToTwoChargesAndSnappyCooldown: PASS
+
+3. View & View.Tests 통합 컴파일 검증 (Unity 6000.7.1f1 DotNetSdk)
+--------------------------------------------------------------------------------
+- 대상: HappyShoot.Domain + HappyShoot.View + HappyShoot.View.Tests (신규 Phase12HubUxAndSkinViewTests.cs 5종 포함)
+- 결과: 오류 0개 (EXIT 0)
+- 참고: Unity Editor가 현재 열려 있어(Temp/UnityLockfile 활성) 배치모드 Unity EditMode TestRunner는 에디터 충돌 방지를 위해 건너뛰었습니다.
+  에디터 내 Test Runner > EditMode에서 신규 Phase12HubUxAndSkinViewTests (5종) 포함 전체 484개 테스트를 즉시 실행할 수 있습니다.
+
+4. 성능·메모리·Zero-Blur 최종 체크리스트
+--------------------------------------------------------------------------------
+- [PASS] WavePressureBalancer / EnemyProjectileSimulation.ClearEnemyProjectilesInRadius 핫패스 0-GC 검증
+- [PASS] HubUiSkinHelper 4종 9-Slice 및 MonsterRangedTelegraphVisual 스프라이트 전량 Apply(false, true) GPU 전용 (isReadable == false, mipChain == false)
+- [PASS] MonsterRangedTelegraphVisual 지연 생성(원거리 몬스터가 실제 0.35s 예고 창 진입 시에만 오브젝트 생성, 유휴 시 비활성 0% Overdraw)
+- [PASS] HubSanctuaryHudView 모달 오픈 시 하단 프롬프트 즉시 숨김(겹침 0%)
+- [PASS] 7일 경과 계획 문서 3종(PLAN_PHASE0~2) docs/history/ 아카이브 완료
+================================================================================

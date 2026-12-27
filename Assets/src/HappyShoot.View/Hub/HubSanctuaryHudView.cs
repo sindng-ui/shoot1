@@ -4,27 +4,28 @@ using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Hub;
+using HappyShoot.View.UI;
 using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Hub
 {
     /// <summary>
-    /// Zero-Blur Playable Hub HUD mounted on UiLayer.Hud SafeAreaRoot.
-    /// Provides top-left wallet capsule, top-center sanctuary banner & active leader hint,
-    /// bottom-center context interact button, bottom-right slim 1-click quick bar,
-    /// and top-right live 10-second Training Yard DPS pill.
+    /// High-craft Zero-Blur Playable Hub HUD mounted on UiLayer.Popup (subPriority 5, immune to combat HudMasterScale).
+    /// Features GPU-only 9-Slice fantasy frames, sprite wallet badges, Royal Header Banner with interactive
+    /// Destination & Squad chips, modal-aware interact prompt suppression (zero overlap), and beveled quick bar.
     /// </summary>
     public sealed class HubSanctuaryHudView : MonoBehaviour
     {
         private GameObject _rootGo;
-        private TMP_Text _walletText;
-        private TMP_Text _leaderBannerText;
+        private HubHudTopBarBuilder.TopBarRefs _topBar;
 
         private GameObject _promptGo;
         private TMP_Text _promptText;
         private Button _promptButton;
         private Image _promptBg;
+        private bool _hasActivePrompt;
+        private bool _isPromptSuppressed;
 
         private GameObject _dpsPanelGo;
         private TMP_Text _dpsValueText;
@@ -41,16 +42,23 @@ namespace HappyShoot.View.Hub
         private Image _achDot;
         private Image _constellationBtnBg;
         private TMP_Text _constellationBtnLabel;
+        private Image _quickLaunchBtnBg;
 
         private Action _onInteractClicked;
         private Action _onOpenForge;
         private Action _onOpenShop;
         private Action _onOpenConstellation;
         private Action _onOpenAchievements;
-        private Action _onOpenPortalGate;
+        private Action _onQuickLaunch;
         private Action _onOpenSettings;
         private Action _onQuitGame;
         private Action _onCycleLeader;
+        private Action _onOpenDestinationPicker;
+        private Action _onOpenSquadLoadout;
+
+        public Image TopBannerImage => _topBar.TopBannerImage;
+        public Image WalletCapsuleImage => _topBar.WalletCapsuleImage;
+        public bool IsPromptVisible => _promptGo != null && _promptGo.activeSelf;
 
         public void Initialize(
             Action onInteractClicked,
@@ -58,20 +66,41 @@ namespace HappyShoot.View.Hub
             Action onOpenShop,
             Action onOpenConstellation,
             Action onOpenAchievements,
-            Action onOpenPortalGate,
+            Action onQuickLaunch,
             Action onOpenSettings,
             Action onQuitGame,
             Action onCycleLeader)
+        {
+            Initialize(
+                onInteractClicked, onOpenForge, onOpenShop, onOpenConstellation,
+                onOpenAchievements, onQuickLaunch, onOpenSettings, onQuitGame,
+                onCycleLeader, onOpenDestinationPicker: null, onOpenSquadLoadout: null);
+        }
+
+        public void Initialize(
+            Action onInteractClicked,
+            Action onOpenForge,
+            Action onOpenShop,
+            Action onOpenConstellation,
+            Action onOpenAchievements,
+            Action onQuickLaunch,
+            Action onOpenSettings,
+            Action onQuitGame,
+            Action onCycleLeader,
+            Action onOpenDestinationPicker,
+            Action onOpenSquadLoadout)
         {
             _onInteractClicked = onInteractClicked;
             _onOpenForge = onOpenForge;
             _onOpenShop = onOpenShop;
             _onOpenConstellation = onOpenConstellation;
             _onOpenAchievements = onOpenAchievements;
-            _onOpenPortalGate = onOpenPortalGate;
+            _onQuickLaunch = onQuickLaunch;
             _onOpenSettings = onOpenSettings;
             _onQuitGame = onQuitGame;
             _onCycleLeader = onCycleLeader;
+            _onOpenDestinationPicker = onOpenDestinationPicker ?? onQuickLaunch;
+            _onOpenSquadLoadout = onOpenSquadLoadout ?? onCycleLeader;
 
             BuildUi();
         }
@@ -83,17 +112,35 @@ namespace HappyShoot.View.Hub
 
         public void RefreshWallet(int gold, int ruby, int emerald, int amethyst)
         {
-            if (_walletText == null) return;
-            _walletText.text =
-                $"{UiIconRichText.Tag(UiIconRichText.Gold)} <color=#FFE066>{gold:N0} G</color>   " +
-                $"{UiIconRichText.Tag(UiIconRichText.Ruby)} {ruby}  " +
-                $"{UiIconRichText.Tag(UiIconRichText.Emerald)} {emerald}  " +
-                $"{UiIconRichText.Tag(UiIconRichText.Amethyst)} {amethyst}";
+            if (_topBar.GoldText != null) _topBar.GoldText.text = $"{gold:N0} G";
+            if (_topBar.RubyText != null) _topBar.RubyText.text = ruby.ToString();
+            if (_topBar.EmeraldText != null) _topBar.EmeraldText.text = emerald.ToString();
+            if (_topBar.AmethystText != null) _topBar.AmethystText.text = amethyst.ToString();
+        }
+
+        public void RefreshDestinationBanner(MainMenuLaunchTarget target, int ascensionTier)
+        {
+            string destName = HubExpeditionPreferences.GetDestinationDisplayName(target);
+            Color accent = HubExpeditionPreferences.GetDestinationAccentColor(target);
+
+            if (_topBar.DestChipText != null)
+            {
+                string ascSuffix = ascensionTier > 0 ? $" · 재앙{ascensionTier}" : string.Empty;
+                _topBar.DestChipText.text = $"{UiIconRichText.Tag(UiIconRichText.Portal)} {destName}{ascSuffix} ▾";
+            }
+            if (_topBar.DestChipBg != null)
+            {
+                _topBar.DestChipBg.color = Color.Lerp(new Color(0.16f, 0.14f, 0.28f, 0.96f), accent, 0.34f);
+            }
+            if (_quickLaunchBtnBg != null)
+            {
+                _quickLaunchBtnBg.color = Color.Lerp(new Color(0.42f, 0.20f, 0.72f, 0.98f), accent, 0.35f);
+            }
         }
 
         public void RefreshLeaderBanner(CharacterClassType leaderClass, string startSkillId)
         {
-            if (_leaderBannerText == null) return;
+            if (_topBar.SquadChipText == null) return;
             string leaderName = leaderClass switch
             {
                 CharacterClassType.Warrior => UiIconRichText.WithIcon(UiIconRichText.Warrior, "전사"),
@@ -106,7 +153,7 @@ namespace HappyShoot.View.Hub
                 "chain_lightning" => "연쇄 번개",
                 _ => "화염구"
             };
-            _leaderBannerText.text = $"선발: {leaderName} ({skillLabel})  |  WASD 이동 · Space 대시 · 1/2/3 교대 · E 상호작용";
+            _topBar.SquadChipText.text = $"{leaderName} · {skillLabel} ▾";
         }
 
         public void RefreshAlerts(in HubBadgeSnapshot badges)
@@ -118,8 +165,8 @@ namespace HappyShoot.View.Hub
             if (_constellationBtnBg != null)
             {
                 _constellationBtnBg.color = badges.HasConstellationUnlocked
-                    ? new Color(0.32f, 0.22f, 0.56f, 0.94f)
-                    : new Color(0.18f, 0.19f, 0.24f, 0.88f);
+                    ? new Color(0.32f, 0.22f, 0.56f, 0.96f)
+                    : new Color(0.18f, 0.20f, 0.26f, 0.90f);
             }
             if (_constellationBtnLabel != null)
             {
@@ -129,28 +176,59 @@ namespace HappyShoot.View.Hub
             }
         }
 
-        public void SetPrompt(HubFacilityDefinition facility, bool isLocked)
+        public void SetPromptSuppressed(bool suppressed)
+        {
+            _isPromptSuppressed = suppressed;
+            ApplyPromptVisibility();
+        }
+
+        public void SetPrompt(
+            HubFacilityDefinition facility,
+            bool isLocked,
+            MainMenuLaunchTarget selectedTarget = MainMenuLaunchTarget.Act1,
+            bool showDestinationChangeHint = false)
         {
             if (_promptGo == null) return;
             if (facility == null)
             {
-                if (_promptGo.activeSelf) _promptGo.SetActive(false);
+                _hasActivePrompt = false;
+                ApplyPromptVisibility();
                 return;
             }
 
-            if (!_promptGo.activeSelf) _promptGo.SetActive(true);
+            _hasActivePrompt = true;
             string keyBadge = InputDevicePromptHelper.IsTouchMode ? "[터치]" : "[E]";
             if (isLocked)
             {
                 _promptText.text = $"{UiIconRichText.Tag(UiIconRichText.Lock)} {facility.DisplayName} — 3보스 클리어 시 개방";
-                _promptBg.color = new Color(0.22f, 0.20f, 0.28f, 0.94f);
+                _promptBg.color = new Color(0.22f, 0.20f, 0.28f, 0.95f);
+            }
+            else if (facility.Type == HubFacilityType.BattlePortal)
+            {
+                string destName = HubExpeditionPreferences.GetDestinationDisplayName(selectedTarget);
+                string changeSuffix = (!InputDevicePromptHelper.IsTouchMode && showDestinationChangeHint)
+                    ? "   <color=#B8C8E8>|   [R] 전장 변경</color>"
+                    : string.Empty;
+                _promptText.text = $"{keyBadge}  <color=#FFE677>{destName} 즉시 출격</color>{changeSuffix}";
+                Color accent = HubExpeditionPreferences.GetDestinationAccentColor(selectedTarget);
+                _promptBg.color = Color.Lerp(new Color(0.26f, 0.14f, 0.48f, 0.96f), accent, 0.28f);
             }
             else
             {
                 _promptText.text = $"{keyBadge}  <color=#FFE677>{facility.DisplayName}</color>  —  {facility.PromptVerb}";
-                _promptBg.color = facility.Type == HubFacilityType.BattlePortal
-                    ? new Color(0.36f, 0.16f, 0.64f, 0.96f)
-                    : new Color(0.11f, 0.16f, 0.28f, 0.95f);
+                _promptBg.color = new Color(0.14f, 0.18f, 0.30f, 0.96f);
+            }
+
+            ApplyPromptVisibility();
+        }
+
+        private void ApplyPromptVisibility()
+        {
+            if (_promptGo == null) return;
+            bool shouldShow = _hasActivePrompt && !_isPromptSuppressed;
+            if (_promptGo.activeSelf != shouldShow)
+            {
+                _promptGo.SetActive(shouldShow);
             }
         }
 
@@ -209,90 +287,48 @@ namespace HappyShoot.View.Hub
             rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
-            // Mount on UiLayer.Popup (1920x1080 fixed SafeArea, subPriority 5 below all modals 45~92)
-            // so combat HudMasterScale zooming never clips the Hub HUD edges!
             canvasMgr.Mount(UiLayer.Popup, rt, subPriority: 5, insideSafeArea: true);
 
-            BuildTopLeftWallet(rt);
-            BuildTopCenterBanner(rt);
+            _topBar = HubHudTopBarBuilder.Build(rt, () => _onOpenDestinationPicker?.Invoke(), () => _onOpenSquadLoadout?.Invoke());
             BuildTrainingDpsPill(rt);
             BuildBottomPrompt(rt);
             BuildQuickBar(rt);
             BuildToastBanner(rt);
         }
 
-        private void BuildTopLeftWallet(Transform parent)
-        {
-            var panel = CreatePanel(parent, "HubWalletCapsule",
-                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(24f, -18f), new Vector2(430f, 48f),
-                new Color(0.06f, 0.08f, 0.16f, 0.90f));
-            var ol = panel.AddComponent<Outline>();
-            ol.effectColor = new Color(0.45f, 0.52f, 0.78f, 0.45f);
-            ol.effectDistance = new Vector2(1.5f, -1.5f);
-            _walletText = UiTextFactory.CreateStretch(panel.transform, "WalletText", "", 17f, Color.white);
-            _walletText.raycastTarget = false;
-        }
-
-        private void BuildTopCenterBanner(Transform parent)
-        {
-            var panel = CreatePanel(parent, "HubTitleBanner",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -16f), new Vector2(640f, 64f),
-                new Color(0.06f, 0.05f, 0.15f, 0.86f));
-            var ol = panel.AddComponent<Outline>();
-            ol.effectColor = new Color(0.58f, 0.44f, 0.90f, 0.50f);
-            ol.effectDistance = new Vector2(1.5f, -1.5f);
-
-            var title = UiTextFactory.Create(panel.transform, "Title",
-                UiIconRichText.WithIcon(UiIconRichText.Star, "경계의 세계수 섬"), 22f,
-                TextAlignmentOptions.Center,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -6f), new Vector2(600f, 28f),
-                new Color(0.90f, 0.84f, 1.0f, 1f), FontStyles.Bold, withOutline: true);
-            title.raycastTarget = false;
-
-            _leaderBannerText = UiTextFactory.Create(panel.transform, "LeaderHint", "", 14f,
-                TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 6f), new Vector2(620f, 22f),
-                new Color(0.96f, 0.91f, 0.62f, 0.96f), FontStyles.Bold);
-            _leaderBannerText.raycastTarget = false;
-        }
-
         private void BuildTrainingDpsPill(Transform parent)
         {
-            _dpsPanelGo = CreatePanel(parent, "HubTrainingDpsPill",
+            _dpsPanelGo = CreateSlicedPanel(parent, "HubTrainingDpsPill",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-18f, -16f), new Vector2(236f, 92f),
-                new Color(0.14f, 0.08f, 0.22f, 0.92f));
+                new Vector2(-20f, -16f), new Vector2(240f, 98f),
+                HubUiSkinHelper.GemCapsuleFrame, new Color(0.16f, 0.12f, 0.26f, 0.95f));
 
             var head = UiTextFactory.Create(_dpsPanelGo.transform, "Head",
                 UiIconRichText.WithIcon(UiIconRichText.Fire, "훈련장 실전 테스트"), 13.5f,
                 TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -6f), new Vector2(220f, 20f),
-                new Color(1.0f, 0.85f, 0.35f, 1f), FontStyles.Bold);
+                new Vector2(0f, -8f), new Vector2(220f, 20f),
+                new Color(1.0f, 0.86f, 0.38f, 1f), FontStyles.Bold);
             head.raycastTarget = false;
 
             _dpsValueText = UiTextFactory.Create(_dpsPanelGo.transform, "DpsValue", "10초 DPS: 0", 17f,
                 TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -30f), new Vector2(220f, 24f),
+                new Vector2(0f, -32f), new Vector2(220f, 24f),
                 Color.white, FontStyles.Bold);
             _dpsValueText.raycastTarget = false;
 
             _dpsTotalText = UiTextFactory.Create(_dpsPanelGo.transform, "DpsTotal", "누적 피해: 0", 12.5f,
                 TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 26f), new Vector2(220f, 18f),
+                new Vector2(0f, 28f), new Vector2(220f, 18f),
                 new Color(0.78f, 0.86f, 0.96f, 0.92f));
             _dpsTotalText.raycastTarget = false;
 
-            var swapBtn = CreateButton(_dpsPanelGo.transform, "BtnSwapLeaderQuick",
+            var swapBtn = CreateSlicedButton(_dpsPanelGo.transform, "BtnSwapLeaderQuick",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 4f), new Vector2(180f, 20f),
-                new Color(0.28f, 0.24f, 0.44f, 0.95f), () => _onCycleLeader?.Invoke());
+                new Vector2(0f, 6f), new Vector2(180f, 22f),
+                new Color(0.28f, 0.24f, 0.46f, 0.96f), () => _onCycleLeader?.Invoke());
             UiTextFactory.CreateStretch(swapBtn.transform, "Lbl", "리더 교체 (1/2/3)", 11.5f, Color.white).raycastTarget = false;
 
             _dpsPanelGo.SetActive(false);
@@ -304,22 +340,17 @@ namespace HappyShoot.View.Hub
             _promptGo.transform.SetParent(parent, false);
             var rt = _promptGo.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 78f);
-            rt.sizeDelta = new Vector2(400f, 52f);
+            rt.anchoredPosition = new Vector2(0f, 82f);
+            rt.sizeDelta = new Vector2(450f, 52f);
 
             _promptBg = _promptGo.AddComponent<Image>();
-            _promptBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            _promptBg.color = new Color(0.11f, 0.16f, 0.28f, 0.95f);
-
-            var outline = _promptGo.AddComponent<Outline>();
-            outline.effectColor = new Color(0.60f, 0.90f, 1.0f, 0.72f);
-            outline.effectDistance = new Vector2(2f, -2f);
+            HubUiSkinHelper.ApplySliced(_promptBg, HubUiSkinHelper.CrystalPillButton, new Color(0.14f, 0.18f, 0.30f, 0.96f));
 
             _promptButton = _promptGo.AddComponent<Button>();
             _promptButton.targetGraphic = _promptBg;
             _promptButton.onClick.AddListener(() => _onInteractClicked?.Invoke());
 
-            _promptText = UiTextFactory.CreateStretch(_promptGo.transform, "PromptText", "", 16f, Color.white);
+            _promptText = UiTextFactory.CreateStretch(_promptGo.transform, "PromptText", "", 16f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
             _promptText.raycastTarget = false;
             _promptGo.SetActive(false);
         }
@@ -331,51 +362,50 @@ namespace HappyShoot.View.Hub
             var rt = barGo.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0f);
             rt.anchoredPosition = new Vector2(-22f, 18f);
-            rt.sizeDelta = new Vector2(740f, 50f);
+            rt.sizeDelta = new Vector2(746f, 50f);
 
             const float w = 96f;
             const float gap = 8f;
             float x = 0f;
 
-            var forgeBtn = CreateQuickButton(barGo.transform, "QForge", x, w, UiIconRichText.WithIcon(UiIconRichText.Forge, "대장간"),
-                new Color(0.62f, 0.36f, 0.12f, 0.94f), () => _onOpenForge?.Invoke(), out _forgeDot);
+            CreateQuickButton(barGo.transform, "QForge", x, w, UiIconRichText.WithIcon(UiIconRichText.Forge, "대장간"),
+                new Color(0.60f, 0.36f, 0.14f, 0.96f), () => _onOpenForge?.Invoke(), out _forgeDot);
             x += w + gap;
 
             CreateQuickButton(barGo.transform, "QShop", x, w, UiIconRichText.WithIcon(UiIconRichText.Shop, "강화"),
-                new Color(0.18f, 0.40f, 0.66f, 0.94f), () => _onOpenShop?.Invoke(), out _shopDot);
+                new Color(0.18f, 0.42f, 0.68f, 0.96f), () => _onOpenShop?.Invoke(), out _shopDot);
             x += w + gap;
 
             var constBtn = CreateQuickButton(barGo.transform, "QStar", x, w, UiIconRichText.WithIcon(UiIconRichText.Star, "성좌"),
-                new Color(0.32f, 0.22f, 0.56f, 0.94f), () => _onOpenConstellation?.Invoke(), out _);
+                new Color(0.32f, 0.22f, 0.56f, 0.96f), () => _onOpenConstellation?.Invoke(), out _);
             _constellationBtnBg = constBtn.GetComponent<Image>();
             _constellationBtnLabel = constBtn.GetComponentInChildren<TMP_Text>();
             x += w + gap;
 
             CreateQuickButton(barGo.transform, "QAch", x, w, UiIconRichText.WithIcon(UiIconRichText.Trophy, "과제"),
-                new Color(0.50f, 0.36f, 0.12f, 0.94f), () => _onOpenAchievements?.Invoke(), out _achDot);
+                new Color(0.52f, 0.38f, 0.14f, 0.96f), () => _onOpenAchievements?.Invoke(), out _achDot);
             x += w + gap;
 
-            CreateQuickButton(barGo.transform, "QPortal", x, 120f, UiIconRichText.WithIcon(UiIconRichText.Portal, "빠른출격"),
-                new Color(0.50f, 0.22f, 0.80f, 0.96f), () => _onOpenPortalGate?.Invoke(), out _);
-            x += 120f + gap;
+            var launchBtn = CreateQuickButton(barGo.transform, "QPortal", x, 126f, UiIconRichText.WithIcon(UiIconRichText.Portal, "빠른출격"),
+                new Color(0.50f, 0.22f, 0.80f, 0.98f), () => _onQuickLaunch?.Invoke(), out _);
+            _quickLaunchBtnBg = launchBtn.GetComponent<Image>();
+            x += 126f + gap;
 
             CreateQuickButton(barGo.transform, "QSet", x, 88f, UiIconRichText.WithIcon(UiIconRichText.Settings, "설정"),
-                new Color(0.20f, 0.25f, 0.36f, 0.94f), () => _onOpenSettings?.Invoke(), out _);
+                new Color(0.22f, 0.28f, 0.40f, 0.96f), () => _onOpenSettings?.Invoke(), out _);
             x += 88f + gap;
 
             CreateQuickButton(barGo.transform, "QQuit", x, 80f, UiIconRichText.WithIcon(UiIconRichText.Exit, "종료"),
-                new Color(0.45f, 0.16f, 0.20f, 0.94f), () => _onQuitGame?.Invoke(), out _);
-
-            if (forgeBtn != null) { /* silence unused warning */ }
+                new Color(0.48f, 0.18f, 0.22f, 0.96f), () => _onQuitGame?.Invoke(), out _);
         }
 
         private GameObject CreateQuickButton(Transform parent, string name, float x, float w, string label,
             Color bgColor, Action onClick, out Image alertDot)
         {
-            var go = CreateButton(parent, name,
+            var go = CreateSlicedButton(parent, name,
                 new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(x, 0f), new Vector2(w, 46f), bgColor, onClick);
-            var txt = UiTextFactory.CreateStretch(go.transform, "Label", label, 13.5f, Color.white);
+            var txt = UiTextFactory.CreateStretch(go.transform, "Label", label, 13.5f, Color.white, TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
             txt.raycastTarget = false;
 
             var dotGo = new GameObject("AlertDot", typeof(RectTransform));
@@ -385,7 +415,7 @@ namespace HappyShoot.View.Hub
             dotRt.anchoredPosition = new Vector2(-4f, -4f);
             dotRt.sizeDelta = new Vector2(12f, 12f);
             alertDot = dotGo.AddComponent<Image>();
-            alertDot.sprite = SpriteHelper.GetOrCreateWhiteSprite();
+            alertDot.sprite = FantasyUiSkinHelper.IndicatorBadge;
             alertDot.color = new Color(1.0f, 0.84f, 0.14f, 1f);
             alertDot.raycastTarget = false;
             dotGo.SetActive(false);
@@ -395,17 +425,17 @@ namespace HappyShoot.View.Hub
 
         private void BuildToastBanner(Transform parent)
         {
-            _toastGo = CreatePanel(parent, "HubToastBanner",
+            _toastGo = CreateSlicedPanel(parent, "HubToastBanner",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -82f), new Vector2(460f, 40f),
-                new Color(0.14f, 0.11f, 0.24f, 0.94f));
+                new Vector2(0f, -104f), new Vector2(480f, 40f),
+                HubUiSkinHelper.GemCapsuleFrame, new Color(0.16f, 0.13f, 0.28f, 0.96f));
             _toastText = UiTextFactory.CreateStretch(_toastGo.transform, "ToastText", "", 14.5f, new Color(1.0f, 0.92f, 0.55f));
             _toastText.raycastTarget = false;
             _toastGo.SetActive(false);
         }
 
-        private static GameObject CreatePanel(Transform parent, string name,
-            Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size, Color bg)
+        private static GameObject CreateSlicedPanel(Transform parent, string name,
+            Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size, Sprite skin, Color bg)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -416,13 +446,12 @@ namespace HappyShoot.View.Hub
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             var img = go.AddComponent<Image>();
-            img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            img.color = bg;
+            HubUiSkinHelper.ApplySliced(img, skin, bg);
             img.raycastTarget = false;
             return go;
         }
 
-        private static GameObject CreateButton(Transform parent, string name,
+        private static GameObject CreateSlicedButton(Transform parent, string name,
             Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size, Color bg, Action onClick)
         {
             var go = new GameObject(name, typeof(RectTransform));
@@ -434,8 +463,7 @@ namespace HappyShoot.View.Hub
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             var img = go.AddComponent<Image>();
-            img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            img.color = bg;
+            HubUiSkinHelper.ApplySliced(img, HubUiSkinHelper.CrystalPillButton, bg);
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => onClick?.Invoke());

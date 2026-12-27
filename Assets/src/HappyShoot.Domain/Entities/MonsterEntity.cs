@@ -69,11 +69,19 @@ namespace HappyShoot.Domain.Entities
         public float GuardBrokenTimer { get; private set; }
 
         // Ranged / Special attack state
+        public const float RangedWindupTelegraphDuration = 0.35f;
+        public const float DefaultMaxRangedFireDistance = 11.5f;
+        public const float BossOrMortarMaxRangedFireDistance = 15.5f;
+
         public bool IsRanged { get; private set; }
         public float PreferredDistance { get; private set; }
         public float AttackInterval { get; private set; }
         public float AttackTimer { get; private set; }
         public bool HasPendingRangedAttack { get; set; }
+        public bool IsInRangedFireDistance { get; private set; }
+        public bool IsRangedWindupActive =>
+            IsRanged && IsActive && !IsDead && !IsFrozen && IsInRangedFireDistance && !HasPendingRangedAttack
+            && AttackInterval > 0.40f && AttackTimer > 0f && (AttackInterval - AttackTimer) <= RangedWindupTelegraphDuration;
 
         // Side-Scrolling Dimension Mode attributes
         public bool IsSideScrollMode { get; set; }
@@ -148,6 +156,7 @@ namespace HappyShoot.Domain.Entities
             AttackInterval = attackInterval;
             AttackTimer = 0f;
             HasPendingRangedAttack = false;
+            IsInRangedFireDistance = false;
             Velocity = Vector2D.Zero;
             ChillTimer = 0f;
             ChillSlowFactor = 0f;
@@ -203,6 +212,7 @@ namespace HappyShoot.Domain.Entities
             );
             TargetMode = def.DefaultTargetType;
             IsPrimingExplosion = false;
+            IsInRangedFireDistance = false;
             ExplosionCountdown = 1.5f;
             HasExploded = false;
             _coreContactAttackTimer = 0.5f;
@@ -233,6 +243,7 @@ namespace HappyShoot.Domain.Entities
             ResetPhysicsAndPoise();
             ResetEliteAffixState();
             IsPrimingExplosion = false;
+            IsInRangedFireDistance = false;
             ExplosionCountdown = 1.5f;
             HasExploded = false;
             _coreContactAttackTimer = 0.5f;

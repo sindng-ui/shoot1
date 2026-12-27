@@ -1311,13 +1311,13 @@
         "PrioritizeProtectWizard": false
     },
     "Dash": {
-        "Cooldown": 5.0,
+        "Cooldown": 3.2,
         "Distance": 4.5,
         "Duration": 0.2800000011920929,
         "DecelExponent": 2.5,
         "GhostInterval": 0.02800000086426735,
-        "InvincibleDuration": 0.25,
-        "MaxCharges": 1
+        "InvincibleDuration": 0.3,
+        "MaxCharges": 2
     },
     "CharacterScale": {
         "WarriorScale": 1.1999998092651368,

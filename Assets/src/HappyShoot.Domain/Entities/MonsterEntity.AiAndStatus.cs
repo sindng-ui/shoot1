@@ -329,11 +329,23 @@ namespace HappyShoot.Domain.Entities
                     Position -= new Vector2D(diff.X * invDist * (effectiveMoveSpeed * 0.7f * deltaTime), diff.Y * invDist * (effectiveMoveSpeed * 0.7f * deltaTime));
                 }
 
-                AttackTimer += deltaTime;
-                if (AttackTimer >= AttackInterval)
+                float maxFireDist = (IsBoss || Type == MonsterType.BoneMortar)
+                    ? BossOrMortarMaxRangedFireDistance
+                    : DefaultMaxRangedFireDistance;
+                IsInRangedFireDistance = distSqr <= (maxFireDist * maxFireDist);
+                if (IsInRangedFireDistance)
                 {
-                    AttackTimer = 0f;
-                    HasPendingRangedAttack = true;
+                    AttackTimer += deltaTime;
+                    if (AttackTimer >= AttackInterval)
+                    {
+                        AttackTimer = 0f;
+                        HasPendingRangedAttack = true;
+                    }
+                }
+                else
+                {
+                    float holdCap = Math.Max(0f, AttackInterval - RangedWindupTelegraphDuration - 0.1f);
+                    if (AttackTimer > holdCap) AttackTimer = holdCap;
                 }
             }
             else if (Type == MonsterType.FireImp || Type == MonsterType.ToxicSpider || Type == MonsterType.DarkKnight)

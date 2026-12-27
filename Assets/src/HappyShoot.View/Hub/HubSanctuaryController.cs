@@ -49,6 +49,7 @@ namespace HappyShoot.View.Hub
         private HubCampNpcView _campNpcView;
         private HubSanctuaryHudView _hubHud;
         private HubPortalGateUiView _portalGate;
+        private HubSquadLoadoutUiView _squadLoadout;
         private PlayerInputHandler _inputHandler;
 
         private CharacterClassType _activeLeader = CharacterClassType.Wizard;
@@ -79,6 +80,7 @@ namespace HappyShoot.View.Hub
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            HubExpeditionPreferences.OnPreferencesChanged -= RefreshProgressVisuals;
             if (_sys?.PlayerView?.EventBus != null)
             {
                 _sys.PlayerView.EventBus.Unsubscribe<MonsterDamagedEvent>(OnHubTrainingDamaged);
@@ -109,6 +111,7 @@ namespace HappyShoot.View.Hub
             _state = new HubSanctuaryState();
             _activeLeader = saveManager != null ? saveManager.GetSelectedStartingClass() : CharacterClassType.Wizard;
             _selectedStartSkillId = PlayerPrefs.GetString("WizardSelectedStartSkill", "fireball");
+            HubExpeditionPreferences.OnPreferencesChanged += RefreshProgressVisuals;
 
             if (_sys?.PlayerView != null)
             {
@@ -159,45 +162,17 @@ namespace HappyShoot.View.Hub
                 _sys.CamFollow.SnapToTarget();
             }
 
-            SpawnTrainingZoneDummies();
+            _helper.SpawnTrainingZoneDummies(_sys);
             RefreshProgressVisuals();
         }
 
         public void RefreshProgressVisuals()
         {
             if (!IsHubActive) return;
-
-            _saveManager?.SyncSkillTreeGoldToMeta();
-            bool constellationUnlocked = _skillTreeManager != null && _skillTreeManager.ClearCount >= 1;
-            bool warriorUnlocked = _skillTreeManager != null && _skillTreeManager.IsWarriorUnlocked;
-            bool rangerUnlocked = _skillTreeManager != null && _skillTreeManager.IsRangerUnlocked;
-
-            var badges = _helper.ComputeBadges(_metaShopManager, _runeManager, _skillTreeManager, _achievementManager, constellationUnlocked);
-            _worldBuilder?.RefreshConstellationAltarVisual(constellationUnlocked);
-            _worldBuilder?.RefreshPortalActOrbs(
-                _saveManager != null && _saveManager.IsActUnlocked(GameAct.Act2),
-                _saveManager != null && _saveManager.IsActUnlocked(GameAct.Act3),
-                _saveManager != null && _saveManager.IsActUnlocked(GameAct.Act4));
-
-            if (_worldBuilder != null)
-            {
-                foreach (var kvp in _worldBuilder.Interactables)
-                {
-                    var view = kvp.Value;
-                    view.SetLockedState(!_state.IsFacilityUnlocked(view.Definition, constellationUnlocked));
-                    view.SetAlertVisible(_state.HasFacilityAlert(view.Definition, badges));
-                }
-            }
-
-            _campNpcView?.SyncForLeader(_activeLeader, warriorUnlocked, rangerUnlocked);
-
-            int gold = _skillTreeManager != null ? _skillTreeManager.GetGoldCount() : 0;
-            int ruby = _skillTreeManager != null ? _skillTreeManager.GetGemCount(GemType.Ruby) : 0;
-            int emerald = _skillTreeManager != null ? _skillTreeManager.GetGemCount(GemType.Emerald) : 0;
-            int amethyst = _skillTreeManager != null ? _skillTreeManager.GetGemCount(GemType.Amethyst) : 0;
-            _hubHud?.RefreshWallet(gold, ruby, emerald, amethyst);
-            _hubHud?.RefreshLeaderBanner(_activeLeader, _selectedStartSkillId);
-            _hubHud?.RefreshAlerts(badges);
+            _helper.SyncHubProgressVisuals(
+                _state, _worldBuilder, _campNpcView, _hubHud,
+                _metaShopManager, _runeManager, _skillTreeManager, _achievementManager, _saveManager,
+                _activeLeader, _selectedStartSkillId, _currentNearest);
         }
 
         private void EnsureHubVisualsAndUi()
@@ -219,15 +194,24 @@ namespace HappyShoot.View.Hub
                 _hubHud = hudGo.AddComponent<HubSanctuaryHudView>();
                 _hubHud.Initialize(
                     InteractWithNearestFacility, OpenForge, OpenShop, OpenConstellation,
-                    OpenAchievements, OpenPortalGate, () => _ui?.SettingsDialogView?.Show(), HubSanctuarySessionHelper.QuitApplication, CycleNextLeader);
+                    OpenAchievements, LaunchCurrentExpedition, () => _ui?.SettingsDialogView?.Show(),
+                    HubSanctuarySessionHelper.QuitApplication, CycleNextLeader, OpenDestinationPicker, OpenSquadLoadout);
             }
 
             if (_portalGate == null)
             {
                 var gateGo = new GameObject("HubPortalGateUI");
                 _portalGate = gateGo.AddComponent<HubPortalGateUiView>();
-                _portalGate.Initialize(_saveManager, _achievementManager, _activeLeader, BeginPortalSuctionLaunch, SetActiveLeader, OnStartSkillChanged);
+                _portalGate.Initialize(_saveManager, _achievementManager, LaunchCurrentExpedition, _ => RefreshProgressVisuals());
                 _portalGate.OnClosed += RefreshProgressVisuals;
+            }
+
+            if (_squadLoadout == null)
+            {
+                var squadGo = new GameObject("HubSquadLoadoutUI");
+                _squadLoadout = squadGo.AddComponent<HubSquadLoadoutUiView>();
+                _squadLoadout.Initialize(_activeLeader, SetActiveLeader, OnStartSkillChanged);
+                _squadLoadout.OnClosed += RefreshProgressVisuals;
             }
         }
 
@@ -249,10 +233,11 @@ namespace HappyShoot.View.Hub
                 return;
             }
 
-            bool modalOpen = _helper.IsAnyHubModalOpen(_ui, _portalGate);
+            bool modalOpen = _helper.IsAnyHubModalOpen(_ui, _portalGate, _squadLoadout);
             if (modalOpen != _wasAnyModalOpen)
             {
                 _wasAnyModalOpen = modalOpen;
+                _hubHud?.SetPromptSuppressed(modalOpen);
                 if (_inputHandler != null) _inputHandler.IsInputLocked = modalOpen;
                 if (!modalOpen)
                 {
@@ -286,7 +271,7 @@ namespace HappyShoot.View.Hub
 
             if (kb.escapeKey.wasPressedThisFrame)
             {
-                if (_helper.CloseTopModalIfAny(_ui, _portalGate)) return;
+                if (_helper.CloseTopModalIfAny(_ui, _portalGate, _squadLoadout)) return;
                 _ui?.SettingsDialogView?.Show();
                 return;
             }
@@ -295,6 +280,12 @@ namespace HappyShoot.View.Hub
             if (kb.eKey.wasPressedThisFrame || kb.fKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
             {
                 InteractWithNearestFacility();
+                return;
+            }
+
+            if (kb.rKey.wasPressedThisFrame)
+            {
+                OpenDestinationPicker();
                 return;
             }
 
@@ -330,7 +321,11 @@ namespace HappyShoot.View.Hub
                 bool locked = nearest != null && !_state.IsFacilityUnlocked(nearest, _skillTreeManager != null && _skillTreeManager.ClearCount >= 1);
                 if (nearest != null && _worldBuilder.Interactables.TryGetValue(nearest.Id, out var newView))
                     newView.SetHighlighted(true);
-                _hubHud?.SetPrompt(nearest, locked);
+                _hubHud?.SetPrompt(
+                    nearest,
+                    locked,
+                    HubExpeditionPreferences.SelectedTarget,
+                    HubExpeditionPreferences.HasAlternativeDestinationOrAscension(_saveManager));
             }
 
             var portalDef = _state.Registry.FindById("battle_portal");
@@ -342,7 +337,7 @@ namespace HappyShoot.View.Hub
                 if (_portalAutoArmed && distSq <= PortalAutoTriggerDist * PortalAutoTriggerDist)
                 {
                     _portalAutoArmed = false;
-                    OpenPortalGate();
+                    LaunchCurrentExpedition();
                 }
                 else if (!_portalAutoArmed && distSq >= PortalAutoRearmDist * PortalAutoRearmDist)
                 {
@@ -353,15 +348,15 @@ namespace HappyShoot.View.Hub
 
         private void InteractWithNearestFacility()
         {
-            if (_currentNearest == null || _helper.IsAnyHubModalOpen(_ui, _portalGate)) return;
+            if (_currentNearest == null || _helper.IsAnyHubModalOpen(_ui, _portalGate, _squadLoadout)) return;
             switch (_currentNearest.Type)
             {
-                case HubFacilityType.BattlePortal: OpenPortalGate(); break;
+                case HubFacilityType.BattlePortal: LaunchCurrentExpedition(); break;
                 case HubFacilityType.MagicForge: OpenForge(); break;
                 case HubFacilityType.ExpeditionShop: OpenShop(); break;
                 case HubFacilityType.ConstellationAltar: OpenConstellation(); break;
                 case HubFacilityType.TrophyBoard: OpenAchievements(); break;
-                case HubFacilityType.Campfire: CycleNextLeader(); break;
+                case HubFacilityType.Campfire: OpenSquadLoadout(); break;
                 case HubFacilityType.TrainingYard: CycleTrainingStartSkill(); break;
                 case HubFacilityType.ExpansionSlot:
                     _hubHud?.ShowToast("확장 성역 슬롯 — 향후 새로운 마을 컨텐츠가 이곳에 건설됩니다!");
@@ -372,7 +367,25 @@ namespace HappyShoot.View.Hub
         private void OpenForge() => _ui?.MagicForgeView?.Show();
         private void OpenShop() { _saveManager?.SyncSkillTreeGoldToMeta(); _ui?.MetaShopUiView?.ShowShop(); }
         private void OpenAchievements() => _ui?.Phase5?.AchievementDialog?.Show();
-        private void OpenPortalGate() { _portalGate?.SyncLeader(_activeLeader); _portalGate?.Show(); }
+        private void OpenDestinationPicker() => _portalGate?.Show();
+        private void OpenSquadLoadout() => _squadLoadout?.Show(_activeLeader, _selectedStartSkillId);
+
+        public void LaunchCurrentExpedition()
+        {
+            if (_isLaunching) return;
+            var target = HubExpeditionPreferences.ValidateUnlockedTarget(_saveManager);
+            int targetPhase = HubExpeditionPreferences.ResolveTargetPhase(target);
+            PlayerPrefs.SetInt("SelectedHeroClass", (int)_activeLeader);
+            PlayerPrefs.Save();
+            _portalGate?.Hide();
+            _squadLoadout?.Hide();
+            BeginPortalSuctionLaunch(
+                _activeLeader,
+                HubExpeditionPreferences.IsDevMode,
+                HubExpeditionPreferences.IsSkillTestMode,
+                targetPhase,
+                _selectedStartSkillId);
+        }
 
         private void OpenConstellation()
         {
@@ -410,7 +423,6 @@ namespace HappyShoot.View.Hub
             _helper.ApplyHubHeroSetup(_sys, _metaShopManager, _skillTreeManager, _runeManager, cls, _selectedStartSkillId, _lastValidPos, _wasInTrainingZone);
             _sys.PlayerView?.RigView?.TriggerHappyExpression(1.3f);
             _campNpcView?.TriggerLeaderSwapCheer();
-            _portalGate?.SyncLeader(cls);
             RefreshProgressVisuals();
         }
 
@@ -420,16 +432,6 @@ namespace HappyShoot.View.Hub
             _selectedStartSkillId = skillId;
             _helper.ApplyHubHeroSetup(_sys, _metaShopManager, _skillTreeManager, _runeManager, _activeLeader, _selectedStartSkillId, _lastValidPos, _wasInTrainingZone);
             RefreshProgressVisuals();
-        }
-
-        private void SpawnTrainingZoneDummies()
-        {
-            if (_sys?.SpawnerView == null) return;
-            _sys.SpawnerView.IsSpawningSuppressed = true;
-            _sys.SpawnerView.ClearAllMonstersAndBosses();
-            var scarecrowSprite = HubFacilitySpriteFactory.GetTrainingTargetSprite();
-            _sys.SpawnerView.SpawnStaticHubDummy(new Vector2D(13.8f, -3.55f), scarecrowSprite);
-            _sys.SpawnerView.SpawnStaticHubDummy(new Vector2D(15.2f, -3.75f), scarecrowSprite);
         }
 
         private void OnHubTrainingDamaged(MonsterDamagedEvent evt)
@@ -473,6 +475,7 @@ namespace HappyShoot.View.Hub
             if (_worldRoot != null) _worldRoot.SetActive(false);
             _hubHud?.SetVisible(false);
             _portalGate?.Hide();
+            _squadLoadout?.Hide();
 
             _helper.RestoreBattleStateFromHub(_sys, _inputHandler);
             _onLaunchExpedition?.Invoke(_pendingClass, _pendingDevMode, _pendingSandbox, _pendingStartPhase, _pendingSkillId);

@@ -33,18 +33,15 @@ namespace HappyShoot.View.Hub
             rowGo.transform.SetParent(parent, false);
             var rt = rowGo.GetComponent<RectTransform>();
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0f, 162f);
-            rt.sizeDelta = new Vector2(890f, 58f);
+            rt.anchoredPosition = new Vector2(0f, 108f);
+            rt.sizeDelta = new Vector2(720f, 64f);
 
             var bg = rowGo.AddComponent<Image>();
-            bg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            bg.color = new Color(0.14f, 0.08f, 0.20f, 0.94f);
-            var ol = rowGo.AddComponent<Outline>();
-            ol.effectColor = new Color(0.95f, 0.42f, 0.32f, 0.75f);
-            ol.effectDistance = new Vector2(1.5f, -1.5f);
+            FantasyUiSkinHelper.ApplySlicedFrame(bg, FantasyUiSkinHelper.PanelSlate, new Color(0.20f, 0.12f, 0.24f, 0.96f));
+            bg.raycastTarget = false;
 
-            _minusBtn = CreateStepButton(rowGo.transform, "BtnAscMinus", new Vector2(20f, 0f), "-", () => StepTier(-1, isDevModeFunc));
-            _plusBtn = CreateStepButton(rowGo.transform, "BtnAscPlus", new Vector2(830f, 0f), "+", () => StepTier(1, isDevModeFunc));
+            _minusBtn = CreateStepButton(rowGo.transform, "BtnAscMinus", new Vector2(18f, 0f), "-", () => StepTier(-1, isDevModeFunc));
+            _plusBtn = CreateStepButton(rowGo.transform, "BtnAscPlus", new Vector2(662f, 0f), "+", () => StepTier(1, isDevModeFunc));
 
             _tierTitleText = UiTextFactory.Create(
                 rowGo.transform, "AscTitle", string.Empty, 15.5f, TextAlignmentOptions.Center,
@@ -113,8 +110,7 @@ namespace HappyShoot.View.Hub
             rt.anchoredPosition = pos;
             rt.sizeDelta = new Vector2(40f, 38f);
             var img = go.AddComponent<Image>();
-            img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            img.color = new Color(0.35f, 0.20f, 0.48f, 0.96f);
+            FantasyUiSkinHelper.ApplySlicedFrame(img, FantasyUiSkinHelper.ButtonBevel, new Color(0.38f, 0.22f, 0.52f, 0.98f));
             var btn = go.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => onClick?.Invoke());

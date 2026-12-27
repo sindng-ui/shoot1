@@ -98,9 +98,10 @@ namespace HappyShoot.View.Hub
             }
         }
 
-        public bool IsAnyHubModalOpen(BootstrappedUiContext ui, HubPortalGateUiView portalGate)
+        public bool IsAnyHubModalOpen(BootstrappedUiContext ui, HubPortalGateUiView portalGate, HubSquadLoadoutUiView squadLoadout = null)
         {
             return (portalGate != null && portalGate.IsOpen)
+                || (squadLoadout != null && squadLoadout.IsOpen)
                 || (ui?.MagicForgeView != null && ui.MagicForgeView.IsOpen)
                 || (ui?.MetaShopUiView != null && ui.MetaShopUiView.IsOpen)
                 || (ui?.SkillTreeUiView != null && ui.SkillTreeUiView.IsOpen)
@@ -108,9 +109,10 @@ namespace HappyShoot.View.Hub
                 || (ui?.SettingsDialogView != null && ui.SettingsDialogView.IsVisible);
         }
 
-        public bool CloseTopModalIfAny(BootstrappedUiContext ui, HubPortalGateUiView portalGate)
+        public bool CloseTopModalIfAny(BootstrappedUiContext ui, HubPortalGateUiView portalGate, HubSquadLoadoutUiView squadLoadout = null)
         {
             if (ui?.SettingsDialogView != null && ui.SettingsDialogView.IsVisible) { ui.SettingsDialogView.Hide(); return true; }
+            if (squadLoadout != null && squadLoadout.IsOpen) { squadLoadout.Hide(); return true; }
             if (portalGate != null && portalGate.IsOpen) { portalGate.Hide(); return true; }
             if (ui?.MagicForgeView != null && ui.MagicForgeView.IsOpen) { ui.MagicForgeView.Hide(); return true; }
             if (ui?.MetaShopUiView != null && ui.MetaShopUiView.IsOpen) { ui.MetaShopUiView.HideShop(); return true; }
@@ -161,6 +163,72 @@ namespace HappyShoot.View.Hub
 
             int unclaimed = achievementManager != null ? achievementManager.UnclaimedCount : 0;
             return new HubBadgeSnapshot(forgeAlert, shopAlert, constellationUnlocked, unclaimed);
+        }
+
+        public void SpawnTrainingZoneDummies(BootstrappedSystems sys)
+        {
+            if (sys?.SpawnerView == null) return;
+            sys.SpawnerView.IsSpawningSuppressed = true;
+            sys.SpawnerView.ClearAllMonstersAndBosses();
+            var scarecrowSprite = HubFacilitySpriteFactory.GetTrainingTargetSprite();
+            sys.SpawnerView.SpawnStaticHubDummy(new Vector2D(13.8f, -3.55f), scarecrowSprite);
+            sys.SpawnerView.SpawnStaticHubDummy(new Vector2D(15.2f, -3.75f), scarecrowSprite);
+        }
+
+        public void SyncHubProgressVisuals(
+            HubSanctuaryState state,
+            HubWorldVisualBuilder worldBuilder,
+            HubCampNpcView campNpcView,
+            HubSanctuaryHudView hubHud,
+            MetaShopManager metaShopManager,
+            RuneManager runeManager,
+            SkillTreeManager skillTreeManager,
+            AchievementManager achievementManager,
+            Domain.Save.UnifiedSaveManager saveManager,
+            CharacterClassType activeLeader,
+            string selectedStartSkillId,
+            HubFacilityDefinition currentNearest)
+        {
+            saveManager?.SyncSkillTreeGoldToMeta();
+            bool constellationUnlocked = skillTreeManager != null && skillTreeManager.ClearCount >= 1;
+            bool warriorUnlocked = skillTreeManager != null && skillTreeManager.IsWarriorUnlocked;
+            bool rangerUnlocked = skillTreeManager != null && skillTreeManager.IsRangerUnlocked;
+
+            var badges = ComputeBadges(metaShopManager, runeManager, skillTreeManager, achievementManager, constellationUnlocked);
+            var selectedTarget = HubExpeditionPreferences.ValidateUnlockedTarget(saveManager);
+            worldBuilder?.RefreshConstellationAltarVisual(constellationUnlocked);
+            worldBuilder?.SetPortalDestinationTheme(selectedTarget);
+            worldBuilder?.RefreshPortalActOrbs(
+                saveManager != null && saveManager.IsActUnlocked(Domain.Events.GameAct.Act2),
+                saveManager != null && saveManager.IsActUnlocked(Domain.Events.GameAct.Act3),
+                saveManager != null && saveManager.IsActUnlocked(Domain.Events.GameAct.Act4));
+
+            if (worldBuilder != null)
+            {
+                foreach (var kvp in worldBuilder.Interactables)
+                {
+                    var view = kvp.Value;
+                    view.SetLockedState(!state.IsFacilityUnlocked(view.Definition, constellationUnlocked));
+                    view.SetAlertVisible(state.HasFacilityAlert(view.Definition, badges));
+                }
+            }
+
+            campNpcView?.SyncForLeader(activeLeader, warriorUnlocked, rangerUnlocked);
+
+            int gold = skillTreeManager != null ? skillTreeManager.GetGoldCount() : 0;
+            int ruby = skillTreeManager != null ? skillTreeManager.GetGemCount(GemType.Ruby) : 0;
+            int emerald = skillTreeManager != null ? skillTreeManager.GetGemCount(GemType.Emerald) : 0;
+            int amethyst = skillTreeManager != null ? skillTreeManager.GetGemCount(GemType.Amethyst) : 0;
+            int ascTier = saveManager != null ? saveManager.Data.SelectedAscensionTier : 0;
+            hubHud?.RefreshWallet(gold, ruby, emerald, amethyst);
+            hubHud?.RefreshDestinationBanner(selectedTarget, ascTier);
+            hubHud?.RefreshLeaderBanner(activeLeader, selectedStartSkillId);
+            hubHud?.RefreshAlerts(badges);
+            if (currentNearest != null)
+            {
+                bool locked = !state.IsFacilityUnlocked(currentNearest, constellationUnlocked);
+                hubHud?.SetPrompt(currentNearest, locked, selectedTarget, HubExpeditionPreferences.HasAlternativeDestinationOrAscension(saveManager));
+            }
         }
 
         public void ApplyPortalSuctionFrame(BootstrappedSystems sys, Vector3 startPos, Vector3 targetPos, float progress, float dt)

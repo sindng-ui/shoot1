@@ -69,11 +69,11 @@ namespace HappyShoot.Domain.LevelDesign
             {
                 switch (CurrentPhase)
                 {
-                    case WaveTensionPhase.SwarmRush: return 1.65f;
-                    case WaveTensionPhase.EliteHunt: return 1.15f;
-                    case WaveTensionPhase.WildEvent: return 0.90f;
-                    case WaveTensionPhase.BossShowdown: return 0.65f;
-                    default: return 0.95f;
+                    case WaveTensionPhase.SwarmRush: return 1.35f;
+                    case WaveTensionPhase.EliteHunt: return 1.00f;
+                    case WaveTensionPhase.WildEvent: return 0.80f;
+                    case WaveTensionPhase.BossShowdown: return 0.28f;
+                    default: return 0.55f;
                 }
             }
         }

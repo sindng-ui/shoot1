@@ -32,6 +32,7 @@ namespace HappyShoot.View.Monsters
         private readonly Dictionary<int, MonsterView> _activeViewMap = new Dictionary<int, MonsterView>(MaxPoolCapacity);
         private readonly WavePhaseController _phaseCtrl = new WavePhaseController();
         private readonly BossSpawnCoordinator _bossCoordinator = new BossSpawnCoordinator();
+        private readonly Domain.LevelDesign.WavePressureBalancer _pressureBalancer = new Domain.LevelDesign.WavePressureBalancer();
 
         private LevelSystem _levelSystem;
         private GameSessionEntity _gameSession;
@@ -127,6 +128,7 @@ namespace HappyShoot.View.Monsters
             ClearAllMonstersAndBosses();
             _phaseCtrl.JumpToPhase(phaseNumber);
             _bossCoordinator.ResetForPhase(phaseNumber);
+            _pressureBalancer.Reset();
             _elapsedTime = phaseNumber switch { 2 => 65f, 3 => 120f, _ => 0f };
         }
 
@@ -136,6 +138,7 @@ namespace HappyShoot.View.Monsters
             _activeViewMap.Clear();
             _viewPool.ReleaseAll(v => { if (v != null) v.gameObject.SetActive(false); });
             _bossCoordinator.ResetAll();
+            _pressureBalancer.Reset();
             _lichPatternCtrl?.Clear();
             _laserManager?.ClearBoss();
             _hazardManager?.ClearBoss();
@@ -258,6 +261,7 @@ namespace HappyShoot.View.Monsters
 
             _elapsedTime += dt;
             _phaseCtrl.Update(dt);
+            _pressureBalancer.Update(dt);
 
             var monsterCfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters;
             if (!IsCustomSpawningModeActive())
@@ -266,19 +270,28 @@ namespace HappyShoot.View.Monsters
                     _elapsedTime, playerPos, _phaseCtrl, EnsureDomainSpawner(), _levelSystem, _playerView,
                     _enemyProjManager, _laserManager, _hazardManager, _lichPatternCtrl, _ensureViewAction);
 
+                bool bossActive = HasActiveBoss;
                 float currentSpawnInterval = MonsterScalingCalculator.GetSpawnInterval(_elapsedTime, _phaseCtrl, _levelSystem);
-                int currentMaxMonsters = MonsterScalingCalculator.GetMaxMonsters(_elapsedTime, _phaseCtrl, _levelSystem, MaxPoolCapacity);
+                int currentMaxMonsters = MonsterScalingCalculator.GetMaxMonsters(_elapsedTime, _phaseCtrl, _levelSystem, MaxPoolCapacity, bossActive);
 
                 _timer += dt;
                 if (_timer >= currentSpawnInterval && _domainSpawner.ActiveCount < currentMaxMonsters)
                 {
                     _timer = 0f;
-                    float spawnAngle = MonsterScalingCalculator.GetBiasedSpawnAngle(_playerView.CurrentMoveDirection);
-                    MonsterDefinition archetype = _phaseCtrl.Boss2Defeated
-                        ? _phaseCtrl.RollPhase3Archetype(monsterCfg)
+                    Vector2 moveDir = _playerView.CurrentMoveDirection;
+                    float spawnAngle = _phaseCtrl.Boss1Defeated
+                        ? _pressureBalancer.ComputeDirectionalSpawnAngle(new Vector2D(moveDir.x, moveDir.y), Random.value, Random.value)
+                        : MonsterScalingCalculator.GetBiasedSpawnAngle(moveDir);
+
+                    int phaseNum = _phaseCtrl.Boss2Defeated ? 3 : (_phaseCtrl.Boss1Defeated ? 2 : 1);
+                    MonsterType rolledType = _phaseCtrl.Boss2Defeated
+                        ? _phaseCtrl.RollPhase3Type()
                         : (_phaseCtrl.Boss1Defeated
-                            ? _phaseCtrl.RollPhase2Archetype(monsterCfg)
-                            : _phaseCtrl.RollPhase1Archetype(_elapsedTime, monsterCfg));
+                            ? _phaseCtrl.RollPhase2Type()
+                            : _phaseCtrl.RollPhase1Type(_elapsedTime));
+                    int activeRanged = Domain.LevelDesign.WavePressureBalancer.CountActiveRangedNonBoss(_domainSpawner.ActiveMonsters);
+                    MonsterType finalType = Domain.LevelDesign.WavePressureBalancer.SubstituteMeleeIfRangedCapped(rolledType, activeRanged, phaseNum, bossActive);
+                    MonsterDefinition archetype = MonsterDefinition.FromConfig(finalType, monsterCfg);
 
                     float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, _elapsedTime);
                     var monster = _domainSpawner.SpawnDefinitionAroundPlayer(playerPos, _spawnRadius, spawnAngle, archetype, hpMultiplier: hpScale);
@@ -287,76 +300,8 @@ namespace HappyShoot.View.Monsters
             }
 
             _domainSpawner.Update(_playerView.Entity, dt);
-            DispatchPendingRangedAttacks(playerPos, monsterCfg);
+            MonsterRangedDispatchHelper.DispatchPendingAttacks(_domainSpawner, playerPos, ActiveCore, _enemyProjManager, monsterCfg);
             SyncActiveViews();
-        }
-
-        private void DispatchPendingRangedAttacks(Vector2D playerPos, Domain.Entities.MonsterTuningConfigData monsterCfg)
-        {
-            if (_enemyProjManager == null) return;
-
-            var activeMonsters = _domainSpawner.ActiveMonsters;
-            int count = activeMonsters.Count;
-            for (int i = 0; i < count; i++)
-            {
-                var m = activeMonsters[i];
-                if (!m.IsRanged || !m.IsActive || m.IsDead || !m.HasPendingRangedAttack) continue;
-
-                m.ConsumePendingAttack();
-                float dx = playerPos.X - m.Position.X;
-                float dy = playerPos.Y - m.Position.Y;
-                float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                Vector2 dir = dist > 0.001f ? new Vector2(dx / dist, dy / dist) : Vector2.left;
-                Vector2 origin = new Vector2(m.Position.X, m.Position.Y);
-
-                if (m.Type == MonsterType.BoneMortar)
-                {
-                    Vector2 targetPos = (ActiveCore != null && ActiveCore.IsActive && !ActiveCore.IsDead)
-                        ? new Vector2(ActiveCore.Position.X, ActiveCore.Position.Y)
-                        : new Vector2(playerPos.X, playerPos.Y);
-                    Vector2 mortDiff = targetPos - origin;
-                    Vector2 mortDir = mortDiff.sqrMagnitude > 0.0001f ? mortDiff.normalized : Vector2.left;
-                    _enemyProjManager.SpawnMortarShellProjectile(origin, mortDir, speed: 3.2f, damage: m.ContactDamage * 1.5f);
-                }
-                else if (m.Type == MonsterType.DarkKnight)
-                {
-                    float spd = monsterCfg != null ? monsterCfg.DarkKnight.ProjectileSpeed : 4.4f;
-                    float dmg = monsterCfg != null ? monsterCfg.DarkKnight.ProjectileDamage : 20.0f;
-                    _enemyProjManager.SpawnDarkSlashProjectile(origin, dir, speed: spd, damage: dmg);
-                }
-                else if (m.Type == MonsterType.Necromancer)
-                {
-                    _enemyProjManager.SpawnSoulOrbProjectile(origin, dir, speed: 3.2f, damage: 28f);
-                }
-                else if (m.Type == MonsterType.CinderWyvern)
-                {
-                    _enemyProjManager.SpawnBossFlameProjectile(origin, dir, speed: 4.5f, damage: m.ContactDamage);
-                }
-                else if (m.Type == MonsterType.RiftWeaver)
-                {
-                    float baseAng = Mathf.Atan2(dir.y, dir.x);
-                    for (int s = -1; s <= 1; s++)
-                    {
-                        float a = baseAng + s * 0.24f;
-                        _enemyProjManager.SpawnSoulOrbProjectile(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed: 4.2f, damage: m.ContactDamage * 0.85f);
-                    }
-                }
-                else if (m.Affix == Domain.LevelDesign.EliteAffixType.Barrage)
-                {
-                    float baseAng = Mathf.Atan2(dir.y, dir.x);
-                    for (int s = -1; s <= 1; s++)
-                    {
-                        float a = baseAng + s * 0.28f;
-                        _enemyProjManager.SpawnSoulOrbProjectile(origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed: 3.8f, damage: Mathf.Max(14f, m.ContactDamage * 0.75f));
-                    }
-                }
-                else
-                {
-                    float spd = monsterCfg != null ? monsterCfg.Skeleton.ProjectileSpeed : 2.75f;
-                    float dmg = monsterCfg != null ? monsterCfg.Skeleton.ProjectileDamage : m.ContactDamage * 0.8f;
-                    _enemyProjManager.SpawnBoneProjectile(origin, dir, speed: spd, damage: dmg);
-                }
-            }
         }
 
         private void SyncActiveViews()

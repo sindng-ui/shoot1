@@ -27,6 +27,7 @@ namespace HappyShoot.Domain.Combat
         public EnemyProjectileKind Kind;
         public bool IsActive;
         public bool IsReflected;
+        public bool IsBossOrElite;
     }
 
     /// <summary>
@@ -37,15 +38,39 @@ namespace HappyShoot.Domain.Combat
     public class EnemyProjectileSimulation
     {
         public const int DefaultCapacity = 96;
+        public const int DefaultMaxNonBossActiveProjectiles = 18;
+        public const float DefaultNonBossGlobalFireCooldown = 0.22f;
 
         private readonly EnemyProjectileSlot[] _slots;
         private readonly Stack<int> _freeIndices;
         private readonly List<int> _activeIndices;
         private readonly List<ISpatialEntity> _reflectQueryBuffer = new List<ISpatialEntity>(24);
+        private float _nonBossFireCooldownTimer;
 
         public int Capacity => _slots.Length;
         public int ActiveCount => _activeIndices.Count;
+        public int MaxNonBossActiveProjectiles { get; set; } = DefaultMaxNonBossActiveProjectiles;
+        public float NonBossGlobalFireCooldown { get; set; } = DefaultNonBossGlobalFireCooldown;
         public IReadOnlyList<int> ActiveIndices => _activeIndices;
+
+        public int ActiveNonBossCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _activeIndices.Count; i++)
+                {
+                    ref readonly var slot = ref _slots[_activeIndices[i]];
+                    if (slot.IsActive && !slot.IsReflected && !slot.IsBossOrElite) count++;
+                }
+                return count;
+            }
+        }
+
+        public bool CanSpawnNonBossProjectile()
+        {
+            return _nonBossFireCooldownTimer <= 0f && ActiveNonBossCount < MaxNonBossActiveProjectiles;
+        }
 
         public event Action<int> OnSlotDespawned;
 
@@ -73,7 +98,22 @@ namespace HappyShoot.Domain.Combat
             float hitRadiusSqr,
             EnemyProjectileKind kind)
         {
+            return Spawn(spawnPos, direction, speed, damage, lifetime, hitRadiusSqr, kind, isBossOrElite: false, enforceNonBossBudget: false);
+        }
+
+        public int Spawn(
+            Vector2D spawnPos,
+            Vector2D direction,
+            float speed,
+            float damage,
+            float lifetime,
+            float hitRadiusSqr,
+            EnemyProjectileKind kind,
+            bool isBossOrElite,
+            bool enforceNonBossBudget = false)
+        {
             if (_freeIndices.Count == 0) return -1;
+            if (enforceNonBossBudget && !isBossOrElite && !CanSpawnNonBossProjectile()) return -1;
 
             Vector2D dir = direction.SqrMagnitude < 0.001f ? Vector2D.Left : direction.Normalized;
             int idx = _freeIndices.Pop();
@@ -86,10 +126,41 @@ namespace HappyShoot.Domain.Combat
                 HitRadiusSqr = hitRadiusSqr,
                 Kind = kind,
                 IsActive = true,
-                IsReflected = false
+                IsReflected = false,
+                IsBossOrElite = isBossOrElite
             };
             _activeIndices.Add(idx);
+            if (enforceNonBossBudget && !isBossOrElite)
+            {
+                _nonBossFireCooldownTimer = NonBossGlobalFireCooldown;
+            }
             return idx;
+        }
+
+        public int ClearEnemyProjectilesInRadius(Vector2D center, float radius, EventBus eventBus = null)
+        {
+            if (radius <= 0f || _activeIndices.Count == 0) return 0;
+            float rSqr = radius * radius;
+            int cleared = 0;
+
+            for (int i = _activeIndices.Count - 1; i >= 0; i--)
+            {
+                int slotIdx = _activeIndices[i];
+                ref readonly var slot = ref _slots[slotIdx];
+                if (!slot.IsActive || slot.IsReflected) continue;
+
+                if (Vector2D.SqrDistance(center, slot.Position) <= rSqr)
+                {
+                    DespawnAtActiveIndex(i);
+                    cleared++;
+                }
+            }
+
+            if (cleared > 0)
+            {
+                eventBus?.Publish(new PlaySoundEvent(SoundEffectType.ShieldBlock, 0.85f));
+            }
+            return cleared;
         }
 
         public void ClearAll()
@@ -99,10 +170,12 @@ namespace HappyShoot.Domain.Combat
                 int slotIdx = _activeIndices[i];
                 _slots[slotIdx].IsActive = false;
                 _slots[slotIdx].IsReflected = false;
+                _slots[slotIdx].IsBossOrElite = false;
                 _freeIndices.Push(slotIdx);
                 OnSlotDespawned?.Invoke(slotIdx);
             }
             _activeIndices.Clear();
+            _nonBossFireCooldownTimer = 0f;
         }
 
         public void Update(
@@ -123,7 +196,12 @@ namespace HappyShoot.Domain.Combat
             EventBus eventBus = null,
             float enemyTimeScale = 1.0f)
         {
-            if (deltaTime <= 0f || _activeIndices.Count == 0) return;
+            if (deltaTime <= 0f) return;
+            if (_nonBossFireCooldownTimer > 0f)
+            {
+                _nonBossFireCooldownTimer = Math.Max(0f, _nonBossFireCooldownTimer - deltaTime);
+            }
+            if (_activeIndices.Count == 0) return;
 
             bool hasPlayer = player != null && !player.IsDead;
             bool hasCore = core != null && core.IsActive && !core.IsDead;
@@ -275,6 +353,7 @@ namespace HappyShoot.Domain.Combat
             int slotIdx = _activeIndices[activeListIndex];
             _slots[slotIdx].IsActive = false;
             _slots[slotIdx].IsReflected = false;
+            _slots[slotIdx].IsBossOrElite = false;
 
             int last = _activeIndices.Count - 1;
             if (activeListIndex != last)

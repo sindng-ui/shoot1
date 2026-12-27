@@ -103,9 +103,10 @@ namespace HappyShoot.View.UI
                 btnRt.sizeDelta = new Vector2(btnWidth, 50f);
 
                 var bgImg = btnGo.AddComponent<Image>();
-                bgImg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
+                HubUiSkinHelper.ApplySliced(bgImg, HubUiSkinHelper.CrystalPillButton, new Color(0.16f, 0.18f, 0.28f, 0.94f));
                 var outline = btnGo.AddComponent<Outline>();
-                outline.effectDistance = new Vector2(2f, -2f);
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+                outline.enabled = false;
 
                 _buttonBgImages.Add(bgImg);
                 _buttonOutlines.Add(outline);
@@ -143,8 +144,7 @@ namespace HappyShoot.View.UI
             descRt.sizeDelta = new Vector2(360f, 84f);
 
             var descBg = descBoxGo.AddComponent<Image>();
-            descBg.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-            descBg.color = new Color(0.04f, 0.03f, 0.08f, 0.85f);
+            FantasyUiSkinHelper.ApplySlicedFrame(descBg, FantasyUiSkinHelper.PanelSlate, new Color(0.12f, 0.14f, 0.22f, 0.94f));
 
             _descTitleText = UiTextFactory.Create(
                 descBoxGo.transform, "DescTitle", "", 14f, TextAlignmentOptions.MidlineLeft,
@@ -161,6 +161,14 @@ namespace HappyShoot.View.UI
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f),
                 new Vector2(10f, 6f), new Vector2(-20f, 18f), new Color(0.6f, 0.85f, 1f, 0.9f), FontStyles.Normal);
 
+            RefreshVisuals();
+        }
+
+        public void SyncSelectedSkill(string skillId)
+        {
+            if (string.IsNullOrEmpty(skillId)) return;
+            _selectedSkillId = skillId;
+            EnsureValidSelection();
             RefreshVisuals();
         }
 
@@ -195,8 +203,8 @@ namespace HappyShoot.View.UI
                 if (i < _buttonBgImages.Count)
                 {
                     _buttonBgImages[i].color = isSelected
-                        ? new Color(0.40f, 0.20f, 0.65f, 0.95f)
-                        : new Color(0.12f, 0.12f, 0.18f, 0.70f);
+                        ? new Color(0.46f, 0.28f, 0.78f, 1.0f)
+                        : new Color(0.16f, 0.18f, 0.28f, 0.90f);
                 }
 
                 if (i < _buttonOutlines.Count)

@@ -50,6 +50,7 @@ namespace HappyShoot.View.Monsters
         private SpriteRenderer _shadowSr;
         private readonly MonsterMotionChoreographer _motionChoreo = new MonsterMotionChoreographer();
         private readonly MonsterEliteAffixVisual _eliteAffixVisual = new MonsterEliteAffixVisual();
+        private readonly MonsterRangedTelegraphVisual _rangedTelegraphVisual = new MonsterRangedTelegraphVisual();
 
         private float _animTimer;
         private float _baseScale = 1.4f;
@@ -59,6 +60,7 @@ namespace HappyShoot.View.Monsters
         public MonsterEntity Entity => _entity;
         public MonsterMotionChoreographer MotionChoreographer => _motionChoreo;
         public MonsterEliteAffixVisual EliteAffixVisual => _eliteAffixVisual;
+        public bool IsRangedTelegraphVisible => _rangedTelegraphVisual.IsVisible;
         public Color BaseOriginalColor => _originalColor;
         public void TriggerAttackTelegraph(float duration = 0.28f) => _motionChoreo.TriggerAttackTelegraph(duration);
 
@@ -84,6 +86,7 @@ namespace HappyShoot.View.Monsters
             SortingLayerHelper.ApplyLayer(_shadowSr, SortingLayerHelper.GroundDecalId, 0);
             _motionChoreo.Initialize(_transform, _spriteRenderer, _shadowGo, _shadowSr);
             _eliteAffixVisual.Initialize(_transform);
+            _rangedTelegraphVisual.Initialize(_transform);
         }
 
         public void Bind(MonsterEntity entity)
@@ -140,6 +143,7 @@ namespace HappyShoot.View.Monsters
                 _lastAppliedColor = _originalColor;
                 _motionChoreo.OnBind(entity.Type, _shadowGo);
                 _eliteAffixVisual.OnBind(entity);
+                _rangedTelegraphVisual.OnBind(entity);
             }
 
             _lastScaleX = _baseScale;
@@ -161,6 +165,7 @@ namespace HappyShoot.View.Monsters
             _originalColor = Color.white;
             _lastAppliedColor = Color.white;
             _eliteAffixVisual.Hide();
+            _rangedTelegraphVisual.Hide();
             _baseScale = customBaseScale;
             _transform.localScale = Vector3.one * _baseScale;
             if (_shadowGo != null) _shadowGo.transform.localScale = new Vector3(0.95f, 0.45f, 1f);
@@ -182,12 +187,14 @@ namespace HappyShoot.View.Monsters
         {
             if (_entity == null || !_entity.IsActive || _entity.IsDead)
             {
+                _rangedTelegraphVisual.Hide();
                 gameObject.SetActive(false);
                 return;
             }
 
             if (!isVisibleOnScreen)
             {
+                _rangedTelegraphVisual.Hide();
                 _transform.position = new Vector3(_entity.Position.X, _entity.Position.Y, 0f);
                 _lastX = _entity.Position.X;
                 if (_localFreezeTimer > 0f) _localFreezeTimer = Mathf.Max(0f, _localFreezeTimer - udt);
@@ -337,6 +344,10 @@ namespace HappyShoot.View.Monsters
             if (_eliteAffixVisual.IsActive)
             {
                 _eliteAffixVisual.Tick(dt, _animTimer, _entity);
+            }
+            if (_entity.IsRanged || _rangedTelegraphVisual.IsVisible)
+            {
+                _rangedTelegraphVisual.Tick(_entity, _animTimer);
             }
             UpdateHitFlash(udt);
         }

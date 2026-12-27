@@ -106,11 +106,11 @@ namespace HappyShoot.Domain.Entities
         private static readonly MonsterDefinition _toxicSpider = new MonsterDefinition(
             MonsterType.ToxicSpider, "Toxic Spider", baseMaxHealth: 280f, baseMoveSpeed: 2.2f, baseDamage: 20f, radius: 0.52f, expValue: 8, goldValue: 9);
         private static readonly MonsterDefinition _darkKnight = new MonsterDefinition(
-            MonsterType.DarkKnight, "Dark Knight", baseMaxHealth: 600f, baseMoveSpeed: 1.5f, baseDamage: 35f, radius: 0.75f, expValue: 14, goldValue: 18, isRanged: true, preferredDistance: 4.8f, attackInterval: 2.5f);
+            MonsterType.DarkKnight, "Dark Knight", baseMaxHealth: 600f, baseMoveSpeed: 1.5f, baseDamage: 35f, radius: 0.75f, expValue: 14, goldValue: 18, isRanged: true, preferredDistance: 4.8f, attackInterval: 3.4f);
         private static readonly MonsterDefinition _wraith = new MonsterDefinition(
             MonsterType.Wraith, "Wraith", baseMaxHealth: 450f, baseMoveSpeed: 3.6f, baseDamage: 25f, radius: 0.42f, expValue: 18, goldValue: 20);
         private static readonly MonsterDefinition _necromancer = new MonsterDefinition(
-            MonsterType.Necromancer, "Necromancer", baseMaxHealth: 700f, baseMoveSpeed: 1.8f, baseDamage: 30f, radius: 0.50f, expValue: 25, goldValue: 30, isRanged: true, preferredDistance: 5.0f, attackInterval: 2.2f);
+            MonsterType.Necromancer, "Necromancer", baseMaxHealth: 700f, baseMoveSpeed: 1.8f, baseDamage: 30f, radius: 0.50f, expValue: 25, goldValue: 30, isRanged: true, preferredDistance: 5.0f, attackInterval: 3.2f);
         private static readonly MonsterDefinition _abomination = new MonsterDefinition(
             MonsterType.Abomination, "Abomination", baseMaxHealth: 1500f, baseMoveSpeed: 1.3f, baseDamage: 55f, radius: 0.85f, expValue: 40, goldValue: 50);
         private static readonly MonsterDefinition _reaper = new MonsterDefinition(
@@ -155,7 +155,7 @@ namespace HappyShoot.Domain.Entities
         private static readonly MonsterDefinition _nullCfgGolem = new MonsterDefinition(MonsterType.Golem, "Golem", 120f, 0.9f, 20f, 0.7f, 5, 5);
         private static readonly MonsterDefinition _nullCfgFireImp = new MonsterDefinition(MonsterType.FireImp, "Fire Imp", 50f, 2.4f, 15f, 0.38f, 3, 3);
         private static readonly MonsterDefinition _nullCfgToxicSpider = new MonsterDefinition(MonsterType.ToxicSpider, "Toxic Spider", 90f, 1.8f, 18f, 0.52f, 4, 4);
-        private static readonly MonsterDefinition _nullCfgDarkKnight = new MonsterDefinition(MonsterType.DarkKnight, "Dark Knight", 220f, 1.2f, 30f, 0.75f, 8, 8, isRanged: true, preferredDistance: 4.8f, attackInterval: 2.5f);
+        private static readonly MonsterDefinition _nullCfgDarkKnight = new MonsterDefinition(MonsterType.DarkKnight, "Dark Knight", 220f, 1.2f, 30f, 0.75f, 8, 8, isRanged: true, preferredDistance: 4.8f, attackInterval: 3.4f);
         private static readonly MonsterDefinition[] _tuningCache = new MonsterDefinition[32];
 
         public static MonsterDefinition Slime => _slime;
@@ -278,7 +278,7 @@ namespace HappyShoot.Domain.Entities
                 case MonsterType.ToxicSpider:
                     return GetOrUpdateCached(MonsterType.ToxicSpider, "Toxic Spider", cfg.ToxicSpider.MaxHealth, cfg.ToxicSpider.MoveSpeed, cfg.ToxicSpider.ContactDamage, 0.52f, cfg.ToxicSpider.ExpValue, cfg.ToxicSpider.GoldValue);
                 case MonsterType.DarkKnight:
-                    return GetOrUpdateCached(MonsterType.DarkKnight, "Dark Knight", cfg.DarkKnight.MaxHealth, cfg.DarkKnight.MoveSpeed, cfg.DarkKnight.ContactDamage, 0.75f, cfg.DarkKnight.ExpValue, cfg.DarkKnight.GoldValue, isRanged: true, preferredDistance: 4.8f, attackInterval: 2.5f);
+                    return GetOrUpdateCached(MonsterType.DarkKnight, "Dark Knight", cfg.DarkKnight.MaxHealth, cfg.DarkKnight.MoveSpeed, cfg.DarkKnight.ContactDamage, 0.75f, cfg.DarkKnight.ExpValue, cfg.DarkKnight.GoldValue, isRanged: true, preferredDistance: 4.8f, attackInterval: 3.4f);
                 case MonsterType.Boss:
                     return GetOrUpdateCached(MonsterType.Boss, "Goblin King", cfg.Boss.MaxHealth, cfg.Boss.MoveSpeed, cfg.Boss.ContactDamage, 1.0f, cfg.Boss.ExpValue, cfg.Boss.GoldValue, isRanged: false, preferredDistance: 0f, attackInterval: 1.2f);
                 case MonsterType.Boss2:

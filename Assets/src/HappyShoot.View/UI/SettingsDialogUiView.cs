@@ -18,7 +18,15 @@ namespace HappyShoot.View.UI
     /// </summary>
     public class SettingsDialogUiView : MonoBehaviour
     {
-        private enum SettingsTab { Gameplay, Sound, Display }
+        private enum SettingsTab
+        {
+            Gameplay,
+            Sound,
+            Display
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            , Dev
+#endif
+        }
 
         private GameObject _dialogRoot;
         private RectTransform _panelRect;
@@ -31,6 +39,11 @@ namespace HappyShoot.View.UI
         private Image _imgTabGameplay;
         private Image _imgTabSound;
         private Image _imgTabDisplay;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private Button _btnTabDev;
+        private Image _imgTabDev;
+        private readonly SettingsDevTabBuilder _devTab = new SettingsDevTabBuilder();
+#endif
 
         private GameObject _panelGameplay;
         private GameObject _panelSound;
@@ -126,6 +139,9 @@ namespace HappyShoot.View.UI
             CreateGameplayTab(panelGo.transform);
             CreateSoundTab(panelGo.transform);
             CreateDisplayTab(panelGo.transform);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _devTab.Build(panelGo.transform);
+#endif
 
             // Bottom Close Button
             var closeBtnGo = new GameObject("BtnClose", typeof(RectTransform));
@@ -159,9 +175,16 @@ namespace HappyShoot.View.UI
             tabRect.anchoredPosition = new Vector2(0f, 240f);
             tabRect.sizeDelta = new Vector2(680f, 52f);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _btnTabGameplay = SettingsDialogUiBuilder.CreateTabButton(tabRoot.transform, UiIconRichText.WithIcon(UiIconRichText.Gamepad, "게임플레이"), -252f, () => SwitchTab(SettingsTab.Gameplay), out _imgTabGameplay, 160f);
+            _btnTabSound = SettingsDialogUiBuilder.CreateTabButton(tabRoot.transform, UiIconRichText.WithIcon(UiIconRichText.Music, "사운드"), -84f, () => SwitchTab(SettingsTab.Sound), out _imgTabSound, 160f);
+            _btnTabDisplay = SettingsDialogUiBuilder.CreateTabButton(tabRoot.transform, UiIconRichText.WithIcon(UiIconRichText.Display, "디스플레이"), 84f, () => SwitchTab(SettingsTab.Display), out _imgTabDisplay, 160f);
+            _btnTabDev = SettingsDialogUiBuilder.CreateTabButton(tabRoot.transform, UiIconRichText.WithIcon(UiIconRichText.Settings, "개발자"), 252f, () => SwitchTab(SettingsTab.Dev), out _imgTabDev, 160f);
+#else
             _btnTabGameplay = SettingsDialogUiBuilder.CreateTabButton(tabRoot.transform, UiIconRichText.WithIcon(UiIconRichText.Gamepad, "게임플레이"), -225f, () => SwitchTab(SettingsTab.Gameplay), out _imgTabGameplay);
             _btnTabSound = SettingsDialogUiBuilder.CreateTabButton(tabRoot.transform, UiIconRichText.WithIcon(UiIconRichText.Music, "사운드"), 0f, () => SwitchTab(SettingsTab.Sound), out _imgTabSound);
             _btnTabDisplay = SettingsDialogUiBuilder.CreateTabButton(tabRoot.transform, UiIconRichText.WithIcon(UiIconRichText.Display, "디스플레이"), 225f, () => SwitchTab(SettingsTab.Display), out _imgTabDisplay);
+#endif
         }
 
         private void SwitchTab(SettingsTab tab)
@@ -170,6 +193,9 @@ namespace HappyShoot.View.UI
             _panelGameplay.SetActive(tab == SettingsTab.Gameplay);
             _panelSound.SetActive(tab == SettingsTab.Sound);
             _panelDisplay.SetActive(tab == SettingsTab.Display);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_devTab.PanelObject != null) _devTab.PanelObject.SetActive(tab == SettingsTab.Dev);
+#endif
 
             Color activeColor = new Color(0.32f, 0.50f, 0.78f, 1f);
             Color inactiveColor = new Color(0.18f, 0.22f, 0.30f, 1f);
@@ -177,6 +203,9 @@ namespace HappyShoot.View.UI
             _imgTabGameplay.color = (tab == SettingsTab.Gameplay) ? activeColor : inactiveColor;
             _imgTabSound.color = (tab == SettingsTab.Sound) ? activeColor : inactiveColor;
             _imgTabDisplay.color = (tab == SettingsTab.Display) ? activeColor : inactiveColor;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_imgTabDev != null) _imgTabDev.color = (tab == SettingsTab.Dev) ? new Color(0.68f, 0.42f, 0.16f, 1f) : inactiveColor;
+#endif
         }
 
         private void CreateGameplayTab(Transform parent)
@@ -438,6 +467,7 @@ namespace HappyShoot.View.UI
                     ? new Color(0.8f, 0.85f, 0.92f)
                     : new Color(0.35f, 0.95f, 1.0f);
             }
+            _devTab.RefreshValues();
 #endif
         }
     }

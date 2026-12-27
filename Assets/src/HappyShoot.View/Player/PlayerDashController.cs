@@ -12,14 +12,19 @@ namespace HappyShoot.View.Player
     /// </summary>
     public class PlayerDashController : MonoBehaviour
     {
+        public const float DashBulletClearRadius = 1.85f;
+        public const float DashBulletClearCooldownRefund = 0.8f;
+
         public DashConfigData Config { get; set; } = new DashConfigData();
 
         private PlayerView _playerView;
         private PlayerInputHandler _inputHandler;
         private PlayerDashChargeIndicatorView _indicatorView;
+        private Projectiles.EnemyProjectileManagerView _enemyProjManager;
 
         private float _cooldownTimer;
         private bool _isDashing;
+        private bool _refundedBulletClearThisDash;
         private float _dashTimer;
         private Vector2 _dashStartPos;
         private Vector2 _dashDirection;
@@ -58,6 +63,8 @@ namespace HappyShoot.View.Player
 
             PrewarmGhostPool(16);
         }
+
+        public void SetEnemyProjectileManager(Projectiles.EnemyProjectileManagerView mgr) => _enemyProjManager = mgr;
 
         public void SetIndicatorView(PlayerDashChargeIndicatorView indicatorView)
         {
@@ -116,6 +123,7 @@ namespace HappyShoot.View.Player
             }
 
             _isDashing = true;
+            _refundedBulletClearThisDash = false;
             _dashTimer = 0f;
             _ghostSpawnTimer = 0f;
             _dashStartPos = transform.position;
@@ -133,9 +141,10 @@ namespace HappyShoot.View.Player
             }
 
             // Grant dash invincibility frames and play dash audio feedback
-            float invincDuration = Config != null ? Config.InvincibleDuration : 0.25f;
+            float invincDuration = Config != null ? Config.InvincibleDuration : 0.30f;
             _playerView.Entity.GrantInvincibility(invincDuration);
             _playerView.EventBus?.Publish(new HappyShoot.Domain.Events.PlaySoundEvent(HappyShoot.Domain.Events.SoundEffectType.DashWhoosh, 0.72f));
+            TryClearEnemyBulletsDuringDash(_dashStartPos);
 
             SpawnGhostTrail();
             return true;
@@ -180,6 +189,7 @@ namespace HappyShoot.View.Player
             {
                 _playerView.Entity.SetPosition(new Vector2D(currentTargetPos.x, currentTargetPos.y));
                 transform.position = new Vector3(currentTargetPos.x, currentTargetPos.y, 0f);
+                TryClearEnemyBulletsDuringDash(currentTargetPos);
             }
 
             _ghostSpawnTimer += dt;
@@ -194,6 +204,20 @@ namespace HappyShoot.View.Player
             {
                 _isDashing = false;
                 SpawnGhostTrail();
+            }
+        }
+
+        private void TryClearEnemyBulletsDuringDash(Vector2 position)
+        {
+            if (_enemyProjManager == null) return;
+            int cleared = _enemyProjManager.ClearProjectilesAround(position, DashBulletClearRadius);
+            if (cleared > 0 && !_refundedBulletClearThisDash)
+            {
+                _refundedBulletClearThisDash = true;
+                if (_currentCharges < MaxCharges)
+                {
+                    _cooldownTimer = Mathf.Max(0.05f, _cooldownTimer - DashBulletClearCooldownRefund);
+                }
             }
         }
 

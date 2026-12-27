@@ -73,13 +73,18 @@ namespace HappyShoot.View.Monsters
         public static float GetSpawnInterval(float time, WavePhaseController phaseCtrl, LevelSystem levelSystem)
         {
             float baseInterval;
-            if (phaseCtrl.Boss1Defeated)
+            bool isPostBoss1 = phaseCtrl.Boss1Defeated;
+            if (isPostBoss1)
             {
-                baseInterval = phaseCtrl.CurrentPhase == WavePhaseController.Phase.Phase2Wave1
-                    ? 0.35f
-                    : phaseCtrl.CurrentPhase == WavePhaseController.Phase.Phase2Wave2
-                        ? 0.22f
-                        : 0.12f;
+                switch (phaseCtrl.CurrentPhase)
+                {
+                    case WavePhaseController.Phase.Phase2Wave1: baseInterval = 0.42f; break;
+                    case WavePhaseController.Phase.Phase2Wave2: baseInterval = 0.34f; break;
+                    case WavePhaseController.Phase.Phase2Wave3: baseInterval = 0.28f; break;
+                    case WavePhaseController.Phase.Boss2Spawned:
+                    case WavePhaseController.Phase.Boss3Spawned: baseInterval = 0.55f; break;
+                    default: baseInterval = 0.26f; break;
+                }
             }
             else
             {
@@ -89,15 +94,25 @@ namespace HappyShoot.View.Monsters
                 else baseInterval = 0.05f;
             }
 
-            float speedMult = Mathf.Clamp(Mathf.Sqrt(GetExpGrowthScale(levelSystem)) * Mathf.Clamp(ExternalSpawnRateMultiplier, 0.4f, 3.0f), 0.5f, 4.0f);
-            return Mathf.Max(0.03f, baseInterval / speedMult);
+            float maxSpeedMult = isPostBoss1 ? 2.4f : 4.0f;
+            float minInterval = isPostBoss1 ? 0.10f : 0.03f;
+            float speedMult = Mathf.Clamp(Mathf.Sqrt(GetExpGrowthScale(levelSystem)) * Mathf.Clamp(ExternalSpawnRateMultiplier, 0.25f, 3.0f), 0.25f, maxSpeedMult);
+            return Mathf.Max(minInterval, baseInterval / speedMult);
         }
 
-        public static int GetMaxMonsters(float time, WavePhaseController phaseCtrl, LevelSystem levelSystem, int maxPoolCapacity)
+        public static int GetMaxMonsters(float time, WavePhaseController phaseCtrl, LevelSystem levelSystem, int maxPoolCapacity, bool hasActiveBoss = false)
         {
+            if (phaseCtrl.Boss1Defeated)
+            {
+                if (hasActiveBoss) return Mathf.Min(75, maxPoolCapacity);
+                int postBossBase = 155;
+                int postBossCap = Mathf.Min(210, maxPoolCapacity);
+                int scaledPost = Mathf.RoundToInt(postBossBase * Mathf.Sqrt(GetExpGrowthScale(levelSystem)));
+                return Mathf.Clamp(scaledPost, postBossBase, postBossCap);
+            }
+
             int baseMax;
-            if (phaseCtrl.Boss1Defeated) baseMax = 380;
-            else if (time < 55f) baseMax = 250;
+            if (time < 55f) baseMax = 250;
             else if (time < 70f) baseMax = 180;
             else if (time < 175f) baseMax = 400;
             else baseMax = 500;

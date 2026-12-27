@@ -35,6 +35,9 @@ namespace HappyShoot.View.Hub
         private SpriteRenderer _campfireGlowSr;
         private Transform _portalCoreTf;
         private Transform _portalGlowTf;
+        private SpriteRenderer _portalCoreSr;
+        private SpriteRenderer _portalGlowSr;
+        private Color _portalGlowTint = new Color(1.0f, 0.56f, 0.22f, 0.48f);
         private readonly Transform[] _actOrbs = new Transform[4];
         private readonly SpriteRenderer[] _actOrbRenderers = new SpriteRenderer[4];
         private readonly Transform[] _driftingRocks = new Transform[5];
@@ -48,6 +51,7 @@ namespace HappyShoot.View.Hub
 
         public IReadOnlyDictionary<string, HubInteractableView> Interactables => _interactables;
         public Vector3 PortalVortexWorldPos { get; private set; } = new Vector3(0f, 4.70f, 0f);
+        public Color CurrentPortalGlowColor => _portalGlowSr != null ? _portalGlowSr.color : Color.clear;
 
         public void BuildWorld(Camera mainCam, HubFacilityRegistry registry)
         {
@@ -81,6 +85,14 @@ namespace HappyShoot.View.Hub
                     ? activeColors[i]
                     : new Color(0.32f, 0.34f, 0.44f, 0.45f);
             }
+        }
+
+        public void SetPortalDestinationTheme(UI.MainMenuLaunchTarget target)
+        {
+            Color accent = HubExpeditionPreferences.GetDestinationAccentColor(target);
+            _portalGlowTint = new Color(accent.r, accent.g, accent.b, 0.48f);
+            if (_portalGlowSr != null) _portalGlowSr.color = _portalGlowTint;
+            if (_portalCoreSr != null) _portalCoreSr.color = Color.Lerp(Color.white, accent, 0.42f);
         }
 
         public void RefreshConstellationAltarVisual(bool unlocked)
@@ -229,9 +241,10 @@ namespace HappyShoot.View.Hub
             glowGo.transform.localScale = new Vector3(2.8f, 3.0f, 1f);
             var glowSr = glowGo.AddComponent<SpriteRenderer>();
             glowSr.sprite = HubTerrainSpriteFactory.GetSoftGlowSprite();
-            glowSr.color = new Color(0.54f, 0.24f, 1.0f, 0.45f);
+            glowSr.color = _portalGlowTint;
             SortingLayerHelper.ApplyLayer(glowSr, SortingLayerHelper.ActorsId, SortingLayerHelper.ComputeYSortOrder(3.85f, -3));
             _portalGlowTf = glowGo.transform;
+            _portalGlowSr = glowSr;
 
             var coreGo = new GameObject("PortalCore");
             coreGo.transform.SetParent(root.transform, false);
@@ -241,6 +254,7 @@ namespace HappyShoot.View.Hub
             coreSr.sprite = DimensionPortalView.GetPortalCoreSprite();
             SortingLayerHelper.ApplyLayer(coreSr, SortingLayerHelper.ActorsId, SortingLayerHelper.ComputeYSortOrder(3.85f, -1));
             _portalCoreTf = coreGo.transform;
+            _portalCoreSr = coreSr;
 
             var frameGo = new GameObject("PortalFrame");
             frameGo.transform.SetParent(root.transform, false);

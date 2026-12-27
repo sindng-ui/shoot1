@@ -88,6 +88,7 @@ namespace HappyShoot.View.Bootstrap
             var enemyProjManagerView = new GameObject("EnemyProjectileManager").AddComponent<EnemyProjectileManagerView>();
             enemyProjManagerView.Initialize(playerView);
             spawnerView.SetEnemyProjectileManager(enemyProjManagerView);
+            dashController.SetEnemyProjectileManager(enemyProjManagerView);
 
             new GameObject("GroundStompManager").AddComponent<GroundStompManagerView>().Initialize(playerView.EventBus);
             new GameObject("WhirlwindManager").AddComponent<WhirlwindManagerView>().Initialize(playerView.EventBus);
