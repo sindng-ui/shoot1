@@ -354,7 +354,7 @@ namespace HappyShoot.Domain.Tests
             var fever = new FeverGaugeSystem(bus);
             var relics = new RelicManager(bus, seed: 7);
 
-            Assert.That(relics.AllRelics.Count, Is.EqualTo(12));
+            Assert.That(relics.AllRelics.Count, Is.EqualTo(18));
             Assert.That(relics.UnlockedCount, Is.EqualTo(4));
 
             Assert.That(relics.TryEquipRelic(RelicIds.PrismCounterCharm, player, fever), Is.True);

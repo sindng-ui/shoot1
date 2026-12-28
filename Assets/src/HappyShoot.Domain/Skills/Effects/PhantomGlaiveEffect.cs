@@ -61,6 +61,8 @@ namespace HappyShoot.Domain.Skills.Effects
                 totalPhantoms,
                 BladeScale
             ));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.PhantomGlaive, context.CasterPosition, dir, effectiveDistance, 0f, totalPhantoms, isEvolved: true));
 
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot, volume: 0.95f));
 
@@ -83,7 +85,7 @@ namespace HappyShoot.Domain.Skills.Effects
                         {
                             CombatHitResolver.ResolveHit(
                                 context.CasterEntity, monster, effectiveDamage, DamageType.WindGlaive,
-                                context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "phantom_glaive");
+                                context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.PhantomGlaive);
                         }
                     }
                 }

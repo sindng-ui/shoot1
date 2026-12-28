@@ -11,13 +11,11 @@ using HappyShoot.Domain.Stats;
 namespace HappyShoot.Domain.Entities
 {
     /// <summary>
-    /// Pure C# domain model for the 3-hero real-time expedition party (Wizard, Warrior, Ranger).
-    /// Manages persistent per-hero PlayerEntities, real-time leader switching (1/2/3/Tab),
-    /// signature Tag-In entrance skills, 3-second Tag Synergy buffs, off-field HP recovery,
-    /// shared passive propagation, and automatic emergency swap on leader KO.
-    /// Zero allocations on Update hot path.
+    /// Pure C# domain model for the dynamic real-time expedition party (3 core heroes + 4+ hero expansion).
+    /// Backed by a zero-GC indexed List&lt;PartyMemberSlot&gt; and data-driven HeroClassCatalog Tag-In specs.
+    /// Preserves 100% backward compatibility with the legacy 3-hero constructor and ClassToIndex/IndexToClass APIs.
     /// </summary>
-    public class ExpeditionParty
+    public partial class ExpeditionParty
     {
         public const float SwitchCooldownDuration = 2.5f;
         public const float TagInCooldownDuration = 6.0f;
@@ -25,10 +23,7 @@ namespace HappyShoot.Domain.Entities
         public const float OffFieldRegenPercentPerSec = 0.025f; // 2.5% MaxHP/sec
         public const float DownedReviveDuration = 20.0f;
 
-        private readonly PlayerEntity[] _heroes = new PlayerEntity[3]; // 0=Wizard, 1=Warrior, 2=Ranger
-        private readonly bool[] _unlocked = new bool[3];
-        private readonly float[] _tagInCooldowns = new float[3];
-        private readonly float[] _reviveTimers = new float[3];
+        private readonly List<PartyMemberSlot> _slots = new List<PartyMemberSlot>(4);
         private readonly List<ISpatialEntity> _tagQueryBuffer = new List<ISpatialEntity>(48);
         private readonly EventBus _eventBus;
 
@@ -36,11 +31,47 @@ namespace HappyShoot.Domain.Entities
         private float _switchCooldownRemaining;
         private bool _partyWipedPublished;
 
-        public CharacterClassType ActiveLeaderClass => IndexToClass(_activeSlotIndex);
-        public PlayerEntity ActiveLeader => _heroes[_activeSlotIndex];
+        public int MemberCount => _slots.Count;
+        public IReadOnlyList<PartyMemberSlot> Slots => _slots;
+        public int ActiveSlotIndex => _activeSlotIndex;
+        public CharacterClassType ActiveLeaderClass => _slots.Count > 0 ? _slots[_activeSlotIndex].ClassType : CharacterClassType.Wizard;
+        public PlayerEntity ActiveLeader => _slots.Count > 0 ? _slots[_activeSlotIndex].Hero : null;
         public float SwitchCooldownRemaining => _switchCooldownRemaining;
         public bool CanSwitchNow => _switchCooldownRemaining <= 0f;
 
+        /// <summary>
+        /// Dynamic constructor supporting N expedition party members (3 core heroes or 4+ expanded roster).
+        /// </summary>
+        public ExpeditionParty(
+            IReadOnlyList<PartyMemberSlot> slots,
+            CharacterClassType startingLeader = CharacterClassType.Wizard,
+            EventBus eventBus = null)
+        {
+            if (slots == null || slots.Count == 0)
+                throw new ArgumentException("ExpeditionParty requires at least one member slot.", nameof(slots));
+
+            for (int i = 0; i < slots.Count; i++)
+            {
+                var slot = slots[i] ?? throw new ArgumentNullException(nameof(slots), $"Slot {i} is null.");
+                slot.SlotIndex = _slots.Count;
+                _slots.Add(slot);
+            }
+
+            _eventBus = eventBus ?? _slots[0].Hero.EventBus;
+
+            int desiredSlot = FindSlotIndex(startingLeader);
+            _activeSlotIndex = (desiredSlot >= 0 && _slots[desiredSlot].IsUnlocked) ? desiredSlot : FindFirstUnlockedSlot();
+
+            RefreshDeathSuppressionFlags();
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                _slots[i].Hero.OnTagResonanceTriggered += HandleHeroTagResonance;
+            }
+        }
+
+        /// <summary>
+        /// Backward-compatible 3-hero constructor (Wizard, Warrior, Ranger).
+        /// </summary>
         public ExpeditionParty(
             PlayerEntity wizard,
             PlayerEntity warrior,
@@ -49,23 +80,29 @@ namespace HappyShoot.Domain.Entities
             bool rangerUnlocked,
             CharacterClassType startingLeader = CharacterClassType.Wizard,
             EventBus eventBus = null)
+            : this(
+                new[]
+                {
+                    new PartyMemberSlot(CharacterClassType.Wizard, wizard ?? throw new ArgumentNullException(nameof(wizard)), isUnlocked: true, slotIndex: 0),
+                    new PartyMemberSlot(CharacterClassType.Warrior, warrior ?? throw new ArgumentNullException(nameof(warrior)), isUnlocked: warriorUnlocked, slotIndex: 1),
+                    new PartyMemberSlot(CharacterClassType.Ranger, ranger ?? throw new ArgumentNullException(nameof(ranger)), isUnlocked: rangerUnlocked, slotIndex: 2)
+                },
+                startingLeader,
+                eventBus)
         {
-            _heroes[0] = wizard ?? throw new ArgumentNullException(nameof(wizard));
-            _heroes[1] = warrior ?? throw new ArgumentNullException(nameof(warrior));
-            _heroes[2] = ranger ?? throw new ArgumentNullException(nameof(ranger));
-            _unlocked[0] = true;
-            _unlocked[1] = warriorUnlocked;
-            _unlocked[2] = rangerUnlocked;
-            _eventBus = eventBus ?? wizard.EventBus;
+        }
 
-            int desiredSlot = ClassToIndex(startingLeader);
-            _activeSlotIndex = _unlocked[desiredSlot] ? desiredSlot : 0;
-
+        /// <summary>
+        /// Dynamically appends an additional member slot (e.g., 4th hero or guest hero) at runtime.
+        /// </summary>
+        public PartyMemberSlot AddMember(PlayerEntity hero, bool unlocked = true, string customMemberKey = null)
+        {
+            if (hero == null) throw new ArgumentNullException(nameof(hero));
+            var slot = new PartyMemberSlot(hero.ClassType, hero, unlocked, customMemberKey, _slots.Count);
+            _slots.Add(slot);
+            hero.OnTagResonanceTriggered += HandleHeroTagResonance;
             RefreshDeathSuppressionFlags();
-            for (int i = 0; i < 3; i++)
-            {
-                _heroes[i].OnTagResonanceTriggered += HandleHeroTagResonance;
-            }
+            return slot;
         }
 
         private void HandleHeroTagResonance()
@@ -81,23 +118,24 @@ namespace HappyShoot.Domain.Entities
 
         public void ResetAllTagInCooldowns()
         {
-            for (int i = 0; i < 3; i++) _tagInCooldowns[i] = 0f;
+            for (int i = 0; i < _slots.Count; i++) _slots[i].TagInCooldown = 0f;
         }
 
         public void ReduceDownedReviveTimers(float seconds)
         {
             if (seconds <= 0f) return;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < _slots.Count; i++)
             {
-                if (_unlocked[i] && _heroes[i] != null && _heroes[i].IsDead)
+                var slot = _slots[i];
+                if (slot.IsUnlocked && slot.Hero != null && slot.Hero.IsDead)
                 {
-                    _reviveTimers[i] += seconds;
-                    if (_reviveTimers[i] >= DownedReviveDuration)
+                    slot.ReviveTimer += seconds;
+                    if (slot.ReviveTimer >= DownedReviveDuration)
                     {
-                        _reviveTimers[i] = 0f;
-                        _heroes[i].Revive(0.35f);
+                        slot.ReviveTimer = 0f;
+                        slot.Hero.Revive(0.35f);
                         RefreshDeathSuppressionFlags();
-                        _eventBus?.Publish(new PartyMemberRevivedEvent(IndexToClass(i)));
+                        _eventBus?.Publish(new PartyMemberRevivedEvent(slot.ClassType));
                     }
                 }
             }
@@ -105,109 +143,145 @@ namespace HappyShoot.Domain.Entities
 
         public void UnlockAllAndFullHealForNextAct()
         {
-            _unlocked[0] = true;
-            _unlocked[1] = true;
-            _unlocked[2] = true;
             _partyWipedPublished = false;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < _slots.Count; i++)
             {
-                if (_heroes[i] == null) continue;
-                if (_heroes[i].IsDead) _heroes[i].Revive(1.0f);
-                else _heroes[i].Heal(_heroes[i].Stats.MaxHealth);
-                _reviveTimers[i] = 0f;
-                _tagInCooldowns[i] = 0f;
+                var slot = _slots[i];
+                slot.IsUnlocked = true;
+                if (slot.Hero != null)
+                {
+                    if (slot.Hero.IsDead) slot.Hero.Revive(1.0f);
+                    else slot.Hero.Heal(slot.Hero.Stats.MaxHealth);
+                }
+                slot.ReviveTimer = 0f;
+                slot.TagInCooldown = 0f;
             }
             _switchCooldownRemaining = 0f;
             RefreshDeathSuppressionFlags();
         }
 
-        public static int ClassToIndex(CharacterClassType classType) => classType switch
-        {
-            CharacterClassType.Wizard => 0,
-            CharacterClassType.Warrior => 1,
-            CharacterClassType.Ranger => 2,
-            _ => 0
-        };
+        public static int ClassToIndex(CharacterClassType classType) => HeroClassCatalog.Get(classType).DefaultPartySlotOrder;
 
-        public static CharacterClassType IndexToClass(int index) => index switch
+        public static CharacterClassType IndexToClass(int index)
         {
-            0 => CharacterClassType.Wizard,
-            1 => CharacterClassType.Warrior,
-            2 => CharacterClassType.Ranger,
-            _ => CharacterClassType.Wizard
-        };
+            var defs = HeroClassCatalog.AllDefinitions;
+            if ((uint)index < (uint)defs.Count) return defs[index].ClassType;
+            return CharacterClassType.Wizard;
+        }
 
-        public PlayerEntity GetHero(CharacterClassType classType) => _heroes[ClassToIndex(classType)];
-        public bool IsUnlocked(CharacterClassType classType) => _unlocked[ClassToIndex(classType)];
-        public float GetTagInCooldownRemaining(CharacterClassType classType) => _tagInCooldowns[ClassToIndex(classType)];
-        public float GetReviveTimerRemaining(CharacterClassType classType) => _reviveTimers[ClassToIndex(classType)];
+        public int FindSlotIndex(CharacterClassType classType)
+        {
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                if (_slots[i].ClassType == classType) return i;
+            }
+            return -1;
+        }
+
+        public PlayerEntity GetHero(CharacterClassType classType)
+        {
+            int idx = FindSlotIndex(classType);
+            return idx >= 0 ? _slots[idx].Hero : null;
+        }
+
+        public bool IsUnlocked(CharacterClassType classType)
+        {
+            int idx = FindSlotIndex(classType);
+            return idx >= 0 && _slots[idx].IsUnlocked;
+        }
+
+        public float GetTagInCooldownRemaining(CharacterClassType classType)
+        {
+            int idx = FindSlotIndex(classType);
+            return idx >= 0 ? _slots[idx].TagInCooldown : 0f;
+        }
+
+        public float GetReviveTimerRemaining(CharacterClassType classType)
+        {
+            int idx = FindSlotIndex(classType);
+            return idx >= 0 ? _slots[idx].ReviveTimer : 0f;
+        }
 
         public void SetUnlocked(CharacterClassType classType, bool unlocked)
         {
-            int idx = ClassToIndex(classType);
-            if (idx == 0) unlocked = true; // Wizard is always unlocked
-            _unlocked[idx] = unlocked;
+            int idx = FindSlotIndex(classType);
+            if (idx < 0) return;
+            if (idx == 0 && _slots[0].ClassType == CharacterClassType.Wizard) unlocked = true;
+            _slots[idx].IsUnlocked = unlocked;
             RefreshDeathSuppressionFlags();
         }
 
         public int GetAliveUnlockedCount()
         {
             int alive = 0;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < _slots.Count; i++)
             {
-                if (_unlocked[i] && _heroes[i] != null && !_heroes[i].IsDead) alive++;
+                var slot = _slots[i];
+                if (slot.IsUnlocked && slot.Hero != null && !slot.Hero.IsDead) alive++;
             }
             return alive;
         }
 
-        public bool CanSwitchTo(CharacterClassType targetClass, bool ignoreCooldown = false)
+        public bool CanSwitchToSlot(int targetSlotIndex, bool ignoreCooldown = false)
         {
-            int idx = ClassToIndex(targetClass);
-            if (idx == _activeSlotIndex) return false;
-            if (!_unlocked[idx]) return false;
-            if (_heroes[idx] == null || _heroes[idx].IsDead) return false;
+            if ((uint)targetSlotIndex >= (uint)_slots.Count) return false;
+            if (targetSlotIndex == _activeSlotIndex) return false;
+            var slot = _slots[targetSlotIndex];
+            if (!slot.IsUnlocked) return false;
+            if (slot.Hero == null || slot.Hero.IsDead) return false;
             if (!ignoreCooldown && _switchCooldownRemaining > 0f) return false;
             return true;
         }
 
-        /// <summary>
-        /// Switches the active controllable leader to targetClass, transferring world position,
-        /// granting brief invincibility, and firing the hero's Tag-In Skill + 3s Tag Synergy Buff.
-        /// </summary>
+        public bool CanSwitchTo(CharacterClassType targetClass, bool ignoreCooldown = false)
+        {
+            return CanSwitchToSlot(FindSlotIndex(targetClass), ignoreCooldown);
+        }
+
         public bool TrySwitchLeader(
             CharacterClassType targetClass,
             ISpatialGrid2D enemyGrid,
             ProjectileManager projMgr = null,
             bool isEmergencyAutoSwap = false)
         {
-            if (!CanSwitchTo(targetClass, ignoreCooldown: isEmergencyAutoSwap))
+            return TrySwitchToSlot(FindSlotIndex(targetClass), enemyGrid, projMgr, isEmergencyAutoSwap);
+        }
+
+        public bool TrySwitchToSlot(
+            int targetSlotIndex,
+            ISpatialGrid2D enemyGrid,
+            ProjectileManager projMgr = null,
+            bool isEmergencyAutoSwap = false)
+        {
+            if (!CanSwitchToSlot(targetSlotIndex, ignoreCooldown: isEmergencyAutoSwap))
                 return false;
 
-            int oldIdx = _activeSlotIndex;
-            int newIdx = ClassToIndex(targetClass);
+            var oldSlot = _slots[_activeSlotIndex];
+            var newSlot = _slots[targetSlotIndex];
+            PlayerEntity oldLeader = oldSlot.Hero;
+            PlayerEntity newLeader = newSlot.Hero;
+            CharacterClassType prevClass = oldSlot.ClassType;
+            CharacterClassType targetClass = newSlot.ClassType;
 
-            PlayerEntity oldLeader = _heroes[oldIdx];
-            PlayerEntity newLeader = _heroes[newIdx];
-            CharacterClassType prevClass = IndexToClass(oldIdx);
-
-            // Preserve seamless camera/world position and aim direction
             Vector2D swapPos = oldLeader.Position;
             newLeader.SetPosition(swapPos);
             newLeader.AimDirection = oldLeader.AimDirection;
             newLeader.AimTargetPosition = oldLeader.AimTargetPosition;
 
-            _activeSlotIndex = newIdx;
-            _switchCooldownRemaining = isEmergencyAutoSwap ? 0.5f : SwitchCooldownDuration;
-
-            // Brief invincibility window on switch-in (longer on emergency KO rescue)
+            _activeSlotIndex = targetSlotIndex;
+            float baseCd = Math.Max(0.5f, SwitchCooldownDuration - newLeader.RelicTagSwitchCooldownReduction);
+            _switchCooldownRemaining = isEmergencyAutoSwap ? 0.5f : baseCd;
+            if (newLeader.RelicTagSwitchCooldownReduction > 0f)
+            {
+                newLeader.SetRelicTagBurstBuff(4.0f, 0.22f);
+            }
             newLeader.GrantInvincibility(isEmergencyAutoSwap ? 1.5f : 0.5f);
 
-            // Execute signature Tag-In skill + 3-second Tag Synergy buff if off cooldown
             bool tagInFired = false;
             string tagInName = "";
-            if (_tagInCooldowns[newIdx] <= 0f)
+            if (newSlot.TagInCooldown <= 0f)
             {
-                _tagInCooldowns[newIdx] = TagInCooldownDuration;
+                newSlot.TagInCooldown = TagInCooldownDuration;
                 tagInFired = true;
                 tagInName = ExecuteTagInSkillAndBuff(newLeader, targetClass, enemyGrid, projMgr);
             }
@@ -218,57 +292,52 @@ namespace HappyShoot.Domain.Entities
             return true;
         }
 
-        /// <summary>
-        /// Cycles to the next alive, unlocked hero (Wizard -> Warrior -> Ranger -> Wizard).
-        /// </summary>
         public bool CycleNextLeader(ISpatialGrid2D enemyGrid, ProjectileManager projMgr = null)
         {
-            for (int offset = 1; offset <= 2; offset++)
+            int count = _slots.Count;
+            for (int offset = 1; offset < count; offset++)
             {
-                int nextIdx = (_activeSlotIndex + offset) % 3;
-                var candidate = IndexToClass(nextIdx);
-                if (CanSwitchTo(candidate))
+                int nextIdx = (_activeSlotIndex + offset) % count;
+                if (CanSwitchToSlot(nextIdx))
                 {
-                    return TrySwitchLeader(candidate, enemyGrid, projMgr);
+                    return TrySwitchToSlot(nextIdx, enemyGrid, projMgr);
                 }
             }
             return false;
         }
 
-        /// <summary>
-        /// Per-frame party update: ticks switch/tag-in cooldowns, regenerates off-field hero HP,
-        /// revives downed off-field heroes after 20s, and handles automatic emergency swap on leader KO.
-        /// </summary>
         public void Update(float deltaTime, ISpatialGrid2D enemyGrid, ProjectileManager projMgr = null)
         {
-            if (deltaTime <= 0f) return;
+            if (deltaTime <= 0f || _slots.Count == 0) return;
 
             if (_switchCooldownRemaining > 0f)
             {
                 _switchCooldownRemaining = Math.Max(0f, _switchCooldownRemaining - deltaTime);
             }
 
-            for (int i = 0; i < 3; i++)
+            int count = _slots.Count;
+            for (int i = 0; i < count; i++)
             {
-                if (_tagInCooldowns[i] > 0f)
+                var slot = _slots[i];
+                if (slot.TagInCooldown > 0f)
                 {
-                    _tagInCooldowns[i] = Math.Max(0f, _tagInCooldowns[i] - deltaTime);
+                    slot.TagInCooldown = Math.Max(0f, slot.TagInCooldown - deltaTime);
                 }
 
-                if (!_unlocked[i] || i == _activeSlotIndex) continue;
+                if (!slot.IsUnlocked || i == _activeSlotIndex) continue;
 
-                var hero = _heroes[i];
+                var hero = slot.Hero;
                 if (hero == null) continue;
 
                 if (hero.IsDead)
                 {
-                    _reviveTimers[i] += deltaTime;
-                    if (_reviveTimers[i] >= DownedReviveDuration)
+                    slot.ReviveTimer += deltaTime;
+                    if (slot.ReviveTimer >= DownedReviveDuration)
                     {
-                        _reviveTimers[i] = 0f;
+                        slot.ReviveTimer = 0f;
                         hero.Revive(0.35f);
                         RefreshDeathSuppressionFlags();
-                        _eventBus?.Publish(new PartyMemberRevivedEvent(IndexToClass(i)));
+                        _eventBus?.Publish(new PartyMemberRevivedEvent(slot.ClassType));
                     }
                 }
                 else if (hero.CurrentHealth < hero.Stats.MaxHealth)
@@ -277,15 +346,14 @@ namespace HappyShoot.Domain.Entities
                 }
             }
 
-            // Handle active leader KO: emergency swap if another unlocked hero is alive, else party wipe
             var leader = ActiveLeader;
             if (leader != null && leader.IsDead && !_partyWipedPublished)
             {
-                _reviveTimers[_activeSlotIndex] = 0f;
+                _slots[_activeSlotIndex].ReviveTimer = 0f;
                 int rescueSlot = FindNextAliveUnlockedSlot(_activeSlotIndex);
                 if (rescueSlot >= 0)
                 {
-                    TrySwitchLeader(IndexToClass(rescueSlot), enemyGrid, projMgr, isEmergencyAutoSwap: true);
+                    TrySwitchToSlot(rescueSlot, enemyGrid, projMgr, isEmergencyAutoSwap: true);
                 }
                 else
                 {
@@ -295,17 +363,14 @@ namespace HappyShoot.Domain.Entities
             }
         }
 
-        /// <summary>
-        /// Synchronizes a newly acquired or upgraded passive across all inactive heroes in the expedition.
-        /// </summary>
         public void SyncSharedPassiveToAll(string passiveId, PassiveDefinition def)
         {
             if (string.IsNullOrEmpty(passiveId) || def == null) return;
 
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < _slots.Count; i++)
             {
                 if (i == _activeSlotIndex) continue;
-                var hero = _heroes[i];
+                var hero = _slots[i].Hero;
                 if (hero == null) continue;
 
                 int newLv = hero.AddOrUpgradePassive(def.Id, def.MaxLevel);
@@ -313,151 +378,49 @@ namespace HappyShoot.Domain.Entities
             }
         }
 
-        /// <summary>
-        /// Heals all alive unlocked expedition members by a percentage of MaxHealth (e.g. max-build fallback reward).
-        /// </summary>
         public void HealAllMembers(float percentOfMaxHp)
         {
             if (percentOfMaxHp <= 0f) return;
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < _slots.Count; i++)
             {
-                if (_unlocked[i] && _heroes[i] != null && !_heroes[i].IsDead)
+                var slot = _slots[i];
+                if (slot.IsUnlocked && slot.Hero != null && !slot.Hero.IsDead)
                 {
-                    _heroes[i].Heal(_heroes[i].Stats.MaxHealth * percentOfMaxHp);
+                    slot.Hero.Heal(slot.Hero.Stats.MaxHealth * percentOfMaxHp);
                 }
             }
         }
 
-        private string ExecuteTagInSkillAndBuff(
-            PlayerEntity hero,
-            CharacterClassType classType,
-            ISpatialGrid2D enemyGrid,
-            ProjectileManager projMgr)
+        private int FindFirstUnlockedSlot()
         {
-            float ap = hero.Stats.AttackPowerMultiplier;
-            Vector2D pos = hero.Position;
-
-            switch (classType)
+            for (int i = 0; i < _slots.Count; i++)
             {
-                case CharacterClassType.Wizard:
-                {
-                    const string skillName = "비전 폭발";
-                    float radius = 4.0f * hero.Stats.AreaMultiplier;
-                    float dmg = 60f * ap;
-                    hero.SetTagSynergyBuff(TagSynergyDuration, cdrBonus: 0.20f, armorBonus: 0f, moveSpeedBonus: 0f, critBonus: 0f);
-
-                    if (enemyGrid != null)
-                    {
-                        int hit = enemyGrid.QueryRadiusNonAlloc(pos, radius, _tagQueryBuffer);
-                        for (int i = 0; i < hit; i++)
-                        {
-                            if (_tagQueryBuffer[i] is MonsterEntity m && m.IsActive && !m.IsDead)
-                            {
-                                m.ApplyChill(2.5f, 0.50f);
-                                CombatHitResolver.ResolveHit(hero, m, dmg, DamageType.Ice, pos, enemyGrid, _eventBus, Forge.RuneModifiers.None, "tag_wizard");
-                            }
-                        }
-                    }
-
-                    _eventBus?.Publish(new FrostNovaExecutedEvent(pos, radius, dmg));
-                    _eventBus?.Publish(new TagInSkillExecutedEvent(classType, skillName, pos, radius));
-                    _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, 0.90f));
-                    return skillName;
-                }
-
-                case CharacterClassType.Warrior:
-                {
-                    const string skillName = "수호의 강타";
-                    float radius = 3.8f * hero.Stats.AreaMultiplier;
-                    float dmg = 75f * ap;
-                    hero.SetTagSynergyBuff(TagSynergyDuration, cdrBonus: 0f, armorBonus: 15f, moveSpeedBonus: 0f, critBonus: 0f);
-
-                    if (enemyGrid != null)
-                    {
-                        int hit = enemyGrid.QueryRadiusNonAlloc(pos, radius, _tagQueryBuffer);
-                        for (int i = 0; i < hit; i++)
-                        {
-                            if (_tagQueryBuffer[i] is MonsterEntity m && m.IsActive && !m.IsDead)
-                            {
-                                m.ApplyFreeze(1.0f);
-                                CombatHitResolver.ResolveHit(hero, m, dmg, DamageType.Default, pos, enemyGrid, _eventBus, Forge.RuneModifiers.None, "tag_warrior");
-                            }
-                        }
-                    }
-
-                    _eventBus?.Publish(new WhirlwindExecutedEvent(pos, radius));
-                    _eventBus?.Publish(new TagInSkillExecutedEvent(classType, skillName, pos, radius));
-                    _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, 0.95f));
-                    return skillName;
-                }
-
-                case CharacterClassType.Ranger:
-                default:
-                {
-                    const string skillName = "질풍 사격";
-                    float dmg = 40f * ap;
-                    const int arrowCount = 7;
-                    hero.SetTagSynergyBuff(TagSynergyDuration, cdrBonus: 0f, armorBonus: 0f, moveSpeedBonus: 0.25f, critBonus: 0.15f);
-
-                    Vector2D baseDir = hero.AimDirection.SqrMagnitude > 0.01f ? hero.AimDirection.Normalized : Vector2D.Right;
-                    if (projMgr != null)
-                    {
-                        float baseAngle = (float)Math.Atan2(baseDir.Y, baseDir.X);
-                        float spreadRad = 70f * (float)Math.PI / 180f;
-                        float step = spreadRad / (arrowCount - 1);
-                        float start = baseAngle - spreadRad * 0.5f;
-
-                        for (int i = 0; i < arrowCount; i++)
-                        {
-                            float a = start + step * i;
-                            Vector2D dir = new Vector2D((float)Math.Cos(a), (float)Math.Sin(a));
-                            projMgr.LaunchProjectile(
-                                pos, dir, 19f * hero.Stats.ProjectileSpeedMultiplier, dmg, 999, 2.0f,
-                                0f, 0f, hero.Stats.CritChance + 0.15f, hero.Stats.CritDamageMultiplier,
-                                hero, Forge.RuneModifiers.None, "tag_ranger");
-                        }
-                    }
-                    else if (enemyGrid != null)
-                    {
-                        int hit = enemyGrid.QueryRadiusNonAlloc(pos, 6.0f, _tagQueryBuffer);
-                        for (int i = 0; i < hit && i < arrowCount; i++)
-                        {
-                            if (_tagQueryBuffer[i] is MonsterEntity m && m.IsActive && !m.IsDead)
-                            {
-                                CombatHitResolver.ResolveHit(hero, m, dmg, DamageType.Arrow, pos, enemyGrid, _eventBus, Forge.RuneModifiers.None, "tag_ranger");
-                            }
-                        }
-                    }
-
-                    _eventBus?.Publish(new PiercingArrowExecutedEvent(pos, baseDir, arrowCount));
-                    _eventBus?.Publish(new TagInSkillExecutedEvent(classType, skillName, pos, 6.0f));
-                    _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot, 0.95f));
-                    return skillName;
-                }
+                if (_slots[i].IsUnlocked) return i;
             }
+            return 0;
         }
 
         private int FindNextAliveUnlockedSlot(int excludeIndex)
         {
-            for (int offset = 1; offset <= 2; offset++)
+            int count = _slots.Count;
+            for (int offset = 1; offset < count; offset++)
             {
-                int idx = (excludeIndex + offset) % 3;
-                if (_unlocked[idx] && _heroes[idx] != null && !_heroes[idx].IsDead)
-                    return idx;
+                int idx = (excludeIndex + offset) % count;
+                var slot = _slots[idx];
+                if (slot.IsUnlocked && slot.Hero != null && !slot.Hero.IsDead) return idx;
             }
             return -1;
         }
 
         private void RefreshDeathSuppressionFlags()
         {
-            // ExpeditionParty owns the party-wipe PlayerDiedEvent lifecycle and active field-leader flag
-            // so off-field heroes never emit duplicate thaw shards or premature Game Over events.
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < _slots.Count; i++)
             {
-                if (_heroes[i] != null)
+                var hero = _slots[i].Hero;
+                if (hero != null)
                 {
-                    _heroes[i].SuppressDeathEvent = true;
-                    _heroes[i].IsActiveFieldLeader = (i == _activeSlotIndex);
+                    hero.SuppressDeathEvent = true;
+                    hero.IsActiveFieldLeader = (i == _activeSlotIndex);
                 }
             }
         }

@@ -1,3 +1,4 @@
+using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Skills.Effects;
 using HappyShoot.Domain.Skills.Triggers;
@@ -9,13 +10,13 @@ namespace HappyShoot.View.UI
     /// </summary>
     public static class SkillLiveEvolutionApplier
     {
-        public static bool ApplyEvolvedLive(CompositeSkill skill, string skillId, SkillConfigData config, bool isInfiniteSpam)
+        public static bool ApplyEvolvedLive(CompositeSkill skill, string skillId, SkillConfigData config, bool isInfiniteSpam, EventBus eventBus = null)
         {
             float Cooldown(float baseCd) => isInfiniteSpam ? 0.06f : baseCd;
 
             switch (skillId)
             {
-                case "blood_eater":
+                case SkillIds.BloodEater:
                     if (skill.Effect is BloodEaterEffect be)
                     {
                         be.BaseDamage = config.BloodEater.Damage;
@@ -26,7 +27,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdBe) cdBe.Cooldown = Cooldown(config.BloodEater.Cooldown);
                     return true;
 
-                case "storm_bow":
+                case SkillIds.StormBow:
                     if (skill.Effect is StormArrowEffect sb)
                     {
                         sb.ArrowDamage = config.StormBow.ArrowDamage;
@@ -39,7 +40,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdSb) cdSb.Cooldown = Cooldown(config.StormBow.Cooldown);
                     return true;
 
-                case "meteor_strike":
+                case SkillIds.MeteorStrike:
                     if (skill.Effect is MeteorStrikeEffect ms)
                     {
                         ms.BaseDamage = config.MeteorStrike.Damage;
@@ -51,7 +52,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdMs) cdMs.Cooldown = Cooldown(config.MeteorStrike.Cooldown);
                     return true;
 
-                case "tempest_whirlwind":
+                case SkillIds.TempestWhirlwind:
                     if (skill.Effect is TempestWhirlwindEffect tw)
                     {
                         tw.BaseDamage = config.TempestWhirlwind.Damage;
@@ -61,7 +62,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdTw) cdTw.Cooldown = Cooldown(config.TempestWhirlwind.Cooldown);
                     return true;
 
-                case "earthshaker":
+                case SkillIds.Earthshaker:
                     if (skill.Effect is EarthshakerEffect es)
                     {
                         es.BaseDamage = config.Earthshaker.Damage;
@@ -71,7 +72,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdEs) cdEs.Cooldown = Cooldown(config.Earthshaker.Cooldown);
                     return true;
 
-                case "phantom_glaive":
+                case SkillIds.PhantomGlaive:
                     if (skill.Effect is PhantomGlaiveEffect pg)
                     {
                         pg.BaseDamage = config.PhantomGlaive.Damage;
@@ -83,7 +84,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdPg) cdPg.Cooldown = Cooldown(config.PhantomGlaive.Cooldown);
                     return true;
 
-                case "stellar_rain":
+                case SkillIds.StellarRain:
                     if (skill.Effect is StellarRainEffect sr)
                     {
                         sr.BaseDamage = config.StellarRain.Damage;
@@ -94,7 +95,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdSr) cdSr.Cooldown = Cooldown(config.StellarRain.Cooldown);
                     return true;
 
-                case "gigastorm_lightning":
+                case SkillIds.GigastormLightning:
                     if (skill.Effect is GigastormLightningEffect gl)
                     {
                         gl.BaseDamage = config.GigastormLightning.Damage;
@@ -106,7 +107,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdGl) cdGl.Cooldown = Cooldown(config.GigastormLightning.Cooldown);
                     return true;
 
-                case "blizzard_nova":
+                case SkillIds.BlizzardNova:
                     if (skill.Effect is BlizzardNovaEffect bn)
                     {
                         bn.BaseDamage = config.BlizzardNova.Damage;
@@ -116,7 +117,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdBn) cdBn.Cooldown = Cooldown(config.BlizzardNova.Cooldown);
                     return true;
 
-                case "glacial_cataclysm":
+                case SkillIds.GlacialCataclysm:
                     if (skill.Effect is GlacialCataclysmEffect gc)
                     {
                         gc.BaseDamage = config.GlacialCataclysm.Damage;
@@ -132,10 +133,12 @@ namespace HappyShoot.View.UI
                         gc.EnableVortex = config.GlacialCataclysm.EnableVortex;
                         gc.EnableShatter = config.GlacialCataclysm.EnableShatter;
                     }
-                    Projectiles.GlacialCataclysmManagerView.Instance?.SetVortexEnabled(config.GlacialCataclysm.EnableVortex);
-                    Projectiles.GlacialCataclysmManagerView.Instance?.SetShatterEnabled(config.GlacialCataclysm.EnableShatter);
-                    Projectiles.GlacialCataclysmManagerView.Instance?.SetDecalOpacity(config.GlacialCataclysm.DecalOpacity);
-                    Projectiles.GlacialCataclysmManagerView.Instance?.SetPullForce(config.GlacialCataclysm.PullForce);
+                    eventBus?.Publish(new SkillZoneLiveTuningEvent(
+                        isCataclysm: true,
+                        hasVortex: true, enableVortex: config.GlacialCataclysm.EnableVortex,
+                        hasShatter: true, enableShatter: config.GlacialCataclysm.EnableShatter,
+                        hasDecalOpacity: true, decalOpacity: config.GlacialCataclysm.DecalOpacity,
+                        hasPullForce: true, pullForce: config.GlacialCataclysm.PullForce));
                     if (skill.Trigger is CooldownTrigger cdGc) cdGc.Cooldown = Cooldown(config.GlacialCataclysm.Cooldown);
                     return true;
 
@@ -148,7 +151,7 @@ namespace HappyShoot.View.UI
         {
             switch (skillId)
             {
-                case "blood_eater":
+                case SkillIds.BloodEater:
                     if (skill.Effect is BloodEaterEffect be)
                     {
                         config.BloodEater.Damage = be.BaseDamage;
@@ -159,7 +162,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdBePull) config.BloodEater.Cooldown = cdBePull.Cooldown;
                     return true;
 
-                case "storm_bow":
+                case SkillIds.StormBow:
                     if (skill.Effect is StormArrowEffect sb)
                     {
                         config.StormBow.ArrowDamage = sb.ArrowDamage;
@@ -172,7 +175,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdSbPull) config.StormBow.Cooldown = cdSbPull.Cooldown;
                     return true;
 
-                case "meteor_strike":
+                case SkillIds.MeteorStrike:
                     if (skill.Effect is MeteorStrikeEffect ms)
                     {
                         config.MeteorStrike.Damage = ms.BaseDamage;
@@ -184,7 +187,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdMsPull) config.MeteorStrike.Cooldown = cdMsPull.Cooldown;
                     return true;
 
-                case "tempest_whirlwind":
+                case SkillIds.TempestWhirlwind:
                     if (skill.Effect is TempestWhirlwindEffect tw)
                     {
                         config.TempestWhirlwind.Damage = tw.BaseDamage;
@@ -194,7 +197,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdTwPull) config.TempestWhirlwind.Cooldown = cdTwPull.Cooldown;
                     return true;
 
-                case "earthshaker":
+                case SkillIds.Earthshaker:
                     if (skill.Effect is EarthshakerEffect es)
                     {
                         config.Earthshaker.Damage = es.BaseDamage;
@@ -204,7 +207,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdEsPull) config.Earthshaker.Cooldown = cdEsPull.Cooldown;
                     return true;
 
-                case "phantom_glaive":
+                case SkillIds.PhantomGlaive:
                     if (skill.Effect is PhantomGlaiveEffect pg)
                     {
                         config.PhantomGlaive.Damage = pg.BaseDamage;
@@ -216,7 +219,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdPgPull) config.PhantomGlaive.Cooldown = cdPgPull.Cooldown;
                     return true;
 
-                case "stellar_rain":
+                case SkillIds.StellarRain:
                     if (skill.Effect is StellarRainEffect sr)
                     {
                         config.StellarRain.Damage = sr.BaseDamage;
@@ -227,7 +230,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdSrPull) config.StellarRain.Cooldown = cdSrPull.Cooldown;
                     return true;
 
-                case "gigastorm_lightning":
+                case SkillIds.GigastormLightning:
                     if (skill.Effect is GigastormLightningEffect gl)
                     {
                         config.GigastormLightning.Damage = gl.BaseDamage;
@@ -239,7 +242,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdGlPull) config.GigastormLightning.Cooldown = cdGlPull.Cooldown;
                     return true;
 
-                case "blizzard_nova":
+                case SkillIds.BlizzardNova:
                     if (skill.Effect is BlizzardNovaEffect bn)
                     {
                         config.BlizzardNova.Damage = bn.BaseDamage;
@@ -249,7 +252,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdBnPull) config.BlizzardNova.Cooldown = cdBnPull.Cooldown;
                     return true;
 
-                case "glacial_cataclysm":
+                case SkillIds.GlacialCataclysm:
                     if (skill.Effect is GlacialCataclysmEffect gcPull)
                     {
                         config.GlacialCataclysm.Damage = gcPull.BaseDamage;

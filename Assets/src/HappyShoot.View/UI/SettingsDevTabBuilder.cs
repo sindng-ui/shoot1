@@ -1,6 +1,7 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using TMPro;
 using UnityEngine;
+using HappyShoot.Domain.Session;
 using HappyShoot.View.Hub;
 using HappyShoot.View.UI.Core;
 
@@ -49,8 +50,13 @@ namespace HappyShoot.View.UI
                 out _txtStartPhaseStatus,
                 () =>
                 {
-                    int next = HubExpeditionPreferences.StartPhase switch { 1 => 2, 2 => 3, 3 => 4, _ => 1 };
-                    HubExpeditionPreferences.StartPhase = next;
+                    Act1StartPhase next = HubExpeditionPreferences.Act1StartPhase switch
+                    {
+                        Act1StartPhase.Phase1 => Act1StartPhase.Phase2,
+                        Act1StartPhase.Phase2 => Act1StartPhase.Phase3,
+                        _ => Act1StartPhase.Phase1
+                    };
+                    HubExpeditionPreferences.Act1StartPhase = next;
                     RefreshValues();
                 },
                 rowHeight: 68f);
@@ -86,11 +92,10 @@ namespace HappyShoot.View.UI
 
             if (_txtStartPhaseStatus != null)
             {
-                _txtStartPhaseStatus.text = HubExpeditionPreferences.StartPhase switch
+                _txtStartPhaseStatus.text = HubExpeditionPreferences.Act1StartPhase switch
                 {
-                    2 => "Phase 2 (독거미)",
-                    3 => "Phase 3 (3보스)",
-                    4 => "Act 2 요새",
+                    Act1StartPhase.Phase2 => "Phase 2 (독거미)",
+                    Act1StartPhase.Phase3 => "Phase 3 (3보스)",
                     _ => "Phase 1 (슬라임)"
                 };
                 _txtStartPhaseStatus.color = HubExpeditionPreferences.IsDevMode

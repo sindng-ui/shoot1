@@ -15,9 +15,6 @@ namespace HappyShoot.View.Gems
     /// </summary>
     public class VacuumBannerTextView : MonoBehaviour
     {
-        private static VacuumBannerTextView _instance;
-        public static VacuumBannerTextView Instance => _instance;
-
         private Canvas _canvas;
         private CanvasGroup _canvasGroup;
         private RectTransform _rootRect;
@@ -30,8 +27,6 @@ namespace HappyShoot.View.Gems
 
         private void Awake()
         {
-            if (_instance == null) _instance = this;
-
             // 1. World Space Canvas Setup
             _canvas = gameObject.AddComponent<Canvas>();
             _canvas.renderMode = RenderMode.WorldSpace;
@@ -66,11 +61,6 @@ namespace HappyShoot.View.Gems
                 new Color(0.4f, 0.95f, 1.0f, 0.95f), TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
 
             gameObject.SetActive(false);
-        }
-
-        private void OnDestroy()
-        {
-            if (_instance == this) _instance = null;
         }
 
         /// <summary>

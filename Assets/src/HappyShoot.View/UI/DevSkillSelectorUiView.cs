@@ -30,6 +30,8 @@ namespace HappyShoot.View.UI
         private MonsterSpawnerView _spawnerView;
         private Companion.CompanionManagerView _companionManager;
         private SkillTreeManager _skillTreeManager;
+        private Flow.GameRuntimeContext _runtimeContext;
+        private DevCheatContext _cheatContext;
 
         private GameObject _panelRoot;
         private GameObject _contentBox;
@@ -73,6 +75,12 @@ namespace HappyShoot.View.UI
         {
             _companionManager = companionManager;
             DevCheatButtonHelper.UpdateCompanionButtons(_companionManager);
+        }
+
+        public void SetRuntimeContext(Flow.GameRuntimeContext runtimeContext)
+        {
+            _runtimeContext = runtimeContext;
+            if (_cheatContext != null) _cheatContext.Runtime = runtimeContext;
         }
 
         public void Show() => _panelRoot?.SetActive(true);
@@ -151,16 +159,17 @@ namespace HappyShoot.View.UI
 
             float currentY = -16f;
 
-            var ctx = new DevCheatContext
+            _cheatContext = new DevCheatContext
             {
                 PlayerView = _playerView,
                 LevelSystem = _levelSystem,
                 GameSession = _gameSession,
                 SpawnerView = _spawnerView,
                 CompanionManager = _companionManager,
-                SkillTreeManager = _skillTreeManager
+                SkillTreeManager = _skillTreeManager,
+                Runtime = _runtimeContext
             };
-            DevCheatButtonHelper.BuildCheatSection(_scrollContainer, ref currentY, ctx, CreateText);
+            DevCheatButtonHelper.BuildCheatSection(_scrollContainer, ref currentY, _cheatContext, CreateText);
 
             // 1. ACTIVE SKILLS (좌클릭: +1 Lv / 우클릭: Lv.0 해제)
             CreateText(_scrollContainer.transform, "Sec_Active", "🗡️ 액티브 무기 (좌: +1Lv / 우: Lv.0 해제)", 15, TextAnchor.MiddleLeft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, currentY), new Vector2(360f, 26f), new Color(1f, 0.65f, 0.65f, 1f));

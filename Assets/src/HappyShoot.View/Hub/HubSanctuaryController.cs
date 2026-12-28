@@ -11,26 +11,25 @@ using HappyShoot.Domain.Progression;
 using HappyShoot.Domain.Save;
 using HappyShoot.Domain.Session;
 using HappyShoot.Domain.Spatial;
-using HappyShoot.View.Background;
 using HappyShoot.View.Bootstrap;
 using HappyShoot.View.Cameras;
+using HappyShoot.View.Flow;
 using HappyShoot.View.Player;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Hub
 {
     /// <summary>
-    /// Master controller for Concept C: World-Tree Sky Sanctuary (Playable Hub Lobby).
+    /// IGameModeController for Concept C: World-Tree Sky Sanctuary (Playable Hub Lobby).
     /// Orchestrates free hero movement/dashing, 0-GC island/bridge clamping, proximity facility interaction,
-    /// live 3-hero leader swapping, Training Yard scarecrow DPS testing, and 0.65s portal suction launch.
+    /// live 3-hero leader swapping, Training Yard scarecrow DPS testing, and 0.65s portal suction launch
+    /// using type-safe ExpeditionLaunchRequest and zero global singletons.
     /// </summary>
-    public sealed class HubSanctuaryController : MonoBehaviour
+    public sealed class HubSanctuaryController : MonoBehaviour, IGameModeController
     {
         private const float PortalSuctionDuration = 0.65f;
         private const float PortalAutoTriggerDist = 1.25f;
         private const float PortalAutoRearmDist = 2.15f;
-
-        public static HubSanctuaryController Instance { get; private set; }
 
         private BootstrappedSystems _sys;
         private BootstrappedUiContext _ui;
@@ -40,7 +39,7 @@ namespace HappyShoot.View.Hub
         private RuneManager _runeManager;
         private UnifiedSaveManager _saveManager;
         private AchievementManager _achievementManager;
-        private Action<CharacterClassType, bool, bool, int, string> _onLaunchExpedition;
+        private Action<ExpeditionLaunchRequest> _onLaunchExpedition;
 
         private readonly HubSanctuarySessionHelper _helper = new HubSanctuarySessionHelper();
         private HubSanctuaryState _state;
@@ -53,7 +52,7 @@ namespace HappyShoot.View.Hub
         private PlayerInputHandler _inputHandler;
 
         private CharacterClassType _activeLeader = CharacterClassType.Wizard;
-        private string _selectedStartSkillId = "fireball";
+        private string _selectedStartSkillId = ExpeditionLaunchRequest.DefaultWizardStartSkillId;
         private Vector2D _lastValidPos = new Vector2D(0f, -1.6f);
         private HubFacilityDefinition _currentNearest;
         private bool _wasInTrainingZone;
@@ -63,23 +62,16 @@ namespace HappyShoot.View.Hub
         private bool _isLaunching;
         private float _launchTimer;
         private Vector3 _launchStartPos;
-        private CharacterClassType _pendingClass;
-        private bool _pendingDevMode;
-        private bool _pendingSandbox;
-        private int _pendingStartPhase;
-        private string _pendingSkillId;
+        private ExpeditionLaunchRequest _pendingLaunchRequest;
 
+        public GamePlayMode ModeId => GamePlayMode.HubSanctuary;
+        public GameAct DefaultAct => GameAct.Act1;
+        public bool IsModeActive => IsHubActive;
         public bool IsHubActive { get; private set; }
         public HubSanctuaryState DomainState => _state;
 
-        private void Awake()
-        {
-            if (Instance == null) Instance = this;
-        }
-
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             HubExpeditionPreferences.OnPreferencesChanged -= RefreshProgressVisuals;
             if (_sys?.PlayerView?.EventBus != null)
             {
@@ -96,7 +88,7 @@ namespace HappyShoot.View.Hub
             RuneManager runeManager,
             UnifiedSaveManager saveManager,
             AchievementManager achievementManager,
-            Action<CharacterClassType, bool, bool, int, string> onLaunchExpedition)
+            Action<ExpeditionLaunchRequest> onLaunchExpedition)
         {
             _sys = sys;
             _ui = ui;
@@ -110,7 +102,7 @@ namespace HappyShoot.View.Hub
 
             _state = new HubSanctuaryState();
             _activeLeader = saveManager != null ? saveManager.GetSelectedStartingClass() : CharacterClassType.Wizard;
-            _selectedStartSkillId = PlayerPrefs.GetString("WizardSelectedStartSkill", "fireball");
+            _selectedStartSkillId = HubSanctuarySessionHelper.GetSavedStartSkillForClass(saveManager, _activeLeader);
             HubExpeditionPreferences.OnPreferencesChanged += RefreshProgressVisuals;
 
             if (_sys?.PlayerView != null)
@@ -124,8 +116,34 @@ namespace HappyShoot.View.Hub
                 if (_ui.MagicForgeView != null) _ui.MagicForgeView.OnClosed += OnFacilityModalClosed;
                 if (_ui.MetaShopUiView != null) _ui.MetaShopUiView.OnShopClosed += OnFacilityModalClosed;
                 if (_ui.SkillTreeUiView != null) _ui.SkillTreeUiView.OnSkillTreeClosed += OnFacilityModalClosed;
-                if (_ui.Phase5?.AchievementDialog != null) _ui.Phase5.AchievementDialog.OnClosed += OnFacilityModalClosed;
+                if (_ui.Campaign?.AchievementDialog != null) _ui.Campaign.AchievementDialog.OnClosed += OnFacilityModalClosed;
             }
+        }
+
+        public void Enter(in ModeTransitionContext ctx) => EnterHub();
+
+        public void Exit()
+        {
+            if (!IsHubActive && !_isLaunching) return;
+            _isLaunching = false;
+            IsHubActive = false;
+            _wasAnyModalOpen = false;
+
+            if (_worldRoot != null) _worldRoot.SetActive(false);
+            _hubHud?.SetVisible(false);
+            _portalGate?.Hide();
+            _squadLoadout?.Hide();
+
+            _helper.RestoreBattleStateFromHub(_sys, _inputHandler);
+        }
+
+        public void ResetForNewRun()
+        {
+            _isLaunching = false;
+            _wasInTrainingZone = false;
+            _wasAnyModalOpen = false;
+            _portalAutoArmed = true;
+            _state?.ResetTrainingDps();
         }
 
         public void EnterHub()
@@ -136,11 +154,12 @@ namespace HappyShoot.View.Hub
             _isLaunching = false;
             _portalAutoArmed = true;
             _wasInTrainingZone = false;
+            _wasAnyModalOpen = false;
             _state.ResetTrainingDps();
 
             _gameSession?.EnterHubSanctuary();
             TimeScaleManager.PopPause("title_menu");
-            BackgroundManager.Instance?.SetTilesVisible(false);
+            _sys.BackgroundManager?.SetTilesVisible(false);
             AimReticleView.SuppressInHub = true;
 
             _helper.SetCombatHudVisible(_sys, visible: false);
@@ -203,6 +222,7 @@ namespace HappyShoot.View.Hub
                 var gateGo = new GameObject("HubPortalGateUI");
                 _portalGate = gateGo.AddComponent<HubPortalGateUiView>();
                 _portalGate.Initialize(_saveManager, _achievementManager, LaunchCurrentExpedition, _ => RefreshProgressVisuals());
+                _portalGate.SetOpenChallengeCallback(() => _ui?.SeededChallengeView?.Show());
                 _portalGate.OnClosed += RefreshProgressVisuals;
             }
 
@@ -210,7 +230,7 @@ namespace HappyShoot.View.Hub
             {
                 var squadGo = new GameObject("HubSquadLoadoutUI");
                 _squadLoadout = squadGo.AddComponent<HubSquadLoadoutUiView>();
-                _squadLoadout.Initialize(_activeLeader, SetActiveLeader, OnStartSkillChanged);
+                _squadLoadout.Initialize(_activeLeader, SetActiveLeader, OnStartSkillChanged, cls => HubSanctuarySessionHelper.GetSavedStartSkillForClass(_saveManager, cls));
                 _squadLoadout.OnClosed += RefreshProgressVisuals;
             }
         }
@@ -223,13 +243,13 @@ namespace HappyShoot.View.Hub
             RefreshProgressVisuals();
         }
 
-        private void Update()
+        public void Tick(float dt)
         {
             if (!IsHubActive) return;
 
             if (_isLaunching)
             {
-                UpdatePortalSuction(Time.deltaTime);
+                UpdatePortalSuction(dt);
                 return;
             }
 
@@ -283,11 +303,8 @@ namespace HappyShoot.View.Hub
                 return;
             }
 
-            if (kb.rKey.wasPressedThisFrame)
-            {
-                OpenDestinationPicker();
-                return;
-            }
+            if (kb.rKey.wasPressedThisFrame) { OpenDestinationPicker(); return; }
+            if (kb.bKey.wasPressedThisFrame) { _ui?.CodexView?.Show(); return; }
 
             if (kb.digit1Key.wasPressedThisFrame) SetActiveLeader(CharacterClassType.Wizard);
             else if (kb.digit2Key.wasPressedThisFrame) SetActiveLeader(CharacterClassType.Warrior);
@@ -358,15 +375,23 @@ namespace HappyShoot.View.Hub
                 case HubFacilityType.TrophyBoard: OpenAchievements(); break;
                 case HubFacilityType.Campfire: OpenSquadLoadout(); break;
                 case HubFacilityType.TrainingYard: CycleTrainingStartSkill(); break;
-                case HubFacilityType.ExpansionSlot:
-                    _hubHud?.ShowToast("확장 성역 슬롯 — 향후 새로운 마을 컨텐츠가 이곳에 건설됩니다!");
-                    break;
+                case HubFacilityType.ExpansionSlot: _ui?.CodexView?.Show(); break;
             }
+        }
+
+        public void LaunchSeededChallenge(Domain.LevelDesign.SeededChallengeDescriptor desc)
+        {
+            if (_isLaunching) return;
+            string wizardSkill = HubSanctuarySessionHelper.GetSavedStartSkillForClass(_saveManager, CharacterClassType.Wizard);
+            var req = ExpeditionLaunchRequest.CreateForSeededChallenge(in desc, _activeLeader, wizardSkill, _selectedStartSkillId);
+            _portalGate?.Hide();
+            _squadLoadout?.Hide();
+            BeginPortalSuctionLaunch(req);
         }
 
         private void OpenForge() => _ui?.MagicForgeView?.Show();
         private void OpenShop() { _saveManager?.SyncSkillTreeGoldToMeta(); _ui?.MetaShopUiView?.ShowShop(); }
-        private void OpenAchievements() => _ui?.Phase5?.AchievementDialog?.Show();
+        private void OpenAchievements() => _ui?.Campaign?.AchievementDialog?.Show();
         private void OpenDestinationPicker() => _portalGate?.Show();
         private void OpenSquadLoadout() => _squadLoadout?.Show(_activeLeader, _selectedStartSkillId);
 
@@ -374,17 +399,14 @@ namespace HappyShoot.View.Hub
         {
             if (_isLaunching) return;
             var target = HubExpeditionPreferences.ValidateUnlockedTarget(_saveManager);
-            int targetPhase = HubExpeditionPreferences.ResolveTargetPhase(target);
+            int ascTier = _saveManager != null ? _saveManager.Data.SelectedAscensionTier : 0;
+            string wizardSkill = HubSanctuarySessionHelper.GetSavedStartSkillForClass(_saveManager, CharacterClassType.Wizard);
+            var request = HubExpeditionPreferences.BuildLaunchRequest(target, _activeLeader, wizardSkill, ascTier, _selectedStartSkillId);
             PlayerPrefs.SetInt("SelectedHeroClass", (int)_activeLeader);
             PlayerPrefs.Save();
             _portalGate?.Hide();
             _squadLoadout?.Hide();
-            BeginPortalSuctionLaunch(
-                _activeLeader,
-                HubExpeditionPreferences.IsDevMode,
-                HubExpeditionPreferences.IsSkillTestMode,
-                targetPhase,
-                _selectedStartSkillId);
+            BeginPortalSuctionLaunch(request);
         }
 
         private void OpenConstellation()
@@ -406,17 +428,16 @@ namespace HappyShoot.View.Hub
 
         private void CycleTrainingStartSkill()
         {
-            string next = _selectedStartSkillId switch { "fireball" => "blizzard", "blizzard" => "chain_lightning", _ => "fireball" };
-            PlayerPrefs.SetString("WizardSelectedStartSkill", next);
-            PlayerPrefs.Save();
+            string next = HubSanctuarySessionHelper.CycleStartSkillForClass(_saveManager, _activeLeader, _selectedStartSkillId, out string label);
             OnStartSkillChanged(next);
-            _hubHud?.ShowToast($"마법사 시작 스킬 전환: {(next == "blizzard" ? "블리자드" : next == "chain_lightning" ? "연쇄 번개" : "화염구")}");
+            _hubHud?.ShowToast($"시작 스킬 전환: {label}");
         }
 
         private void SetActiveLeader(CharacterClassType cls)
         {
             if (_activeLeader == cls && _sys?.PlayerView?.ClassType == cls) return;
             _activeLeader = cls;
+            _selectedStartSkillId = HubSanctuarySessionHelper.GetSavedStartSkillForClass(_saveManager, cls);
             PlayerPrefs.SetInt("SelectedHeroClass", (int)cls);
             PlayerPrefs.Save();
 
@@ -430,6 +451,7 @@ namespace HappyShoot.View.Hub
         {
             if (string.IsNullOrEmpty(skillId)) return;
             _selectedStartSkillId = skillId;
+            HubSanctuarySessionHelper.SaveStartSkillForClass(_saveManager, _activeLeader, skillId);
             _helper.ApplyHubHeroSetup(_sys, _metaShopManager, _skillTreeManager, _runeManager, _activeLeader, _selectedStartSkillId, _lastValidPos, _wasInTrainingZone);
             RefreshProgressVisuals();
         }
@@ -439,14 +461,9 @@ namespace HappyShoot.View.Hub
             if (IsHubActive && _wasInTrainingZone) _state.RecordTrainingDamage(evt.Damage, Time.unscaledTime);
         }
 
-        private void BeginPortalSuctionLaunch(CharacterClassType selectedClass, bool isDevMode, bool isSkillTestMode, int startPhase, string startSkillId)
+        private void BeginPortalSuctionLaunch(ExpeditionLaunchRequest request)
         {
-            _pendingClass = selectedClass;
-            _pendingDevMode = isDevMode;
-            _pendingSandbox = isSkillTestMode;
-            _pendingStartPhase = startPhase;
-            _pendingSkillId = startSkillId;
-
+            _pendingLaunchRequest = request;
             _isLaunching = true;
             _launchTimer = PortalSuctionDuration;
             _launchStartPos = _sys.PlayerView.transform.position;
@@ -470,15 +487,14 @@ namespace HappyShoot.View.Hub
         private void ExitHubAndLaunchBattle()
         {
             _isLaunching = false;
-            IsHubActive = false;
-
-            if (_worldRoot != null) _worldRoot.SetActive(false);
-            _hubHud?.SetVisible(false);
-            _portalGate?.Hide();
-            _squadLoadout?.Hide();
-
-            _helper.RestoreBattleStateFromHub(_sys, _inputHandler);
-            _onLaunchExpedition?.Invoke(_pendingClass, _pendingDevMode, _pendingSandbox, _pendingStartPhase, _pendingSkillId);
+            if (_onLaunchExpedition != null)
+            {
+                _onLaunchExpedition.Invoke(_pendingLaunchRequest);
+            }
+            else
+            {
+                Exit();
+            }
         }
     }
 }

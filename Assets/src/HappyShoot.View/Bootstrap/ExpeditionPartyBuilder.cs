@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using HappyShoot.Domain.Codex;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Forge;
@@ -25,21 +27,38 @@ namespace HappyShoot.View.Bootstrap
             RuneManager runeManager,
             CharacterClassType startingLeader,
             string wizardStartSkillId,
-            bool unlockAllForAct2 = false)
+            bool unlockAllForAct2 = false,
+            string leaderStartSkillId = null,
+            CodexMilestoneBonuses? codexBonuses = null)
         {
-            var wizard = CreateConfiguredHero(1, CharacterClassType.Wizard, startPos, eventBus, skillTreeManager, metaShopManager, runeManager, wizardStartSkillId);
-            var warrior = CreateConfiguredHero(2, CharacterClassType.Warrior, startPos, eventBus, skillTreeManager, metaShopManager, runeManager, null);
-            var ranger = CreateConfiguredHero(3, CharacterClassType.Ranger, startPos, eventBus, skillTreeManager, metaShopManager, runeManager, null);
+            var defs = HeroClassCatalog.AllDefinitions;
+            var slots = new List<PartyMemberSlot>(defs.Count);
 
-            bool warriorUnlocked = unlockAllForAct2 || (skillTreeManager != null && skillTreeManager.IsWarriorUnlocked);
-            bool rangerUnlocked = unlockAllForAct2 || (skillTreeManager != null && skillTreeManager.IsRangerUnlocked);
+            for (int i = 0; i < defs.Count; i++)
+            {
+                HeroClassDefinition def = defs[i];
+                string startSkillId = null;
+                if (def.ClassType == startingLeader && HeroClassCatalog.IsValidStartSkillForClass(def.ClassType, leaderStartSkillId))
+                {
+                    startSkillId = leaderStartSkillId;
+                }
+                else if (def.ClassType == CharacterClassType.Wizard)
+                {
+                    startSkillId = wizardStartSkillId;
+                }
+                var hero = CreateConfiguredHero(i + 1, def.ClassType, startPos, eventBus, skillTreeManager, metaShopManager, runeManager, startSkillId, codexBonuses);
 
-            return new ExpeditionParty(
-                wizard, warrior, ranger,
-                warriorUnlocked: warriorUnlocked,
-                rangerUnlocked: rangerUnlocked,
-                startingLeader: startingLeader,
-                eventBus: eventBus);
+                bool unlocked = def.UnlockedByDefault || unlockAllForAct2;
+                if (!unlocked && skillTreeManager != null)
+                {
+                    if (def.ClassType == CharacterClassType.Warrior) unlocked = skillTreeManager.IsWarriorUnlocked;
+                    else if (def.ClassType == CharacterClassType.Ranger) unlocked = skillTreeManager.IsRangerUnlocked;
+                }
+
+                slots.Add(new PartyMemberSlot(def.ClassType, hero, unlocked, slotIndex: i));
+            }
+
+            return new ExpeditionParty(slots, startingLeader: startingLeader, eventBus: eventBus);
         }
 
         private static PlayerEntity CreateConfiguredHero(
@@ -50,7 +69,8 @@ namespace HappyShoot.View.Bootstrap
             SkillTreeManager skillTreeManager,
             MetaShopManager metaShopManager,
             RuneManager runeManager,
-            string startSkillId)
+            string startSkillId,
+            CodexMilestoneBonuses? codexBonuses = null)
         {
             var hero = PlayerClassFactory.CreatePlayer(id, classType, startPos, eventBus, startSkillId);
 
@@ -67,7 +87,19 @@ namespace HappyShoot.View.Bootstrap
                 hero.ProgressionFlags = SkillTreeApplier.BuildFlags(skillTreeManager, classType);
             }
 
-            // 3. Apply custom sandbox crit/stat tuning if configured
+            // 3. Apply Codex Bestiary Milestone permanent expedition bonuses (capped)
+            if (codexBonuses.HasValue && (codexBonuses.Value.MaxHealthBonusRatio > 0f || codexBonuses.Value.AttackPowerBonusRatio > 0f))
+            {
+                var s = hero.Stats;
+                var b = codexBonuses.Value;
+                hero.Stats = new CharacterStats(
+                    s.MaxHealth * (1f + b.MaxHealthBonusRatio), s.HealthRegen, s.MoveSpeed,
+                    s.AttackPowerMultiplier * (1f + b.AttackPowerBonusRatio),
+                    s.Armor, s.CritChance, s.CritDamageMultiplier, s.CooldownReduction,
+                    s.AreaMultiplier, s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
+            }
+
+            // 4. Apply custom sandbox crit/stat tuning if configured
             var config = SkillConfigRepository.Instance.GetConfig();
             if (config?.CritStat != null && config.CritStat.IsCustom)
             {

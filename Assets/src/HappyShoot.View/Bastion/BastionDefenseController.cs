@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using HappyShoot.Domain.Combat;
@@ -5,6 +6,8 @@ using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Session;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.View.Background;
+using HappyShoot.View.Flow;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.Projectiles;
@@ -13,19 +16,20 @@ using HappyShoot.View.UI;
 namespace HappyShoot.View.Bastion
 {
     /// <summary>
-    /// Presentation orchestrator for Act 2: Bastion Defense (120s Arcane Core Defense).
-    /// Delegates wave timeline progression and soul energy harvesting to Domain BastionDefenseTimeline & BastionCombatResolver,
-    /// and synchronizes mode state through GameSessionEntity.
+    /// IGameModeController orchestrator for Act 2: Bastion Defense (120s Arcane Core Defense).
+    /// Delegates wave timeline progression and soul energy harvesting to Domain BastionDefenseTimeline &amp; BastionCombatResolver,
+    /// and transitions to Carriage Escape cleanly through GameFlowDirector (zero global singletons).
     /// </summary>
-    public class BastionDefenseController : MonoBehaviour
+    public class BastionDefenseController : MonoBehaviour, IGameModeController
     {
-        public static BastionDefenseController Instance { get; private set; }
-
         public const float TotalDefenseDuration = BastionDefenseTimeline.TotalDefenseDuration;
         public const float Wave1Duration = BastionDefenseTimeline.Wave1Duration;
         public const float Wave2Duration = BastionDefenseTimeline.Wave2Duration;
         public const float Wave3Duration = BastionDefenseTimeline.Wave3Duration;
 
+        public GamePlayMode ModeId => GamePlayMode.BastionDefense;
+        public GameAct DefaultAct => GameAct.Act2;
+        public bool IsModeActive => IsAct2Active;
         public bool IsAct2Active { get; private set; }
         public ArcaneCoreView ActiveCoreView { get; private set; }
         public ArcaneCoreEntity ActiveCoreEntity => ActiveCoreView != null ? ActiveCoreView.Entity : null;
@@ -43,12 +47,13 @@ namespace HappyShoot.View.Bastion
         private GameOverResultUiView _gameOverUiView;
         private GameSessionEntity _gameSession;
         private EventBus _eventBus;
+        private BackgroundManager _backgroundManager;
+        private GameFlowDirector _flowDirector;
+        private Coroutine _escapeTransitionCoroutine;
         private bool _isAct2Cleared;
 
-        private void Awake()
-        {
-            Instance = this;
-        }
+        public void SetFlowDirector(GameFlowDirector flowDirector) => _flowDirector = flowDirector;
+        public void SetBackgroundManager(BackgroundManager backgroundManager) => _backgroundManager = backgroundManager;
 
         public void Initialize(
             PlayerView playerView,
@@ -57,7 +62,9 @@ namespace HappyShoot.View.Bastion
             StageVictoryUiView victoryUiView,
             GameOverResultUiView gameOverUiView,
             GameSessionEntity gameSession,
-            EventBus eventBus)
+            EventBus eventBus,
+            BackgroundManager backgroundManager = null,
+            GameFlowDirector flowDirector = null)
         {
             _playerView = playerView;
             _spawnerView = spawnerView;
@@ -66,6 +73,8 @@ namespace HappyShoot.View.Bastion
             _gameOverUiView = gameOverUiView;
             _gameSession = gameSession;
             _eventBus = eventBus;
+            if (backgroundManager != null) _backgroundManager = backgroundManager;
+            if (flowDirector != null) _flowDirector = flowDirector;
 
             _eventBus?.Subscribe<ArcaneCoreDestroyedEvent>(OnCoreDestroyed);
             _eventBus?.Subscribe<MonsterDiedEvent>(OnMonsterDied);
@@ -73,32 +82,60 @@ namespace HappyShoot.View.Bastion
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            StopEscapeCoroutineIfRunning();
             _eventBus?.Unsubscribe<ArcaneCoreDestroyedEvent>(OnCoreDestroyed);
             _eventBus?.Unsubscribe<MonsterDiedEvent>(OnMonsterDied);
         }
 
+        public void Enter(in ModeTransitionContext ctx)
+        {
+            StartBastionDefenseInternal();
+        }
+
         public void StartBastionDefense()
+        {
+            if (_flowDirector != null && _flowDirector.CurrentModeId != GamePlayMode.BastionDefense)
+            {
+                _flowDirector.TransitionTo(GameAct.Act2, GamePlayMode.BastionDefense);
+                return;
+            }
+            StartBastionDefenseInternal();
+        }
+
+        private void StartBastionDefenseInternal()
         {
             if (IsAct2Active) return;
 
+            StopEscapeCoroutineIfRunning();
             IsAct2Active = true;
             _isAct2Cleared = false;
             _timeline.Reset();
             _gameSession?.StartBastionDefense();
-            Background.BackgroundManager.Instance?.SetBiomeTheme(GameAct.Act2);
+            _backgroundManager?.SetBiomeTheme(GameAct.Act2);
 
-            _spawnerView?.ClearAllMonstersAndBosses();
-            SpawnArcaneCore();
+            if (_spawnerView != null)
+            {
+                _spawnerView.IsSpawningSuppressed = false;
+                _spawnerView.ClearAllMonstersAndBosses();
+            }
+
+            SpawnOrResetArcaneCore();
 
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BossSpawn, 1.2f));
             _eventBus?.Publish(new PlayBgmEvent(BgmTrackType.Act2Bastion, 1.0f, 0.9f));
             _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
         }
 
-        public void SpawnArcaneCore()
+        public void SpawnArcaneCore() => SpawnOrResetArcaneCore();
+
+        private void SpawnOrResetArcaneCore()
         {
-            if (ActiveCoreView != null) return;
+            if (ActiveCoreView != null)
+            {
+                if (Application.isPlaying) Destroy(ActiveCoreView.gameObject);
+                else DestroyImmediate(ActiveCoreView.gameObject);
+                ActiveCoreView = null;
+            }
 
             var coreGo = new GameObject("ArcaneCore");
             coreGo.transform.position = Vector3.zero;
@@ -110,11 +147,11 @@ namespace HappyShoot.View.Bastion
             _enemyProjManager?.SetActiveCore(ActiveCoreView.Entity);
         }
 
-        private void Update()
+        public void Tick(float dt)
         {
-            if (!IsAct2Active || _isAct2Cleared) return;
+            if (!IsAct2Active || _isAct2Cleared || dt <= 0f) return;
 
-            var step = _timeline.Update(Time.deltaTime);
+            var step = _timeline.Update(dt);
 
             if (step.FinalRushJustTriggered)
             {
@@ -122,17 +159,38 @@ namespace HappyShoot.View.Bastion
                 _eventBus?.Publish(new SetBgmTensionEvent(true, 1.0f));
             }
 
-            switch (step.SpawnWaveNumber)
+            if (step.SpawnWaveNumber > 0)
             {
-                case 1: SpawnSiegeWave1(); break;
-                case 2: SpawnSiegeWave2(); break;
-                case 3: SpawnSiegeWave3(); break;
-                case 4: SpawnSiegeFinalRush(); break;
+                SpawnSiegeWave(step.SpawnWaveNumber);
             }
 
             if (step.DefenseCompleted)
             {
                 CompleteBastionDefense();
+            }
+        }
+
+        public void Exit()
+        {
+            StopEscapeCoroutineIfRunning();
+            IsAct2Active = false;
+            _isAct2Cleared = false;
+            _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
+            _spawnerView?.SetActiveCore(null);
+            _enemyProjManager?.SetActiveCore(null);
+            _playerView?.Entity?.SetAuraBuff(false);
+            if (ActiveCoreView != null) ActiveCoreView.gameObject.SetActive(false);
+        }
+
+        public void ResetForNewRun()
+        {
+            Exit();
+            _timeline.Reset();
+            if (ActiveCoreView != null)
+            {
+                if (Application.isPlaying) Destroy(ActiveCoreView.gameObject);
+                else DestroyImmediate(ActiveCoreView.gameObject);
+                ActiveCoreView = null;
             }
         }
 
@@ -144,12 +202,13 @@ namespace HappyShoot.View.Bastion
             ActiveCoreEntity?.ForceSupernova(radius: 16.0f, damage: 99999f);
             _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.5f));
-            StartCoroutine(TransitionToEscapeSequence());
+            _escapeTransitionCoroutine = StartCoroutine(TransitionToEscapeSequence());
         }
 
         private IEnumerator TransitionToEscapeSequence()
         {
             yield return new WaitForSeconds(0.8f);
+            _escapeTransitionCoroutine = null;
 
             IsAct2Active = false;
             _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
@@ -158,9 +217,9 @@ namespace HappyShoot.View.Bastion
             _playerView?.Entity?.SetAuraBuff(false);
             if (ActiveCoreView != null) ActiveCoreView.gameObject.SetActive(false);
 
-            if (RailShooterEscapeController.Instance != null)
+            if (_flowDirector != null)
             {
-                RailShooterEscapeController.Instance.StartEscape();
+                _flowDirector.TransitionBastionToEscape();
             }
             else
             {
@@ -168,45 +227,30 @@ namespace HappyShoot.View.Bastion
             }
         }
 
+        private void StopEscapeCoroutineIfRunning()
+        {
+            if (_escapeTransitionCoroutine != null)
+            {
+                StopCoroutine(_escapeTransitionCoroutine);
+                _escapeTransitionCoroutine = null;
+            }
+        }
+
         private static Vector2D GetRandomSiegeSpawnPos()
         {
-            float angle = Random.Range(0f, Mathf.PI * 2f);
-            float dist = Random.Range(10f, 13f);
+            float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            float dist = UnityEngine.Random.Range(10f, 13f);
             return new Vector2D(Mathf.Cos(angle) * dist, Mathf.Sin(angle) * dist);
         }
 
-        private void SpawnSiegeWave1()
+        private void SpawnSiegeWave(int waveNumber)
         {
             if (_spawnerView == null) return;
-            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.FireImp, GetRandomSiegeSpawnPos());
-        }
-
-        private void SpawnSiegeWave2()
-        {
-            if (_spawnerView == null) return;
-            _spawnerView.SpawnSiegeMonster(MonsterType.BatteringRamGolem, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.IroncladPhalanx, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
-        }
-
-        private void SpawnSiegeWave3()
-        {
-            if (_spawnerView == null) return;
-            _spawnerView.SpawnSiegeMonster(MonsterType.BoneMortar, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.IroncladPhalanx, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.BatteringRamGolem, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
-        }
-
-        private void SpawnSiegeFinalRush()
-        {
-            if (_spawnerView == null) return;
-            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.BomberGoblin, GetRandomSiegeSpawnPos());
-            _spawnerView.SpawnSiegeMonster(MonsterType.BatteringRamGolem, GetRandomSiegeSpawnPos());
+            var squad = BastionDefenseTimeline.GetSiegeSquad(waveNumber);
+            for (int i = 0; i < squad.Length; i++)
+            {
+                _spawnerView.SpawnSiegeMonster(squad[i], GetRandomSiegeSpawnPos(), _timeline.WaveTimer);
+            }
         }
 
         private void OnMonsterDied(MonsterDiedEvent evt)
@@ -219,11 +263,7 @@ namespace HappyShoot.View.Bastion
         {
             if (!IsAct2Active || _isAct2Cleared) return;
 
-            IsAct2Active = false;
-            _eventBus?.Publish(new SetBgmTensionEvent(false, 0f));
-            _spawnerView?.SetActiveCore(null);
-            _enemyProjManager?.SetActiveCore(null);
-            _playerView?.Entity?.SetAuraBuff(false);
+            Exit();
             _gameOverUiView?.ShowGameOverPopup();
         }
     }

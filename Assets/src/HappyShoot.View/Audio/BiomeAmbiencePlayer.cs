@@ -15,8 +15,6 @@ namespace HappyShoot.View.Audio
     {
         private const float BaseAmbienceMixGain = 0.28f;
 
-        public static BiomeAmbiencePlayer Instance { get; private set; }
-
         private AudioSource _sourceA;
         private AudioSource _sourceB;
         private bool _usingA = true;
@@ -37,11 +35,6 @@ namespace HappyShoot.View.Audio
 
         private AudioSource ActiveSource => _usingA ? _sourceA : _sourceB;
         private AudioSource InactiveSource => _usingA ? _sourceB : _sourceA;
-
-        private void Awake()
-        {
-            if (Instance == null) Instance = this;
-        }
 
         public void Initialize(AudioMixerGroup mixerGroup)
         {
@@ -179,7 +172,7 @@ namespace HappyShoot.View.Audio
                 return loaded;
             }
 
-            var procedural = Phase11DAudioSynthHelper.CreateBiomeAmbienceLoop(kind);
+            var procedural = ProceduralAmbienceSynthHelper.CreateBiomeAmbienceLoop(kind);
             if (procedural != null)
             {
                 _clips[kind] = procedural;
@@ -190,7 +183,6 @@ namespace HappyShoot.View.Audio
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             foreach (var clip in _ownedProcedural)
             {
                 if (clip != null)

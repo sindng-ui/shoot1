@@ -1,6 +1,6 @@
 using System;
-using System.IO;
 using UnityEngine;
+using HappyShoot.View.Assets;
 
 namespace HappyShoot.View.Utils
 {
@@ -10,10 +10,15 @@ namespace HappyShoot.View.Utils
     /// - Rune Circle: Ground decal with intricate frost runes and crystalline snowflake patterns
     /// - Vortex: Swirling spiral of snow and icy blizzard mist
     /// - Icicle: Sharp vertical glacial ice shard plunging from above
-    /// Strictly modular and under 500 lines.
+    /// Delegates custom asset loading to UnifiedSpriteLoader (sealing Editor disk Texture2D leaks).
     /// </summary>
     public static class BlizzardSpriteHelper
     {
+        private static readonly string[] IconPaths = { "Skills/Blizzard/icon_blizzard_ready", "Skills/Blizzard/icon_blizzard" };
+        private static readonly string[] RuneCirclePaths = { "Skills/Blizzard/blizzard_rune_circle_ready", "Skills/Blizzard/blizzard_rune_circle" };
+        private static readonly string[] VortexPaths = { "Skills/Blizzard/blizzard_vortex_ready", "Skills/Blizzard/blizzard_vortex" };
+        private static readonly string[] IciclePaths = { "Skills/Blizzard/blizzard_icicle_ready", "Skills/Blizzard/blizzard_icicle" };
+
         private static Sprite _cachedIcon;
         private static Sprite _cachedRuneCircle;
         private static Sprite _cachedVortex;
@@ -22,92 +27,36 @@ namespace HappyShoot.View.Utils
         public static Sprite GetOrCreateBlizzardIcon(int size = 80)
         {
             if (_cachedIcon != null) return _cachedIcon;
-            var atlas = SpriteAtlasProvider.TryGetSprite("icon_blizzard_ready");
-            if (atlas != null) return _cachedIcon = atlas;
-
-            string[] res = { "skills/Blizzard/icon_blizzard_ready", "skills/Blizzard/icon_blizzard" };
-            string[] disk = {
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "icon_blizzard_ready.png"),
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "icon_blizzard.png")
-            };
-
-            var tex = LoadTexture(res, disk);
-            if (tex != null)
-            {
-                _cachedIcon = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
-                return _cachedIcon;
-            }
-
-            _cachedIcon = GenerateProceduralIcon(size);
+            _cachedIcon = UnifiedSpriteLoader.ResolveSpriteFromCandidates(
+                "icon_blizzard_ready", IconPaths, new Vector2(0.5f, 0.5f), 100f)
+                ?? GenerateProceduralIcon(size);
             return _cachedIcon;
         }
 
         public static Sprite GetOrCreateRuneCircleSprite()
         {
             if (_cachedRuneCircle != null) return _cachedRuneCircle;
-            var atlas = SpriteAtlasProvider.TryGetSprite("blizzard_rune_circle_ready");
-            if (atlas != null) return _cachedRuneCircle = atlas;
-
-            string[] res = { "skills/Blizzard/blizzard_rune_circle_ready", "skills/Blizzard/blizzard_rune_circle" };
-            string[] disk = {
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_rune_circle_ready.png"),
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_rune_circle.png")
-            };
-
-            var tex = LoadTexture(res, disk);
-            if (tex != null)
-            {
-                _cachedRuneCircle = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 1024f);
-                return _cachedRuneCircle;
-            }
-
-            _cachedRuneCircle = GenerateProceduralRuneCircle(128);
+            _cachedRuneCircle = UnifiedSpriteLoader.ResolveSpriteFromCandidates(
+                "blizzard_rune_circle_ready", RuneCirclePaths, new Vector2(0.5f, 0.5f), 1024f)
+                ?? GenerateProceduralRuneCircle(128);
             return _cachedRuneCircle;
         }
 
         public static Sprite GetOrCreateVortexSprite()
         {
             if (_cachedVortex != null) return _cachedVortex;
-            var atlas = SpriteAtlasProvider.TryGetSprite("blizzard_vortex_ready");
-            if (atlas != null) return _cachedVortex = atlas;
-
-            string[] res = { "skills/Blizzard/blizzard_vortex_ready", "skills/Blizzard/blizzard_vortex" };
-            string[] disk = {
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_vortex_ready.png"),
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_vortex.png")
-            };
-
-            var tex = LoadTexture(res, disk);
-            if (tex != null)
-            {
-                _cachedVortex = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 1024f);
-                return _cachedVortex;
-            }
-
-            _cachedVortex = GenerateProceduralVortex(96);
+            _cachedVortex = UnifiedSpriteLoader.ResolveSpriteFromCandidates(
+                "blizzard_vortex_ready", VortexPaths, new Vector2(0.5f, 0.5f), 1024f)
+                ?? GenerateProceduralVortex(96);
             return _cachedVortex;
         }
 
         public static Sprite GetOrCreateIcicleSprite()
         {
             if (_cachedIcicle != null) return _cachedIcicle;
-            var atlas = SpriteAtlasProvider.TryGetSprite("blizzard_icicle_ready");
-            if (atlas != null) return _cachedIcicle = atlas;
-
-            string[] res = { "skills/Blizzard/blizzard_icicle_ready", "skills/Blizzard/blizzard_icicle" };
-            string[] disk = {
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_icicle_ready.png"),
-                Path.Combine(Application.dataPath, "Resources", "skills", "Blizzard", "blizzard_icicle.png")
-            };
-
-            var tex = LoadTexture(res, disk);
-            if (tex != null)
-            {
-                _cachedIcicle = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 550f);
-                return _cachedIcicle;
-            }
-
-            _cachedIcicle = GenerateProceduralIcicle(16, 48);
+            _cachedIcicle = UnifiedSpriteLoader.ResolveSpriteFromCandidates(
+                "blizzard_icicle_ready", IciclePaths, new Vector2(0.5f, 0.5f), 550f)
+                ?? GenerateProceduralIcicle(16, 48);
             return _cachedIcicle;
         }
 
@@ -117,57 +66,6 @@ namespace HappyShoot.View.Utils
             _cachedRuneCircle = null;
             _cachedVortex = null;
             _cachedIcicle = null;
-        }
-
-        private static Texture2D LoadTexture(string[] resPaths, string[] diskPaths)
-        {
-#if UNITY_EDITOR
-            if (diskPaths != null)
-            {
-                foreach (var disk in diskPaths)
-                {
-                    if (File.Exists(disk))
-                    {
-                        Texture2D tex = null;
-                        try
-                        {
-                            byte[] bytes = File.ReadAllBytes(disk);
-                            tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-                            if (tex.LoadImage(bytes, markNonReadable: true))
-                            {
-                                tex.filterMode = FilterMode.Bilinear;
-                                tex.wrapMode = TextureWrapMode.Clamp;
-                                var result = tex;
-                                tex = null;
-                                return result;
-                            }
-                        }
-                        catch { }
-                        finally
-                        {
-                            if (tex != null)
-                            {
-                                if (Application.isPlaying) UnityEngine.Object.Destroy(tex);
-                                else UnityEngine.Object.DestroyImmediate(tex);
-                            }
-                        }
-                    }
-                }
-            }
-#endif
-
-            if (resPaths != null)
-            {
-                foreach (var path in resPaths)
-                {
-                    var tex = Resources.Load<Texture2D>(path);
-                    if (tex != null) return tex;
-                    var sp = Resources.Load<Sprite>(path);
-                    if (sp != null) return sp.texture;
-                }
-            }
-
-            return null;
         }
 
         private static Sprite GenerateProceduralIcon(int size)
@@ -271,7 +169,7 @@ namespace HappyShoot.View.Utils
 
             for (int y = 0; y < h; y++)
             {
-                float t = (float)y / h; // 0 (tip at bottom) to 1 (thick base at top)
+                float t = (float)y / h;
                 float currentHalfWidth = Mathf.Lerp(1.0f, cx, t);
                 for (int x = 0; x < w; x++)
                 {

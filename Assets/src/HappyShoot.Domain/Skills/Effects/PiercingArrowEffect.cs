@@ -88,13 +88,15 @@ namespace HappyShoot.Domain.Skills.Effects
                         critDamageMultiplier: critDmgMult,
                         caster: context.CasterEntity,
                         activeRune: context.ActiveRune,
-                        skillId: context.SkillId ?? "bow"
+                        skillId: context.SkillId ?? SkillIds.Bow
                     );
                 }
 
                 // Audio & visual feedback: Crisply audible bowstring release and bow recoil kickback
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot, volume: 1.0f));
                 context.EventBus?.Publish(new PiercingArrowExecutedEvent(context.CasterPosition, baseDir, totalArrows));
+                context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                    context.CasterId, SkillIds.Bow, context.CasterPosition, baseDir, 0f, 0f, totalArrows, isEvolved: false));
             }
         }
     }

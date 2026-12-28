@@ -50,6 +50,8 @@ namespace HappyShoot.Domain.Skills.Effects
 
             // Publish Domain Event for Presentation Manager
             context.EventBus?.Publish(new StellarRainExecutedEvent(targetCenter, effectiveRadius, effectiveDamage, totalArrows, Duration));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.StellarRain, targetCenter, context.AimDirection, effectiveRadius, 0f, totalArrows, isEvolved: true));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot, volume: 0.95f));
 
             // Domain impact damage
@@ -60,7 +62,7 @@ namespace HappyShoot.Domain.Skills.Effects
                 {
                     CombatHitResolver.ResolveHit(
                         context.CasterEntity, monster, effectiveDamage, DamageType.StellarRain,
-                        targetCenter, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "stellar_rain");
+                        targetCenter, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.StellarRain);
                 }
             }
         }

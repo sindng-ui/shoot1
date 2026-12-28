@@ -50,7 +50,19 @@ namespace HappyShoot.View.UI
         private AchievementManager _achievementManager;
         private DamageMeterTracker _damageMeter;
         private Action<GameAct> _onContinueNextAct;
+        private Action _onReturnToHub;
         private bool _hasSettled = false;
+
+        public event Action<bool> OnRunSettled;
+        public void SetReturnToHubCallback(Action onReturnToHub) => _onReturnToHub = onReturnToHub;
+        public void ResetSettlementFlag() => _hasSettled = false;
+
+        public void ResetAndHide()
+        {
+            _hasSettled = false;
+            if (_panelRoot != null) _panelRoot.SetActive(false);
+            TimeScaleManager.PopPause("stage_victory");
+        }
 
         public void Initialize(
             GameSessionEntity gameSession,
@@ -141,6 +153,7 @@ namespace HappyShoot.View.UI
                 _saveManager?.RecordActClear(clearedAct);
                 _saveManager?.RecordRunSummary(_gameSession.ElapsedTime, _gameSession.KillCount);
                 _achievementManager?.EvaluateProgress(_gameSession, _damageMeter ?? DamageMeterTracker.ActiveTracker);
+                OnRunSettled?.Invoke(true);
 
                 if (_damageMeterPanel != null)
                 {
@@ -350,6 +363,11 @@ namespace HappyShoot.View.UI
 
         private void OnRetryClicked()
         {
+            if (_onReturnToHub != null)
+            {
+                _onReturnToHub.Invoke();
+                return;
+            }
             TimeScaleManager.ResetAll();
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }

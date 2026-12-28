@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.LevelDesign;
+using HappyShoot.View.Assets;
 using HappyShoot.View.Background;
 using HappyShoot.View.Utils;
 
@@ -94,7 +95,7 @@ namespace HappyShoot.View.LevelDesign
             float animTime,
             int slotIndex)
         {
-            Sprite custom = Phase11BArtLoader.TryGetRuleBreakerOrb(type);
+            Sprite custom = BattleVfxArtCatalog.TryGetRuleBreakerOrb(type);
             bool hasCustom = custom != null;
             if (bodySr != null)
             {

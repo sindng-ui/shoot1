@@ -1,0 +1,67 @@
+================================================================================
+HappyShoot — Phase 15 Test & Verification Results
+Hero Start Skills, SolarWheel Evolution, FrostNova, Elemental Tags,
+Ranger DPS Balance, First-Run Guest Companion Trial & Trinity Burst Ultimate
+Date: 2026-12-28
+================================================================================
+
+1. Static CI Guardrails + Pure C# Domain Test Suite (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] Guardrail 1: All C# files under Assets/ are <= 500 lines.
+[PASS] Guardrail 2: 0 View combat/status direct mutation leaks.
+[PASS] Guardrail 3: 0 UI Blur components.
+[PASS] Guardrail 4: 0 empty stub .cs files.
+[PASS] Guardrail 5: 0 duplicate skill_configs.json files (SSOT clean).
+[PASS] Guardrail 6: 0 legacy non-standard Resources/ paths.
+[PASS] Guardrail 7: 0 legacy individual skill manager Views (4-archetype VFX intact).
+[PASS] Guardrail 8: APP_MAP.md lightweight hub check (<= 250 lines, <= 15 KB).
+[PASS] Pure C# Domain NUnit Suite: Total=420 | Passed=420 | Failed=0 | Skipped=0
+
+2. Unity 6 Batchmode EditMode Full Suite (scripts/ci_run_view_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] Total: 544 | Passed: 544 | Failed: 0 | Skipped: 0 | Duration: 2.16s
+  - HappyShoot.Domain.Tests.dll: Total=420 | Passed=420 | Failed=0 | Skipped=0
+  - HappyShoot.View.Tests.dll:   Total=124 | Passed=124 | Failed=0 | Skipped=0
+[PASS] View Singleton Reflection Ratchet: <= 8 (0 new singletons introduced)
+
+3. Headless Balance Simulator (scripts/run_balance_sim.ps1 -DurationSeconds 180 -Seeds 3)
+--------------------------------------------------------------------------------
+Hero      | Seeds | AvgSurv(s) | Surv% | AvgLv | AvgKills |  AvgDPS  | PeakMob | TopSkill
+----------+-------+------------+-------+-------+----------+----------+---------+----------
+Warrior   |     3 |      180.0 |  100% |  10.3 |    426.0 |    172.9 |      61 | slash
+Ranger    |     3 |      180.0 |  100% |  10.3 |    428.0 |    156.8 |      20 | bow
+Wizard    |     3 |      180.0 |  100% |  10.3 |    433.7 |    167.0 |      17 | fireball
+
+KPI Check — 3-Hero DPS Parity (Target: <= +-15% from mean):
+  - Mean DPS: 165.57
+  - Warrior:  172.9 (+4.4%)
+  - Wizard:   167.0 (+0.9%)
+  - Ranger:   156.8 (-5.3%)
+  - Max deviation from mean: 5.3% (PASS, well within +-15% target; Ranger improved from 137.3 -> 156.8)
+
+4. New Phase 15 Tests Added (11 tests across 2 files)
+--------------------------------------------------------------------------------
+Domain (Assets/tests/HappyShoot.Domain.Tests/Phase15HeroSkillEvolutionAndTrinityTests.cs — 6 tests):
+  1. HeroClassCatalog_SupportsPerClassStartSkills_AndUnifiedSavePersistsAllThreeClassesIncludingFrostNova
+  2. SolarWheelEffect_InheritsOrbitalRunes_AppliesBurnAndFireReaction_AndInterceptsOneEnemyProjectile
+  3. BlizzardNovaEffect_RoutesThroughCombatHitResolver_TriggersMeltAndRecordsDamageMeter
+  4. CrossClassEvolvedSkillsAndRangerTagIn_ApplyElementalStatusesAndTriggerReactions
+  5. GuestCompanionTrialDirector_GrantsTemporaryWarriorOnFirstRunBoss1_WithoutMutatingPermanentSave
+  6. TrinityBurstSystem_TriggersOn3ChainResonanceAndFeverTagIn_RespectsCooldownHealsAndZeroGcHotPath
+
+View (Assets/tests/HappyShoot.View.Tests/Phase15StartSkillAndTrinityViewTests.cs — 5 tests):
+  1. StartSkillSelectorView_SwitchesOptionsDynamicallyAcrossWarriorRangerWizard
+  2. OrbitingBladeViewAndPlayerView_SyncSolarWheelSixBladesAndGoldenStyle
+  3. EnemyProjectileManagerView_InterceptsSingleProjectileOnSolarWheelPulseEvent
+  4. PartyTagInChoreographer_ReactsToTrinityBurstExecutedEvent_WithoutError
+  5. SkillRegistryHelper_RegistersFrostNovaBlizzardNovaAndSolarWheelRecipes
+
+5. Post-Implementation Performance & SOLID Check
+--------------------------------------------------------------------------------
+- 0-GC Hot Paths: Verified 0 bytes allocated on TrinityBurstSystem.Update (60 frames),
+  HeroClassCatalog O(1) lookup, SolarWheelEffect orbital tick & EnemyProjectileSimulation single-shot intercept.
+- SOLID Architecture: OCP/DIP policy interfaces (IGuestCompanionPolicy, ITrinityBurstPolicy),
+  LSP inheritance (SolarWheelEffect : OrbitingBladesEffect), pooled StartSkillSelectorView (4 reusable slots).
+- File Size Discipline: All modified/created .cs files strictly <= 500 lines (HubSanctuaryController 494 lines).
+- Zero-Blur & Singleton Budget: 0 Blur UI components; 0 new View singletons (remains 8 <= 8).
+================================================================================

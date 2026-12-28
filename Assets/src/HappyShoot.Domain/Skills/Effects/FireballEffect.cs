@@ -113,6 +113,11 @@ namespace HappyShoot.Domain.Skills.Effects
 
                 // Publish Domain Event for Wizard Fireball flight (explosion & damage trigger upon arrival)
                 context.EventBus?.Publish(new FireballLaunchedEvent(staffTipPos, targetPos, effectiveRadius, effectiveDamage, Speed));
+                if (b == 0)
+                {
+                    context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                        context.CasterId, SkillIds.Fireball, staffTipPos, primaryDir, effectiveRadius, 0f, _targetsToBlastBuffer.Count, isEvolved: false));
+                }
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.Fireball, volume: 0.85f));
             }
         }

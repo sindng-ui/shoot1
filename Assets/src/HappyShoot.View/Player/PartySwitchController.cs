@@ -1,7 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.LevelDesign;
 using HappyShoot.Domain.Session;
 using HappyShoot.View.Audio;
 using HappyShoot.View.Bastion;
@@ -33,11 +35,15 @@ namespace HappyShoot.View.Player
         private EventBus _eventBus;
         private GameSessionEntity _gameSession;
         private CharacterMotion.PartyTagInChoreographer _tagInChoreographer;
+        private FeverGaugeSystem _feverSystem;
+        private TrinityBurstSystem _trinityBurst;
 
         public ExpeditionParty Party => _party;
+        public TrinityBurstSystem TrinityBurst => _trinityBurst;
 
         public void SetGameSession(GameSessionEntity session) => _gameSession = session;
         public void SetTagInChoreographer(CharacterMotion.PartyTagInChoreographer choreographer) => _tagInChoreographer = choreographer;
+        public void SetFeverSystem(FeverGaugeSystem feverSystem) => _feverSystem = feverSystem;
 
         public void Initialize(
             PlayerView playerView,
@@ -56,17 +62,26 @@ namespace HappyShoot.View.Player
             _soundView = soundView;
             _hudView = hudView;
             _eventBus = eventBus;
+            _trinityBurst = new TrinityBurstSystem(eventBus: _eventBus);
 
             _eventBus?.Subscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             _eventBus?.Subscribe<PartyMemberRevivedEvent>(OnPartyMemberRevived);
+            _eventBus?.Subscribe<ElementalReactionTriggeredEvent>(OnElementalReactionTriggered);
         }
 
         public void BindParty(ExpeditionParty party)
         {
             _party = party;
+            _trinityBurst?.Reset();
             if (_party == null) return;
 
             SyncViewsToActiveLeader(triggerEffects: false);
+        }
+
+        public void ClearParty()
+        {
+            _party = null;
+            _trinityBurst?.Reset();
         }
 
         public void SyncUnlockFromCompanions()
@@ -80,6 +95,7 @@ namespace HappyShoot.View.Player
         {
             _eventBus?.Unsubscribe<LeaderSwitchedEvent>(OnLeaderSwitched);
             _eventBus?.Unsubscribe<PartyMemberRevivedEvent>(OnPartyMemberRevived);
+            _eventBus?.Unsubscribe<ElementalReactionTriggeredEvent>(OnElementalReactionTriggered);
         }
 
         private void Update()
@@ -91,6 +107,7 @@ namespace HappyShoot.View.Player
 
             // Tick ExpeditionParty domain (cooldowns, off-field HP recovery, revive, KO auto-swap)
             _party.Update(Time.deltaTime, _spawnerView?.MonsterGrid, _projManager?.DomainManager);
+            _trinityBurst?.Update(Time.deltaTime);
 
             // Disable manual switching during Side-Scroll or Rail-Shooter Carriage Escape
             if (IsSwitchingBlockedByMode()) return;
@@ -100,13 +117,7 @@ namespace HappyShoot.View.Player
 
         private bool IsSwitchingBlockedByMode()
         {
-            if (_gameSession != null)
-            {
-                return !_gameSession.AllowPartySwitching;
-            }
-            if (SideScrollModeController.Instance != null && SideScrollModeController.Instance.IsActive) return true;
-            if (RailShooterEscapeController.Instance != null && RailShooterEscapeController.Instance.IsEscapeActive) return true;
-            return false;
+            return _gameSession != null && !_gameSession.AllowPartySwitching;
         }
 
         private void HandleSwitchInput()
@@ -167,6 +178,17 @@ namespace HappyShoot.View.Player
         {
             SyncViewsToActiveLeader(triggerEffects: true, evt.TagInTriggered);
             _tagInChoreographer?.HandleLeaderSwitched(evt);
+
+            if (evt.TagInTriggered && _feverSystem != null && _feverSystem.IsFeverActive && _party != null)
+            {
+                _trinityBurst?.TryTriggerOnFeverTagIn(_party, _spawnerView?.MonsterGrid, isFeverActive: true);
+            }
+        }
+
+        private void OnElementalReactionTriggered(ElementalReactionTriggeredEvent evt)
+        {
+            if (!evt.IsTagResonance || _party == null) return;
+            _trinityBurst?.NotifyTagResonance(_party, _spawnerView?.MonsterGrid);
         }
 
         private void OnPartyMemberRevived(PartyMemberRevivedEvent evt)

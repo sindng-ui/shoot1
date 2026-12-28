@@ -20,7 +20,9 @@ namespace HappyShoot.Domain.LevelDesign
     {
         Clear = 0,
         BloodMoon = 1,           // 25s: 1.5x spawns, 2.0x gold & exp
-        MeteorShower = 2         // 25s: periodic burning meteors threatening both monsters & player
+        MeteorShower = 2,        // 25s: periodic burning meteors threatening both monsters & player
+        AshStorm = 3,            // Act 3 25s: volcanic cinders scorching enemies for Melt/Overload + 1.35x rewards
+        VoidEclipse = 4          // Act 4 25s: -25% enemy proj speed + 1.30x Fever charge + 1.40x rewards
     }
 
     /// <summary>

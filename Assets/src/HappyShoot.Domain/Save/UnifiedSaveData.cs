@@ -30,6 +30,8 @@ namespace HappyShoot.Domain.Save
 
         public int SelectedStartingClass = (int)CharacterClassType.Wizard;
         public string SelectedWizardStartSkill = "fireball";
+        public string SelectedWarriorStartSkill = "slash";
+        public string SelectedRangerStartSkill = "bow";
 
         public int TotalRunsPlayed;
         public int TotalKillsLifetime;
@@ -59,6 +61,17 @@ namespace HappyShoot.Domain.Save
         public List<string> UnlockedRelicIds = new List<string>();
         public int TotalBountiesCompleted = 0;
         public int TotalProjectilesReflected = 0;
+
+        // Phase 19: Endless Gem Blessing, Codex & Bestiary, Daily/Weekly Seeded Challenge (Schema v4 Additive)
+        public int SelectedEndlessGemBlessing = -1; // -1 = None, 0 = Ruby, 1 = Emerald, 2 = Amethyst
+        public SerializableDict BestiaryKills = new SerializableDict();
+        public List<string> DiscoveredEvolutionIds = new List<string>();
+        public string LastDailyChallengeId = "";
+        public int DailyChallengeBestScore = 0;
+        public bool DailyChallengeRewardClaimed = false;
+        public string LastWeeklyChallengeId = "";
+        public int WeeklyChallengeBestScore = 0;
+        public bool WeeklyChallengeRewardClaimed = false;
 
         [NonSerialized]
         private MetaUpgradeSaveData _runtimeMetaShop;

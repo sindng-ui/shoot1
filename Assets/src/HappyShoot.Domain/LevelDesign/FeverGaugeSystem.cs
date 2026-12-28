@@ -63,6 +63,24 @@ namespace HappyShoot.Domain.LevelDesign
             }
         }
 
+        /// <summary>
+        /// Grants direct bonus Fever charge (e.g., Phase 16 Interrupt Counter +6% bonus) without allocations.
+        /// </summary>
+        public void AddBonusCharge(float amount, PlayerEntity leader)
+        {
+            if (IsFeverActive || amount <= 0f) return;
+            _charge = Math.Min(MaxCharge, _charge + amount);
+            _idleTimer = 0f;
+            if (_charge >= MaxCharge)
+            {
+                TriggerFever(leader);
+            }
+            else
+            {
+                _eventBus?.Publish(new FeverStateChangedEvent(false, NormalizedCharge, 0f));
+            }
+        }
+
         public void TriggerFever(PlayerEntity leader)
         {
             _charge = MaxCharge;

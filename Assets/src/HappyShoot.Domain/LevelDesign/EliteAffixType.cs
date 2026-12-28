@@ -10,11 +10,15 @@ namespace HappyShoot.Domain.LevelDesign
         Molten = 1,
         Splitter = 2,
         Barrage = 3,
-        Gilded = 4
+        Gilded = 4,
+        Aegis = 5,
+        PhaseBlink = 6
     }
 
     public readonly struct EliteAffixProfile
     {
+        public const int TotalAffixCount = 6;
+
         public readonly EliteAffixType Type;
         public readonly string KoreanPrefix;
         public readonly float HpMultiplier;
@@ -53,9 +57,19 @@ namespace HappyShoot.Domain.LevelDesign
                     return new EliteAffixProfile(type, "[탄막사수]", 3.8f, 0.95f, 1.34f, 4.0f, 5.0f);
                 case EliteAffixType.Gilded:
                     return new EliteAffixProfile(type, "[황금수송자]", 3.2f, 1.22f, 1.30f, 3.0f, 12.0f);
+                case EliteAffixType.Aegis:
+                    return new EliteAffixProfile(type, "[수호막]", 3.4f, 1.02f, 1.36f, 4.0f, 5.5f);
+                case EliteAffixType.PhaseBlink:
+                    return new EliteAffixProfile(type, "[점멸]", 3.5f, 1.15f, 1.32f, 4.0f, 5.5f);
                 default:
                     return new EliteAffixProfile(EliteAffixType.None, string.Empty, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f);
             }
+        }
+
+        public static EliteAffixType RollFromIndex(int zeroBasedIndex)
+        {
+            int wrapped = ((zeroBasedIndex % TotalAffixCount) + TotalAffixCount) % TotalAffixCount;
+            return (EliteAffixType)(wrapped + 1);
         }
     }
 }

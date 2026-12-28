@@ -1,15 +1,17 @@
 using System;
 using UnityEngine;
+using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Save;
+using HappyShoot.Domain.Session;
 using HappyShoot.View.UI;
 
 namespace HappyShoot.View.Hub
 {
     /// <summary>
-    /// Centralized expedition destination & Editor/Dev launch preferences shared across
+    /// Centralized expedition destination &amp; Editor/Dev launch preferences shared across
     /// HubSanctuaryController, HubPortalGateUiView, HubSanctuaryHudView, and SettingsDialogUiView.
-    /// Persists the player's chosen Act/Mode so walking into the north portal launches instantly.
+    /// Produces type-safe ExpeditionLaunchRequest values with zero legacy int startPhase magic numbers.
     /// </summary>
     public static class HubExpeditionPreferences
     {
@@ -19,7 +21,7 @@ namespace HappyShoot.View.Hub
         private static MainMenuLaunchTarget _selectedTarget = MainMenuLaunchTarget.Act1;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private static bool _isDevMode;
-        private static int _startPhase = 1;
+        private static Act1StartPhase _act1StartPhase = Act1StartPhase.Phase1;
         private static bool _isSkillTestMode;
 #endif
 
@@ -63,22 +65,23 @@ namespace HappyShoot.View.Hub
             }
         }
 
-        public static int StartPhase
+        public static Act1StartPhase Act1StartPhase
         {
             get
             {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                return _startPhase;
+                return _act1StartPhase;
 #else
-                return 1;
+                return Act1StartPhase.Phase1;
 #endif
             }
             set
             {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                int clamped = Mathf.Clamp(value, 1, 4);
-                if (_startPhase == clamped) return;
-                _startPhase = clamped;
+                int clamped = Mathf.Clamp((int)value, (int)Act1StartPhase.Phase1, (int)Act1StartPhase.Phase3);
+                var next = (Act1StartPhase)clamped;
+                if (_act1StartPhase == next) return;
+                _act1StartPhase = next;
                 OnPreferencesChanged?.Invoke();
 #endif
             }
@@ -109,7 +112,7 @@ namespace HappyShoot.View.Hub
             if (_loaded) return;
             _loaded = true;
             int raw = PlayerPrefs.GetInt(TargetPrefsKey, (int)MainMenuLaunchTarget.Act1);
-            if (raw >= (int)MainMenuLaunchTarget.Act1 && raw <= (int)MainMenuLaunchTarget.Endless)
+            if (raw >= (int)MainMenuLaunchTarget.Act1 && raw <= (int)MainMenuLaunchTarget.SideScroll)
             {
                 _selectedTarget = (MainMenuLaunchTarget)raw;
             }
@@ -123,7 +126,7 @@ namespace HappyShoot.View.Hub
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             _isDevMode = false;
-            _startPhase = 1;
+            _act1StartPhase = Act1StartPhase.Phase1;
             _isSkillTestMode = false;
 #endif
         }
@@ -138,6 +141,7 @@ namespace HappyShoot.View.Hub
                 case MainMenuLaunchTarget.Act3: return saveManager.IsActUnlocked(GameAct.Act3);
                 case MainMenuLaunchTarget.Act4: return saveManager.IsActUnlocked(GameAct.Act4);
                 case MainMenuLaunchTarget.Endless: return saveManager.IsEndlessUnlocked;
+                case MainMenuLaunchTarget.SideScroll: return saveManager.IsActUnlocked(GameAct.Act2) || saveManager.Data.HighestClearedAct >= 1;
                 default: return true;
             }
         }
@@ -162,20 +166,31 @@ namespace HappyShoot.View.Hub
                 || saveManager.Data.HighestAscensionUnlocked > 0;
         }
 
-        public static int ResolveTargetPhase(MainMenuLaunchTarget target)
+        public static ExpeditionLaunchRequest BuildLaunchRequest(
+            MainMenuLaunchTarget target,
+            CharacterClassType startingLeader,
+            string wizardStartSkillId,
+            int ascensionTier,
+            string leaderStartSkillId = null)
         {
+            bool dev = IsDevMode;
+            bool sandbox = IsSkillTestMode;
+            Act1StartPhase phase = dev ? Act1StartPhase : Act1StartPhase.Phase1;
+
             switch (target)
             {
-                case MainMenuLaunchTarget.Act2: return 4;
-                case MainMenuLaunchTarget.Act3: return 5;
-                case MainMenuLaunchTarget.Act4: return 6;
-                case MainMenuLaunchTarget.Endless: return 7;
+                case MainMenuLaunchTarget.Act2:
+                    return ExpeditionLaunchRequest.CreateForAct2(startingLeader, wizardStartSkillId, ascensionTier, dev, sandbox, leaderStartSkillId);
+                case MainMenuLaunchTarget.Act3:
+                    return ExpeditionLaunchRequest.CreateForAct3(startingLeader, wizardStartSkillId, ascensionTier, dev, sandbox, leaderStartSkillId);
+                case MainMenuLaunchTarget.Act4:
+                    return ExpeditionLaunchRequest.CreateForAct4(startingLeader, wizardStartSkillId, ascensionTier, dev, sandbox, leaderStartSkillId);
+                case MainMenuLaunchTarget.Endless:
+                    return ExpeditionLaunchRequest.CreateForEndless(startingLeader, wizardStartSkillId, ascensionTier, dev, sandbox, leaderStartSkillId);
+                case MainMenuLaunchTarget.SideScroll:
+                    return ExpeditionLaunchRequest.CreateForSideScroll(startingLeader, wizardStartSkillId, ascensionTier, dev, leaderStartSkillId);
                 default:
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                    return IsDevMode ? StartPhase : 1;
-#else
-                    return 1;
-#endif
+                    return ExpeditionLaunchRequest.CreateForAct1(startingLeader, wizardStartSkillId, ascensionTier, phase, dev, sandbox, leaderStartSkillId);
             }
         }
 
@@ -187,6 +202,7 @@ namespace HappyShoot.View.Hub
                 case MainMenuLaunchTarget.Act3: return "Act 3 화산";
                 case MainMenuLaunchTarget.Act4: return "Act 4 공허";
                 case MainMenuLaunchTarget.Endless: return "무한 모드";
+                case MainMenuLaunchTarget.SideScroll: return "차원 회랑";
                 default: return "Act 1 던전";
             }
         }
@@ -199,6 +215,7 @@ namespace HappyShoot.View.Hub
                 case MainMenuLaunchTarget.Act3: return new Color(1.0f, 0.34f, 0.16f, 1f);
                 case MainMenuLaunchTarget.Act4: return new Color(0.74f, 0.34f, 1.0f, 1f);
                 case MainMenuLaunchTarget.Endless: return new Color(1.0f, 0.84f, 0.24f, 1f);
+                case MainMenuLaunchTarget.SideScroll: return new Color(0.28f, 0.92f, 1.0f, 1f);
                 default: return new Color(1.0f, 0.56f, 0.22f, 1f);
             }
         }

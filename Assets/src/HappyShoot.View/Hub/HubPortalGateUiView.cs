@@ -5,6 +5,8 @@ using UnityEngine.UI;
 using HappyShoot.Domain.Achievements;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Gems;
+using HappyShoot.Domain.Progression;
 using HappyShoot.Domain.Save;
 using HappyShoot.View.UI;
 using HappyShoot.View.UI.Core;
@@ -23,20 +25,26 @@ namespace HappyShoot.View.Hub
         private Image _frameBg;
         private UnifiedSaveManager _saveManager;
 
-        private readonly Button[] _actButtons = new Button[5];
-        private readonly Image[] _actBgs = new Image[5];
-        private readonly TMP_Text[] _actLabels = new TMP_Text[5];
+        private readonly Button[] _actButtons = new Button[6];
+        private readonly Image[] _actBgs = new Image[6];
+        private readonly TMP_Text[] _actLabels = new TMP_Text[6];
         private readonly HubAscensionSectionBuilder _ascensionSection = new HubAscensionSectionBuilder();
+        private GameObject _blessingRowGo;
+        private readonly Image[] _blessingBgs = new Image[4];
 
         private Image _launchBtnBg;
         private TMP_Text _launchBtnText;
 
         private Action _onInstantLaunchRequested;
         private Action<MainMenuLaunchTarget> _onDestinationChanged;
+        private Action _onOpenChallengeRequested;
 
         public bool IsOpen => _modalRoot != null && _modalRoot.activeSelf;
         public Image FrameImage => _frameBg;
+        public GameObject EndlessBlessingRow => _blessingRowGo;
         public event Action OnClosed;
+
+        public void SetOpenChallengeCallback(Action onOpenChallenge) => _onOpenChallengeRequested = onOpenChallenge;
 
         public void Initialize(
             UnifiedSaveManager saveManager,
@@ -71,6 +79,7 @@ namespace HappyShoot.View.Hub
         public void RefreshAllStates()
         {
             RefreshActButtons();
+            RefreshEndlessBlessingRow();
             _ascensionSection.Refresh(HubExpeditionPreferences.IsDevMode);
             RefreshLaunchButtonLabel();
         }
@@ -89,7 +98,7 @@ namespace HappyShoot.View.Hub
             frameGo.transform.SetParent(safeRoot, false);
             _frameRt = frameGo.GetComponent<RectTransform>();
             _frameRt.anchorMin = _frameRt.anchorMax = _frameRt.pivot = new Vector2(0.5f, 0.5f);
-            _frameRt.sizeDelta = new Vector2(790f, 412f);
+            _frameRt.sizeDelta = new Vector2(790f, 462f);
 
             _frameBg = frameGo.AddComponent<Image>();
             HubUiSkinHelper.ApplySliced(_frameBg, HubUiSkinHelper.OrnateModalFrame, new Color(0.11f, 0.10f, 0.20f, 0.98f));
@@ -109,7 +118,16 @@ namespace HappyShoot.View.Hub
                 new Color(0.58f, 0.18f, 0.22f, 0.96f), Hide);
             UiTextFactory.CreateStretch(closeBtn.transform, "Lbl", UiIconRichText.Tag(UiIconRichText.Cross), 18f, Color.white).raycastTarget = false;
 
+            var challengeBtn = CreateBtn(frameGo.transform, "BtnSeededChallenge",
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-84f, -20f), new Vector2(186f, 40f),
+                new Color(0.16f, 0.52f, 0.42f, 0.98f), () => { Hide(); _onOpenChallengeRequested?.Invoke(); });
+            UiTextFactory.CreateStretch(challengeBtn.transform, "Lbl",
+                UiIconRichText.WithIcon(UiIconRichText.Portal, "오늘의 차원 균열"), 13.5f, Color.white,
+                TextAlignmentOptions.Center, FontStyles.Bold, withOutline: false).raycastTarget = false;
+
             BuildActSelectorRow(frameGo.transform);
+            BuildEndlessBlessingRow(frameGo.transform);
             _ascensionSection.Build(frameGo.transform, _saveManager, () => HubExpeditionPreferences.IsDevMode);
 
             // Bottom action bar: Save Destination vs Launch Immediately
@@ -142,13 +160,14 @@ namespace HappyShoot.View.Hub
             MainMenuLaunchTarget[] targets =
             {
                 MainMenuLaunchTarget.Act1, MainMenuLaunchTarget.Act2,
-                MainMenuLaunchTarget.Act3, MainMenuLaunchTarget.Act4, MainMenuLaunchTarget.Endless
+                MainMenuLaunchTarget.Act3, MainMenuLaunchTarget.Act4,
+                MainMenuLaunchTarget.SideScroll, MainMenuLaunchTarget.Endless
             };
-            const float bw = 136f;
-            const float gap = 10f;
-            float startX = -((bw * 5f + gap * 4f) * 0.5f) + bw * 0.5f;
+            const float bw = 114f;
+            const float gap = 8f;
+            float startX = -((bw * 6f + gap * 5f) * 0.5f) + bw * 0.5f;
 
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 6; i++)
             {
                 var target = targets[i];
                 var btnGo = CreateBtn(parent, $"ActBtn_{target}",
@@ -157,9 +176,72 @@ namespace HappyShoot.View.Hub
                     new Color(0.18f, 0.22f, 0.34f, 0.95f), () => SelectTarget(target));
                 _actButtons[i] = btnGo.GetComponent<Button>();
                 _actBgs[i] = btnGo.GetComponent<Image>();
-                _actLabels[i] = UiTextFactory.CreateStretch(btnGo.transform, "Lbl", "", 15f, Color.white,
+                _actLabels[i] = UiTextFactory.CreateStretch(btnGo.transform, "Lbl", "", 14f, Color.white,
                     TextAlignmentOptions.Center, FontStyles.Bold, withOutline: true);
                 _actLabels[i].raycastTarget = false;
+            }
+        }
+
+        private void BuildEndlessBlessingRow(Transform parent)
+        {
+            _blessingRowGo = new GameObject("EndlessGemBlessingRow", typeof(RectTransform));
+            _blessingRowGo.transform.SetParent(parent, false);
+            var rt = _blessingRowGo.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -204f);
+            rt.sizeDelta = new Vector2(720f, 38f);
+
+            UiTextFactory.Create(_blessingRowGo.transform, "Lbl", "무한 보석 축복 (65%):", 13.5f, TextAlignmentOptions.Left,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(6f, 0f), new Vector2(168f, 28f),
+                new Color(0.96f, 0.88f, 0.52f, 1f), FontStyles.Bold, withOutline: false).raycastTarget = false;
+
+            string[] labels = { "3색 균등", "루비↑", "에메랄드↑", "자수정↑" };
+            int[] values = { -1, (int)GemType.Ruby, (int)GemType.Emerald, (int)GemType.Amethyst };
+            for (int i = 0; i < 4; i++)
+            {
+                int val = values[i];
+                var btnGo = CreateBtn(_blessingRowGo.transform, $"Blessing_{i}",
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(182f + i * 134f, 0f), new Vector2(124f, 34f),
+                    new Color(0.18f, 0.20f, 0.30f, 0.95f), () => SelectEndlessGemBlessing(val));
+                _blessingBgs[i] = btnGo.GetComponent<Image>();
+                UiTextFactory.CreateStretch(btnGo.transform, "Lbl", labels[i], 13f, Color.white,
+                    TextAlignmentOptions.Center, FontStyles.Bold, withOutline: false).raycastTarget = false;
+            }
+            _blessingRowGo.SetActive(false);
+        }
+
+        public void SelectEndlessGemBlessing(int blessingValue)
+        {
+            if (_saveManager == null) return;
+            _saveManager.Data.SelectedEndlessGemBlessing = (blessingValue >= 0 && blessingValue <= 2) ? blessingValue : -1;
+            _saveManager.Save();
+            RefreshAllStates();
+        }
+
+        private void RefreshEndlessBlessingRow()
+        {
+            if (_blessingRowGo == null) return;
+            bool show = HubExpeditionPreferences.SelectedTarget == MainMenuLaunchTarget.Endless;
+            _blessingRowGo.SetActive(show);
+            if (!show) return;
+
+            int cur = _saveManager != null ? _saveManager.Data.SelectedEndlessGemBlessing : -1;
+            int[] values = { -1, (int)GemType.Ruby, (int)GemType.Emerald, (int)GemType.Amethyst };
+            Color[] accents =
+            {
+                new Color(0.32f, 0.42f, 0.62f, 1f),
+                new Color(0.74f, 0.22f, 0.28f, 1f),
+                new Color(0.18f, 0.62f, 0.36f, 1f),
+                new Color(0.56f, 0.24f, 0.78f, 1f)
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                if (_blessingBgs[i] != null)
+                {
+                    _blessingBgs[i].color = cur == values[i] ? accents[i] : new Color(0.16f, 0.18f, 0.26f, 0.92f);
+                }
             }
         }
 
@@ -177,18 +259,22 @@ namespace HappyShoot.View.Hub
             MainMenuLaunchTarget[] targets =
             {
                 MainMenuLaunchTarget.Act1, MainMenuLaunchTarget.Act2,
-                MainMenuLaunchTarget.Act3, MainMenuLaunchTarget.Act4, MainMenuLaunchTarget.Endless
+                MainMenuLaunchTarget.Act3, MainMenuLaunchTarget.Act4,
+                MainMenuLaunchTarget.SideScroll, MainMenuLaunchTarget.Endless
             };
+            int rawBlessing = _saveManager != null ? _saveManager.Data.SelectedEndlessGemBlessing : -1;
+            GemType? blessing = (rawBlessing >= 0 && rawBlessing <= 2) ? (GemType?)rawBlessing : null;
             string[] names =
             {
-                $"{UiIconRichText.Tag(UiIconRichText.Fire)}\nAct 1 던전",
-                $"{UiIconRichText.Tag(UiIconRichText.Bastion)}\nAct 2 요새",
-                $"{UiIconRichText.Tag(UiIconRichText.Explosion)}\nAct 3 화산",
-                $"{UiIconRichText.Tag(UiIconRichText.Portal)}\nAct 4 공허",
-                $"{UiIconRichText.Tag(UiIconRichText.Skull)}\n무한 모드"
+                $"{UiIconRichText.Tag(UiIconRichText.Fire)}\nAct 1 던전\n<size=10.5><color=#B8D4FF>{ActTargetedGemDropPolicy.GetFarmingBadgeKo(GameAct.Act1, GamePlayMode.TopDownSurvival)}</color></size>",
+                $"{UiIconRichText.Tag(UiIconRichText.Bastion)}\nAct 2 요새\n<size=10.5><color=#FF8888>{ActTargetedGemDropPolicy.GetFarmingBadgeKo(GameAct.Act2, GamePlayMode.BastionDefense)}</color></size>",
+                $"{UiIconRichText.Tag(UiIconRichText.Explosion)}\nAct 3 화산\n<size=10.5><color=#E8A0FF>{ActTargetedGemDropPolicy.GetFarmingBadgeKo(GameAct.Act3, GamePlayMode.Act3Volcano)}</color></size>",
+                $"{UiIconRichText.Tag(UiIconRichText.Portal)}\nAct 4 공허\n<size=10.5><color=#88FFBB>{ActTargetedGemDropPolicy.GetFarmingBadgeKo(GameAct.Act4, GamePlayMode.Act4VoidCitadel)}</color></size>",
+                $"{UiIconRichText.Tag(UiIconRichText.Dash)}\n차원 회랑\n<size=10.5><color=#88EEFF>{ActTargetedGemDropPolicy.GetFarmingBadgeKo(GameAct.Act1, GamePlayMode.SideScrollDimension)}</color></size>",
+                $"{UiIconRichText.Tag(UiIconRichText.Skull)}\n무한 모드\n<size=10.5><color=#FFE480>{ActTargetedGemDropPolicy.GetFarmingBadgeKo(GameAct.Act1, GamePlayMode.EndlessSurvival, blessing)}</color></size>"
             };
 
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 6; i++)
             {
                 if (_actButtons[i] == null) continue;
                 bool unlocked = HubExpeditionPreferences.IsTargetUnlocked(targets[i], _saveManager);
@@ -198,7 +284,8 @@ namespace HappyShoot.View.Hub
                 if (!unlocked)
                 {
                     _actBgs[i].color = new Color(0.14f, 0.14f, 0.20f, 0.78f);
-                    _actLabels[i].text = $"{UiIconRichText.Tag(UiIconRichText.Lock)}\n{(i == 4 ? "무한 잠김" : $"Act {i + 1} 잠김")}";
+                    string lockLabel = i == 5 ? "무한 잠김" : (i == 4 ? "회랑 잠김" : $"Act {i + 1} 잠김");
+                    _actLabels[i].text = $"{UiIconRichText.Tag(UiIconRichText.Lock)}\n{lockLabel}";
                     _actLabels[i].color = new Color(0.58f, 0.60f, 0.68f, 1f);
                 }
                 else

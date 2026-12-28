@@ -5,6 +5,7 @@ using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Leveling;
 using HappyShoot.Domain.Progression;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.Domain.Waves;
 using HappyShoot.View.Config;
 using HappyShoot.View.Player;
 using HappyShoot.View.Projectiles;
@@ -13,7 +14,7 @@ namespace HappyShoot.View.Monsters
 {
     /// <summary>
     /// Coordinates Act 1 Boss 1/2/3 spawning, defeat progression, dramatic kill juice,
-    /// and 3rd-clear Dimension Portal handoff. Extracted from MonsterSpawnerView for SRP.
+    /// unified BossPatternDispatcher binding, and 3rd-clear Dimension Portal handoff.
     /// </summary>
     internal sealed class BossSpawnCoordinator
     {
@@ -43,27 +44,26 @@ namespace HappyShoot.View.Monsters
         public void CheckBossSpawns(
             float elapsedTime,
             Vector2D playerPos,
-            WavePhaseController phaseCtrl,
+            Act1WaveDirector waveDirector,
             MonsterSpawner domainSpawner,
             LevelSystem levelSystem,
             PlayerView playerView,
             EnemyProjectileManagerView enemyProjManager,
-            BossLaserBeamManagerView laserManager,
-            BossHazardZoneManagerView hazardManager,
-            ArchLichPatternController lichPatternCtrl,
+            BossPatternDispatcher bossDispatcher,
+            EventBus eventBus,
             Action<MonsterEntity> ensureView)
         {
-            if (_spawnedBoss1 && !phaseCtrl.Boss1Defeated && (_activeBoss == null || _activeBoss.IsDead || !_activeBoss.IsActive))
-                phaseCtrl.OnBossDefeated(1);
+            if (_spawnedBoss1 && !waveDirector.Boss1Defeated && (_activeBoss == null || _activeBoss.IsDead || !_activeBoss.IsActive))
+                waveDirector.OnBossDefeated(1);
 
-            if (_spawnedBoss2 && !phaseCtrl.Boss2Defeated && (_activeBoss == null || _activeBoss.IsDead || !_activeBoss.IsActive))
-                phaseCtrl.OnBossDefeated(2);
+            if (_spawnedBoss2 && !waveDirector.Boss2Defeated && (_activeBoss == null || _activeBoss.IsDead || !_activeBoss.IsActive))
+                waveDirector.OnBossDefeated(2);
 
             var monsterCfg = SkillConfigRepository.Instance.GetConfig()?.Monsters;
             float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(levelSystem, elapsedTime);
             float dmgScale = MonsterScalingCalculator.AscensionDamageMultiplier;
 
-            if (elapsedTime >= 90f && !_spawnedBoss1)
+            if (elapsedTime >= Act1WaveDirector.Boss1SpawnTime && !_spawnedBoss1)
             {
                 _spawnedBoss1 = true;
                 var cfg = monsterCfg?.Boss;
@@ -74,9 +74,9 @@ namespace HappyShoot.View.Monsters
                     damage: (cfg != null ? cfg.ContactDamage : 25f) * dmgScale,
                     exp: cfg != null ? cfg.ExpValue : 30,
                     gold: cfg != null ? cfg.GoldValue : 100);
-                BindBoss(boss, ensureView, laserManager, hazardManager);
+                BindBoss(boss, playerView, enemyProjManager, domainSpawner, bossDispatcher, eventBus, ensureView);
             }
-            else if (phaseCtrl.CurrentPhase == WavePhaseController.Phase.Boss2Spawned && !_spawnedBoss2)
+            else if (waveDirector.CurrentPhase == Act1WavePhase.Boss2Spawned && !_spawnedBoss2)
             {
                 _spawnedBoss2 = true;
                 var cfg = monsterCfg?.Boss2;
@@ -88,9 +88,9 @@ namespace HappyShoot.View.Monsters
                     exp: cfg != null ? cfg.ExpValue : 200,
                     gold: cfg != null ? cfg.GoldValue : 800,
                     type: MonsterType.Boss2);
-                BindBoss(boss, ensureView, laserManager, hazardManager);
+                BindBoss(boss, playerView, enemyProjManager, domainSpawner, bossDispatcher, eventBus, ensureView);
             }
-            else if (phaseCtrl.CurrentPhase == WavePhaseController.Phase.Boss3Spawned && !_spawnedBoss3)
+            else if (waveDirector.CurrentPhase == Act1WavePhase.Boss3Spawned && !_spawnedBoss3)
             {
                 _spawnedBoss3 = true;
                 var cfg = monsterCfg?.Boss3;
@@ -102,33 +102,34 @@ namespace HappyShoot.View.Monsters
                     exp: cfg != null ? cfg.ExpValue : 800,
                     gold: cfg != null ? cfg.GoldValue : 3000,
                     type: MonsterType.Boss3);
-                BindBoss(boss, ensureView, laserManager, hazardManager);
-                lichPatternCtrl?.Initialize(boss, playerView, enemyProjManager, domainSpawner, ensureView);
+                BindBoss(boss, playerView, enemyProjManager, domainSpawner, bossDispatcher, eventBus, ensureView);
             }
         }
 
         private void BindBoss(
             MonsterEntity boss,
-            Action<MonsterEntity> ensureView,
-            BossLaserBeamManagerView laserManager,
-            BossHazardZoneManagerView hazardManager)
+            PlayerView playerView,
+            EnemyProjectileManagerView enemyProjManager,
+            MonsterSpawner domainSpawner,
+            BossPatternDispatcher bossDispatcher,
+            EventBus eventBus,
+            Action<MonsterEntity> ensureView)
         {
             ensureView?.Invoke(boss);
             _activeBoss = boss;
-            laserManager?.SetActiveBoss(boss);
-            hazardManager?.SetActiveBoss(boss);
+            var bindCtx = new BossPatternBindContext(
+                boss, playerView, enemyProjManager, domainSpawner, null, eventBus, ensureView);
+            bossDispatcher?.TryBind(in bindCtx);
         }
 
         public void HandleBossDied(
             BossDiedEvent evt,
             bool allowAct1Progression,
-            WavePhaseController phaseCtrl,
+            Act1WaveDirector waveDirector,
             SkillTreeManager skillTreeManager,
             UI.StageVictoryUiView victoryUiView,
             PlayerView playerView,
-            ArchLichPatternController lichPatternCtrl,
-            BossLaserBeamManagerView laserManager,
-            BossHazardZoneManagerView hazardManager,
+            BossPatternDispatcher bossDispatcher,
             Action clearAllViews,
             Action<Vector3> spawnDimensionPortal)
         {
@@ -144,8 +145,6 @@ namespace HappyShoot.View.Monsters
 
             if (!allowAct1Progression)
             {
-                laserManager?.ClearBoss();
-                hazardManager?.ClearBoss();
                 _activeBoss = null;
                 return;
             }
@@ -156,12 +155,12 @@ namespace HappyShoot.View.Monsters
 
             if (isThirdBoss)
             {
-                phaseCtrl.OnBossDefeated(3);
-                lichPatternCtrl?.Clear();
+                waveDirector.OnBossDefeated(3);
+                bossDispatcher?.ClearAll();
                 clearAllViews?.Invoke();
 
-                bool isThirdClearOrMore = skillTreeManager != null && skillTreeManager.ClearCount >= 2;
-                if (isThirdClearOrMore)
+                bool isSideScrollBridgeUnlocked = skillTreeManager != null && skillTreeManager.ClearCount >= 1;
+                if (isSideScrollBridgeUnlocked)
                 {
                     Vector3 spawnPos = playerView != null ? playerView.transform.position + new Vector3(2.5f, 0f, 0f) : Vector3.zero;
                     spawnDimensionPortal?.Invoke(spawnPos);
@@ -171,11 +170,10 @@ namespace HappyShoot.View.Monsters
                     victoryUiView?.ShowVictoryPopup();
                 }
             }
-            else if (isSecondBoss) phaseCtrl.OnBossDefeated(2);
-            else phaseCtrl.OnBossDefeated(1);
+            else if (isSecondBoss) waveDirector.OnBossDefeated(2);
+            else waveDirector.OnBossDefeated(1);
 
-            laserManager?.ClearBoss();
-            hazardManager?.ClearBoss();
+            bossDispatcher?.ClearAll();
             _activeBoss = null;
         }
     }

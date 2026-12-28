@@ -1,14 +1,13 @@
 using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 using HappyShoot.Domain.Progression;
+using HappyShoot.View.Assets;
 
 namespace HappyShoot.View.Utils
 {
     /// <summary>
-    /// High-resolution custom sprite loader for gems, experience orbs, and gold coins.
-    /// Loaded from Assets/Resources/Resources/{SubFolder}/{FileName}.png.
-    /// Strictly modular, zero-allocation cache, and under 500 lines.
+    /// High-resolution custom sprite loader for gems, experience orbs, gold coins, portals, and vacuum orbs.
+    /// Delegates 4-tier asset resolution and Editor disk texture ownership to UnifiedSpriteLoader.
     /// </summary>
     public static class CustomResourceSpriteLoader
     {
@@ -48,84 +47,22 @@ namespace HappyShoot.View.Utils
             if (_cache.TryGetValue(key, out var cached) && cached != null)
                 return cached;
 
-            Sprite atlasSprite = SpriteAtlasProvider.TryGetSprite(fileName);
-            if (atlasSprite != null)
-            {
-                _cache[key] = atlasSprite;
-                return atlasSprite;
-            }
+            var req = new SpriteLoadRequest(
+                atlasKey: fileName,
+                resourcePath: $"Drops/{subFolder}/{fileName}",
+                pivot: pivot,
+                ppu: ppu,
+                filterMode: FilterMode.Bilinear,
+                anisoLevel: 2,
+                wrapMode: TextureWrapMode.Clamp,
+                overrideTextureSettings: true);
 
-            Sprite sprite = LoadSpriteInternal(subFolder, fileName, pivot, ppu);
+            Sprite sprite = UnifiedSpriteLoader.ResolveSprite(in req);
             if (sprite != null)
             {
                 _cache[key] = sprite;
             }
             return sprite;
-        }
-
-        private static Sprite LoadSpriteInternal(string subFolder, string fileName, Vector2 pivot, float ppu)
-        {
-            Texture2D tex = null;
-
-#if UNITY_EDITOR
-            // 1. Editor-only disk hot-reload fallback
-            string diskPath = Path.Combine(Application.dataPath, "Resources", "Resources", subFolder, $"{fileName}.png");
-            if (File.Exists(diskPath))
-            {
-                Texture2D diskTex = null;
-                try
-                {
-                    byte[] fileData = File.ReadAllBytes(diskPath);
-                    diskTex = new Texture2D(2, 2, TextureFormat.RGBA32, mipChain: false);
-                    if (diskTex.LoadImage(fileData, markNonReadable: true))
-                    {
-                        diskTex.filterMode = FilterMode.Bilinear;
-                        diskTex.anisoLevel = 2;
-                        tex = diskTex;
-                        diskTex = null;
-                    }
-                }
-                catch (System.Exception ex)
-                {
-                    Debug.LogWarning($"[CustomResourceSpriteLoader] Failed loading {diskPath}: {ex.Message}");
-                }
-                finally
-                {
-                    if (diskTex != null)
-                    {
-                        if (Application.isPlaying) Object.Destroy(diskTex);
-                        else Object.DestroyImmediate(diskTex);
-                    }
-                }
-            }
-#endif
-
-            // 2. Fallback: Resources.Load
-            if (tex == null)
-            {
-                string resPath = $"Resources/{subFolder}/{fileName}";
-                tex = Resources.Load<Texture2D>(resPath);
-                if (tex == null)
-                {
-                    var resSprite = Resources.Load<Sprite>(resPath);
-                    if (resSprite != null) tex = resSprite.texture;
-                }
-            }
-
-            // 3. Create Sprite
-            if (tex != null)
-            {
-                tex.filterMode = FilterMode.Bilinear;
-                tex.anisoLevel = 2;
-                return Sprite.Create(
-                    tex,
-                    new Rect(0, 0, tex.width, tex.height),
-                    pivot,
-                    ppu
-                );
-            }
-
-            return null;
         }
 
         public static void ClearCache()

@@ -121,23 +121,31 @@ namespace HappyShoot.Domain.Projectiles
                     if (monster.IsActive && !monster.IsDead && _hitMonsterIds.Add(monster.Id))
                     {
                         // 1. Direct Pierce Damage with Critical Strike, Rune & Elemental Awakening hooks
+                        bool isShockArrow = _skillId == Skills.SkillIds.StormBow || _skillId == Skills.SkillIds.TagRanger;
+                        DamageType hitDamageType = isShockArrow ? DamageType.Lightning : DamageType.Arrow;
+                        if (isShockArrow)
+                        {
+                            monster.ApplyShock(duration: 3.0f, damagePerTick: Math.Max(4f, Damage * 0.10f), damageAmplify: 0.15f);
+                        }
+
                         Vector2D hitOrigin = Position - Direction;
                         if (_caster != null)
                         {
                             Skills.CombatHitResolver.ResolveHit(
-                                _caster, monster, Damage, DamageType.Arrow, hitOrigin,
+                                _caster, monster, Damage, hitDamageType, hitOrigin,
                                 monsterGrid, _eventBus, _activeRune, _skillId ?? "bow");
                         }
                         else
                         {
                             bool isCrit = CritChance > 0f && (_random.NextDouble() < CritChance);
                             float hitDmg = isCrit ? Damage * CritDamageMultiplier : Damage;
-                            monster.TakeDamage(hitDmg, isCrit, DamageType.Arrow, hitOrigin);
+                            monster.TakeDamage(hitDmg, isCrit, hitDamageType, hitOrigin);
                         }
 
                         // 2. Storm Bow Mini AoE Explosion at hit point!
                         if (HasExplosionOnHit)
                         {
+                            float splashShockDot = Math.Max(4f, ExplosionDamage * 0.10f);
                             _splashBuffer.Clear();
                             int splashCount = monsterGrid.QueryRadiusNonAlloc(Position, ExplosionRadius, _splashBuffer);
                             for (int s = 0; s < splashCount; s++)
@@ -145,17 +153,21 @@ namespace HappyShoot.Domain.Projectiles
                                 var splashTarget = _splashBuffer[s];
                                 if (splashTarget != null && splashTarget.IsActive && !splashTarget.IsDead && splashTarget.Id != monster.Id)
                                 {
+                                    if (isShockArrow)
+                                    {
+                                        splashTarget.ApplyShock(duration: 3.0f, damagePerTick: splashShockDot, damageAmplify: 0.15f);
+                                    }
                                     if (_caster != null)
                                     {
                                         Skills.CombatHitResolver.ResolveHit(
-                                            _caster, splashTarget, ExplosionDamage, DamageType.Arrow, Position,
+                                            _caster, splashTarget, ExplosionDamage, hitDamageType, Position,
                                             monsterGrid, _eventBus, _activeRune, _skillId ?? "storm_bow", isBonusProc: true);
                                     }
                                     else
                                     {
                                         bool isSplashCrit = CritChance > 0f && (_random.NextDouble() < CritChance);
                                         float splashDmg = isSplashCrit ? ExplosionDamage * CritDamageMultiplier : ExplosionDamage;
-                                        splashTarget.TakeDamage(splashDmg, isSplashCrit, DamageType.Arrow, Position);
+                                        splashTarget.TakeDamage(splashDmg, isSplashCrit, hitDamageType, Position);
                                     }
                                 }
                             }

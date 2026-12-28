@@ -1,0 +1,103 @@
+================================================================================
+Phase 13 Stage 5: Data-Driven Heroes & Skill Pipeline Verification Results
+Date: 2026-12-27
+Workspace: k:\unityprojects\shoot1\shoot1
+================================================================================
+
+[GATE 1] Fast-Track Domain CI & 7 Static Architecture Guardrails
+Command: pwsh -File scripts/ci_run_domain_tests.ps1
+Status:  PASS (Exit Code 0)
+
+Static Guardrails (7/7 PASS):
+  [PASS] 1. All C# files under Assets/ are <= 500 lines.
+  [PASS] 2. 0 View combat/status leaks.
+  [PASS] 3. 0 UI Blur components.
+  [PASS] 4. 0 empty stub .cs files.
+  [PASS] 5. 0 duplicate skill_configs.json files (SSOT clean).
+  [PASS] 6. 0 legacy non-standard Resources/ paths (Drops/Skills/Vfx/Battle/DarkKnight clean).
+  [PASS] 7. 0 legacy individual skill manager Views (Stage 5 4-archetype VFX pipeline intact).
+
+Pure C# Domain NUnit Test Suite:
+  [FastNUnitRunner] Total: 406 | Passed: 406 | Failed: 0 | Skipped: 0
+  New Stage 5 Domain Guard Tests (+5):
+    - Stage5HeroAndSkillPipelineTests.SkillIds_CoversAllBaseAndEvolvedSkills_AndMapsConsistentlyWithRuneAndCompanion (PASS)
+    - Stage5HeroAndSkillPipelineTests.HeroClassCatalog_AllClasses_MatchGoldenStatsStartSkillsTagInSpecs_AndAreZeroGc (PASS, 0 bytes alloc)
+    - Stage5HeroAndSkillPipelineTests.ExpeditionParty_DynamicListSupports4thMemberSwitchReviveAndSharedPassives_ZeroGcUpdate (PASS, 0 bytes alloc)
+    - Stage5HeroAndSkillPipelineTests.SkillFieldSimulation_All6SkillFamilies_ExecuteDeterministicallyInPureDomain_ZeroGcTick (PASS, 0 bytes alloc)
+    - Stage5HeroAndSkillPipelineTests.HeadlessBalanceSimulator_RunsAll3HeroesDeterministically_WithPositiveDpsAndCleanTrackerRestore (PASS)
+
+--------------------------------------------------------------------------------
+
+[GATE 2] Unity 6 Batchmode EditMode Full Suite (Domain + View)
+Command: pwsh -File scripts/ci_run_view_tests.ps1
+Status:  PASS (Exit Code 0)
+
+Unity 6 Batchmode Output:
+  [Unity EditMode] Total: 522 | Passed: 522 | Failed: 0 | Skipped: 0 | Duration: 2.0884256s
+    - HappyShoot.Domain.Tests.dll: Total=406, Passed=406, Failed=0, Skipped=0
+    - HappyShoot.View.Tests.dll:   Total=116, Passed=116, Failed=0, Skipped=0
+
+  New Stage 5 View Guard Tests (+5):
+    - Stage5RigAndVfxArchetypeGuardTests.HeroCharacterRigView_StrategyPattern_SwitchesAll3ClassesWithPreservedHierarchyAndZeroErrors (PASS)
+    - Stage5RigAndVfxArchetypeGuardTests.PlayerView_UnifiedSkillVisualTriggerEvent_FiltersByCasterIdAndDrivesRig (PASS)
+    - Stage5RigAndVfxArchetypeGuardTests.UnifiedFourVfxRenderers_SyncWithDomainSimulation_RespectOpacitySideScrollAndLiveTuning_AndClearAll (PASS)
+    - Stage5RigAndVfxArchetypeGuardTests.PerformanceDiagnosticsHudView_DisplaysZeroGcSkillFieldTelemetry (PASS)
+    - Stage5RigAndVfxArchetypeGuardTests.Stage5StaticGuards_Legacy11SkillManagersDeleted_AndViewSingletonsAtMost8 (PASS)
+
+  View Singleton Ratchet Verification (LIVE PASS):
+    Ratchet Limit: <= 8 (Stage 0: 23 -> Stage 3: 11 -> Stage 5: 8)
+    Detected Remaining View Singletons (8):
+      1. HappyShoot.View.Background.BackgroundAmbientDustView
+      2. HappyShoot.View.Cameras.CameraFollowView
+      3. HappyShoot.View.Config.SkillConfigRepository
+      4. HappyShoot.View.Effects.AttackTelegraphManagerView
+      5. HappyShoot.View.Effects.FootstepDustPoolView
+      6. HappyShoot.View.UI.Core.ScreenTransitionView
+      7. HappyShoot.View.UI.Core.UiCanvasManager
+      8. HappyShoot.View.Utils.HitStopManager
+
+--------------------------------------------------------------------------------
+
+[GATE 3] Bonus A — CLI Headless Balance Simulator (Pure C# Domain)
+Command: pwsh -File scripts/run_balance_sim.ps1 -DurationSeconds 60 -Seeds 2
+Status:  PASS (Exit Code 0)
+
+Hero      | Seeds | AvgSurv(s) | Surv% | AvgLv | AvgKills |  AvgDPS  | PeakMob | TopSkill
+----------+-------+------------+-------+-------+----------+----------+---------+-------------------
+Warrior   |     2 |       60.0 |  100% |   7.0 |    202.0 |    176.0 |      55 | slash
+Ranger    |     2 |       60.0 |  100% |   7.0 |    205.5 |    150.5 |      38 | bow
+Wizard    |     2 |       60.0 |  100% |   7.0 |    210.0 |    168.1 |      18 | fireball
+
+--------------------------------------------------------------------------------
+
+[GATE 4] Performance, Zero-GC, File Size & Deletion Audit
+Status: PASS
+
+1. All Stage 5 new/modified C# files strictly <= 500 lines (max: PersistentZoneVfxView.cs 458 lines):
+   - SkillIds.cs: 147 | HeroClassCatalog.cs: 368 | PartyMemberSlot.cs: 32
+   - ExpeditionParty.cs: 423 | ExpeditionParty.TagIn.cs: 108
+   - SkillFieldEvents.cs: 112 | SkillFieldModels.cs: 128
+   - SkillFieldSimulation.cs: 412 | SkillFieldSimulation.StormsAndRain.cs: 357
+   - HeadlessBalanceSimulator.cs: 313
+   - IHeroCombatChoreographer.cs: 184 | WarriorRigStrategy.cs: 133 | RangerRigStrategy.cs: 159 | WizardRigStrategy.cs: 147
+   - HeroCharacterRigView.cs: 421 | PlayerView.cs: 369
+   - SkillVfxSpecCatalog.cs: 200 | CometExplosionVfxView.cs: 411
+   - PersistentZoneVisualModels.cs: 53 | PersistentZoneVfxView.cs: 458
+   - RadialWaveVisualModels.cs: 111 | RadialSlashWaveVfxView.cs: 329 | RadialSlashWaveVfxView.Spawners.cs: 353
+   - ChainBoomerangVfxView.cs: 386 | PerformanceDiagnosticsHudView.cs: 328
+   - Stage5HeroAndSkillPipelineTests.cs: 340 | Stage5RigAndVfxArchetypeGuardTests.cs: 255
+
+2. Legacy Files Deleted (13 .cs + 13 .cs.meta, 0 remaining code references):
+   - FireballSkillManagerView.cs, MeteorStrikeManagerView.cs, BlizzardManagerView.cs,
+     GlacialCataclysmManagerView.cs, ArrowRainManagerView.cs, WindGlaiveManagerView.cs,
+     BloodEaterManagerView.cs, GroundStompManagerView.cs, WhirlwindManagerView.cs,
+     MagicSkillManagerView.cs, StormBowManagerView.cs,
+     GlacialCataclysmVisualModels.cs, MagicSkillVisualModels.cs
+
+3. Zero-GC & Zero-Blur Verification:
+   - HeroClassCatalog.Get: 0 bytes allocated across 1,000 lookups
+   - ExpeditionParty.Update (4-member party): 0 bytes allocated across 60 ticks
+   - SkillFieldSimulation.Tick (active comet + storm + boomerang): 0 bytes allocated across 30 ticks
+   - PerformanceDiagnosticsHudView (F3): 0-GC cached TMP_Text.SetText("Fields: C:{0} Z:{1} R:{2} G:{3}"), Zero Blur
+   - Regression: 0 failures across all 512 pre-existing Domain + View tests.
+================================================================================

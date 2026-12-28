@@ -105,6 +105,8 @@ namespace HappyShoot.Domain.Skills.Effects
                 effectiveSlow,
                 ChillDuration,
                 EnableVortex));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.Blizzard, center, context.AimDirection, effectiveRadius, 0f, 1, isEvolved: false));
         }
     }
 }

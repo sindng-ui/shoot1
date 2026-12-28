@@ -17,15 +17,23 @@ namespace HappyShoot.View.Monsters
     /// Phase 2 (Berserk Balthazar): Leap Shockwave Earthquake and Berserk Whirlwind Rush.
     /// Strictly modular and under 400 lines.
     /// </summary>
-    public class BalthazarBossPatternController : MonoBehaviour
+    public class BalthazarBossPatternController : MonoBehaviour, IBossPatternController
     {
         private MonsterEntity _bossEntity;
         private PlayerView _playerView;
         private EnemyProjectileManagerView _enemyProjManager;
         private ArcaneCoreEntity _coreEntity;
         private EventBus _eventBus;
+        private bool _drivenExternally;
 
         public bool IsPhase2 { get; private set; }
+        public MonsterType SupportedBoss => IsPhase2 ? MonsterType.BossBerserkBalthazar : MonsterType.BossDreadJuggernaut;
+        public bool IsActive => _bossEntity != null && _bossEntity.IsActive && !_bossEntity.IsDead;
+
+        public bool Supports(MonsterType type)
+        {
+            return type == MonsterType.BossDreadJuggernaut || type == MonsterType.BossBerserkBalthazar;
+        }
 
         // Phase 1 Timers (Tank)
         private float _flameThrowerTimer = 3.0f;
@@ -60,6 +68,14 @@ namespace HappyShoot.View.Monsters
         private Vector3 _leapStartPos;
         private Vector3 _leapTargetPos;
 
+        public void Bind(in BossPatternBindContext ctx)
+        {
+            _drivenExternally = true;
+            Clear();
+            bool isPhase2 = ctx.Boss != null && ctx.Boss.Type == MonsterType.BossBerserkBalthazar;
+            Initialize(ctx.Boss, isPhase2, ctx.PlayerView, ctx.EnemyProjManager, ctx.CoreEntity, ctx.EventBus);
+        }
+
         public void Initialize(
             MonsterEntity bossEntity,
             bool isPhase2,
@@ -75,10 +91,24 @@ namespace HappyShoot.View.Monsters
             _coreEntity = coreEntity;
             _eventBus = eventBus;
 
-            if (!isPhase2)
+            if (!isPhase2 && _laserLine == null)
             {
                 CreateLaserLine();
             }
+        }
+
+        public void Clear()
+        {
+            _bossEntity = null;
+            _isChargingLaser = false;
+            _isWindingUpFlame = false;
+            _isWindingUpWhirlwind = false;
+            _isLeaping = false;
+            _flameThrowerTimer = 3.0f;
+            _siegeLaserTimer = 6.0f;
+            _leapTimer = 3.0f;
+            _whirlwindTimer = 7.0f;
+            if (_laserLine != null) _laserLine.enabled = false;
         }
 
         private void CreateLaserLine()
@@ -120,21 +150,32 @@ namespace HappyShoot.View.Monsters
 
         private void Update()
         {
-            if (_bossEntity == null || !_bossEntity.IsActive || _bossEntity.IsDead)
+            if (_drivenExternally) return;
+            Tick(Time.deltaTime);
+        }
+
+        public void Tick(float dt)
+        {
+            if (_bossEntity == null || !_bossEntity.IsActive || _bossEntity.IsDead || dt <= 0f)
             {
                 if (_laserLine != null) _laserLine.enabled = false;
                 return;
             }
 
-            float dt = Time.deltaTime;
+            if (_bossEntity.IsBossGroggy || _bossEntity.IsInPhaseBreather)
+            {
+                if (_laserLine != null) _laserLine.enabled = false;
+                return;
+            }
 
+            float scaledDt = dt * _bossEntity.BossPhaseTempoMultiplier;
             if (!IsPhase2)
             {
-                UpdatePhase1Tank(dt);
+                UpdatePhase1Tank(scaledDt);
             }
             else
             {
-                UpdatePhase2Berserk(dt);
+                UpdatePhase2Berserk(scaledDt);
             }
         }
 
@@ -234,7 +275,8 @@ namespace HappyShoot.View.Monsters
                 new Vector2D(targetPos.x, targetPos.y),
                 _playerView?.Entity,
                 _coreEntity,
-                _eventBus);
+                _eventBus,
+                _bossEntity);
 
             CameraFollowView.Instance?.TriggerShake("siege_laser", 0.25f, 0.32f);
             HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Heavy, 0.045f, 0.12f);
@@ -335,11 +377,11 @@ namespace HappyShoot.View.Monsters
 
         private void TriggerBerserkRush()
         {
-            // 8-directional radial axe slashes
+            // 8-directional (12-directional in Phase C) radial axe slashes
             if (_enemyProjManager == null) return;
             Vector2 bossPos = new Vector2(_bossEntity.Position.X, _bossEntity.Position.Y);
 
-            const int count = 8;
+            int count = _bossEntity.BossPhase >= BossCombatPhase.PhaseC ? 12 : 8;
             for (int i = 0; i < count; i++)
             {
                 float rad = (360f / count) * i * Mathf.Deg2Rad;

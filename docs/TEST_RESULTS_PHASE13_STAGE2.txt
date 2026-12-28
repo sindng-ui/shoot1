@@ -1,0 +1,81 @@
+================================================================================
+Phase 13 · Stage 2 통합 리소스 & 아트 레지스트리 구축 검증 결과
+실행 일시: 2026-12-27
+================================================================================
+
+1. Gate 1: 정적 6대 아키텍처/위생 가드레일 + Domain NUnit (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- [PASS] (1) 전 C# 파일 500줄 상한: Assets/ 하위 모든 .cs 파일 <= 500줄
+  * Assets/EditorDiskTextureLoader.cs: 119줄 (NEW)
+  * Assets/UnifiedSpriteLoader.cs: 240줄 (NEW)
+  * Assets/MonsterVisualRegistry.cs: 188줄 (NEW)
+  * Assets/BattleVfxArtCatalog.cs: 143줄 (NEW)
+  * Assets/BiomeVisualRegistry.cs: 258줄 (NEW)
+  * Assets/ProceduralFallback/MonsterSpriteHelper.cs: 448줄 (MOVED, GUID preserved)
+  * Assets/ProceduralFallback/BossSpriteHelper.cs: 82줄 (MOVED, GUID preserved)
+  * Assets/ProceduralFallback/Phase3MonsterSpriteHelper.cs: 326줄 (MOVED, GUID preserved)
+  * Assets/ProceduralFallback/SiegeMonsterSpriteHelper.cs: 328줄 (MOVED, GUID preserved)
+  * Assets/ProceduralFallback/BalthazarSpriteHelper.cs: 217줄 (MOVED, GUID preserved)
+  * Assets/ProceduralFallback/Act3Act4MonsterSpriteHelper.cs: 212줄 (MOVED, GUID preserved)
+  * Monsters/MonsterVisualPresetHelper.cs: 128줄 (-128줄)
+  * Utils/CustomHeroSpriteLoader.cs: 89줄 (-82줄)
+  * Utils/CustomMonsterSpriteLoader.cs: 24줄 (-217줄)
+  * Utils/CustomResourceSpriteLoader.cs: 73줄 (-63줄)
+  * Utils/CustomSkillSpriteLoader.cs: 159줄 (-175줄)
+  * Utils/BlizzardSpriteHelper.cs: 191줄 (-102줄)
+  * Utils/Phase11BArtLoader.cs: 34줄 (-118줄)
+  * Background/BiomeArtLoader.cs: 25줄 (-138줄)
+  * Hub/HubCustomArtLoader.cs: 68줄 (-4줄)
+  * Audio/ProceduralAmbienceSynthHelper.cs: 396줄 (NEW)
+  * Audio/Phase11DAudioSynthHelper.cs: 20줄 (-389줄)
+  * Audio/BattleAudioEventCoordinator.cs: 112줄 (NEW)
+  * Audio/Phase11DAudioCoordinator.cs: 20줄 (-92줄)
+  * Audio/SoundManagerView.cs: 482줄
+  * Editor/Phase1AssetPipelineTool.cs: 306줄
+  * View.Tests/Architecture/Stage2AssetRegistryGuardTests.cs: 311줄 (NEW)
+- [PASS] (2) View 레이어 전투/상태 변이 누수: 0건
+- [PASS] (3) UI Blur 컴포넌트/셰이더 사용: 0건
+- [PASS] (4) 1줄 빈 .cs 스텁 파일 감지: 0건
+- [PASS] (5) 중복 Assets/Config/skill_configs.json 감지: 0건 (SSOT clean)
+- [PASS] (6) 레거시 비표준 Resources/ 경로(Resources/Resources, Vfx/Phase11B, Monsters/DarkNight, lowercase skills) 감지: 0건 (Stage 2 신규 영구 가드레일)
+- [PASS] Linux CI 스크립트 문법 검사 (`bash -n scripts/ci_run_domain_tests.sh`): EXIT 0
+- [PASS] Pure C# Domain NUnit 테스트 스위트 (FastNUnitRunner):
+  * 결과: Total 394 | Passed 394 | Failed 0 | Skipped 0 (100% ALL PASS, Exit 0)
+
+2. Gate 2 & 3: Unity 6 Batchmode EditMode 전체 테스트 스위트 (scripts/ci_run_view_tests.ps1)
+--------------------------------------------------------------------------------
+- 실행 상태: Unity 6 (6000.7.1f1) Batchmode EditMode 런타임 전체 실행 성공 (컴파일 에러 0, 신규 경고 0)
+- 결과: Total 495 | Passed 495 | Failed 0 | Skipped 0 | Duration 1.937s (100% ALL PASS, Exit 0)
+  * HappyShoot.Domain.Tests.dll: Total=394, Passed=394, Failed=0, Skipped=0
+  * HappyShoot.View.Tests.dll: Total=101, Passed=101, Failed=0, Skipped=0
+- 신규 추가 Stage 2 아키텍처 가드 테스트 5종 (전량 LIVE PASS):
+  1) Stage2AssetRegistryGuardTests.MonsterVisualRegistry_All29Types_MatchSpecs_ZeroGcWarmLookup_AndFacadeParity
+  2) Stage2AssetRegistryGuardTests.StandardizedResourcesPaths_AllDropsSkillsBattleVfxAndDarkKnight_LoadGpuOnlyWithExactGuids
+  3) Stage2AssetRegistryGuardTests.BiomeVisualRegistry_MatchesBiomeArtLoaderFacade_AndSupportsDynamicRegistration
+  4) Stage2AssetRegistryGuardTests.UnifiedSpriteLoader_ClearAllCaches_ReleasesOwnedTexturesAndReloadsCleanly
+  5) Stage2AssetRegistryGuardTests.RoleNamedAudioHelpers_MatchLegacyPhase11DFacades
+
+3. Gate 4: GUID 보존·성능·누수·싱글톤 최종 체크리스트
+--------------------------------------------------------------------------------
+- [PASS] 4대 표준화 폴더 대소문자(NTFS + Git 인덱스) 및 .meta GUID 100% 보존:
+  * Assets/Resources/Drops (GUID e30363abb1c6cfa4d8e9432b0b4af8d1 -> Atlas_WorldDrops 직결)
+  * Assets/Resources/Skills (GUID 903dfd98391a15e419e54e7ced6ce931 -> Atlas_SkillsVfx 직결, Git index `Assets/Resources/Skills/...` 대문자 확인)
+  * Assets/Resources/Vfx/Battle (GUID 1fd585f0701d6c54eb5d7ada3a1a27f9)
+  * Assets/Resources/Monsters/DarkKnight (GUID 248488e692424d94d9cafb213f6e78b4, darknight.png 키 무손상)
+- [PASS] 이동된 프로시저럴 폴백 6개 .cs.meta GUID 100% 보존:
+  * MonsterSpriteHelper (4e39394e11be23942b303d5ab2cef5df)
+  * BossSpriteHelper (c0437d26419742841bee969d9e1da5d7)
+  * Phase3MonsterSpriteHelper (b4168e9b1008d1a40904f41302183e42)
+  * SiegeMonsterSpriteHelper (9a31eb56df55abc41ada30c3855a5519)
+  * BalthazarSpriteHelper (831cad93ae96b3c4db1630b5750c7e0c)
+  * Act3Act4MonsterSpriteHelper (53afc0ee658136d43be762a1551010ea)
+- [PASS] ArtPackCatalogAsset.cs.meta GUID 불변 (886411d55e7dfa64faf11ee1a5d2c35c)
+- [PASS] 에디터 디스크 로더(`File.ReadAllBytes` / `LoadImage`) 단일화: `HappyShoot.View` 내 `EditorDiskTextureLoader.cs` 1곳만 존재 (기존 5중 중복 제거 및 3곳 Native Texture2D 누수 완전 봉합)
+- [PASS] 성능 체크:
+  * `MonsterVisualRegistry.GetSprite` 워밍업 후 0 B GC 실측 PASS (Unity 6 EditMode)
+  * `HeroPartSpriteCatalog` & `HeroSpriteHelper` 핫 조회 0 B GC 실측 PASS (`Phase8PerfAndRegressionViewTests`)
+  * `CustomHeroSpriteLoader` 0-GC `Sprite[3, 5]` 배열 캐시 전환, `BiomeVisualRegistry` 커스텀 `GameActComparer`로 Enum 박싱 0
+  * 전 29종 몬스터·3영웅·4바이옴·10드롭·13스킬·9전투VFX 전량 GPU-Only(`isReadable == false`) 실측 PASS
+  * `Phase1AssetPipelineTool.cs` Phase 9.6 아틀라스 최적화(`4096 + Mipmap + TightPacking + Padding 8`) 동기화 완료
+  * View 싱글톤 상한 23 유지 (`ViewArchitectureGuardTests` LIVE PASS), UI Blur 0건, Domain 레이어 수정 0줄
+================================================================================

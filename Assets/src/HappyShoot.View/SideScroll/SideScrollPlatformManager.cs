@@ -17,8 +17,6 @@ namespace HappyShoot.View.SideScroll
     /// </summary>
     public class SideScrollPlatformManager : MonoBehaviour
     {
-        public static SideScrollPlatformManager Instance { get; private set; }
-
         public const float PlatformSpacing = 5.0f;
         public const float PlatformWidth = 3.3f;
         public const float HalfWidth = PlatformWidth * 0.5f; // 1.65m (Gap = 1.7m)
@@ -50,11 +48,6 @@ namespace HappyShoot.View.SideScroll
 
         public int RemainingLives => _remainingLives;
         public bool IsFalling => _isFalling;
-
-        private void Awake()
-        {
-            Instance = this;
-        }
 
         public void Initialize(PlayerView playerView, Action<int> onLifeChanged, Action onEliminated)
         {
@@ -332,10 +325,13 @@ namespace HappyShoot.View.SideScroll
 
             foreach (var kvp in _platforms)
             {
-                if (kvp.Value.Go != null) Destroy(kvp.Value.Go);
+                if (kvp.Value.Go != null)
+                {
+                    if (Application.isPlaying) Destroy(kvp.Value.Go);
+                    else DestroyImmediate(kvp.Value.Go);
+                }
             }
             _platforms.Clear();
-            if (Instance == this) Instance = null;
         }
 
         public static Sprite GetOrCreatePlatformSprite(int size = 32)

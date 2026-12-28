@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Gems;
@@ -8,6 +9,7 @@ using HappyShoot.Domain.Leveling;
 using HappyShoot.Domain.Save;
 using HappyShoot.Domain.Session;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.View.Assets;
 using HappyShoot.View.Chests;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
@@ -39,6 +41,8 @@ namespace HappyShoot.View.LevelDesign
         private readonly List<OrbVisualSlot> _orbSlots = new List<OrbVisualSlot>(BattleEventDirector.MaxOrbPoolCapacity);
         private readonly SpriteRenderer[] _meteorRings = new SpriteRenderer[4];
         private readonly BattleEventVisualHelper _visualHelper = new BattleEventVisualHelper();
+        private readonly AscensionRuntimeApplier _ascensionApplier = new AscensionRuntimeApplier();
+        private Domain.World.FieldObjectManager _fieldObjectManager;
 
         private WavePacingDirector _pacingDirector;
         private BattleEventDirector _eventDirector;
@@ -73,6 +77,7 @@ namespace HappyShoot.View.LevelDesign
         public AscensionContract ActiveContract => _activeContract;
         public Sprite MirrorShieldSprite => _mirrorShieldSr != null ? _mirrorShieldSr.sprite : null;
         public Sprite SingularitySprite => _singularitySr != null ? _singularitySr.sprite : null;
+        public void SetFieldObjectManager(Domain.World.FieldObjectManager mgr) => _fieldObjectManager = mgr;
 
         public void Initialize(
             PlayerView playerView,
@@ -149,7 +154,7 @@ namespace HappyShoot.View.LevelDesign
                 });
             }
 
-            Sprite mirrorSprite = Phase11BArtLoader.MirrorShieldRing;
+            Sprite mirrorSprite = BattleVfxArtCatalog.MirrorShieldRing;
             _mirrorShieldGo = new GameObject("MirrorReflectorShield");
             _mirrorShieldGo.transform.SetParent(transform, false);
             _mirrorShieldSr = _mirrorShieldGo.AddComponent<SpriteRenderer>();
@@ -160,7 +165,7 @@ namespace HappyShoot.View.LevelDesign
             SortingLayerHelper.ApplyLayer(_mirrorShieldSr, SortingLayerHelper.VfxProjectilesId, 20);
             _mirrorShieldGo.SetActive(false);
 
-            Sprite singSprite = Phase11BArtLoader.SingularityVortex;
+            Sprite singSprite = BattleVfxArtCatalog.SingularityVortex;
             _singularityGo = new GameObject("SingularityVortex");
             _singularityGo.transform.SetParent(transform, false);
             _singularitySr = _singularityGo.AddComponent<SpriteRenderer>();
@@ -211,8 +216,14 @@ namespace HappyShoot.View.LevelDesign
             if (_eventBus != null)
             {
                 _eventBus.Subscribe<MonsterDiedEvent>(OnMonsterDied);
+                _eventBus.Subscribe<MonsterActionInterruptedEvent>(OnMonsterActionInterrupted);
                 _eventBus.Subscribe<FieldObjectActivatedEvent>(OnFieldObjectActivated);
                 _eventBus.Subscribe<GameModeChangedEvent>(OnModeChanged);
+                _eventBus.Subscribe<BossGroggyStateChangedEvent>(OnBossGroggyStateChanged);
+                _eventBus.Subscribe<BossPhaseBreatherPulseEvent>(OnBossPhaseBreatherPulse);
+                _eventBus.Subscribe<BossPhaseTransitionedEvent>(OnBossPhaseTransitioned);
+                _eventBus.Subscribe<ElementalReactionTriggeredEvent>(OnElementalReactionTriggered);
+                _eventBus.Subscribe<BossDiedEvent>(OnBossDied);
             }
         }
 
@@ -221,8 +232,14 @@ namespace HappyShoot.View.LevelDesign
             if (_eventBus != null)
             {
                 _eventBus.Unsubscribe<MonsterDiedEvent>(OnMonsterDied);
+                _eventBus.Unsubscribe<MonsterActionInterruptedEvent>(OnMonsterActionInterrupted);
                 _eventBus.Unsubscribe<FieldObjectActivatedEvent>(OnFieldObjectActivated);
                 _eventBus.Unsubscribe<GameModeChangedEvent>(OnModeChanged);
+                _eventBus.Unsubscribe<BossGroggyStateChangedEvent>(OnBossGroggyStateChanged);
+                _eventBus.Unsubscribe<BossPhaseBreatherPulseEvent>(OnBossPhaseBreatherPulse);
+                _eventBus.Unsubscribe<BossPhaseTransitionedEvent>(OnBossPhaseTransitioned);
+                _eventBus.Unsubscribe<ElementalReactionTriggeredEvent>(OnElementalReactionTriggered);
+                _eventBus.Unsubscribe<BossDiedEvent>(OnBossDied);
             }
             _bountyManager?.Unsubscribe();
         }
@@ -230,27 +247,27 @@ namespace HappyShoot.View.LevelDesign
         public void BeginNewRun(int ascensionTier)
         {
             _activeContract = AscensionContract.ForTier(ascensionTier);
-            MonsterScalingCalculator.ApplyAscensionContract(_activeContract);
-
-            _pacingDirector?.Reset();
-            _eventDirector?.Reset();
             _feverSystem?.Reset();
             _relicManager?.SyncUnlocksFromSave(_saveManager?.Data);
             _relicManager?.ResetRun();
             _relicManager?.ApplyModifiersTo(_playerView?.Entity, _feverSystem);
             _bountyManager?.RollNewRunBounties();
 
-            if (_gemManager != null)
+            var leader = _playerView?.Entity;
+            if (leader != null)
             {
-                _gemManager.BonusGemDropChance = _activeContract.GemDropBonusChance;
-                _gemManager.BonusExpMultiplier = 1.0f;
+                leader.OnPhoenixReviveTriggered -= HandlePhoenixRevive;
+                leader.OnPhoenixReviveTriggered += HandlePhoenixRevive;
             }
-            if (_enemyProjView != null)
-            {
-                _enemyProjView.ProjectileSpeedMultiplier = _activeContract.EnemyProjectileSpeedMult;
-                _enemyProjView.EnemyTimeScale = 1.0f;
-            }
+
+            _ascensionApplier.ApplyForNewRun(
+                in _activeContract, _pacingDirector, _eventDirector, _fieldObjectManager,
+                _spawnerView, _enemyProjView, _gemManager, leader, _relicManager, _feverSystem, _eventBus);
         }
+
+        private void HandlePhoenixRevive(PlayerEntity leader) => _relicManager?.OnPhoenixReviveTriggered(leader, _spawnerView?.MonsterGrid);
+        private void OnBossPhaseTransitioned(BossPhaseTransitionedEvent evt) => _ascensionApplier.HandleBossPhaseTransition(evt, in _activeContract, _spawnerView, _eventBus);
+        private void OnElementalReactionTriggered(ElementalReactionTriggeredEvent _) => _relicManager?.OnElementalReactionTriggered(_playerView?.Entity, _feverSystem);
 
         public void NotifyPlayerDashed()
         {
@@ -277,16 +294,61 @@ namespace HappyShoot.View.LevelDesign
             _relicManager?.OnFieldOrShrineActivated(_playerView?.Entity);
         }
 
+        private void OnMonsterActionInterrupted(MonsterActionInterruptedEvent evt)
+        {
+            var leader = _playerView?.Entity;
+            if (leader == null || leader.IsDead) return;
+            _feverSystem?.AddBonusCharge(evt.FeverBonusCharge, leader);
+        }
+
+        private void OnBossGroggyStateChanged(BossGroggyStateChangedEvent evt)
+        {
+            if (!evt.IsGroggy || evt.FeverBonusCharge <= 0f) return;
+            var leader = _playerView?.Entity;
+            if (leader != null && !leader.IsDead) _feverSystem?.AddBonusCharge(evt.FeverBonusCharge, leader);
+        }
+
+        private void OnBossPhaseBreatherPulse(BossPhaseBreatherPulseEvent evt)
+        {
+            var leader = _playerView?.Entity;
+            if (leader == null || leader.IsDead || evt.ClearRadius <= 0f) return;
+            _enemyProjView?.ClearProjectilesAround(new Vector2(leader.Position.X, leader.Position.Y), evt.ClearRadius);
+        }
+
+        private void OnBossDied(BossDiedEvent evt)
+        {
+            if (evt.Variant != BossVariantId.None) _chestView?.DomainManager?.SpawnChest(evt.Position, 260);
+            bool isFever = _feverSystem != null && _feverSystem.IsFeverActive;
+            var outcome = BossFinisherResolver.TryExecuteFinisher(evt, isFever, _eventBus, evt.BossId);
+            if (!outcome.IsTriggered) return;
+            for (int i = 0; i < outcome.BonusGemCount; i++)
+            {
+                Vector2D offset = new Vector2D(i == 0 ? -0.6f : 0.6f, 0.4f);
+                _gemManager?.SpawnGemStone(evt.Position + offset, outcome.BonusGemType);
+            }
+            var leader = _playerView?.Entity;
+            if (outcome.FeverRefundPercent > 0f && leader != null && !leader.IsDead)
+                _feverSystem?.AddBonusCharge(outcome.FeverRefundPercent, leader);
+        }
+
+        public void ClearActiveRunVisuals()
+        {
+            _pacingDirector?.Reset();
+            _eventDirector?.Reset();
+            _feverSystem?.Reset();
+            _ascensionApplier.ResetGlobalState(_spawnerView, _fieldObjectManager);
+            for (int i = 0; i < _orbSlots.Count; i++) if (_orbSlots[i]?.Root != null) _orbSlots[i].Root.SetActive(false);
+            for (int i = 0; i < _meteorRings.Length; i++) if (_meteorRings[i] != null) _meteorRings[i].gameObject.SetActive(false);
+            if (_mirrorShieldGo != null) _mirrorShieldGo.SetActive(false);
+            if (_singularityGo != null) _singularityGo.SetActive(false);
+            _visualHelper.HideAllMeteors();
+        }
+
         private void OnModeChanged(GameModeChangedEvent evt)
         {
             if (evt.NewMode == GamePlayMode.HubSanctuary)
             {
-                _eventDirector?.Reset();
-                _feverSystem?.Reset();
-                MonsterScalingCalculator.ResetModifiers();
-                if (_mirrorShieldGo != null) _mirrorShieldGo.SetActive(false);
-                if (_singularityGo != null) _singularityGo.SetActive(false);
-                _visualHelper.HideAllMeteors();
+                ClearActiveRunVisuals();
             }
         }
 
@@ -314,11 +376,12 @@ namespace HappyShoot.View.LevelDesign
                 {
                     float ang = Random.Range(0f, Mathf.PI * 2f);
                     Vector2D pos = leader.Position + new Vector2D(Mathf.Cos(ang) * 14f, Mathf.Sin(ang) * 14f);
-                    _spawnerView.SpawnAffixElite(pos, step.EliteAffix);
+                    _spawnerView.SpawnAffixElite(pos, step.EliteAffix, isCursedPact: false, secondaryAffix: step.SecondaryEliteAffix);
                 }
+                _ascensionApplier.TickOpeningEscort(dt, leader, _spawnerView);
                 if (step.ShouldTriggerWildEvent && _eventDirector != null)
                 {
-                    _eventDirector.TriggerRandomWildEvent(leader.Position);
+                    _eventDirector.TriggerRandomWildEvent(leader.Position, _pacingDirector.IsBossActive);
                 }
             }
 
@@ -335,7 +398,12 @@ namespace HappyShoot.View.LevelDesign
                 spawner.EnemyTimeScale = enemyTime;
                 spawner.EnemySpeedMultiplier = enemySpd;
             }
-            if (_enemyProjView != null) _enemyProjView.EnemyTimeScale = enemyTime;
+            if (_enemyProjView != null)
+            {
+                _enemyProjView.EnemyTimeScale = enemyTime;
+                float weatherProj = _eventDirector != null ? _eventDirector.WeatherEnemyProjectileSpeedMultiplier : 1.0f;
+                _enemyProjView.ProjectileSpeedMultiplier = _activeContract.EnemyProjectileSpeedMult * weatherProj;
+            }
             if (_gemManager != null && _eventDirector != null)
             {
                 _gemManager.BonusExpMultiplier = _eventDirector.WeatherRewardMultiplier;

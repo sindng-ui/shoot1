@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.View.Assets;
 
 namespace HappyShoot.View.Hub
 {
@@ -61,12 +62,7 @@ namespace HappyShoot.View.Hub
 
         private static Sprite LoadHubSprite(string resourcePath, Vector2 pivot, float ppu)
         {
-            var tex = Resources.Load<Texture2D>(resourcePath);
-            if (tex != null)
-            {
-                return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), pivot, ppu);
-            }
-            return Resources.Load<Sprite>(resourcePath);
+            return UnifiedSpriteLoader.ResolveFixedPpuSprite(resourcePath, pivot, ppu);
         }
     }
 }

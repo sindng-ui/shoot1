@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
@@ -26,6 +27,7 @@ namespace HappyShoot.View.Companion
         private CompanionView _warriorView;
         private CompanionView _rangerView;
         private CompanionView _wizardView;
+        private SideScroll.SideScrollPlatformManager _sideScrollPlatformManager;
 
         public bool IsWarriorActive => _warriorView != null && _warriorView.gameObject.activeSelf;
         public bool IsRangerActive => _rangerView != null && _rangerView.gameObject.activeSelf;
@@ -44,6 +46,36 @@ namespace HappyShoot.View.Companion
             if (IsRangerActive && _rangerView?.Entity != null) _rangerView.Entity.SetTacticsMode(mode);
             if (IsWizardActive && _wizardView?.Entity != null) _wizardView.Entity.SetTacticsMode(mode);
         }
+
+        public bool TryGetCompanionPosition(CompanionType type, out Vector2D pos)
+        {
+            CompanionView view = GetCompanionView(type);
+            if (view != null && view.gameObject.activeSelf)
+            {
+                Vector3 p = view.transform.position;
+                pos = new Vector2D(p.x, p.y);
+                return true;
+            }
+            pos = Vector2D.Zero;
+            return false;
+        }
+
+        public void TriggerCompanionGlaiveCatch(CompanionType type)
+        {
+            CompanionView view = GetCompanionView(type);
+            if (view != null && view.gameObject.activeSelf)
+            {
+                view.RigView?.TriggerGlaiveCatch();
+            }
+        }
+
+        private CompanionView GetCompanionView(CompanionType type) => type switch
+        {
+            CompanionType.Warrior => _warriorView,
+            CompanionType.Ranger => _rangerView,
+            CompanionType.Wizard => _wizardView,
+            _ => null
+        };
 
         public void Initialize(
             PlayerView playerView,
@@ -244,6 +276,44 @@ namespace HappyShoot.View.Companion
         }
 
         /// <summary>
+        /// Zero-GC capture and hide of ONLY currently active companions (replaces FindObjectsByType in SideScroll).
+        /// </summary>
+        public void CaptureAndHideActiveCompanions(List<CompanionView> hiddenBuffer)
+        {
+            if (hiddenBuffer != null) hiddenBuffer.Clear();
+            HideIfActive(_warriorView, hiddenBuffer);
+            HideIfActive(_rangerView, hiddenBuffer);
+            HideIfActive(_wizardView, hiddenBuffer);
+        }
+
+        private static void HideIfActive(CompanionView view, List<CompanionView> hiddenBuffer)
+        {
+            if (view != null && view.gameObject.activeSelf)
+            {
+                hiddenBuffer?.Add(view);
+                view.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>
+        /// Hides active companions when returning to Hub Sanctuary without wiping permanent unlock flags.
+        /// </summary>
+        public void HideAllForHub()
+        {
+            if (_warriorView != null) _warriorView.gameObject.SetActive(false);
+            if (_rangerView != null) _rangerView.gameObject.SetActive(false);
+            if (_wizardView != null) _wizardView.gameObject.SetActive(false);
+        }
+
+        public void SetSideScrollPlatformManager(SideScroll.SideScrollPlatformManager platformManager)
+        {
+            _sideScrollPlatformManager = platformManager;
+            _warriorView?.SetSideScrollPlatformManager(platformManager);
+            _rangerView?.SetSideScrollPlatformManager(platformManager);
+            _wizardView?.SetSideScrollPlatformManager(platformManager);
+        }
+
+        /// <summary>
         /// Rebinds all active/inactive companions to a new leader PlayerEntity so passive sync never reads a stale entity.
         /// </summary>
         public void RebindOwner(PlayerEntity newOwner)
@@ -268,6 +338,7 @@ namespace HappyShoot.View.Companion
 
             var view = go.AddComponent<CompanionView>();
             view.Initialize(entity, _playerView, _spawnerView, _projManager, _eventBus);
+            view.SetSideScrollPlatformManager(_sideScrollPlatformManager);
             return view;
         }
     }

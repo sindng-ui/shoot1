@@ -98,7 +98,7 @@ namespace HappyShoot.Domain.Skills.Effects
                     {
                         CombatHitResolver.ResolveHit(
                             context.CasterEntity, monster, effectiveDamage, DamageType.Default,
-                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "slash");
+                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.Slash);
                         continue;
                     }
 
@@ -111,7 +111,7 @@ namespace HappyShoot.Domain.Skills.Effects
                     {
                         CombatHitResolver.ResolveHit(
                             context.CasterEntity, monster, effectiveDamage, DamageType.Default,
-                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "slash");
+                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.Slash);
                     }
                 }
             }
@@ -124,6 +124,9 @@ namespace HappyShoot.Domain.Skills.Effects
                 effectiveRadius,
                 ArcAngleDegrees
             ));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.Slash, context.CasterPosition, forward,
+                effectiveRadius, ArcAngleDegrees, count: 1, isEvolved: false));
 
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack));
         }

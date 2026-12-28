@@ -1,23 +1,31 @@
 using UnityEngine;
+using HappyShoot.Domain.Common;
+using HappyShoot.Domain.Events;
+using HappyShoot.Domain.LevelDesign;
 using HappyShoot.Domain.Leveling;
+using HappyShoot.Domain.Waves;
 using HappyShoot.View.Config;
 
 namespace HappyShoot.View.Monsters
 {
     /// <summary>
-    /// Computes EXP-proportional monster count scaling, square-root soft-capped HP scaling,
-    /// wave spawn intervals, and directional rear-biased spawn angles.
+    /// Thin View adapter bridging Unity SkillConfigRepository and LevelSystem to Pure C# Domain
+    /// DifficultyCurveResolver (SSOT) across Act 1~4 and Endless Survival.
     /// Extracted from MonsterSpawnerView to keep classes focused and under 500 lines.
     /// </summary>
     public static class MonsterScalingCalculator
     {
+        private static AscensionContract _activeContract = AscensionContract.ForTier(0);
+
+        public static AscensionContract ActiveContract => _activeContract;
         public static float AscensionHpMultiplier { get; set; } = 1.0f;
         public static float AscensionDamageMultiplier { get; set; } = 1.0f;
         public static float AscensionSpeedMultiplier { get; set; } = 1.0f;
         public static float ExternalSpawnRateMultiplier { get; set; } = 1.0f;
 
-        public static void ApplyAscensionContract(Domain.LevelDesign.AscensionContract contract)
+        public static void ApplyAscensionContract(AscensionContract contract)
         {
+            _activeContract = contract;
             AscensionHpMultiplier = contract.MonsterHpMult;
             AscensionDamageMultiplier = contract.MonsterDamageMult;
             AscensionSpeedMultiplier = contract.MonsterSpeedMult;
@@ -25,21 +33,67 @@ namespace HappyShoot.View.Monsters
 
         public static void ResetModifiers()
         {
+            _activeContract = AscensionContract.ForTier(0);
             AscensionHpMultiplier = 1.0f;
             AscensionDamageMultiplier = 1.0f;
             AscensionSpeedMultiplier = 1.0f;
             ExternalSpawnRateMultiplier = 1.0f;
         }
-        public static float GetBiasedSpawnAngle(Vector2 moveDir)
+
+        private static AscensionContract BuildEffectiveContract()
         {
-            if (moveDir.sqrMagnitude < 0.01f) return Random.Range(0f, Mathf.PI * 2f);
+            return new AscensionContract(
+                _activeContract.Tier,
+                Mathf.Max(1.0f, AscensionHpMultiplier),
+                Mathf.Max(1.0f, AscensionDamageMultiplier),
+                Mathf.Max(1.0f, AscensionSpeedMultiplier),
+                _activeContract.EliteAffixRateMult,
+                _activeContract.EnemyProjectileSpeedMult,
+                _activeContract.GoldRewardMult,
+                _activeContract.GemDropBonusChance);
+        }
+
+        public static DifficultyScalingSnapshot GetCampaignScaling(
+            GameAct act,
+            LevelSystem levelSystem,
+            float elapsedSeconds = 0f,
+            bool isBoss = false)
+        {
+            var expCfg = SkillConfigRepository.Instance?.GetConfig()?.Exp;
+            float ratio = expCfg != null ? expCfg.MobHpScalingRatio : 0.14f;
+            float maxCap = (expCfg != null && expCfg.MobHpMaxCapMultiplier > 1.0f) ? expCfg.MobHpMaxCapMultiplier : 6.0f;
+            int lv = levelSystem != null ? levelSystem.Level : DifficultyCurveResolver.GetActProfile(act).BaselineLevel;
+            if (expCfg != null && !expCfg.EnableLevelExpScaling)
+            {
+                lv = DifficultyCurveResolver.GetActProfile(act).BaselineLevel;
+            }
+
+            AscensionContract contract = BuildEffectiveContract();
+            return DifficultyCurveResolver.ComputeCampaignScaling(
+                act, elapsedSeconds, lv, in contract, ratio, maxCap, isBoss);
+        }
+
+        public static DifficultyScalingSnapshot GetEndlessScaling(int currentWave, bool isBoss = false)
+        {
+            AscensionContract contract = BuildEffectiveContract();
+            return DifficultyCurveResolver.ComputeEndlessScaling(currentWave, in contract, isBoss);
+        }
+        public static float GetBiasedSpawnAngle(Vector2 moveDir, IRandomSource rng = null)
+        {
+            if (moveDir.sqrMagnitude < 0.01f)
+            {
+                return rng != null ? rng.NextRange(0f, Mathf.PI * 2f) : Random.Range(0f, Mathf.PI * 2f);
+            }
 
             float moveAngle = Mathf.Atan2(moveDir.y, moveDir.x);
-            if (Random.value < 0.10f)
+            float roll = rng != null ? rng.NextFloat() : Random.value;
+            if (roll < 0.10f)
             {
-                return moveAngle + Random.Range(-60f, 60f) * Mathf.Deg2Rad;
+                float offsetDeg = rng != null ? rng.NextRange(-60f, 60f) : Random.Range(-60f, 60f);
+                return moveAngle + offsetDeg * Mathf.Deg2Rad;
             }
-            return moveAngle + Random.Range(60f, 300f) * Mathf.Deg2Rad;
+            float rearDeg = rng != null ? rng.NextRange(60f, 300f) : Random.Range(60f, 300f);
+            return moveAngle + rearDeg * Mathf.Deg2Rad;
         }
 
         public static float GetExpGrowthScale(LevelSystem levelSystem)
@@ -70,29 +124,10 @@ namespace HappyShoot.View.Monsters
                 elapsedSeconds, lv, AscensionHpMultiplier, ratio, maxCap);
         }
 
-        public static float GetSpawnInterval(float time, WavePhaseController phaseCtrl, LevelSystem levelSystem)
+        public static float GetSpawnInterval(float time, Act1WaveDirector waveDirector, LevelSystem levelSystem)
         {
-            float baseInterval;
-            bool isPostBoss1 = phaseCtrl.Boss1Defeated;
-            if (isPostBoss1)
-            {
-                switch (phaseCtrl.CurrentPhase)
-                {
-                    case WavePhaseController.Phase.Phase2Wave1: baseInterval = 0.42f; break;
-                    case WavePhaseController.Phase.Phase2Wave2: baseInterval = 0.34f; break;
-                    case WavePhaseController.Phase.Phase2Wave3: baseInterval = 0.28f; break;
-                    case WavePhaseController.Phase.Boss2Spawned:
-                    case WavePhaseController.Phase.Boss3Spawned: baseInterval = 0.55f; break;
-                    default: baseInterval = 0.26f; break;
-                }
-            }
-            else
-            {
-                if (time < 55f) baseInterval = Mathf.Max(0.12f, 0.8f * Mathf.Pow(0.965f, time));
-                else if (time < 70f) baseInterval = 0.55f;
-                else if (time < 175f) baseInterval = Mathf.Max(0.08f, 0.55f * Mathf.Pow(0.975f, time - 70f));
-                else baseInterval = 0.05f;
-            }
+            bool isPostBoss1 = waveDirector != null && waveDirector.Boss1Defeated;
+            float baseInterval = waveDirector != null ? waveDirector.GetBaseSpawnInterval(time) : 0.8f;
 
             float maxSpeedMult = isPostBoss1 ? 2.4f : 4.0f;
             float minInterval = isPostBoss1 ? 0.10f : 0.03f;
@@ -100,27 +135,33 @@ namespace HappyShoot.View.Monsters
             return Mathf.Max(minInterval, baseInterval / speedMult);
         }
 
-        public static int GetMaxMonsters(float time, WavePhaseController phaseCtrl, LevelSystem levelSystem, int maxPoolCapacity, bool hasActiveBoss = false)
+        public static int GetMaxMonsters(float time, Act1WaveDirector waveDirector, LevelSystem levelSystem, int maxPoolCapacity, bool hasActiveBoss = false)
         {
-            if (phaseCtrl.Boss1Defeated)
-            {
-                if (hasActiveBoss) return Mathf.Min(75, maxPoolCapacity);
-                int postBossBase = 155;
-                int postBossCap = Mathf.Min(210, maxPoolCapacity);
-                int scaledPost = Mathf.RoundToInt(postBossBase * Mathf.Sqrt(GetExpGrowthScale(levelSystem)));
-                return Mathf.Clamp(scaledPost, postBossBase, postBossCap);
-            }
+            int baseMax = waveDirector != null
+                ? waveDirector.GetBaseMaxMonsters(time, hasActiveBoss, out bool isPostBoss1)
+                : GetFallbackPhase1Max(time, out isPostBoss1);
 
-            int baseMax;
-            if (time < 55f) baseMax = 250;
-            else if (time < 70f) baseMax = 180;
-            else if (time < 175f) baseMax = 400;
-            else baseMax = 500;
+            if (isPostBoss1)
+            {
+                if (hasActiveBoss) return Mathf.Min(baseMax, maxPoolCapacity);
+                int postBossCap = Mathf.Min(210, maxPoolCapacity);
+                int scaledPost = Mathf.RoundToInt(baseMax * Mathf.Sqrt(GetExpGrowthScale(levelSystem)));
+                return Mathf.Clamp(scaledPost, baseMax, postBossCap);
+            }
 
             var expCfg = SkillConfigRepository.Instance.GetConfig()?.Exp;
             int capLimit = Mathf.Clamp(expCfg != null ? expCfg.MaxMonsterCapLimit : maxPoolCapacity, 100, maxPoolCapacity);
             int scaledMax = Mathf.RoundToInt(baseMax * GetExpGrowthScale(levelSystem));
             return Mathf.Clamp(scaledMax, baseMax, capLimit);
+        }
+
+        private static int GetFallbackPhase1Max(float time, out bool isPostBoss1)
+        {
+            isPostBoss1 = false;
+            if (time < 55f) return 250;
+            if (time < 70f) return 180;
+            if (time < 175f) return 400;
+            return 500;
         }
     }
 }

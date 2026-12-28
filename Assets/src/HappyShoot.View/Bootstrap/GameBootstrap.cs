@@ -23,7 +23,7 @@ namespace HappyShoot.View.Bootstrap
 {
     /// <summary>
     /// Master one-click bootstrapper that configures and launches the entire 2D Survivors-like game loop.
-    /// Delegates scene construction to GameBootstrapSystemsFactory and GameBootstrapUiFactory.
+    /// Delegates scene construction to GameBootstrapSystemsFactory/UiFactory and mode orchestration to GameFlowDirector.
     /// </summary>
     public class GameBootstrap : MonoBehaviour
     {
@@ -160,88 +160,14 @@ namespace HappyShoot.View.Bootstrap
             levelUiView.Initialize(playerView, levelSystem, rewardManager, _gameSession);
             rewardManager.OnBonusGoldGranted = gold => _gameSession.AddGold(gold);
 
-            // 4. HUD, Party, Mode Controllers & Dev/Diagnostics UI
+            // 4. HUD, Party, 9 Mode Controllers, GameRuntimeContext & GameFlowDirector
             var ui = GameBootstrapUiFactory.CreateUiAndModeControllers(
-                sys, _gameSession, levelSystem, rewardManager,
+                sys, _gameSession, levelSystem, rewardManager, levelUiView,
                 skillTreeManager, metaShopManager, runeManager,
                 forgeStorage, unifiedSaveManager, uiCanvasManager);
 
-            // 5. Playable Hub Sanctuary (Concept C: World-Tree Sky Sanctuary) & Expedition Launch Callback
-            void LaunchExpedition(CharacterClassType selectedClass, bool isDevMode, bool isSkillTestMode, int startPhase, string startSkillId)
-            {
-                _selectedClass = selectedClass;
-                unifiedSaveManager.SetStartingPreferences(selectedClass, startSkillId);
-
-                bool unlockAllHeroes = startPhase >= 4; // Act 2, Act 3, Act 4 & Endless bring the full 3-hero expedition!
-                var startPos = Domain.Spatial.Vector2D.Zero;
-                var party = ExpeditionPartyBuilder.BuildParty(
-                    startPos, playerView.EventBus, skillTreeManager, metaShopManager, runeManager,
-                    startingLeader: selectedClass, wizardStartSkillId: startSkillId, unlockAllForAct2: unlockAllHeroes);
-
-                ui.Phase5?.DamageMeter?.Reset();
-                ui.Phase5?.AchievementManager?.ResetRunCounters();
-                rewardManager.ResetPityCounter();
-
-                rewardManager.OnPassiveApplied = (pId, pDef) => party.SyncSharedPassiveToAll(pId, pDef);
-                rewardManager.OnPartyHealRequested = ratio => party.HealAllMembers(ratio);
-
-                playerView.BindPartyEntity(party.ActiveLeader, isGameStarted: true);
-                ui.PartySwitchCtrl.BindParty(party);
-                ui.Phase10?.EventManagerView?.BeginNewRun(unifiedSaveManager.Data.SelectedAscensionTier);
-                _gameSession.StartGame();
-                if (!isSkillTestMode) ui.TutorialView.BeginIfNeeded();
-
-                Debug.Log($"[GameBootstrap] 3-Hero Expedition Ready! Leader: {party.ActiveLeaderClass}, WizardSkill: '{startSkillId}', StartPhase: {startPhase}");
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (isDevMode) ui.DevConsoleView.Show();
-#endif
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (isSkillTestMode)
-                {
-                    _gameSession.EnterSandboxMode();
-                    spawnerView.IsSpawningSuppressed = true;
-                    spawnerView.SpawnTrainingDummies(playerView.Entity.Position, 5);
-                    ui.SkillTuningView.Show();
-                    return;
-                }
-#endif
-
-                if (startPhase == 4)
-                {
-                    Debug.Log("[GameBootstrap] Starting Act 2: Bastion Defense (120s Core Defense)!");
-                    ui.BastionCtrl.StartBastionDefense();
-                }
-                else if (startPhase == 5)
-                {
-                    Debug.Log("[GameBootstrap] Starting Act 3: Volcanic Caldera!");
-                    ui.Phase5?.CampaignCtrl?.StartAct3Volcano();
-                }
-                else if (startPhase == 6)
-                {
-                    Debug.Log("[GameBootstrap] Starting Act 4: Void Citadel!");
-                    ui.Phase5?.CampaignCtrl?.StartAct4VoidCitadel();
-                }
-                else if (startPhase == 7)
-                {
-                    Debug.Log("[GameBootstrap] Starting Endless Survival Mode!");
-                    ui.Phase5?.EndlessCtrl?.StartEndlessMode();
-                }
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                else if (startPhase > 1)
-                {
-                    Debug.Log($"[GameBootstrap] Starting directly in Phase {startPhase} via Dev Mode!");
-                    spawnerView.JumpToPhase(startPhase);
-                }
-#endif
-            }
-
-            ui.CharSelectView?.HideSelectScreen();
-            ui.HubController.Initialize(
-                sys, ui, _gameSession, skillTreeManager, metaShopManager, runeManager,
-                unifiedSaveManager, ui.Phase5?.AchievementManager, LaunchExpedition);
-            ui.HubController.EnterHub();
+            // 5. Enter Playable Hub Sanctuary through GameFlowDirector
+            ui.FlowDirector.EnterHub();
 
             Debug.Log("[GameBootstrap] Initialization Complete! Press WASD or Arrow Keys to move and survive!");
         }

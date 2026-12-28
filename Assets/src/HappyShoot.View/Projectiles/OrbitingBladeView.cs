@@ -13,39 +13,51 @@ namespace HappyShoot.View.Projectiles
         [SerializeField] private float _rotationSpeed = 240f; // degrees per second
         [SerializeField] private int _bladeCount = 2;
 
+        private static readonly Color SolarWheelTint = new Color(1.0f, 0.72f, 0.18f, 1.0f);
+
         private Transform _playerTransform;
         private Transform[] _blades;
         private float _currentAngle;
 
+        public int BladeCount => _bladeCount;
+        public bool IsSolarWheelStyle { get; private set; }
+
         public void Initialize(Transform playerTransform, int bladeCount = 2, float orbitRadius = 2.0f)
         {
             _playerTransform = playerTransform;
-            SetBlades(bladeCount, orbitRadius);
+            SetBlades(bladeCount, orbitRadius, isSolarWheel: false);
         }
 
-        public void SetBlades(int bladeCount, float orbitRadius)
+        public void SetBlades(int bladeCount, float orbitRadius, bool isSolarWheel = false)
         {
             _bladeCount = Mathf.Max(1, bladeCount);
             _orbitRadius = orbitRadius;
+            IsSolarWheelStyle = isSolarWheel;
+            _rotationSpeed = isSolarWheel ? 320f : 240f;
 
             // Clear old blades if any
             if (_blades != null)
             {
                 for (int i = 0; i < _blades.Length; i++)
                 {
-                    if (_blades[i] != null) Destroy(_blades[i].gameObject);
+                    if (_blades[i] != null)
+                    {
+                        if (Application.isPlaying) Destroy(_blades[i].gameObject);
+                        else DestroyImmediate(_blades[i].gameObject);
+                    }
                 }
             }
 
             _blades = new Transform[_bladeCount];
             for (int i = 0; i < _bladeCount; i++)
             {
-                var bladeGo = new GameObject($"OrbitalBlade_{i + 1}");
+                var bladeGo = new GameObject(isSolarWheel ? $"SolarWheelBlade_{i + 1}" : $"OrbitalBlade_{i + 1}");
                 bladeGo.transform.SetParent(transform, false);
                 var sr = bladeGo.AddComponent<SpriteRenderer>();
                 sr.sprite = SpriteHelper.GetOrCreateSwordSprite();
-                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, 14);
-                bladeGo.transform.localScale = Vector3.one * 1.3f;
+                sr.color = isSolarWheel ? SolarWheelTint : Color.white;
+                Utils.SortingLayerHelper.ApplyLayer(sr, Utils.SortingLayerHelper.VfxProjectilesId, isSolarWheel ? 15 : 14);
+                bladeGo.transform.localScale = Vector3.one * (isSolarWheel ? 1.55f : 1.3f);
                 _blades[i] = bladeGo.transform;
             }
         }

@@ -28,6 +28,9 @@ namespace HappyShoot.View.Companion
         private MonsterSpawnerView _spawnerView;
         private ProjectileManagerView _projManager;
         private EventBus _eventBus;
+        private SideScroll.SideScrollPlatformManager _sideScrollPlatformManager;
+
+        public void SetSideScrollPlatformManager(SideScroll.SideScrollPlatformManager platformManager) => _sideScrollPlatformManager = platformManager;
 
         private HeroCharacterRigView _rigView;
         private CompanionSpeechBubbleView _speechBubble;
@@ -362,8 +365,8 @@ namespace HappyShoot.View.Companion
                 }
             }
 
-            float targetGroundY = SideScroll.SideScrollPlatformManager.Instance != null
-                ? SideScroll.SideScrollPlatformManager.Instance.GetHighestSurfaceYAt(moveX)
+            float targetGroundY = _sideScrollPlatformManager != null
+                ? _sideScrollPlatformManager.GetHighestSurfaceYAt(moveX)
                 : -1.8f;
 
             float sideHop = _rigView != null ? _rigView.AdvanceSideScrollBob(isWalking, dt) : 0f;
@@ -466,15 +469,15 @@ namespace HappyShoot.View.Companion
 
         private static float GetSkillBaseCooldown(string skillId, SkillConfigData cfg) => skillId switch
         {
-            "slash" => cfg.Slash.Cooldown,
-            "ground_stomp" => cfg.GroundStomp.Cooldown,
-            "whirlwind" => cfg.Whirlwind.Cooldown,
-            "bow" => cfg.Bow.Cooldown,
-            "glaive" => cfg.Glaive.Cooldown,
-            "arrow_rain" => cfg.ArrowRain.Cooldown,
-            "fireball" => cfg.Fireball.Cooldown,
-            "blizzard" => cfg.Blizzard.Cooldown,
-            "chain_lightning" => cfg.ChainLightning.Cooldown,
+            SkillIds.Slash => cfg.Slash.Cooldown,
+            SkillIds.GroundStomp => cfg.GroundStomp.Cooldown,
+            SkillIds.Whirlwind => cfg.Whirlwind.Cooldown,
+            SkillIds.Bow => cfg.Bow.Cooldown,
+            SkillIds.Glaive => cfg.Glaive.Cooldown,
+            SkillIds.ArrowRain => cfg.ArrowRain.Cooldown,
+            SkillIds.Fireball => cfg.Fireball.Cooldown,
+            SkillIds.Blizzard => cfg.Blizzard.Cooldown,
+            SkillIds.ChainLightning => cfg.ChainLightning.Cooldown,
             _ => 1.0f
         };
     }

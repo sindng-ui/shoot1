@@ -56,6 +56,14 @@ namespace HappyShoot.Domain.Skills
             if (caster != null)
             {
                 (hitDmg, isCrit) = caster.RollDamage(adjustedRaw);
+                if (target.IsBoss || target.IsElite)
+                {
+                    hitDmg *= caster.RelicBossDamageMultiplier;
+                }
+                if (target.IsBoss && target.IsBossGroggy && caster.RelicGroggyDamageBonus > 0f)
+                {
+                    hitDmg *= (1f + caster.RelicGroggyDamageBonus);
+                }
             }
             else
             {
@@ -73,6 +81,26 @@ namespace HappyShoot.Domain.Skills
             float carryDamage = isBonusProc ? 0f : hitDmg;
 
             target.TakeDamageWithImpact(hitDmg, isCrit, damageType, sourcePos, impact.Tier, kbImpulse, poiseDmg, carryDamage);
+
+            if (target.IsBoss && !target.IsDead && !isBonusProc && !string.IsNullOrEmpty(skillId))
+            {
+                float breakMult = caster != null ? caster.RelicBossBreakGainMultiplier : 1.0f;
+                if (skillId == SkillIds.TagWarrior || skillId == SkillIds.TagRanger || skillId == SkillIds.TagWizard)
+                {
+                    float amt = target.BossPhasePolicy.GetDefaultBreakAmount(BossBreakSource.TagInEntrance) * breakMult;
+                    target.ApplyBossBreakDamage(BossBreakSource.TagInEntrance, amt);
+                }
+                else if (skillId == SkillIds.GroundStomp || skillId == SkillIds.Earthshaker)
+                {
+                    float amt = target.BossPhasePolicy.GetDefaultBreakAmount(BossBreakSource.HeavyStomp) * breakMult;
+                    target.ApplyBossBreakDamage(BossBreakSource.HeavyStomp, amt);
+                }
+                else if (skillId == SkillIds.TrinityBurst)
+                {
+                    float amt = target.BossPhasePolicy.GetDefaultBreakAmount(BossBreakSource.TrinityBurst) * breakMult;
+                    target.ApplyBossBreakDamage(BossBreakSource.TrinityBurst, amt);
+                }
+            }
 
             if (!isBonusProc)
             {

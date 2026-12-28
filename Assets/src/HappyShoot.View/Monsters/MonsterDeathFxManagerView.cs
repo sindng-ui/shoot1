@@ -1,6 +1,7 @@
 using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.View.Assets;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Monsters
@@ -76,12 +77,13 @@ namespace HappyShoot.View.Monsters
                 _particlesThisFrame = 0;
             }
 
-            bool isBoss = evt.IsBoss || evt.MonsterType == MonsterType.Boss || evt.MonsterType == MonsterType.Boss3;
+            ref readonly MonsterArchetypeSpec archSpec = ref MonsterArchetypeCatalog.Get(evt.MonsterType);
+            bool isBoss = evt.IsBoss || archSpec.IsBoss;
             if (!isBoss && _particlesThisFrame >= MaxParticlesPerFrame) return;
 
             Vector2 origin = new Vector2(evt.Position.X, evt.Position.Y);
-            Color baseColor = GetDeathColor(evt.MonsterType);
-            int count = (isBoss || evt.MonsterType == MonsterType.Golem || evt.MonsterType == MonsterType.Abomination) ? 6 : 4;
+            Color baseColor = MonsterVisualRegistry.GetSpec(evt.MonsterType).DeathBurstColor;
+            int count = (isBoss || archSpec.MaxPoise >= 75f) ? 6 : 4;
             if (!isBoss)
             {
                 int remaining = MaxParticlesPerFrame - _particlesThisFrame;
@@ -97,23 +99,6 @@ namespace HappyShoot.View.Monsters
                 SpawnParticle(origin, velocity, baseColor, Random.Range(0.25f, 0.40f));
             }
         }
-
-        private static Color GetDeathColor(MonsterType type) => type switch
-        {
-            MonsterType.FireImp => new Color(1.0f, 0.45f, 0.15f, 1.0f),
-            MonsterType.ToxicSpider => new Color(0.65f, 1.0f, 0.20f, 1.0f),
-            MonsterType.DarkKnight => new Color(0.75f, 0.35f, 1.0f, 1.0f),
-            MonsterType.Golem => new Color(1.0f, 0.80f, 0.30f, 1.0f),
-            MonsterType.Boss => new Color(1.0f, 0.20f, 0.35f, 1.0f),
-            MonsterType.Boss3 => new Color(0.20f, 0.85f, 1.0f, 1.0f),
-            MonsterType.Wraith => new Color(0.35f, 0.85f, 0.95f, 1.0f),
-            MonsterType.Necromancer => new Color(0.60f, 0.20f, 0.85f, 1.0f),
-            MonsterType.Abomination => new Color(0.40f, 0.55f, 0.30f, 1.0f),
-            MonsterType.Reaper => new Color(0.85f, 0.10f, 0.20f, 1.0f),
-            MonsterType.Bat => new Color(0.85f, 0.30f, 0.95f, 1.0f),
-            MonsterType.Skeleton => new Color(0.95f, 0.92f, 0.85f, 1.0f),
-            _ => new Color(0.35f, 0.95f, 0.45f, 1.0f)
-        };
 
         private void SpawnParticle(Vector2 origin, Vector2 velocity, Color color, float lifetime)
         {

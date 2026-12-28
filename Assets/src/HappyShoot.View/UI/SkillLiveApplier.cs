@@ -1,4 +1,5 @@
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Skills.Effects;
 using HappyShoot.Domain.Skills.Triggers;
@@ -21,7 +22,7 @@ namespace HappyShoot.View.UI
 
             switch (skillId)
             {
-                case "slash":
+                case SkillIds.Slash:
                     if (skill.Effect is GreatswordSlashEffect slash)
                     {
                         slash.BaseDamage = config.Slash.Damage;
@@ -30,7 +31,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdSlash) cdSlash.Cooldown = cooldown(config.Slash.Cooldown);
                     break;
-                case "ground_stomp":
+                case SkillIds.GroundStomp:
                     if (skill.Effect is GroundStompEffect stomp)
                     {
                         stomp.BaseDamage = config.GroundStomp.Damage;
@@ -40,7 +41,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdStomp) cdStomp.Cooldown = cooldown(config.GroundStomp.Cooldown);
                     break;
-                case "whirlwind":
+                case SkillIds.Whirlwind:
                     if (skill.Effect is WhirlwindEffect ww)
                     {
                         ww.BaseDamage = config.Whirlwind.Damage;
@@ -48,7 +49,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdWw) cdWw.Cooldown = cooldown(config.Whirlwind.Cooldown);
                     break;
-                case "bow":
+                case SkillIds.Bow:
                     if (skill.Effect is PiercingArrowEffect bow)
                     {
                         bow.BaseDamage = config.Bow.Damage;
@@ -58,7 +59,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdBow) cdBow.Cooldown = cooldown(config.Bow.Cooldown);
                     break;
-                case "glaive":
+                case SkillIds.Glaive:
                     if (skill.Effect is WindGlaiveEffect glaive)
                     {
                         glaive.BaseDamage = config.Glaive.Damage;
@@ -68,7 +69,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdGlaive) cdGlaive.Cooldown = cooldown(config.Glaive.Cooldown);
                     break;
-                case "arrow_rain":
+                case SkillIds.ArrowRain:
                     if (skill.Effect is ArrowRainEffect ar)
                     {
                         ar.BaseDamage = config.ArrowRain.Damage;
@@ -78,7 +79,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdAr) cdAr.Cooldown = cooldown(config.ArrowRain.Cooldown);
                     break;
-                case "fireball":
+                case SkillIds.Fireball:
                     if (skill.Effect is FireballEffect fb)
                     {
                         fb.BaseDamage = config.Fireball.Damage;
@@ -88,7 +89,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdFb) cdFb.Cooldown = cooldown(config.Fireball.Cooldown);
                     break;
-                case "frost_nova":
+                case SkillIds.FrostNova:
                     if (skill.Effect is FrostNovaEffect fn)
                     {
                         fn.BaseDamage = config.FrostNova.Damage;
@@ -97,7 +98,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdFn) cdFn.Cooldown = cooldown(config.FrostNova.Cooldown);
                     break;
-                case "blizzard":
+                case SkillIds.Blizzard:
                     if (skill.Effect is BlizzardEffect bz)
                     {
                         bz.BaseDamage = config.Blizzard.Damage;
@@ -108,11 +109,13 @@ namespace HappyShoot.View.UI
                         bz.ChillDuration = config.Blizzard.ChillDuration;
                         bz.EnableVortex = config.Blizzard.EnableVortex;
                     }
-                    Projectiles.BlizzardManagerView.Instance?.SetVortexEnabled(config.Blizzard.EnableVortex);
-                    Projectiles.BlizzardManagerView.Instance?.SetDecalOpacity(config.Blizzard.DecalOpacity);
+                    player.EventBus?.Publish(new SkillZoneLiveTuningEvent(
+                        isCataclysm: false,
+                        hasVortex: true, enableVortex: config.Blizzard.EnableVortex,
+                        hasDecalOpacity: true, decalOpacity: config.Blizzard.DecalOpacity));
                     if (skill.Trigger is CooldownTrigger cdBz) cdBz.Cooldown = cooldown(config.Blizzard.Cooldown);
                     break;
-                case "chain_lightning":
+                case SkillIds.ChainLightning:
                     if (skill.Effect is ChainLightningEffect cl)
                     {
                         cl.BaseDamage = config.ChainLightning.Damage;
@@ -121,7 +124,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdCl) cdCl.Cooldown = cooldown(config.ChainLightning.Cooldown);
                     break;
-                case "orbital":
+                case SkillIds.Orbital:
                     if (skill.Effect is OrbitingBladesEffect orb)
                     {
                         orb.BaseDamage = config.Orbital.Damage;
@@ -132,7 +135,7 @@ namespace HappyShoot.View.UI
                     if (skill.Trigger is CooldownTrigger cdOrb) cdOrb.Cooldown = cooldown(config.Orbital.Cooldown);
                     break;
                 default:
-                    SkillLiveEvolutionApplier.ApplyEvolvedLive(skill, skillId, config, isInfiniteSpam);
+                    SkillLiveEvolutionApplier.ApplyEvolvedLive(skill, skillId, config, isInfiniteSpam, player.EventBus);
                     break;
             }
         }
@@ -145,7 +148,7 @@ namespace HappyShoot.View.UI
 
             switch (skillId)
             {
-                case "slash":
+                case SkillIds.Slash:
                     if (skill.Effect is GreatswordSlashEffect slash)
                     {
                         config.Slash.Damage = slash.BaseDamage;
@@ -154,7 +157,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdSlash) config.Slash.Cooldown = cdSlash.Cooldown;
                     break;
-                case "ground_stomp":
+                case SkillIds.GroundStomp:
                     if (skill.Effect is GroundStompEffect stomp)
                     {
                         config.GroundStomp.Damage = stomp.BaseDamage;
@@ -164,7 +167,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdStomp) config.GroundStomp.Cooldown = cdStomp.Cooldown;
                     break;
-                case "whirlwind":
+                case SkillIds.Whirlwind:
                     if (skill.Effect is WhirlwindEffect ww)
                     {
                         config.Whirlwind.Damage = ww.BaseDamage;
@@ -172,7 +175,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdWw) config.Whirlwind.Cooldown = cdWw.Cooldown;
                     break;
-                case "bow":
+                case SkillIds.Bow:
                     if (skill.Effect is PiercingArrowEffect bow)
                     {
                         config.Bow.Damage = bow.BaseDamage;
@@ -182,7 +185,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdBow) config.Bow.Cooldown = cdBow.Cooldown;
                     break;
-                case "glaive":
+                case SkillIds.Glaive:
                     if (skill.Effect is WindGlaiveEffect glaive)
                     {
                         config.Glaive.Damage = glaive.BaseDamage;
@@ -192,7 +195,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdGlaive) config.Glaive.Cooldown = cdGlaive.Cooldown;
                     break;
-                case "arrow_rain":
+                case SkillIds.ArrowRain:
                     if (skill.Effect is ArrowRainEffect ar)
                     {
                         config.ArrowRain.Damage = ar.BaseDamage;
@@ -202,7 +205,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdAr) config.ArrowRain.Cooldown = cdAr.Cooldown;
                     break;
-                case "fireball":
+                case SkillIds.Fireball:
                     if (skill.Effect is FireballEffect fb)
                     {
                         config.Fireball.Damage = fb.BaseDamage;
@@ -212,7 +215,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdFb) config.Fireball.Cooldown = cdFb.Cooldown;
                     break;
-                case "frost_nova":
+                case SkillIds.FrostNova:
                     if (skill.Effect is FrostNovaEffect fn)
                     {
                         config.FrostNova.Damage = fn.BaseDamage;
@@ -221,7 +224,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdFn) config.FrostNova.Cooldown = cdFn.Cooldown;
                     break;
-                case "blizzard":
+                case SkillIds.Blizzard:
                     if (skill.Effect is BlizzardEffect bzPull)
                     {
                         config.Blizzard.Damage = bzPull.BaseDamage;
@@ -234,7 +237,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdBzPull) config.Blizzard.Cooldown = cdBzPull.Cooldown;
                     break;
-                case "chain_lightning":
+                case SkillIds.ChainLightning:
                     if (skill.Effect is ChainLightningEffect cl)
                     {
                         config.ChainLightning.Damage = cl.BaseDamage;
@@ -243,7 +246,7 @@ namespace HappyShoot.View.UI
                     }
                     if (skill.Trigger is CooldownTrigger cdCl) config.ChainLightning.Cooldown = cdCl.Cooldown;
                     break;
-                case "orbital":
+                case SkillIds.Orbital:
                     if (skill.Effect is OrbitingBladesEffect orb)
                     {
                         config.Orbital.Damage = orb.BaseDamage;
@@ -267,28 +270,29 @@ namespace HappyShoot.View.UI
             if (player == null || config == null || config.Passives == null) return;
             var cfg = config.Passives;
 
-            // Base class stats baseline
-            float baseHp = player.ClassType == CharacterClassType.Warrior ? 125f : (player.ClassType == CharacterClassType.Ranger ? 90f : 80f);
-            float baseRegen = player.ClassType == CharacterClassType.Warrior ? 0.5f : 0f;
-            float baseSpeed = player.ClassType == CharacterClassType.Ranger ? 6.0f : (player.ClassType == CharacterClassType.Warrior ? 4.8f : 5.0f);
-            float baseAtk = player.ClassType == CharacterClassType.Warrior ? 1.10f : 1.00f;
-            float baseArmor = player.ClassType == CharacterClassType.Warrior ? 15f : 0f;
-            float baseCritChance = player.ClassType == CharacterClassType.Ranger ? 0.20f : 0.10f;
-            float baseCritDmg = player.ClassType == CharacterClassType.Ranger ? 1.75f : 1.50f;
-            float baseCdr = player.ClassType == CharacterClassType.Wizard ? 0.15f : 0f;
-            float baseArea = player.ClassType == CharacterClassType.Warrior ? 1.15f : 1.00f;
-            float baseProjSpeed = player.ClassType == CharacterClassType.Ranger ? 1.20f : 1.00f;
+            // Base class stats baseline sourced from HeroClassCatalog SSOT
+            var baseStats = HeroClassCatalog.Get(player.ClassType).BaseStats;
+            float baseHp = baseStats.MaxHealth;
+            float baseRegen = baseStats.HealthRegen;
+            float baseSpeed = baseStats.MoveSpeed;
+            float baseAtk = baseStats.AttackPowerMultiplier;
+            float baseArmor = baseStats.Armor;
+            float baseCritChance = baseStats.CritChance;
+            float baseCritDmg = baseStats.CritDamageMultiplier;
+            float baseCdr = baseStats.CooldownReduction;
+            float baseArea = baseStats.AreaMultiplier;
+            float baseProjSpeed = baseStats.ProjectileSpeedMultiplier;
 
             // Add tuned passive modifiers
-            int fangLv = player.GetPassiveLevel("passive_fang");
-            int featherLv = player.GetPassiveLevel("passive_feather");
-            int runeLv = player.GetPassiveLevel("passive_rune");
-            int armorLv = player.GetPassiveLevel("passive_armor");
-            int ringLv = player.GetPassiveLevel("passive_ring");
-            int heartLv = player.GetPassiveLevel("passive_heart");
-            int ignitionLv = player.GetPassiveLevel("passive_ignition");
-            int overchargeLv = player.GetPassiveLevel("passive_overcharge");
-            int critLv = player.GetPassiveLevel("passive_crit");
+            int fangLv = player.GetPassiveLevel(SkillIds.PassiveFang);
+            int featherLv = player.GetPassiveLevel(SkillIds.PassiveFeather);
+            int runeLv = player.GetPassiveLevel(SkillIds.PassiveRune);
+            int armorLv = player.GetPassiveLevel(SkillIds.PassiveArmor);
+            int ringLv = player.GetPassiveLevel(SkillIds.PassiveRing);
+            int heartLv = player.GetPassiveLevel(SkillIds.PassiveHeart);
+            int ignitionLv = player.GetPassiveLevel(SkillIds.PassiveIgnition);
+            int overchargeLv = player.GetPassiveLevel(SkillIds.PassiveOvercharge);
+            int critLv = player.GetPassiveLevel(SkillIds.PassiveCrit);
 
             float curHp = baseHp + (heartLv * cfg.HeartMaxHp);
             float curRegen = baseRegen + (heartLv * cfg.HeartHpRegen);
@@ -300,7 +304,7 @@ namespace HappyShoot.View.UI
             float curCdr = baseCdr + (runeLv * (cfg.RuneCooldownReductionPercent / 100f)) + (overchargeLv * (cfg.OverchargeCooldownReductionPercent / 100f));
             float curArea = baseArea + (runeLv * (cfg.RuneAreaMultiplierPercent / 100f));
             float curProjSpeed = baseProjSpeed + (featherLv * (cfg.FeatherProjSpeedPercent / 100f));
-            float curPickup = 2.0f + (ringLv * cfg.RingPickupRadius);
+            float curPickup = baseStats.PickupRadius + (ringLv * cfg.RingPickupRadius);
 
             // Apply to PlayerEntity.Stats
             player.Stats = new CharacterStats(curHp, curRegen, curSpeed, curAtk, curArmor, curCritChance, curCritDmg, curCdr, curArea, curProjSpeed, player.Stats.ExtraProjectiles, curPickup);

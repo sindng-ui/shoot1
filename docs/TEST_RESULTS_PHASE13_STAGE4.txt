@@ -1,0 +1,75 @@
+================================================================================
+Phase 13 · Stage 4 데이터 주도형 몬스터 & 웨이브 시스템 검증 결과 (+ 보너스 A/B)
+실행 일시: 2026-12-27
+================================================================================
+
+1. Gate 1: 정적 6대 아키텍처/위생 가드레일 + Domain NUnit (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- [PASS] (1) 전 C# 파일 500줄 상한: Assets/ 하위 모든 .cs 파일 <= 500줄
+  * Domain/Common/IRandomSource.cs (NEW — 0-GC IRandomSource / SystemRandomSource / SeededRandomSource)
+  * Domain/Waves/WaveScheduleModels.cs (NEW — WeightedMonsterPool / WavePhaseDefinition / CampaignWaveSchedules)
+  * Domain/Waves/Act1WaveDirector.cs (NEW — WavePhaseController Pure C# Domain 이관)
+  * Domain/Entities/MonsterArchetypeModels.cs (NEW — Movement/Ranged/ArchetypeSpec)
+  * Domain/Entities/MonsterArchetypeCatalog.cs (NEW — 29종 O(1) 정적 배열 + 0-GC 튜닝 캐시)
+  * Domain/Entities/MonsterTuningConfig.cs (+ MonsterTuningOverrideEntry / Overrides 29종 확장)
+  * Domain/Entities/MonsterType.cs (313줄 -> ~125줄, MonsterType switch 57 -> 0)
+  * Domain/Entities/MonsterEntity.cs, AiAndStatus.cs, PhysicsAndPoise.cs, MonsterSpawner.cs (카탈로그 O(1) 위임)
+  * Domain/Combat/MonsterStageFMotionMath.cs, Act3VolcanoSimulation.cs, Act4VoidSimulation.cs, EndlessModeSimulation.cs, BastionTimelineSimulation.cs
+  * Domain/LevelDesign/WavePressureBalancer.cs
+  * View/Monsters/IBossPatternController.cs (NEW)
+  * View/Monsters/BossPatternDispatcher.cs (NEW — 비-싱글톤 0-GC 7/7 보스 디스패처)
+  * View/Monsters/Act1ClassicBossPatternController.cs (NEW)
+  * View/Monsters/IgnisBossPatternController.cs (NEW)
+  * View/Monsters/OblivionBossPatternController.cs (NEW)
+  * View/Monsters/ArchLichPatternController.cs, BalthazarBossPatternController.cs (IBossPatternController 구현)
+  * View/Projectiles/BossLaserBeamManagerView.cs, BossHazardZoneManagerView.cs (+ DrivenExternally / TickExternal)
+  * View/Monsters/MonsterRangedDispatchHelper.cs, MonsterVisualPresetHelper.cs, MonsterMotionChoreographer.cs, MonsterDeathFxManagerView.cs, MonsterSpawnerView.cs, MonsterScalingCalculator.cs, BossSpawnCoordinator.cs
+  * View/Assets/MonsterVisualRegistry.cs (+ AccentPartColor / DeathBurstColor)
+  * View/Modes/Act1SurvivalModeController.cs, Act3VolcanoModeController.cs, Act4VoidCitadelModeController.cs, EndlessModeController.cs (보너스 B)
+  * View/Bastion/BastionDefenseController.cs (데이터 주도형 공성 스쿼드 루프)
+  * View/Flow/GameRuntimeContext.cs, GameFlowDirector.cs, View/Bootstrap/GameBootstrapUiFactory.cs
+  * View/UI/SkillTuningMonsterTabBuilder.cs (NEW, 보너스 A), SkillTuningMonsterRowConfigurator.cs, SkillTuningUiBuilder.cs, SkillTuningUiView.cs
+  * Domain.Tests/Architecture/Stage4DataDrivenMonsterAndWaveTests.cs (NEW)
+  * View.Tests/Architecture/Stage4BossPatternAndVisualGuardTests.cs (NEW)
+  * 삭제: View/Monsters/WavePhaseController.cs (+ .meta)
+- [PASS] (2) View 레이어 전투/상태 변이 누수: 0건
+- [PASS] (3) UI Blur 컴포넌트/셰이더 사용: 0건 (보너스 A 샌드박스 탭 포함)
+- [PASS] (4) 1줄 빈 .cs 스텁 파일 감지: 0건
+- [PASS] (5) 중복 Assets/Config/skill_configs.json 감지: 0건 (SSOT clean)
+- [PASS] (6) 레거시 비표준 Resources/ 경로 감지: 0건
+- [PASS] Pure C# Domain NUnit 테스트 스위트 (FastNUnitRunner):
+  * 결과: Total 401 | Passed 401 | Failed 0 | Skipped 0 (100% ALL PASS, Exit 0)
+
+2. Gate 2 & 3: Unity 6 Batchmode EditMode 전체 테스트 스위트 (scripts/ci_run_view_tests.ps1)
+--------------------------------------------------------------------------------
+- 실행 상태: Unity 6 (6000.7.1f1) Batchmode EditMode 런타임 전체 실행 성공 (컴파일 에러 0, 신규 경고 0)
+- 결과: Total 512 | Passed 512 | Failed 0 | Skipped: 0 | Duration 2.044736s (100% ALL PASS, Exit 0)
+  * HappyShoot.Domain.Tests.dll: Total=401, Passed=401, Failed=0, Skipped=0
+  * HappyShoot.View.Tests.dll: Total=111, Passed=111, Failed=0, Skipped=0
+- 신규 추가 Stage 4 아키텍처 가드 테스트 9종 (Domain 4 + View 5, 전량 LIVE PASS):
+  1) Stage4DataDrivenMonsterAndWaveTests.Act1WaveDirector_SameSeed_ProducesBitIdenticalFiveMinuteWaveSequence_AndDifferentSeedsDiverge
+  2) Stage4DataDrivenMonsterAndWaveTests.CampaignSimulations_WithSeededRandomSource_ProduceDeterministicAct3Act4EndlessAndBastionWaves
+  3) Stage4DataDrivenMonsterAndWaveTests.MonsterArchetypeCatalog_All29Species_HaveCompleteBehaviorMetadataAndZeroGcLookup
+  4) Stage4DataDrivenMonsterAndWaveTests.MonsterTuningConfig_OverridesSupportAll29SpeciesIncludingAct2To4_PreservingDefaultTargetTypeAndZeroGc
+  5) Stage4BossPatternAndVisualGuardTests.BossPatternDispatcher_RegistersAll7BossTypes_BindsTicksAndAutoClearsOnDeath_ZeroGc
+  6) Stage4BossPatternAndVisualGuardTests.EndlessModeController_BossRushSpawns_BindActiveBossPatternViaDispatcher
+  7) Stage4BossPatternAndVisualGuardTests.MonsterVisualRegistry_AndPresetHelper_CoverAll29TypesAccentDeathColorsAndArchetypeJellyMotion
+  8) Stage4BossPatternAndVisualGuardTests.MonsterTuningConfig_Overrides_RoundTripThroughUnityJsonUtility_AndLegacySkillConfigsUnchanged
+  9) Stage4BossPatternAndVisualGuardTests.Stage4StaticGuards_WavePhaseControllerRemoved_MonsterTypeSwitchZero_AndSandboxTabsCoverAll29Species
+- 핵심 불변 계약 회귀 검증:
+  * 29종 몬스터 이중 골든 스냅샷 (`ArchitectureContractTests` + `ViewArchitectureGuardTests`): 100% EXACT PASS (0-GC)
+  * `Phase10LevelDesignAndPacingTests` & `Phase12CombatPacingAndCounterplayTests`: 100% PASS
+  * `ViewArchitectureGuardTests` View 싱글톤 상한 래칫 `<= 12`: 실측 **11개** 유지 LIVE PASS (신규 싱글톤 0개)
+
+3. Gate 4: 성능·0-GC·구조 개선 최종 체크리스트
+--------------------------------------------------------------------------------
+- [PASS] `MonsterType` switch 대폭 축소: 9개 파일 125케이스 -> 3개 레거시/에셋 파일 26케이스 (-79.2%, 99개 switch 케이스 + 35+개 if/|| 분기 = 총 134+개소 제거)
+- [PASS] 핫패스 0-GC 실측 통과:
+  * `Act1WaveDirector.RollMonsterType` 200회: 0 bytes
+  * `MonsterArchetypeCatalog.Get` 29종×10회: 0 bytes
+  * `MonsterDefinition.FromConfig` (Act 2~4 Overrides 포함) 100회: 0 bytes
+  * `BossPatternDispatcher.Tick` 20회: 0 bytes
+- [PASS] 보너스 A (샌드박스 3페이지 29종+차원의 핵 실시간 튜닝 UI): 전 29종 커버 & Zero-Blur & `JsonUtility` 라운드트립 LIVE PASS
+- [PASS] 보너스 B (무한 모드 5대 보스 러시 `BossPatternDispatcher` 연동): 60초 보스 스폰 시 자동 바인딩 & Exit 시 완전 해제 LIVE PASS
+- [PASS] 기존 503개 테스트 100% 무손실 PASS (총 512/512)
+================================================================================

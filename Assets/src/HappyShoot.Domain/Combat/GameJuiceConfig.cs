@@ -1,5 +1,6 @@
 using System;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Skills;
 
 namespace HappyShoot.Domain.Combat
 {
@@ -244,14 +245,14 @@ namespace HappyShoot.Domain.Combat
             else if (IsHeavySkill(skillId))
             {
                 tier = HitWeightTier.Heavy;
-                impulse = (skillId == "earthshaker" || skillId == "meteor_strike" || skillId == "glacial_cataclysm") ? 8.8f : 7.4f;
-                poise = (skillId == "earthshaker" || skillId == "meteor_strike") ? 60f : 44f;
+                impulse = (skillId == SkillIds.Earthshaker || skillId == SkillIds.MeteorStrike || skillId == SkillIds.GlacialCataclysm) ? 8.8f : 7.4f;
+                poise = (skillId == SkillIds.Earthshaker || skillId == SkillIds.MeteorStrike) ? 60f : 44f;
             }
             else if (IsMediumSkill(skillId) || damageType == DamageType.Fireball || damageType == DamageType.Ice || damageType == DamageType.Lightning || damageType == DamageType.WindGlaive)
             {
                 tier = HitWeightTier.Medium;
-                impulse = (skillId == "slash" || skillId == "blood_eater" || damageType == DamageType.Fireball) ? 5.6f : 4.4f;
-                poise = (skillId == "slash" || skillId == "blood_eater") ? 30f : 22f;
+                impulse = (skillId == SkillIds.Slash || skillId == SkillIds.BloodEater || damageType == DamageType.Fireball) ? 5.6f : 4.4f;
+                poise = (skillId == SkillIds.Slash || skillId == SkillIds.BloodEater) ? 30f : 22f;
             }
             else
             {
@@ -273,27 +274,27 @@ namespace HappyShoot.Domain.Combat
         private static bool IsHeavySkill(string skillId)
         {
             if (string.IsNullOrEmpty(skillId)) return false;
-            return skillId == "earthshaker"
-                || skillId == "meteor_strike"
-                || skillId == "glacial_cataclysm"
-                || skillId == "ground_stomp"
-                || skillId == "blood_eater";
+            return skillId == SkillIds.Earthshaker
+                || skillId == SkillIds.MeteorStrike
+                || skillId == SkillIds.GlacialCataclysm
+                || skillId == SkillIds.GroundStomp
+                || skillId == SkillIds.BloodEater;
         }
 
         private static bool IsMediumSkill(string skillId)
         {
             if (string.IsNullOrEmpty(skillId)) return false;
-            return skillId == "slash"
-                || skillId == "whirlwind"
-                || skillId == "tempest_whirlwind"
-                || skillId == "fireball"
-                || skillId == "frost_nova"
-                || skillId == "blizzard_nova"
-                || skillId == "storm_bow"
-                || skillId == "glaive"
-                || skillId == "phantom_glaive"
-                || skillId == "chain_lightning"
-                || skillId == "gigastorm_lightning";
+            return skillId == SkillIds.Slash
+                || skillId == SkillIds.Whirlwind
+                || skillId == SkillIds.TempestWhirlwind
+                || skillId == SkillIds.Fireball
+                || skillId == SkillIds.FrostNova
+                || skillId == SkillIds.BlizzardNova
+                || skillId == SkillIds.StormBow
+                || skillId == SkillIds.Glaive
+                || skillId == SkillIds.PhantomGlaive
+                || skillId == SkillIds.ChainLightning
+                || skillId == SkillIds.GigastormLightning;
         }
     }
 }

@@ -324,6 +324,41 @@ namespace HappyShoot.Domain.Combat
             eventBus?.Publish(new PlaySoundEvent(SoundEffectType.ShieldBlock, 0.90f));
         }
 
+        /// <summary>
+        /// Zero-GC single-shot projectile interception used by Solar Wheel's 0.85s defensive pulse.
+        /// Despawns the closest non-reflected enemy projectile within radius around center.
+        /// </summary>
+        public bool TryInterceptSingleEnemyProjectile(Vector2D center, float radius, EventBus eventBus = null)
+        {
+            if (radius <= 0f || _activeIndices.Count == 0) return false;
+
+            float radiusSqr = radius * radius;
+            int bestActiveIdx = -1;
+            float bestDistSqr = float.MaxValue;
+
+            for (int i = 0; i < _activeIndices.Count; i++)
+            {
+                int slotIdx = _activeIndices[i];
+                ref var slot = ref _slots[slotIdx];
+                if (!slot.IsActive || slot.IsReflected) continue;
+
+                float dx = slot.Position.X - center.X;
+                float dy = slot.Position.Y - center.Y;
+                float d2 = dx * dx + dy * dy;
+                if (d2 <= radiusSqr && d2 < bestDistSqr)
+                {
+                    bestDistSqr = d2;
+                    bestActiveIdx = i;
+                }
+            }
+
+            if (bestActiveIdx < 0) return false;
+
+            DespawnAtActiveIndex(bestActiveIdx);
+            eventBus?.Publish(new PlaySoundEvent(SoundEffectType.ShieldBlock, 0.55f));
+            return true;
+        }
+
         private bool TryHitMonsterWithReflected(
             ref EnemyProjectileSlot p,
             PlayerEntity player,
@@ -341,6 +376,10 @@ namespace HappyShoot.Domain.Combat
                         CombatHitResolver.ResolveHit(
                             player, m, p.Damage, DamageType.Lightning, p.Position,
                             monsterGrid, eventBus, RuneModifiers.None, "mirror_reflect", isBonusProc: true);
+                        if (m.IsBoss && m.IsActive && !m.IsDead)
+                        {
+                            m.ApplyBossBreakDamage(BossBreakSource.ReflectedProjectile);
+                        }
                         return true;
                     }
                 }

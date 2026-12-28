@@ -1,0 +1,65 @@
+================================================================================
+HappyShoot — Phase 16 Test & Verification Results
+Monster 8 Tactical Roles, Unique Behavior AI, 24-Slot 0-GC Hazard Pool,
+6 Elite Affixes (Aegis & PhaseBlink), Cross-Act Squad Formations,
+Bonus A (Interrupt Counter) & Bonus B (Squad Captain Break)
+Date: 2026-12-28
+================================================================================
+
+1. Static CI Guardrails + Pure C# Domain Test Suite (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] Guardrail 1: All C# files under Assets/ are <= 500 lines.
+[PASS] Guardrail 2: 0 View combat/status direct mutation leaks.
+[PASS] Guardrail 3: 0 UI Blur components.
+[PASS] Guardrail 4: 0 empty stub .cs files.
+[PASS] Guardrail 5: 0 duplicate skill_configs.json files (SSOT clean).
+[PASS] Guardrail 6: 0 legacy non-standard Resources/ paths.
+[PASS] Guardrail 7: 0 legacy individual skill manager Views (4-archetype VFX intact).
+[PASS] Guardrail 8: APP_MAP.md lightweight hub check (<= 250 lines, <= 15 KB).
+[PASS] Pure C# Domain NUnit Suite: Total=426 | Passed=426 | Failed=0 | Skipped=0
+
+2. Unity 6 Batchmode EditMode Full Suite (scripts/ci_run_view_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] Total: 554 | Passed: 554 | Failed: 0 | Skipped: 0 | Duration: 2.25s
+  - HappyShoot.Domain.Tests.dll: Total=426 | Passed=426 | Failed=0 | Skipped=0
+  - HappyShoot.View.Tests.dll:   Total=128 | Passed=128 | Failed=0 | Skipped=0
+[PASS] View Singleton Reflection Ratchet: <= 8 (0 new singletons introduced)
+
+3. Headless Balance Simulator (scripts/run_balance_sim.ps1 -DurationSeconds 180 -Seeds 3)
+--------------------------------------------------------------------------------
+Hero      | Seeds | AvgSurv(s) | Surv% | AvgLv | AvgKills |  AvgDPS  | PeakMob | TopSkill
+----------+-------+------------+-------+-------+----------+----------+---------+----------
+Warrior   |     3 |      180.0 |  100% |  10.3 |    426.0 |    172.9 |      61 | slash
+Ranger    |     3 |      180.0 |  100% |  10.3 |    428.0 |    156.8 |      20 | bow
+Wizard    |     3 |      180.0 |  100% |  10.3 |    433.7 |    167.0 |      17 | fireball
+
+KPI Check — 3-Hero DPS Parity & Zero Regression:
+  - Warrior +4.4% / Wizard +0.9% / Ranger -5.3% (Max deviation 5.3% <= +-15% target, 100% survival)
+
+4. New Phase 16 Tests Added (10 tests across 2 files)
+--------------------------------------------------------------------------------
+Domain (Assets/tests/HappyShoot.Domain.Tests/Phase16MonsterRolesAndSquadTests.cs — 6 tests):
+  1. MonsterArchetypeCatalog_CoversAll29SpeciesAcross8Roles_AndEnablesAbyssalShieldAndWyvern3Shot
+  2. ChargerDash_EntersWindupThenLunges_AndFreezeInterruptAwardsBonusAFeverCharge
+  3. TacticalBehaviors_VoidStalkerBlink_RiftWeaverEvade_NecroSummonCap_AndDeathGimmicksWork
+  4. MonsterHazardZoneSimulation_CapsAt24Zones_AppliesDotRespectingInvincibility_AndZeroGcHotPath
+  5. EliteAffixes6_AegisShieldAbsorbsShreds2xOnOverloadRegens_AndDualAffixFoundationWorks
+  6. SquadFormationDirector_BuildsAll4Formations_TriggersBonusBCaptainBreak_AndZeroGcHotPath
+
+View (Assets/tests/HappyShoot.View.Tests/Phase16TacticalVisualAndSquadViewTests.cs — 4 tests):
+  1. MonsterEliteAffixVisual_RendersAegisShieldHaloAndHidesWhenDepleted_AndPhaseBlinkOrbs
+  2. MonsterRangedTelegraphVisual_ActivatesOnChargerDashAndNecroSummonWindups
+  3. MonsterTacticalHazardView_SyncsPooledGroundZonesAndHandlesEvents
+  4. MonsterSpawnerViewAndSquadHelper_FireDeathShardsAndSpawnSquadWithCaptain
+
+5. Post-Implementation Performance & SOLID Check
+--------------------------------------------------------------------------------
+- 0-GC Hot Paths: Verified 0 bytes allocated on MonsterHazardZoneSimulation.Tick (60 frames)
+  and SquadFormationDirector.TryAdvanceAndBuildSquad (60 frames).
+- Pool & Cap Safety: Hazard zones strictly capped at 24 (O(1) oldest recycle), Necromancer minions
+  capped at 4 per summoner + 1,150 global monster guard, Squad spawns respect MaxPoolCapacity & ranged caps.
+- SOLID Architecture: OCP data tags on MonsterArchetypeCatalog (zero MonsterType switches),
+  SRP partial split (MonsterEntity.TacticalBehavior.cs), ISquadFormationPolicy OCP/DIP,
+  shared MonsterSquadSpawnHelper avoiding mode duplication.
+- Zero-Blur & File Budget: 0 Blur UI components; all .cs files strictly <= 500 lines; View singletons remain 8 <= 8.
+================================================================================

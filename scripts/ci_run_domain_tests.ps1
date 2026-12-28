@@ -1,5 +1,6 @@
 param(
-    [string]$UnityEditorRoot = "S:\Unity\hub\6000.7.1f1\Editor"
+    [string]$UnityEditorRoot = "S:\Unity\hub\6000.7.1f1\Editor",
+    [switch]$StrictHygiene
 )
 
 $ErrorActionPreference = "Stop"
@@ -42,6 +43,94 @@ if ($blurs) {
     exit 1
 }
 Write-Host "[PASS] 0 UI Blur components." -ForegroundColor Green
+
+# 4. Empty / 1-line stub .cs file guardrail under Assets/src/ (Always FAIL since Stage 1)
+$emptyStubs = @()
+Get-ChildItem -Path "Assets\src" -Recurse -Filter "*.cs" | ForEach-Object {
+    $rawLines = @(Get-Content $_.FullName)
+    $nonEmpty = @($rawLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $joined = $rawLines -join "`n"
+    $isStub = ($nonEmpty.Count -le 1) -or ($rawLines.Count -le 2 -and ($joined -notmatch "\b(class|struct|enum|interface|record)\b"))
+    if ($isStub) {
+        $emptyStubs += $_.FullName.Replace($RepoRoot + '\', '')
+    }
+}
+if ($emptyStubs.Count -gt 0) {
+    Write-Host "[FAIL] Empty/1-line stub .cs file(s) detected:" -ForegroundColor Red
+    $emptyStubs | ForEach-Object { Write-Host "  $_" }
+    exit 1
+}
+Write-Host "[PASS] 0 empty stub .cs files." -ForegroundColor Green
+
+# 5. Duplicate Assets/Config/skill_configs.json SSOT guardrail (Always FAIL since Stage 1)
+if (Test-Path "Assets\Config\skill_configs.json") {
+    Write-Host "[FAIL] Duplicate config detected: Assets\Config\skill_configs.json (SSOT is Assets\Resources\Config\skill_configs.json)." -ForegroundColor Red
+    exit 1
+}
+Write-Host "[PASS] 0 duplicate skill_configs.json files (SSOT clean)." -ForegroundColor Green
+
+# 6. Standardized Resources/ path guardrail (Always FAIL since Stage 2)
+$legacyResourceIssues = @()
+if (Test-Path "Assets\Resources\Resources") { $legacyResourceIssues += "Legacy folder exists: Assets\Resources\Resources (use Assets\Resources\Drops)" }
+if (Test-Path "Assets\Resources\Vfx\Phase11B") { $legacyResourceIssues += "Legacy folder exists: Assets\Resources\Vfx\Phase11B (use Assets\Resources\Vfx\Battle)" }
+if (Test-Path "Assets\Resources\Monsters\DarkNight") { $legacyResourceIssues += "Legacy folder exists: Assets\Resources\Monsters\DarkNight (use Assets\Resources\Monsters\DarkKnight)" }
+if (Test-Path "Assets\Resources") {
+    $lowerSkills = Get-ChildItem -Path "Assets\Resources" -Directory | Where-Object { $_.Name -ceq "skills" }
+    if ($lowerSkills) { $legacyResourceIssues += "Legacy lowercase folder exists: Assets\Resources\skills (use Assets\Resources\Skills)" }
+}
+$legacyCodeRefs = @()
+foreach ($scanDir in @("Assets\src", "Assets\Editor")) {
+    if (Test-Path $scanDir) {
+        $legacyCodeRefs += Get-ChildItem -Path $scanDir -Recurse -Filter "*.cs" |
+            Select-String -CaseSensitive -Pattern 'Resources/Resources|"Resources/|Vfx/Phase11B|Monsters/DarkNight|"skills/|Resources/skills'
+    }
+}
+foreach ($hit in $legacyCodeRefs) {
+    $legacyResourceIssues += "Legacy path ref: $($hit.Path.Replace($RepoRoot + '\', '')):$($hit.LineNumber): $($hit.Line.Trim())"
+}
+if ($legacyResourceIssues.Count -gt 0) {
+    Write-Host "[FAIL] Non-standard legacy Resources/ path(s) detected:" -ForegroundColor Red
+    $legacyResourceIssues | ForEach-Object { Write-Host "  $_" }
+    exit 1
+}
+Write-Host "[PASS] 0 legacy non-standard Resources/ paths (Drops/Skills/Vfx/Battle/DarkKnight clean)." -ForegroundColor Green
+
+# 7. Stage 5 legacy 11 individual skill manager deletion guardrail
+$legacySkillManagers = @(
+    "FireballSkillManagerView.cs",
+    "MeteorStrikeManagerView.cs",
+    "BlizzardManagerView.cs",
+    "GlacialCataclysmManagerView.cs",
+    "ArrowRainManagerView.cs",
+    "WindGlaiveManagerView.cs",
+    "BloodEaterManagerView.cs",
+    "GroundStompManagerView.cs",
+    "WhirlwindManagerView.cs",
+    "MagicSkillManagerView.cs",
+    "StormBowManagerView.cs"
+)
+$foundLegacyManagers = Get-ChildItem -Path "Assets\src\HappyShoot.View" -Recurse -Filter "*.cs" |
+    Where-Object { $legacySkillManagers -contains $_.Name }
+if ($foundLegacyManagers) {
+    Write-Host "[FAIL] Legacy individual skill manager file(s) re-introduced (use unified 4 VFX renderers + SkillFieldSimulation):" -ForegroundColor Red
+    $foundLegacyManagers | ForEach-Object { Write-Host "  $($_.FullName.Replace($RepoRoot + '\', ''))" }
+    exit 1
+}
+Write-Host "[PASS] 0 legacy individual skill manager Views (Stage 5 4-archetype VFX pipeline intact)." -ForegroundColor Green
+
+# 8. APP_MAP.md lightweight hub guardrail (must stay <= 250 lines and <= 15 KB)
+$appMapPath = Join-Path $RepoRoot "APP_MAP.md"
+if (-not (Test-Path $appMapPath)) {
+    Write-Host "[FAIL] APP_MAP.md not found at repo root." -ForegroundColor Red
+    exit 1
+}
+$appMapLines = (Get-Content $appMapPath).Count
+$appMapBytes = (Get-Item $appMapPath).Length
+if ($appMapLines -gt 250 -or $appMapBytes -gt 15360) {
+    Write-Host "[FAIL] APP_MAP.md exceeded lightweight hub budget (lines=$appMapLines/250, bytes=$appMapBytes/15360). Move details into docs/app_map/ category maps." -ForegroundColor Red
+    exit 1
+}
+Write-Host "[PASS] APP_MAP.md lightweight hub check ($appMapLines lines, $appMapBytes bytes <= 15 KB)." -ForegroundColor Green
 
 Write-Host "=== [Fast-Track CI] 2/2 Pure C# Domain NUnit Test Suite ===" -ForegroundColor Cyan
 

@@ -70,6 +70,8 @@ namespace HappyShoot.Domain.Skills.Effects
             _hitPositions.Clear();
             int actualHits = 0;
 
+            float burnDot = Math.Max(6f, effectiveDamage * 0.12f);
+
             for (int i = 0; i < hitCount; i++)
             {
                 if (_hitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
@@ -87,9 +89,10 @@ namespace HappyShoot.Domain.Skills.Effects
                     // Point-blank enemies in center overlap are always hit
                     if (dist <= 0.35f)
                     {
+                        monster.ApplyBurn(duration: 3.0f, damagePerTick: burnDot);
                         CombatHitResolver.ResolveHit(
-                            context.CasterEntity, monster, effectiveDamage, DamageType.Default,
-                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "blood_eater");
+                            context.CasterEntity, monster, effectiveDamage, DamageType.Fireball,
+                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.BloodEater);
                         _hitPositions.Add(monster.Position);
                         actualHits++;
                         continue;
@@ -102,9 +105,10 @@ namespace HappyShoot.Domain.Skills.Effects
                     // Hit if within arc angle (with 1e-4f float boundary epsilon)
                     if (dot >= minDot - 1e-4f)
                     {
+                        monster.ApplyBurn(duration: 3.0f, damagePerTick: burnDot);
                         CombatHitResolver.ResolveHit(
-                            context.CasterEntity, monster, effectiveDamage, DamageType.Default,
-                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "blood_eater");
+                            context.CasterEntity, monster, effectiveDamage, DamageType.Fireball,
+                            context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.BloodEater);
                         _hitPositions.Add(monster.Position);
                         actualHits++;
                     }
@@ -124,6 +128,9 @@ namespace HappyShoot.Domain.Skills.Effects
                 totalHeal,
                 _hitPositions.ToArray()
             ));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.BloodEater, context.CasterPosition, forward,
+                effectiveRadius, ArcAngleDegrees, count: 1, isEvolved: true));
 
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, volume: 1.0f));
 

@@ -1,0 +1,123 @@
+================================================================================
+HappyShoot Phase 20 Verification Log (HeadlessBalanceSimulator v2 & Final Polish)
+Date: 2026-12-28 | AppVersion: v2.0.0
+================================================================================
+
+--- [1/4] Fast-Track Domain CI (8/8 Guardrails + Pure C# Domain Tests) ---
+=== [Fast-Track CI] 1/2 Static Architecture & Hygiene Guardrails ===
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[PASS] 0 empty stub .cs files.
+[PASS] 0 duplicate skill_configs.json files (SSOT clean).
+[PASS] 0 legacy non-standard Resources/ paths (Drops/Skills/Vfx/Battle/DarkKnight clean).
+[PASS] 0 legacy individual skill manager Views (Stage 5 4-archetype VFX pipeline intact).
+[PASS] APP_MAP.md lightweight hub check (68 lines, 5559 bytes <= 15 KB).
+=== [Fast-Track CI] 2/2 Pure C# Domain NUnit Test Suite ===
+[FastNUnitRunner] Total: 456 | Passed: 456 | Failed: 0 | Skipped: 0
+=== [Fast-Track CI] ALL CHECKS PASSED ===
+
+--- [2/4] Unity 6 Batchmode EditMode CI (Domain + View Full Suite) ---
+=== [Unity EditMode CI] HappyShoot Domain + View Test Suite ===
+Running Unity 6 Batchmode EditMode tests...
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 97396)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 96820)
+VBCSCompiler prewarm took 13.96 ms
+
+[Unity EditMode] Total: 600 | Passed: 600 | Failed: 0 | Skipped: 0 | Duration: 4.0223006s
+  - HappyShoot.Domain.Tests.dll: Total=456, Passed=456, Failed=0, Skipped=0
+  - HappyShoot.View.Tests.dll: Total=144, Passed=144, Failed=0, Skipped=0
+=== [Unity EditMode CI] ALL TESTS PASSED ===
+
+--- [3/4] HeadlessBalanceSimulator v2 Full Matrix & KPI GateCheck ---
+=== [Headless Balance Simulator | Matrix v2] Duration=180s | Seeds=3 | BaseSeed=1001 | GateCheck=True ===
+# Phase 20 Balance Matrix Report
+
+> **AppVersion**: `v2.0.0` (2026-12-28) | **KPI Gates**: **12/12 (ALL PASS)**
+
+## 1. Master Blueprint KPI Gates
+
+| ID | Gate | Status | Measured | Target |
+| :--- | :--- | :---: | :--- | :--- |
+| KPI-1A | Hero DPS Balance (180s) | PASS | ±4.7% (W=273, R=274, Z=255) | <= ±15% |
+| KPI-1B | Hero DPS Balance (330s) | PASS | ±15.0% (W=391, R=477, Z=377) | <= ±15% |
+| KPI-2 | Core Skill Diversity (4 Skills) | PASS | 12.5%..36.4% (Warrior[19.4%..30.7%]; Ranger[12.5%..36.4%]; Wizard[14.4%..34.5%]) | 10%..45% |
+| KPI-3A | Act1 Boss1 TTK (Goblin King) | PASS | 24.1s (Kills=6/6) | 20~35s (100% kill) |
+| KPI-3B | Act1 Boss2 TTK (Dragon Fiend) | PASS | 32.9s (Kills=6/6) | 30~45s (100% kill) |
+| KPI-3C | Act1 Boss3 TTK (Arch-Lich) | PASS | 62.2s (Kills=6/6) | 50~80s (100% kill) |
+| KPI-4A | Ascension T0 NoMeta Survival | PASS | 100% (12/12) | 75~100% |
+| KPI-4B | Ascension T3 NoMeta Survival | PASS | 50% (6/12) | 35~75% |
+| KPI-4C | Ascension T6 NoMeta Wall | PASS | 17% (2/12) | 0~20% |
+| KPI-4D | Ascension T10 NoMeta Impossible | PASS | 0% (0/12) | 0~5% |
+| KPI-4E | Ascension T10 Endgame 3-Hero Clearable | PASS | 100% (4/4) | >= 50% |
+| KPI-5 | 3-Hero Party Triad Synergy | PASS | Tags=112, Reactions=384, Trinity=44 | Tags>0 & Reactions>0 & Trinity>0 |
+
+## 2. 3-Hero Balance & Skill Diversity (Act 1 180s)
+
+| Hero | Seeds | Surv% | Avg Lv | Avg Kills | Avg DPS | Core Skill Shares (Normalized 4-Skill %) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| Warrior | 3 | 100% | 9.0 | 269 | 273.2 | slash:19.4%, ground_stomp:28.0%, whirlwind:21.8%, orbital:30.7% |
+| Ranger | 3 | 100% | 9.0 | 266 | 274.1 | bow:36.4%, glaive:23.4%, arrow_rain:27.7%, orbital:12.5% |
+| Wizard | 3 | 100% | 9.7 | 289 | 254.8 | fireball:29.6%, blizzard:21.4%, frost_nova:14.4%, chain_lightning:34.5% |
+
+## 3. 3-Hero Late Scaling (Act 1 330s)
+
+| Hero | Seeds | Surv% | Avg Lv | Avg Kills | Avg DPS | Core Skill Shares (Normalized 4-Skill %) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| Warrior | 2 | 0% | 10.0 | 313 | 391.4 | slash:16.6%, ground_stomp:28.9%, whirlwind:22.4%, orbital:32.1% |
+| Ranger | 2 | 0% | 11.0 | 346 | 477.5 | bow:27.4%, glaive:33.1%, arrow_rain:28.2%, orbital:11.3% |
+| Wizard | 2 | 50% | 12.0 | 365 | 377.2 | fireball:26.2%, blizzard:23.7%, frost_nova:18.4%, chain_lightning:31.7% |
+
+## 4. Boss TTK Benchmark (8 Bosses × 3 Heroes)
+
+| Boss | Runs | Kills | Avg TTK (s) | Max Phase | Avg Breaks |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Act1 Boss1 Goblin King | 6 | 6/6 | 24.1s | PhaseC | 0.3 |
+| Act1 Boss2 Dragon Fiend | 6 | 6/6 | 32.9s | PhaseC | 0.3 |
+| Act1 Boss3 Arch-Lich | 6 | 6/6 | 62.2s | PhaseC | 0.0 |
+| Act2 Mid Dread Juggernaut | 6 | 2/6 | 91.6s | PhaseC | 2.0 |
+| Act2 Final Balthazar | 6 | 4/6 | 57.1s | PhaseC | 1.0 |
+| Act3 Mid Magma Colossus | 6 | 6/6 | 38.2s | PhaseC | 0.5 |
+| Act3 Final Ignis | 6 | 2/6 | 104.3s | PhaseC | 6.7 |
+| Act4 Final Oblivion Emperor | 6 | 6/6 | 58.5s | PhaseC | 1.2 |
+
+## 5. Campaign Acts (Act 1~4) & 3-Hero Party Triad
+
+| Scenario | Party | Meta | Surv(s) | Clear | DPS | Kills | Tags | Reactions | Trinity | Core HP% |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Act1 Survival Solo | Solo | NoMeta | 180.0 | YES | 250.6 | 266 | 0 | 0 | 0 | 100% |
+| Act1 Survival Solo | Solo | NoMeta | 180.0 | YES | 276.9 | 270 | 0 | 0 | 0 | 100% |
+| Act2 Bastion Solo | Solo | MidMeta | 60.7 | NO | 366.3 | 40 | 0 | 0 | 0 | 0% |
+| Act2 Bastion Solo | Solo | MidMeta | 60.2 | NO | 350.2 | 40 | 0 | 0 | 0 | 0% |
+| Act3 Volcano Solo | Solo | MidMeta | 180.0 | YES | 3015.0 | 237 | 0 | 0 | 0 | 100% |
+| Act3 Volcano Solo | Solo | MidMeta | 180.0 | YES | 2998.7 | 248 | 0 | 0 | 0 | 100% |
+| Act4 Void Solo | Solo | EndgameMeta | 180.0 | YES | 5643.7 | 268 | 0 | 137 | 0 | 100% |
+| Act4 Void Solo | Solo | EndgameMeta | 180.0 | YES | 5880.9 | 267 | 0 | 161 | 0 | 100% |
+| Act1 3-Hero Party Triad | 3-Hero | MidMeta | 180.0 | YES | 347.6 | 284 | 28 | 55 | 7 | 100% |
+| Act1 3-Hero Party Triad | 3-Hero | MidMeta | 180.0 | YES | 311.3 | 279 | 28 | 48 | 7 | 100% |
+| Act4 3-Hero Party Triad | 3-Hero | EndgameMeta | 180.0 | YES | 6343.4 | 266 | 28 | 168 | 14 | 100% |
+| Act4 3-Hero Party Triad | 3-Hero | EndgameMeta | 180.0 | YES | 7590.6 | 267 | 28 | 113 | 16 | 100% |
+
+## 6. Ascension Ladder (T0 / T3 / T6 / T10)
+
+| Group | Samples | Survival % | Avg Surv(s) | Avg DPS | Avg Kills |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| T0 NoMeta Solo | 12 | 100% | 180.0s | 269.7 | 274 |
+| T3 NoMeta Solo | 12 | 50% | 158.1s | 386.6 | 254 |
+| T6 NoMeta Solo | 12 | 17% | 112.1s | 480.2 | 218 |
+| T10 NoMeta Solo | 12 | 0% | 61.7s | 272.8 | 66 |
+| T10 Endgame 3-Hero Party | 4 | 100% | 180.0s | 1929.4 | 331 |
+
+[REPORT] Exported Markdown dashboard to: docs/REPORT_PHASE20_BALANCE_MATRIX.md
+=== [Headless Balance Simulator] COMPLETED ===
+
+--- [4/4] HeadlessBalanceSimulator v1 Classic Regression Check (180s x 3 seeds) ---
+=== [Headless Balance Simulator | Classic v1] Duration=180s | Seeds=3 | BaseSeed=1001 | GateCheck=False ===
+
+Hero      | Seeds | AvgSurv(s) | Surv% | AvgLv | AvgKills |  AvgDPS  | PeakMob | TopSkill
+----------+-------+------------+-------+-------+----------+----------+---------+-------------------
+Warrior   |     3 |      180.0 |  100% |  10.3 |    426.0 |    172.9 |      61 | slash
+Ranger    |     3 |      180.0 |  100% |  10.3 |    428.0 |    156.8 |      20 | bow
+Wizard    |     3 |      180.0 |  100% |  10.3 |    433.7 |    167.0 |      17 | fireball
+
+=== [Headless Balance Simulator] COMPLETED ===

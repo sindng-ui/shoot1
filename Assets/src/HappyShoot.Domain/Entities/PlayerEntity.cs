@@ -59,7 +59,7 @@ namespace HappyShoot.Domain.Entities
         private float _pylonMoveSpeedBonus;
 
         public float EffectiveCooldownReduction => Math.Clamp(
-            Stats.CooldownReduction + _tagCdrBonus + _arcaneSurgeCdrBonus + _pylonCdrBonus + _overdriveCdrBonus + _feverCdrBonus, 0f, 0.85f);
+            Stats.CooldownReduction + _tagCdrBonus + _arcaneSurgeCdrBonus + _pylonCdrBonus + _overdriveCdrBonus + _feverCdrBonus + _mutatorCdrBonus + _relicCdrBonus, 0f, 0.85f);
         public bool HasActiveTagSynergyBuff => _tagBuffTimer > 0f;
         public bool HasCompanionAegis => _companionAegisReduction > 0f;
         public bool HasArcaneSurgeBuff => _arcaneSurgeTimer > 0f;
@@ -185,7 +185,7 @@ namespace HappyShoot.Domain.Entities
             Vector2D norm = direction.Normalized;
             if (norm.SqrMagnitude > 0f)
             {
-                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus + _tagMoveSpeedBonus + _pylonMoveSpeedBonus + _overdriveMoveBonus + _feverMoveBonus + _relicMoveSpeedBonus);
+                float effectiveSpeed = Stats.MoveSpeed * (1f + _auraMoveSpeedBonus + _tagMoveSpeedBonus + _pylonMoveSpeedBonus + _overdriveMoveBonus + _feverMoveBonus + _relicMoveSpeedBonus + GetExtraPhase18MoveSpeedBonus());
                 Position += norm * (effectiveSpeed * deltaTime);
                 _skillContext.CasterPosition = Position;
                 _eventBus?.Publish(new PlayerMovedEvent(Id, Position));
@@ -239,6 +239,7 @@ namespace HappyShoot.Domain.Entities
                 AwakeningProcessor.OnPlayerDamaged(this, _lastEnemyGrid, _eventBus);
             }
 
+            if (CurrentHealth <= 0f && TryTriggerRelicPhoenixRevive()) return;
             if (CurrentHealth <= 0f && !SuppressDeathEvent)
             {
                 _eventBus?.Publish(new PlayerDiedEvent(Id));
@@ -253,7 +254,7 @@ namespace HappyShoot.Domain.Entities
             if (IsDead || amount <= 0f) return;
 
             float previousHealth = CurrentHealth;
-            CurrentHealth = Math.Min(Stats.MaxHealth, CurrentHealth + amount);
+            CurrentHealth = Math.Min(Stats.MaxHealth, CurrentHealth + amount * _healingEfficiencyMultiplier);
             float actualHealed = CurrentHealth - previousHealth;
 
             if (actualHealed > 0f)
@@ -262,7 +263,9 @@ namespace HappyShoot.Domain.Entities
             }
         }
 
-        private readonly Random _random = new Random();
+        private Random _random = new Random();
+
+        public void SetRandomSeed(int seed) => _random = new Random(seed);
 
         /// <summary>
         /// Evaluates critical strike chance and returns final calculated damage and critical status flag.

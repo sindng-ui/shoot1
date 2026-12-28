@@ -36,14 +36,24 @@ namespace HappyShoot.View.Effects
         private static Sprite _ringSprite;
 
         private PooledActiveList<DustPuff> _pool;
+        private EventBus _eventBus;
+        private GameAct _currentAct = GameAct.Act1;
         private uint _rngState = 0x51A7F31Cu;
         private bool _initialized;
 
         public int ActiveCount => _pool != null ? _pool.ActiveCount : 0;
         public int TotalCreated => _pool != null ? _pool.TotalCreated : 0;
 
-        public void Initialize()
+        public void Initialize(EventBus eventBus = null)
         {
+            if (eventBus != null && !ReferenceEquals(_eventBus, eventBus))
+            {
+                UnsubscribeEvents();
+                _eventBus = eventBus;
+                _eventBus.Subscribe<BiomeThemeChangedEvent>(OnBiomeThemeChanged);
+                _eventBus.Subscribe<GameModeChangedEvent>(OnGameModeChanged);
+            }
+
             if (_initialized) return;
             _initialized = true;
             _instance = this;
@@ -53,6 +63,16 @@ namespace HappyShoot.View.Effects
             _pool.Prewarm(PoolCapacity, CreatePuff);
         }
 
+        private void OnBiomeThemeChanged(BiomeThemeChangedEvent evt) => _currentAct = evt.Act;
+        private void OnGameModeChanged(GameModeChangedEvent evt) => _currentAct = evt.NewAct;
+
+        private void UnsubscribeEvents()
+        {
+            if (_eventBus == null) return;
+            _eventBus.Unsubscribe<BiomeThemeChangedEvent>(OnBiomeThemeChanged);
+            _eventBus.Unsubscribe<GameModeChangedEvent>(OnGameModeChanged);
+        }
+
         private void Awake()
         {
             if (_instance == null) _instance = this;
@@ -60,6 +80,7 @@ namespace HappyShoot.View.Effects
 
         private void OnDestroy()
         {
+            UnsubscribeEvents();
             if (_instance == this) _instance = null;
         }
 
@@ -77,7 +98,7 @@ namespace HappyShoot.View.Effects
         {
             if (!_initialized) Initialize();
 
-            GameAct act = BackgroundManager.Instance != null ? BackgroundManager.Instance.CurrentAct : GameAct.Act1;
+            GameAct act = _currentAct;
             Color col = ResolveBiomeDustColor(act);
             bool isVolcanoEmber = act == GameAct.Act3 && (NextFloat01() > 0.45f);
 

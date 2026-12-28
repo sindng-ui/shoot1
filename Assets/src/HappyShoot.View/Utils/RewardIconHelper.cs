@@ -21,7 +21,7 @@ namespace HappyShoot.View.Utils
             string[] allIds = { "slash", "whirlwind", "ground_stomp", "blood_eater", "tempest_whirlwind", "earthshaker",
                                 "bow", "arrow_rain", "glaive", "storm_bow", "phantom_glaive", "stellar_rain",
                                 "fireball", "frost_nova", "chain_lightning", "meteor_strike", "blizzard_nova", "glacial_cataclysm", "gigastorm_lightning",
-                                "orbital", "passive_fang", "passive_feather", "passive_rune", "passive_armor", "passive_ring", "passive_heart", "passive_crit", "passive_ignition", "passive_overcharge" };
+                                "orbital", "solar_wheel", "passive_fang", "passive_feather", "passive_rune", "passive_armor", "passive_ring", "passive_heart", "passive_crit", "passive_ignition", "passive_overcharge" };
             for (int i = 0; i < allIds.Length; i++)
             {
                 GetOrCreateRewardIcon(allIds[i]);
@@ -104,10 +104,13 @@ namespace HappyShoot.View.Utils
                     DrawInfernoFireballIcon(pixels, size, cx, cy);
                     break;
 
-                // Common Orbital Blades
+                // Common Orbital Blades & Solar Wheel Evolution
                 case "orbital":
                 case "evolved_orbital":
                     DrawOrbitalBladesIcon(pixels, size, cx, cy);
+                    break;
+                case "solar_wheel":
+                    DrawSolarWheelIcon(pixels, size, cx, cy);
                     break;
 
                 // Passives
@@ -206,6 +209,37 @@ namespace HappyShoot.View.Utils
                     int dy = (int)(Mathf.Cos(ang) * d);
                     SetPixelSafe(pixels, size, bx + dx, by + dy, steel);
                     SetPixelSafe(pixels, size, bx + dx + 1, by + dy, edge);
+                }
+            }
+        }
+
+        private static void DrawSolarWheelIcon(Color[] pixels, int size, int cx, int cy)
+        {
+            Color core = new Color(1.0f, 0.96f, 0.65f);
+            Color gold = new Color(1.0f, 0.72f, 0.14f);
+            Color flame = new Color(1.0f, 0.34f, 0.08f);
+
+            for (int y = -7; y <= 7; y++)
+            {
+                for (int x = -7; x <= 7; x++)
+                {
+                    float r = Mathf.Sqrt(x * x + y * y);
+                    if (r <= 4.0f) SetPixelSafe(pixels, size, cx + x, cy + y, core);
+                    else if (r <= 7.0f) SetPixelSafe(pixels, size, cx + x, cy + y, gold);
+                }
+            }
+
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 6f);
+                int bx = cx + (int)(Mathf.Cos(ang) * 20f);
+                int by = cy + (int)(Mathf.Sin(ang) * 20f);
+                for (int d = -9; d <= 9; d++)
+                {
+                    int dx = (int)(-Mathf.Sin(ang) * d);
+                    int dy = (int)(Mathf.Cos(ang) * d);
+                    SetPixelSafe(pixels, size, bx + dx, by + dy, gold);
+                    SetPixelSafe(pixels, size, bx + dx + 1, by + dy, flame);
                 }
             }
         }

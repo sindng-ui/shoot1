@@ -1,0 +1,51 @@
+================================================================================
+HappyShoot Phase 14 Verification & Balance Report
+Date: 2026-12-28
+Scope: Unified Difficulty SSOT (SOLID), Act 1~4 & Endless Scaling + Pressure Balancer,
+       Act 1 Golem Timeline & skill_configs.json Sanitization, Standalone Starter Boost
+================================================================================
+
+1. Static Architecture & Hygiene Guardrails (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+[PASS] All C# files under Assets/ are <= 500 lines (Phase 14 max: GameFlowDirector.cs 418 lines).
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[PASS] 0 empty stub .cs files.
+[PASS] 0 duplicate skill_configs.json files (SSOT clean).
+[PASS] 0 legacy non-standard Resources/ paths.
+[PASS] 0 legacy individual skill manager Views.
+[PASS] APP_MAP.md lightweight hub check (<= 250 lines, <= 15 KB).
+
+2. Pure C# Domain Fast-Track NUnit Suite
+--------------------------------------------------------------------------------
+Command: pwsh -NoProfile -File scripts/ci_run_domain_tests.ps1
+Result : Total: 414 | Passed: 414 | Failed: 0 | Skipped: 0 (ALL PASS)
+New    : Phase14DifficultyAndStarterBoostTests.cs (8 tests, including 0-GC hot-path assertion)
+
+3. Unity 6 Batchmode EditMode Full Suite (Domain + View)
+--------------------------------------------------------------------------------
+Command: pwsh -NoProfile -File scripts/ci_run_view_tests.ps1
+Result : Total: 533 | Passed: 533 | Failed: 0 | Skipped: 0 | Duration: 2.09s (ALL PASS)
+  - HappyShoot.Domain.Tests.dll : 414 / 414 PASS
+  - HappyShoot.View.Tests.dll   : 119 / 119 PASS (View singleton ratchet <= 8 LIVE PASS)
+New    : Phase14ScalingAndStarterViewTests.cs (3 tests)
+
+4. Headless Balance Simulator Baseline (Act 1 · 180s · 3 Seeds)
+--------------------------------------------------------------------------------
+Command: pwsh -NoProfile -File scripts/run_balance_sim.ps1 -DurationSeconds 180 -Seeds 3
+Hero      | Seeds | AvgSurv(s) | Surv% | AvgLv | AvgKills |  AvgDPS  | PeakMob | TopSkill
+----------+-------+------------+-------+-------+----------+----------+---------+----------
+Warrior   |     3 |      180.0 |  100% |  10.3 |    426.0 |    172.9 |      61 | slash
+Ranger    |     3 |      180.0 |  100% |  10.0 |    427.7 |    137.3 |      26 | bow
+Wizard    |     3 |      180.0 |  100% |  10.3 |    433.7 |    167.0 |      17 | fireball
+
+Note: Ranger DPS gap (137.3 vs Warrior 172.9) is logged as the primary quantitative tuning
+target for Phase 15 (Hero/Skill/Evolution/Elemental Overhaul).
+
+5. Performance & SOLID Audit Summary
+--------------------------------------------------------------------------------
+- SRP: DifficultyCurveResolver (math), ExpeditionStarterBoost (domain state), MonsterScalingCalculator (View adapter) cleanly separated.
+- OCP/DIP: IDifficultyCurvePolicy & IStarterBoostPolicy interfaces + O(1) static array tables; WavePressureBalancer accepts data-driven biome fallback melee.
+- 0-GC: DifficultyCurveResolver.ComputeCampaignScaling verified at 0 bytes allocated across 200 iterations; zero heap allocations added to Update/Tick loops.
+- Regression Fix: GameSessionEntity.ResetRunCounters() wired into GameFlowDirector.LaunchExpedition() so consecutive non-carry-over runs never inherit stale gold/kill counters.
+================================================================================

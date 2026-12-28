@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.View.Audio;
@@ -19,13 +20,17 @@ namespace HappyShoot.View.Bootstrap
     {
         public Camera MainCamera;
         public CameraFollowView CamFollow;
+        public BackgroundManager BackgroundManager;
         public PlayerView PlayerView;
         public PlayerDashController DashController;
         public MonsterSpawnerView SpawnerView;
         public ProjectileManagerView ProjManagerView;
         public EnemyProjectileManagerView EnemyProjManagerView;
-        public BlizzardManagerView BlizzardSkillView;
-        public GlacialCataclysmManagerView GlacialCataclysmView;
+        public SkillFieldSimulation SkillFieldSimulation;
+        public CometExplosionVfxView CometExplosionVfx;
+        public PersistentZoneVfxView PersistentZoneVfx;
+        public RadialSlashWaveVfxView RadialSlashWaveVfx;
+        public ChainBoomerangVfxView ChainBoomerangVfx;
         public GemManagerView GemManagerView;
         public SoundManagerView SoundView;
     }
@@ -61,6 +66,7 @@ namespace HappyShoot.View.Bootstrap
             playerGo.transform.localScale = Vector3.one * 0.9f;
 
             var playerView = playerGo.AddComponent<PlayerView>();
+            bgManager.SetEventBus(playerView.EventBus);
             var dashController = playerGo.AddComponent<PlayerDashController>();
             dashController.Initialize(playerView, SkillConfigRepository.Instance.GetConfig()?.Dash);
             var playerInputHandler = playerGo.AddComponent<PlayerInputHandler>();
@@ -90,22 +96,19 @@ namespace HappyShoot.View.Bootstrap
             spawnerView.SetEnemyProjectileManager(enemyProjManagerView);
             dashController.SetEnemyProjectileManager(enemyProjManagerView);
 
-            new GameObject("GroundStompManager").AddComponent<GroundStompManagerView>().Initialize(playerView.EventBus);
-            new GameObject("WhirlwindManager").AddComponent<WhirlwindManagerView>().Initialize(playerView.EventBus);
-            new GameObject("ArrowRainManager").AddComponent<ArrowRainManagerView>().Initialize(playerView.EventBus, spawnerView, playerView);
-            new GameObject("MagicSkillManager").AddComponent<MagicSkillManagerView>().Initialize(playerView.EventBus);
-            new GameObject("FireballSkillManager").AddComponent<FireballSkillManagerView>().Initialize(playerView.EventBus, spawnerView, playerView);
+            var skillFieldSim = new SkillFieldSimulation(playerView.EventBus);
 
-            var blizzardSkillView = new GameObject("BlizzardManager").AddComponent<BlizzardManagerView>();
-            blizzardSkillView.Initialize(playerView.EventBus, spawnerView, playerView);
+            var cometExplosionVfx = new GameObject("CometExplosionVfx").AddComponent<CometExplosionVfxView>();
+            cometExplosionVfx.Initialize(playerView.EventBus, skillFieldSim, playerView);
 
-            var glacialCataclysmView = new GameObject("GlacialCataclysmManager").AddComponent<GlacialCataclysmManagerView>();
-            glacialCataclysmView.Initialize(playerView.EventBus, spawnerView, playerView);
+            var persistentZoneVfx = new GameObject("PersistentZoneVfx").AddComponent<PersistentZoneVfxView>();
+            persistentZoneVfx.Initialize(playerView.EventBus, skillFieldSim);
 
-            new GameObject("MeteorStrikeManager").AddComponent<MeteorStrikeManagerView>().Initialize(playerView.EventBus, spawnerView, playerView);
-            new GameObject("BloodEaterManager").AddComponent<BloodEaterManagerView>().Initialize(playerView.EventBus, playerView.transform);
-            new GameObject("StormBowManager").AddComponent<StormBowManagerView>().Initialize(playerView.EventBus, spawnerView);
-            new GameObject("WindGlaiveManager").AddComponent<WindGlaiveManagerView>().Initialize(playerView, playerView.EventBus, spawnerView);
+            var radialSlashWaveVfx = new GameObject("RadialSlashWaveVfx").AddComponent<RadialSlashWaveVfxView>();
+            radialSlashWaveVfx.Initialize(playerView.EventBus, playerView.transform);
+
+            var chainBoomerangVfx = new GameObject("ChainBoomerangVfx").AddComponent<ChainBoomerangVfxView>();
+            chainBoomerangVfx.Initialize(playerView.EventBus, skillFieldSim, playerView);
 
             var gemManagerView = new GameObject("GemManager").AddComponent<GemManagerView>();
             gemManagerView.Initialize(playerView.EventBus, playerView);
@@ -134,7 +137,7 @@ namespace HappyShoot.View.Bootstrap
             new GameObject("MuzzleAndTracerVfxManager").AddComponent<MuzzleAndTracerVfxView>().Initialize(playerView.EventBus);
             new GameObject("ShockwaveDistortionManager").AddComponent<ShockwaveDistortionManagerView>().Initialize(playerView.EventBus, mainCam);
             new GameObject("AttackTelegraphManager").AddComponent<AttackTelegraphManagerView>().Initialize(playerView.EventBus);
-            new GameObject("FootstepDustPool").AddComponent<FootstepDustPoolView>().Initialize();
+            new GameObject("FootstepDustPool").AddComponent<FootstepDustPoolView>().Initialize(playerView.EventBus);
 
             var soundView = new GameObject("SoundManager").AddComponent<SoundManagerView>();
             soundView.Initialize(playerView.EventBus);
@@ -149,13 +152,17 @@ namespace HappyShoot.View.Bootstrap
             {
                 MainCamera = mainCam,
                 CamFollow = camFollow,
+                BackgroundManager = bgManager,
                 PlayerView = playerView,
                 DashController = dashController,
                 SpawnerView = spawnerView,
                 ProjManagerView = projManagerView,
                 EnemyProjManagerView = enemyProjManagerView,
-                BlizzardSkillView = blizzardSkillView,
-                GlacialCataclysmView = glacialCataclysmView,
+                SkillFieldSimulation = skillFieldSim,
+                CometExplosionVfx = cometExplosionVfx,
+                PersistentZoneVfx = persistentZoneVfx,
+                RadialSlashWaveVfx = radialSlashWaveVfx,
+                ChainBoomerangVfx = chainBoomerangVfx,
                 GemManagerView = gemManagerView,
                 SoundView = soundView
             };

@@ -6,6 +6,7 @@ using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Forge;
 using HappyShoot.Domain.Meta;
 using HappyShoot.Domain.Progression;
+using HappyShoot.Domain.Skills;
 
 namespace HappyShoot.Domain.Save
 {
@@ -44,11 +45,14 @@ namespace HappyShoot.Domain.Save
             if (_data.SkillTree.NodeLevels == null) _data.SkillTree.NodeLevels = new SerializableDict();
             if (_data.Forge == null) _data.Forge = new ForgeSaveData();
             if (_data.Forge.RuneLevels == null) _data.Forge.RuneLevels = new SerializableDict();
+            if (_data.Forge.RuneTranscendenceLevels == null) _data.Forge.RuneTranscendenceLevels = new SerializableDict();
             if (_data.Forge.RuneSlotBindings == null) _data.Forge.RuneSlotBindings = new SerializableStringDict();
             if (_data.MetaUpgradeLevels == null) _data.MetaUpgradeLevels = new SerializableDict();
             if (_data.UnlockedAchievementIds == null) _data.UnlockedAchievementIds = new List<string>();
             if (_data.ClaimedAchievementIds == null) _data.ClaimedAchievementIds = new List<string>();
             if (_data.UnlockedRelicIds == null) _data.UnlockedRelicIds = new List<string>();
+            if (_data.BestiaryKills == null) _data.BestiaryKills = new SerializableDict();
+            if (_data.DiscoveredEvolutionIds == null) _data.DiscoveredEvolutionIds = new List<string>();
 
             // Schema v3 -> v4 migration: ensure starter relics are unlocked & unlock Ascension 1 if Act 1 cleared
             for (int i = 0; i < LevelDesign.RelicIds.StarterIds.Length; i++)
@@ -69,21 +73,18 @@ namespace HappyShoot.Domain.Save
                     _data.Act1ClearCount = _data.SkillTree.ClearCount;
             }
 
-            // Migrate legacy frost_nova rune binding -> blizzard if blizzard is unbound
-            string legacyFrostRune = _data.Forge.GetEquippedRuneId("frost_nova");
-            if (!string.IsNullOrEmpty(legacyFrostRune))
+            // Legacy pre-v5 migration: migrate frost_nova rune binding -> blizzard & reset legacy start skill
+            if (_data.SchemaVersion < UnifiedSaveData.CurrentSchemaVersion)
             {
-                if (string.IsNullOrEmpty(_data.Forge.GetEquippedRuneId("blizzard")))
-                {
-                    _data.Forge.SetEquippedRune("blizzard", legacyFrostRune);
-                }
-                _data.Forge.ClearEquippedRune("frost_nova");
+                MigrateLegacyFrostNovaBindings();
             }
 
-            if (string.IsNullOrEmpty(_data.SelectedWizardStartSkill) || _data.SelectedWizardStartSkill == "frost_nova")
-            {
-                _data.SelectedWizardStartSkill = "fireball";
-            }
+            if (string.IsNullOrEmpty(_data.SelectedWizardStartSkill) || !HeroClassCatalog.IsValidStartSkillForClass(CharacterClassType.Wizard, _data.SelectedWizardStartSkill))
+                _data.SelectedWizardStartSkill = SkillIds.Fireball;
+            if (string.IsNullOrEmpty(_data.SelectedWarriorStartSkill) || !HeroClassCatalog.IsValidStartSkillForClass(CharacterClassType.Warrior, _data.SelectedWarriorStartSkill))
+                _data.SelectedWarriorStartSkill = SkillIds.Slash;
+            if (string.IsNullOrEmpty(_data.SelectedRangerStartSkill) || !HeroClassCatalog.IsValidStartSkillForClass(CharacterClassType.Ranger, _data.SelectedRangerStartSkill))
+                _data.SelectedRangerStartSkill = SkillIds.Bow;
 
             // Veteran players with prior clears or multiple runs skip first-run tutorial automatically
             if (!_data.TutorialCompleted && (_data.SkillTree.ClearCount >= 1 || _data.TotalRunsPlayed >= 2))
@@ -179,9 +180,23 @@ namespace HappyShoot.Domain.Save
                 _data.SelectedWizardStartSkill = legacyStartSkill;
             }
 
+            MigrateLegacyFrostNovaBindings();
             EnsureIntegrityAndMigrateSchema();
             _sharedMetaRuntime = _data.GetOrSyncRuntimeMetaShop();
             Save();
+        }
+
+        private void MigrateLegacyFrostNovaBindings()
+        {
+            string legacyFrostRune = _data.Forge.GetEquippedRuneId(SkillIds.FrostNova);
+            if (!string.IsNullOrEmpty(legacyFrostRune))
+            {
+                if (string.IsNullOrEmpty(_data.Forge.GetEquippedRuneId(SkillIds.Blizzard)))
+                    _data.Forge.SetEquippedRune(SkillIds.Blizzard, legacyFrostRune);
+                _data.Forge.ClearEquippedRune(SkillIds.FrostNova);
+            }
+            if (string.IsNullOrEmpty(_data.SelectedWizardStartSkill) || _data.SelectedWizardStartSkill == SkillIds.FrostNova)
+                _data.SelectedWizardStartSkill = SkillIds.Fireball;
         }
 
         public ISkillTreeStorage CreateSkillTreeStorageAdapter() => new SkillTreeStorageAdapter(this);
@@ -201,14 +216,44 @@ namespace HappyShoot.Domain.Save
             Save();
         }
 
-        public void SetStartingPreferences(CharacterClassType classType, string wizardStartSkill)
+        public void SetStartingPreferences(CharacterClassType classType, string startSkill)
         {
             _data.SelectedStartingClass = (int)classType;
-            if (!string.IsNullOrEmpty(wizardStartSkill))
+            if (!string.IsNullOrEmpty(startSkill))
             {
-                _data.SelectedWizardStartSkill = wizardStartSkill;
+                if (HeroClassCatalog.IsValidStartSkillForClass(classType, startSkill)) AssignStartSkillField(classType, startSkill);
+                else if (HeroClassCatalog.IsValidStartSkillForClass(CharacterClassType.Wizard, startSkill)) _data.SelectedWizardStartSkill = startSkill;
             }
             Save();
+        }
+
+        public string GetStartSkillForClass(CharacterClassType classType)
+        {
+            string saved = classType switch
+            {
+                CharacterClassType.Warrior => _data.SelectedWarriorStartSkill,
+                CharacterClassType.Ranger => _data.SelectedRangerStartSkill,
+                _ => _data.SelectedWizardStartSkill
+            };
+            if (HeroClassCatalog.IsValidStartSkillForClass(classType, saved)) return saved;
+            return HeroClassCatalog.Get(classType).DefaultStartSkillId;
+        }
+
+        public void SetStartSkillForClass(CharacterClassType classType, string skillId)
+        {
+            if (!HeroClassCatalog.IsValidStartSkillForClass(classType, skillId)) return;
+            AssignStartSkillField(classType, skillId);
+            Save();
+        }
+
+        private void AssignStartSkillField(CharacterClassType classType, string skillId)
+        {
+            switch (classType)
+            {
+                case CharacterClassType.Warrior: _data.SelectedWarriorStartSkill = skillId; break;
+                case CharacterClassType.Ranger: _data.SelectedRangerStartSkill = skillId; break;
+                default: _data.SelectedWizardStartSkill = skillId; break;
+            }
         }
 
         public CharacterClassType GetSelectedStartingClass()
@@ -222,7 +267,7 @@ namespace HappyShoot.Domain.Save
 
         public string GetSelectedWizardStartSkill()
         {
-            return string.IsNullOrEmpty(_data.SelectedWizardStartSkill) ? "fireball" : _data.SelectedWizardStartSkill;
+            return string.IsNullOrEmpty(_data.SelectedWizardStartSkill) ? SkillIds.Fireball : _data.SelectedWizardStartSkill;
         }
 
         public bool IsEndlessUnlocked => _data != null && (_data.HighestClearedAct >= 1 || _data.SkillTree.ClearCount >= 1);
@@ -327,6 +372,7 @@ namespace HappyShoot.Domain.Save
             _data.SkillTree.WizardBranch = 0;
 
             _data.Forge.RuneLevels.Clear();
+            _data.Forge.RuneTranscendenceLevels?.Clear();
             _data.Forge.RuneSlotBindings.Keys.Clear();
             _data.Forge.RuneSlotBindings.Values.Clear();
             _data.Forge.CrystalLevels.Clear();
@@ -343,7 +389,9 @@ namespace HappyShoot.Domain.Save
             }
 
             _data.SelectedStartingClass = (int)CharacterClassType.Wizard;
-            _data.SelectedWizardStartSkill = "fireball";
+            _data.SelectedWizardStartSkill = SkillIds.Fireball;
+            _data.SelectedWarriorStartSkill = SkillIds.Slash;
+            _data.SelectedRangerStartSkill = SkillIds.Bow;
             _data.TotalRunsPlayed = 0;
             _data.TotalKillsLifetime = 0;
             _data.BestSurvivalTimeSeconds = 0f;
@@ -368,6 +416,15 @@ namespace HappyShoot.Domain.Save
             _data.UnlockedRelicIds.Clear();
             _data.TotalBountiesCompleted = 0;
             _data.TotalProjectilesReflected = 0;
+            _data.SelectedEndlessGemBlessing = -1;
+            _data.BestiaryKills?.Clear();
+            _data.DiscoveredEvolutionIds?.Clear();
+            _data.LastDailyChallengeId = "";
+            _data.DailyChallengeBestScore = 0;
+            _data.DailyChallengeRewardClaimed = false;
+            _data.LastWeeklyChallengeId = "";
+            _data.WeeklyChallengeBestScore = 0;
+            _data.WeeklyChallengeRewardClaimed = false;
 
             Save();
         }
@@ -410,15 +467,10 @@ namespace HappyShoot.Domain.Save
         {
             private readonly UnifiedSaveManager _owner;
             public SkillTreeStorageAdapter(UnifiedSaveManager owner) => _owner = owner;
-
             public SkillTreeSaveData Load() => _owner._data.SkillTree;
-
             public void Save(SkillTreeSaveData data)
             {
-                if (data != null && !ReferenceEquals(_owner._data.SkillTree, data))
-                {
-                    _owner._data.SkillTree = data;
-                }
+                if (data != null && !ReferenceEquals(_owner._data.SkillTree, data)) _owner._data.SkillTree = data;
                 _owner.SyncSkillTreeGoldToMeta();
                 _owner.Save();
             }
@@ -428,18 +480,8 @@ namespace HappyShoot.Domain.Save
         {
             private readonly UnifiedSaveManager _owner;
             public MetaShopStorageAdapter(UnifiedSaveManager owner) => _owner = owner;
-
-            public MetaUpgradeSaveData Load()
-            {
-                _owner._sharedMetaRuntime = _owner._data.GetOrSyncRuntimeMetaShop();
-                return _owner._sharedMetaRuntime;
-            }
-
-            public void Save(MetaUpgradeSaveData data)
-            {
-                _owner._data.FlushRuntimeMetaShop(data);
-                _owner.Save();
-            }
+            public MetaUpgradeSaveData Load() => _owner._sharedMetaRuntime = _owner._data.GetOrSyncRuntimeMetaShop();
+            public void Save(MetaUpgradeSaveData data) { _owner._data.FlushRuntimeMetaShop(data); _owner.Save(); }
         }
     }
 }

@@ -47,6 +47,9 @@ namespace HappyShoot.Domain.LevelDesign
         private float _weatherRemaining;
         private float _meteorSpawnTimer;
         private int _weatherToggle;
+        private float _weatherIntervalMultiplier = 1.0f;
+        private float _bloodMoonEnemySpeedBonus = 1.0f;
+        private float _cursedShrineGoldMultiplier = 1.0f;
 
         private ActiveSingularityZone _singularity;
 
@@ -55,6 +58,7 @@ namespace HappyShoot.Domain.LevelDesign
         public ActiveSingularityZone Singularity => _singularity;
         public BattleWeatherType ActiveWeather { get; private set; } = BattleWeatherType.Clear;
         public float WeatherRemaining => _weatherRemaining;
+        public float EffectiveWeatherCycleInterval => WeatherCycleInterval * _weatherIntervalMultiplier;
         public bool IsChronoStasisActive => _chronoRemaining > 0f;
         public float ChronoStasisRemaining => _chronoRemaining;
         public bool IsCursedFrenzyActive => _cursedFrenzyRemaining > 0f;
@@ -63,9 +67,28 @@ namespace HappyShoot.Domain.LevelDesign
         public float TreasureGoblinRemaining => _goblinTimer;
 
         public float EnemyTimeScale => IsChronoStasisActive ? 0.10f : 1.0f;
-        public float EnemySpeedBonusMultiplier => IsCursedFrenzyActive ? 1.20f : 1.0f;
+        public float EnemySpeedBonusMultiplier
+        {
+            get
+            {
+                float mult = IsCursedFrenzyActive ? 1.20f : 1.0f;
+                if (ActiveWeather == BattleWeatherType.BloodMoon && _bloodMoonEnemySpeedBonus > 1.0f)
+                {
+                    mult *= _bloodMoonEnemySpeedBonus;
+                }
+                return mult;
+            }
+        }
         public float WeatherSpawnMultiplier => ActiveWeather == BattleWeatherType.BloodMoon ? 1.50f : 1.0f;
-        public float WeatherRewardMultiplier => ActiveWeather == BattleWeatherType.BloodMoon ? 2.0f : 1.0f;
+        public float WeatherEnemyProjectileSpeedMultiplier => ActiveWeather == BattleWeatherType.VoidEclipse ? 0.75f : 1.0f;
+        public float WeatherFeverChargeMultiplier => ActiveWeather == BattleWeatherType.VoidEclipse ? 1.30f : 1.0f;
+        public float WeatherRewardMultiplier => ActiveWeather switch
+        {
+            BattleWeatherType.BloodMoon => 2.0f,
+            BattleWeatherType.AshStorm => 1.35f,
+            BattleWeatherType.VoidEclipse => 1.40f,
+            _ => 1.0f
+        };
 
         // Callbacks wired by View/Bootstrap for spawning special enemies or granting pact rewards
         public Func<Vector2D, MonsterEntity> OnSpawnTreasureGoblinRequested;
@@ -95,6 +118,9 @@ namespace HappyShoot.Domain.LevelDesign
             _goblinTimer = 0f;
             _singularity = default;
             ActiveWeather = BattleWeatherType.Clear;
+            _weatherIntervalMultiplier = 1.0f;
+            _bloodMoonEnemySpeedBonus = 1.0f;
+            _cursedShrineGoldMultiplier = 1.0f;
             _weatherCooldownTimer = WeatherCycleInterval;
             _weatherRemaining = 0f;
             _meteorSpawnTimer = 0f;
@@ -102,18 +128,37 @@ namespace HappyShoot.Domain.LevelDesign
             MonsterEntity.GlobalChronoStasisActive = false;
         }
 
+        public void ApplyAscensionMutators(in AscensionMutatorRules rules)
+        {
+            _weatherIntervalMultiplier = Math.Clamp(rules.WeatherIntervalMultiplier, 0.35f, 1.5f);
+            _bloodMoonEnemySpeedBonus = Math.Clamp(rules.BloodMoonEnemySpeedBonus, 1.0f, 1.5f);
+            _cursedShrineGoldMultiplier = Math.Clamp(rules.CursedShrineGoldMultiplier, 1.0f, 3.0f);
+            _weatherCooldownTimer = Math.Min(_weatherCooldownTimer, EffectiveWeatherCycleInterval);
+        }
+
         /// <summary>
         /// Triggers the next Rule-Breaker event near the player (rotating early so players see
         /// MirrorReflector and OverdriveFrenzy quickly!).
         /// </summary>
-        public BattleRuleBreakerType TriggerRandomWildEvent(Vector2D playerPos)
+        public BattleRuleBreakerType TriggerRandomWildEvent(Vector2D playerPos, bool isBossActive = false)
         {
             BattleRuleBreakerType type;
-            if (_wildEventRotation == 0) type = BattleRuleBreakerType.MirrorReflector;
-            else if (_wildEventRotation == 1) type = BattleRuleBreakerType.OverdriveFrenzy;
-            else if (_wildEventRotation == 2) type = BattleRuleBreakerType.TreasureGoblinRush;
-            else type = (BattleRuleBreakerType)_random.Next(6);
-            _wildEventRotation++;
+            if (isBossActive)
+            {
+                // During active Boss fights, suppress CursedShrine/TreasureGoblin and roll clutch reversal orbs only!
+                int bossPick = _random.Next(3);
+                type = bossPick == 0
+                    ? BattleRuleBreakerType.MirrorReflector
+                    : (bossPick == 1 ? BattleRuleBreakerType.OverdriveFrenzy : BattleRuleBreakerType.ChronoStasis);
+            }
+            else
+            {
+                if (_wildEventRotation == 0) type = BattleRuleBreakerType.MirrorReflector;
+                else if (_wildEventRotation == 1) type = BattleRuleBreakerType.OverdriveFrenzy;
+                else if (_wildEventRotation == 2) type = BattleRuleBreakerType.TreasureGoblinRush;
+                else type = (BattleRuleBreakerType)_random.Next(6);
+                _wildEventRotation++;
+            }
 
             if (type == BattleRuleBreakerType.TreasureGoblinRush)
             {
@@ -170,9 +215,10 @@ namespace HappyShoot.Domain.LevelDesign
             if (_cursedElitesRemaining == 0)
             {
                 _cursedFrenzyRemaining = 0f;
-                session?.AddGold(250);
+                int bonusGold = Math.Max(250, (int)Math.Round(250f * _cursedShrineGoldMultiplier));
+                session?.AddGold(bonusGold);
                 _eventBus?.Publish(new CursedShrineEvent(false, true, deathPos, 0));
-                _eventBus?.Publish(new BattleBannerEvent("저주 계약 돌파 성공!", "고대 성물 / 강화 보너스 + 250 골드 획득!", "star", 2.8f, colorTheme: 4));
+                _eventBus?.Publish(new BattleBannerEvent("저주 계약 돌파 성공!", $"고대 성물 / 강화 보너스 + {bonusGold} 골드 획득!", "star", 2.8f, colorTheme: 4));
                 _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.0f));
                 OnMajorEventRewardRequested?.Invoke(deathPos, true);
             }
@@ -192,7 +238,7 @@ namespace HappyShoot.Domain.LevelDesign
             UpdateSingularity(deltaTime, leader, spawner);
             UpdateTreasureGoblin(deltaTime, session);
             UpdateCursedFrenzy(deltaTime);
-            UpdateWeather(deltaTime, leader, spawner, allowWeatherCycle);
+            UpdateWeather(deltaTime, leader, spawner, allowWeatherCycle, session != null ? session.CurrentAct : GameAct.Act1);
         }
 
         private void UpdateOrbs(float dt, PlayerEntity leader, MonsterSpawner spawner, GameSessionEntity session)

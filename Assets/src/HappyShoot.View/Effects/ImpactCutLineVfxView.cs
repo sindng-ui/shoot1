@@ -27,9 +27,6 @@ namespace HappyShoot.View.Effects
             public Color FlashColor;
         }
 
-        private static ImpactCutLineVfxView _instance;
-        public static ImpactCutLineVfxView Instance => _instance != null ? _instance : null;
-
         private static Sprite _cutLineSprite;
 
         private PooledActiveList<CutLineItem> _pool;
@@ -44,7 +41,6 @@ namespace HappyShoot.View.Effects
         {
             if (_initialized) return;
             _initialized = true;
-            _instance = this;
             _eventBus = eventBus;
 
             EnsureSprite();
@@ -52,17 +48,13 @@ namespace HappyShoot.View.Effects
             _pool.Prewarm(PoolCapacity, CreateItem);
 
             _eventBus?.Subscribe<MonsterDamagedEvent>(OnMonsterDamaged);
-        }
-
-        private void Awake()
-        {
-            if (_instance == null) _instance = this;
+            _eventBus?.Subscribe<BossFinisherExecutedEvent>(OnBossFinisherExecuted);
         }
 
         private void OnDestroy()
         {
             _eventBus?.Unsubscribe<MonsterDamagedEvent>(OnMonsterDamaged);
-            if (_instance == this) _instance = null;
+            _eventBus?.Unsubscribe<BossFinisherExecutedEvent>(OnBossFinisherExecuted);
         }
 
         private CutLineItem CreateItem(int index)
@@ -91,6 +83,15 @@ namespace HappyShoot.View.Effects
                 dir,
                 radius: evt.IsPoiseBreak ? 7.5f : 5.5f,
                 force: evt.IsPoiseBreak ? 9.5f : 6.0f);
+        }
+
+        private void OnBossFinisherExecuted(BossFinisherExecutedEvent evt)
+        {
+            Vector3 pos = new Vector3(evt.Position.X, evt.Position.Y, 0f);
+            Color gold = new Color(1.00f, 0.92f, 0.32f, 1.00f);
+            SpawnSingleLine(pos, 32f, 6.2f, 0.30f, 0.16f, gold);
+            SpawnSingleLine(pos, 148f, 6.2f, 0.30f, 0.16f, Color.white);
+            SpawnSingleLine(pos, 90f, 5.4f, 0.24f, 0.15f, gold);
         }
 
         public void SpawnCutLine(Vector3 worldPos, Vector2 dir, bool isPoiseBreak)

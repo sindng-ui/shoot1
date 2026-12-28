@@ -35,6 +35,8 @@ namespace HappyShoot.Domain.Skills.Effects
 
             // Publish Domain Event for Double-Expanding Blizzard Shockwave & Glacial Shards
             context.EventBus?.Publish(new BlizzardNovaExecutedEvent(context.CasterPosition, effectiveRadius, effectiveDamage, ShardCount));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.BlizzardNova, context.CasterPosition, context.AimDirection, effectiveRadius, 0f, ShardCount, isEvolved: true));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, volume: 0.95f));
 
             int hitCount = context.TargetGrid.QueryRadiusNonAlloc(context.CasterPosition, effectiveRadius, _hitBuffer);
@@ -42,10 +44,21 @@ namespace HappyShoot.Domain.Skills.Effects
             {
                 if (_hitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
-                    // Apply 60% chill slowdown and damage
+                    // Apply 60% chill slowdown + brief freeze and route through centralized CombatHitResolver
                     monster.ApplyChill(duration: 5.0f, slowFactor: 0.40f);
-                    var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
-                    monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                    monster.ApplyFreeze(duration: 0.85f);
+                    if (context.CasterEntity != null)
+                    {
+                        CombatHitResolver.ResolveHit(
+                            context.CasterEntity, monster, effectiveDamage, DamageType.Ice,
+                            context.CasterPosition, context.TargetGrid, context.EventBus,
+                            context.ActiveRune, context.SkillId ?? SkillIds.BlizzardNova);
+                    }
+                    else
+                    {
+                        var (hitDmg, isCrit) = context.RollDamage(effectiveDamage);
+                        monster.TakeDamage(hitDmg, isCrit, DamageType.Ice);
+                    }
                 }
             }
         }

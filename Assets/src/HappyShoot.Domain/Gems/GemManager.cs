@@ -63,6 +63,10 @@ namespace HappyShoot.Domain.Gems
         public string VacuumBannerText { get; set; } = "VACUUM!";
         public float BonusExpMultiplier { get; set; } = 1.0f;
         public float BonusGemDropChance { get; set; } = 0.0f;
+        public IGemDropPolicy DropPolicy { get; set; } = ActTargetedGemDropPolicy.Instance;
+        public GameAct ActiveAct { get; set; } = GameAct.Act1;
+        public GamePlayMode ActiveMode { get; set; } = GamePlayMode.TopDownSurvival;
+        public GemType? EndlessGemBlessing { get; set; }
         private float _vacuumDropCooldownTimer;
 
         public IReadOnlyList<ExpGemEntity> ActiveGems => _activeGems;
@@ -117,23 +121,23 @@ namespace HappyShoot.Domain.Gems
             }
 
             // Progression Gem Drop Logic:
-            // 1) Bosses guarantee 5 gems of mixed random types
+            // 1) Bosses guarantee 5 gems rolled via Act-targeted / Endless-blessed distribution policy
             if (evt.IsBoss)
             {
                 for (int i = 0; i < 5; i++)
                 {
-                    GemType randomType = (GemType)_random.Next(0, 3);
+                    GemType gemType = RollDropGemType();
                     double angle = _random.NextDouble() * Math.PI * 2;
                     double dist = 0.3 + _random.NextDouble() * 0.7;
                     Vector2D offset = new Vector2D((float)(Math.Cos(angle) * dist), (float)(Math.Sin(angle) * dist));
-                    SpawnGemStone(evt.Position + offset, randomType);
+                    SpawnGemStone(evt.Position + offset, gemType);
                 }
             }
-            // 2) Normal monsters have 1% (+Ascension bonus) chance to drop 1 random gem
+            // 2) Normal monsters have 1% (+Ascension/Relic bonus) chance to drop 1 targeted gem
             else if (_random.NextDouble() < (0.01 + BonusGemDropChance))
             {
-                GemType randomType = (GemType)_random.Next(0, 3);
-                SpawnGemStone(evt.Position, randomType);
+                GemType gemType = RollDropGemType();
+                SpawnGemStone(evt.Position, gemType);
             }
 
             // 3) Vacuum Magnet Orb Drop: 1/N chance (Default: 1/900) with 75s global cooldown & concurrent cap
@@ -404,6 +408,28 @@ namespace HappyShoot.Domain.Gems
                 _vacuumOrbPool.Despawn(_activeVacuumOrbs[i]);
             }
             _activeVacuumOrbs.Clear();
+        }
+
+        /// <summary>
+        /// Clears all active pickups and resets per-run mode/bonus modifiers for zero-reload Hub return.
+        /// </summary>
+        public GemType RollDropGemType()
+        {
+            var policy = DropPolicy;
+            if (policy == null) return (GemType)_random.Next(0, 3);
+            var weights = policy.GetWeights(ActiveAct, ActiveMode, EndlessGemBlessing);
+            return weights.Roll((float)_random.NextDouble());
+        }
+
+        public void ClearAll()
+        {
+            Clear();
+            IsSideScrollMode = false;
+            BonusExpMultiplier = 1.0f;
+            BonusGemDropChance = 0.0f;
+            ActiveAct = GameAct.Act1;
+            ActiveMode = GamePlayMode.TopDownSurvival;
+            EndlessGemBlessing = null;
         }
     }
 }

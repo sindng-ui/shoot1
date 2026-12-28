@@ -55,7 +55,8 @@ namespace HappyShoot.Domain.Combat
             target.SetReactionCooldown(ReactionInternalCooldown);
 
             bool isTagResonance = caster != null && caster.HasActiveTagSynergyBuff;
-            float resonanceMult = isTagResonance ? TagResonanceDamageMultiplier : 1.0f;
+            float resonanceMult = (isTagResonance ? TagResonanceDamageMultiplier : 1.0f)
+                * (caster != null ? caster.RelicReactionDamageMultiplier : 1.0f);
             CharacterClassType sourceClass = caster != null ? caster.ClassType : CharacterClassType.Wizard;
 
             float bonusDamage = 0f;
@@ -82,6 +83,16 @@ namespace HappyShoot.Domain.Combat
             if (isTagResonance)
             {
                 caster.NotifyTagResonanceTriggered();
+            }
+
+            if (target.IsBoss && target.IsActive && !target.IsDead)
+            {
+                var breakSource = reaction.Value == ElementalReactionType.Overload
+                    ? BossBreakSource.OverloadReaction
+                    : BossBreakSource.ElementalReaction;
+                float breakMult = caster != null ? caster.RelicBossBreakGainMultiplier : 1.0f;
+                float baseBreak = target.BossPhasePolicy.GetDefaultBreakAmount(breakSource) * breakMult;
+                target.ApplyBossBreakDamage(breakSource, baseBreak);
             }
 
             DamageMeterTracker.ActiveTracker?.RecordReactionDamage(reaction.Value, sourceClass, bonusDamage, isTagResonance);

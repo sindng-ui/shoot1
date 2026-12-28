@@ -38,6 +38,7 @@ namespace HappyShoot.Domain.World
 
         public IReadOnlyList<FieldObjectEntity> ActiveObjects => _activeObjects;
         public int ActiveCount => _activeObjects.Count;
+        public float SpawnIntervalMultiplier { get; set; } = 1.0f;
 
         public FieldObjectManager(EventBus eventBus = null, int? seed = null)
         {
@@ -87,7 +88,8 @@ namespace HappyShoot.Domain.World
             ISpatialGrid2D monsterGrid,
             GemManager gemManager,
             GameSessionEntity session,
-            bool allowAutoSpawn = true)
+            bool allowAutoSpawn = true,
+            ArcaneCoreEntity activeCore = null)
         {
             if (deltaTime <= 0f || leader == null || leader.IsDead) return;
 
@@ -96,10 +98,10 @@ namespace HappyShoot.Domain.World
                 _spawnTimer -= deltaTime;
                 if (_spawnTimer <= 0f)
                 {
-                    _spawnTimer = DefaultSpawnInterval;
+                    _spawnTimer = DefaultSpawnInterval * Math.Clamp(SpawnIntervalMultiplier, 0.5f, 2.5f);
                     if (_activeObjects.Count < MaxConcurrentActive)
                     {
-                        SpawnRandomNearPlayer(leader.Position);
+                        SpawnRandomNearPlayer(leader.Position, session != null ? session.CurrentAct : GameAct.Act1);
                     }
                 }
             }
@@ -140,7 +142,13 @@ namespace HappyShoot.Domain.World
                 }
                 else if (obj.IsAuraActive)
                 {
-                    if (Vector2D.SqrDistance(obj.Position, playerPos) <= obj.AuraRadius * obj.AuraRadius)
+                    bool playerInAura = Vector2D.SqrDistance(obj.Position, playerPos) <= obj.AuraRadius * obj.AuraRadius;
+                    if (obj.Type == FieldObjectType.CoolingCrystal)
+                    {
+                        if (playerInAura) leader.SetMagmaImmunity(1.5f);
+                        ApplyCoolingAuraTick(obj.Position, obj.AuraRadius, monsterGrid);
+                    }
+                    else if (playerInAura)
                     {
                         leader.SetFieldPylonBuff(1.5f, attackBonus: 0.30f, cdrBonus: 0.20f, moveSpeedBonus: 0.15f);
                     }
@@ -155,7 +163,7 @@ namespace HappyShoot.Domain.World
                     bool inside = Vector2D.SqrDistance(obj.Position, playerPos) <= obj.InteractionRadius * obj.InteractionRadius;
                     if (obj.AdvanceChannel(deltaTime, inside))
                     {
-                        ActivateInteractiveObject(obj, leader, party, gemManager, session);
+                        ActivateInteractiveObject(obj, leader, party, monsterGrid, gemManager, session, activeCore);
                         if (!obj.IsActive)
                         {
                             RemoveActiveSwapBack(i);
@@ -214,8 +222,10 @@ namespace HappyShoot.Domain.World
             FieldObjectEntity obj,
             PlayerEntity leader,
             ExpeditionParty party,
+            ISpatialGrid2D monsterGrid,
             GemManager gemManager,
-            GameSessionEntity session)
+            GameSessionEntity session,
+            ArcaneCoreEntity activeCore)
         {
             int affected = 0;
             switch (obj.Type)
@@ -249,23 +259,125 @@ namespace HappyShoot.Domain.World
                     obj.Consume();
                     _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.ChestOpen, 0.90f));
                     break;
+
+                case FieldObjectType.AncientLightningRod:
+                    affected = TriggerLightningRodDischarge(obj.Position, leader, monsterGrid);
+                    obj.Consume();
+                    _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SupernovaBlast, 0.90f));
+                    break;
+
+                case FieldObjectType.CoreRepairKit:
+                    if (activeCore != null && activeCore.IsActive && !activeCore.IsDead)
+                    {
+                        activeCore.Heal(activeCore.MaxHealth * 0.18f);
+                        affected = 1;
+                    }
+                    else if (party != null)
+                    {
+                        party.HealAllMembers(0.25f);
+                        affected = party.GetAliveUnlockedCount();
+                    }
+                    else if (leader != null)
+                    {
+                        leader.Heal(leader.Stats.MaxHealth * 0.25f);
+                        affected = 1;
+                    }
+                    obj.Consume();
+                    _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.LevelUp, 0.90f));
+                    break;
+
+                case FieldObjectType.CoolingCrystal:
+                    obj.ActivateAura(8.0f);
+                    leader?.SetMagmaImmunity(8.0f);
+                    affected = ApplyCoolingAuraTick(obj.Position, obj.AuraRadius, monsterGrid);
+                    _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.ReactionBlast, 0.90f));
+                    break;
+
+                case FieldObjectType.DimensionalStabilizer:
+                    party?.ResetAllTagInCooldowns();
+                    affected = 1;
+                    obj.Consume();
+                    _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 0.95f));
+                    break;
             }
 
             DamageMeterTracker.ActiveTracker?.RecordFieldObjectActivated();
             _eventBus?.Publish(new FieldObjectActivatedEvent(obj.Id, obj.Type, obj.Position, affected));
         }
 
-        private void SpawnRandomNearPlayer(Vector2D playerPos)
+        private int TriggerLightningRodDischarge(Vector2D origin, PlayerEntity leader, ISpatialGrid2D monsterGrid)
+        {
+            if (monsterGrid == null) return 0;
+            float ap = leader != null ? leader.Stats.AttackPowerMultiplier : 1.0f;
+            float dmg = 210f * ap;
+            int count = monsterGrid.QueryRadiusNonAlloc(origin, 7.5f, _queryBuffer);
+            int hits = 0;
+            for (int i = 0; i < count && hits < 16; i++)
+            {
+                if (_queryBuffer[i] is MonsterEntity m && m.IsActive && !m.IsDead)
+                {
+                    CombatHitResolver.ResolveHit(
+                        leader, m, dmg, DamageType.Lightning, origin, monsterGrid, _eventBus,
+                        RuneModifiers.None, "field_lightning_rod", isBonusProc: false);
+                    if (m.IsActive && !m.IsDead) m.ApplyShock(5.0f, dmg * 0.10f, 0.20f);
+                    hits++;
+                }
+            }
+            return hits;
+        }
+
+        private int ApplyCoolingAuraTick(Vector2D origin, float radius, ISpatialGrid2D monsterGrid)
+        {
+            if (monsterGrid == null) return 0;
+            int count = monsterGrid.QueryRadiusNonAlloc(origin, radius, _queryBuffer);
+            int chilled = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (_queryBuffer[i] is MonsterEntity m && m.IsActive && !m.IsDead)
+                {
+                    m.ApplyChill(2.0f, 0.50f);
+                    chilled++;
+                }
+            }
+            return chilled;
+        }
+
+        public static FieldObjectType ResolveBiomeSignatureObject(GameAct act) => act switch
+        {
+            GameAct.Act2 => FieldObjectType.CoreRepairKit,
+            GameAct.Act3 => FieldObjectType.CoolingCrystal,
+            GameAct.Act4 => FieldObjectType.DimensionalStabilizer,
+            _ => FieldObjectType.AncientLightningRod
+        };
+
+        private void SpawnRandomNearPlayer(Vector2D playerPos, GameAct activeAct)
         {
             double angle = _random.NextDouble() * Math.PI * 2.0;
             float dist = 6.5f + (float)_random.NextDouble() * 6.0f;
             var pos = new Vector2D(playerPos.X + (float)Math.Cos(angle) * dist, playerPos.Y + (float)Math.Sin(angle) * dist);
 
             int roll = _random.Next(100);
-            FieldObjectType type = roll < 42
-                ? FieldObjectType.ExplosiveBarrel
-                : (roll < 69 ? FieldObjectType.HealingShrine
-                    : (roll < 94 ? FieldObjectType.PowerPylon : FieldObjectType.GoldMagnetObelisk));
+            FieldObjectType type;
+            if (roll < 25)
+            {
+                type = ResolveBiomeSignatureObject(activeAct);
+            }
+            else if (roll < 56)
+            {
+                type = FieldObjectType.ExplosiveBarrel;
+            }
+            else if (roll < 76)
+            {
+                type = FieldObjectType.HealingShrine;
+            }
+            else if (roll < 92)
+            {
+                type = FieldObjectType.PowerPylon;
+            }
+            else
+            {
+                type = FieldObjectType.GoldMagnetObelisk;
+            }
 
             SpawnObject(type, pos);
         }
@@ -291,6 +403,7 @@ namespace HappyShoot.Domain.World
             for (int i = 0; i < _activeObjects.Count; i++) _activeObjects[i].Consume();
             _activeObjects.Clear();
             _spawnTimer = 6.0f;
+            SpawnIntervalMultiplier = 1.0f;
         }
     }
 }

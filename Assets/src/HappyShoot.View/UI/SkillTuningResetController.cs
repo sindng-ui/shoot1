@@ -30,6 +30,7 @@ namespace HappyShoot.View.UI
         public GameSessionEntity GameSession;
         public MetaShopManager MetaShopManager;
         public HappyShoot.Domain.Save.UnifiedSaveManager UnifiedSaveManager;
+        public Action OnHubRefreshRequested;
     }
 
     /// <summary>
@@ -193,12 +194,7 @@ namespace HappyShoot.View.UI
                 _ctx.CompanionManager.ResetCompanions();
             }
 
-            var charSelectView = FindFirstObjectByType<CharacterSelectUiView>();
-            if (charSelectView != null && _ctx?.SkillTreeManager != null)
-            {
-                charSelectView.SetSkillTreeManager(_ctx.SkillTreeManager);
-            }
-            Hub.HubSanctuaryController.Instance?.RefreshProgressVisuals();
+            _ctx?.OnHubRefreshRequested?.Invoke();
 
             // ── 3) Re-calculate Player Stats without Permanent Progression ──
             if (_ctx?.PlayerView?.Entity != null && _ctx?.SkillTreeManager != null)

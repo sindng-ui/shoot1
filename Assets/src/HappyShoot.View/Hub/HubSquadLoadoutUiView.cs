@@ -26,19 +26,23 @@ namespace HappyShoot.View.Hub
         private CharacterClassType _selectedLeader = CharacterClassType.Wizard;
         private Action<CharacterClassType> _onLeaderChanged;
         private Action<string> _onStartSkillChanged;
+        private Func<CharacterClassType, string> _resolveStartSkillForClass;
 
         public bool IsOpen => _modalRoot != null && _modalRoot.activeSelf;
         public Image FrameImage => _frameBg;
+        public StartSkillSelectorView StartSkillSelector => _startSkillSelector;
         public event Action OnClosed;
 
         public void Initialize(
             CharacterClassType initialLeader,
             Action<CharacterClassType> onLeaderChanged,
-            Action<string> onStartSkillChanged)
+            Action<string> onStartSkillChanged,
+            Func<CharacterClassType, string> resolveStartSkillForClass = null)
         {
             _selectedLeader = initialLeader;
             _onLeaderChanged = onLeaderChanged;
             _onStartSkillChanged = onStartSkillChanged;
+            _resolveStartSkillForClass = resolveStartSkillForClass;
             BuildUi();
             Hide();
         }
@@ -49,10 +53,7 @@ namespace HappyShoot.View.Hub
             _selectedLeader = currentLeader;
             _modalRoot.SetActive(true);
             RefreshLeaderButtons();
-            if (!string.IsNullOrEmpty(currentStartSkillId))
-            {
-                _startSkillSelector?.SyncSelectedSkill(currentStartSkillId);
-            }
+            _startSkillSelector?.SetActiveHeroClass(currentLeader, currentStartSkillId);
             UiMotionHelper.TriggerSpringPopIn(_frameRt, 0f, 0.18f);
         }
 
@@ -143,6 +144,8 @@ namespace HappyShoot.View.Hub
                     {
                         _selectedLeader = cls;
                         RefreshLeaderButtons();
+                        string resolvedSkill = _resolveStartSkillForClass != null ? _resolveStartSkillForClass(cls) : null;
+                        _startSkillSelector?.SetActiveHeroClass(cls, resolvedSkill);
                         _onLeaderChanged?.Invoke(cls);
                     });
                 _leaderBgs[i] = btnGo.GetComponent<Image>();

@@ -66,6 +66,7 @@ namespace HappyShoot.View.Monsters
 
         private void Awake()
         {
+            if (_transform != null) return;
             _transform = transform;
             _spriteRenderer = GetComponent<SpriteRenderer>();
             _spriteRenderer.sprite = SpriteHelper.GetOrCreateSlimeSprite();
@@ -91,6 +92,7 @@ namespace HappyShoot.View.Monsters
 
         public void Bind(MonsterEntity entity)
         {
+            if (_transform == null) Awake();
             _entity = entity;
             _transform.position = new Vector3(entity.Position.X, entity.Position.Y, 0f);
             _hurtJoltTimer = 0f;
@@ -115,30 +117,15 @@ namespace HappyShoot.View.Monsters
                 HitFlashMaterialHelper.ClearPresetFlash(_spriteRenderer);
                 SortingLayerHelper.ApplyActorYSort(_spriteRenderer, entity.Position.Y, 0);
                 _baseScale = MonsterVisualPresetHelper.ApplyMonsterSpriteAndShadow(entity.Type, _spriteRenderer, _shadowGo);
+                if (entity.BossVariant != BossVariantId.None)
+                {
+                    _baseScale *= BossEncounterCatalog.GetVariant(entity.BossVariant).VisualScaleMultiplier;
+                }
                 if (entity.EliteVisualScaleMultiplier > 1.01f)
                 {
                     _baseScale *= entity.EliteVisualScaleMultiplier;
                 }
-                if (entity.IsFleeingGoblin)
-                {
-                    _spriteRenderer.color = new Color(1.0f, 0.88f, 0.22f, 1f);
-                }
-                else if (entity.Affix == Domain.LevelDesign.EliteAffixType.Molten)
-                {
-                    _spriteRenderer.color = new Color(1.0f, 0.52f, 0.28f, 1f);
-                }
-                else if (entity.Affix == Domain.LevelDesign.EliteAffixType.Splitter)
-                {
-                    _spriteRenderer.color = new Color(0.55f, 1.0f, 0.45f, 1f);
-                }
-                else if (entity.Affix == Domain.LevelDesign.EliteAffixType.Barrage)
-                {
-                    _spriteRenderer.color = new Color(0.85f, 0.45f, 1.0f, 1f);
-                }
-                else if (entity.Affix == Domain.LevelDesign.EliteAffixType.Gilded)
-                {
-                    _spriteRenderer.color = new Color(1.0f, 0.92f, 0.35f, 1f);
-                }
+                _spriteRenderer.color = MonsterEliteAffixVisual.ResolveBaseTintColor(entity);
                 _originalColor = _spriteRenderer.color;
                 _lastAppliedColor = _originalColor;
                 _motionChoreo.OnBind(entity.Type, _shadowGo);

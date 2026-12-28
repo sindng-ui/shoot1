@@ -41,16 +41,20 @@ namespace HappyShoot.Domain.Skills.Effects
 
             // Publish Domain Event for Dual Cyclone & 4-way Tempest Slashes
             context.EventBus?.Publish(new TempestWhirlwindExecutedEvent(context.CasterPosition, effectiveRadius, effectiveDamage, SlashWaveCount));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.TempestWhirlwind, context.CasterPosition, context.AimDirection, effectiveRadius, 360f, SlashWaveCount, isEvolved: true));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, volume: 0.95f));
 
+            float shockDot = System.Math.Max(5f, effectiveDamage * 0.12f);
             int hitCount = context.TargetGrid.QueryRadiusNonAlloc(context.CasterPosition, effectiveRadius, _hitBuffer);
             for (int i = 0; i < hitCount; i++)
             {
                 if (_hitBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
+                    monster.ApplyShock(duration: 3.0f, damagePerTick: shockDot, damageAmplify: 0.15f);
                     CombatHitResolver.ResolveHit(
-                        context.CasterEntity, monster, effectiveDamage, DamageType.Default,
-                        context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "tempest_whirlwind");
+                        context.CasterEntity, monster, effectiveDamage, DamageType.Lightning,
+                        context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.TempestWhirlwind);
                 }
             }
         }

@@ -56,6 +56,8 @@ namespace HappyShoot.View.Projectiles
         private float _hazardRadius = 2.8f;
         private float _fireTimer;
 
+        public bool DrivenExternally { get; set; }
+
         public void Initialize(EventBus eventBus, PlayerView playerView)
         {
             _eventBus = eventBus;
@@ -103,9 +105,19 @@ namespace HappyShoot.View.Projectiles
 
         private void Update()
         {
-            if (_boss == null || _boss.IsDead || !_boss.IsActive) return;
+            if (DrivenExternally) return;
+            TickInternal(Time.deltaTime);
+        }
 
-            float dt = Time.deltaTime;
+        public void TickExternal(float dt)
+        {
+            TickInternal(dt);
+        }
+
+        private void TickInternal(float dt)
+        {
+            if (_boss == null || _boss.IsDead || !_boss.IsActive || dt <= 0f) return;
+
             _fireTimer -= dt;
             if (_fireTimer <= 0f)
             {

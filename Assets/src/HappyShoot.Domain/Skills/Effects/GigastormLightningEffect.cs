@@ -150,6 +150,8 @@ namespace HappyShoot.Domain.Skills.Effects
 
                     if (!playedSound)
                     {
+                        context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                            context.CasterId, SkillIds.GigastormLightning, context.CasterPosition, context.AimDirection, effectiveChainRange, 0f, _startTargets.Count, isEvolved: true));
                         context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, volume: 0.95f));
                         playedSound = true;
                     }
@@ -164,7 +166,7 @@ namespace HappyShoot.Domain.Skills.Effects
             target.ApplyShock(duration: 7.0f, damagePerTick: shockDot);
             CombatHitResolver.ResolveHit(
                 context.CasterEntity, target, damage, DamageType.ShockDot,
-                context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "gigastorm_lightning");
+                context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.GigastormLightning);
 
             // Plasma splash discharge to adjacent enemies around the node
             if (sparkRadius > 0.5f)
@@ -180,7 +182,7 @@ namespace HappyShoot.Domain.Skills.Effects
                         splashMonster.ApplyShock(duration: 4.0f, damagePerTick: Progression.ElementalAwakeningProcessor.ComputeShockDot(context.CasterEntity, splashDmg * 0.15f));
                         CombatHitResolver.ResolveHit(
                             context.CasterEntity, splashMonster, splashDmg, DamageType.ShockDot,
-                            target.Position, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "gigastorm_lightning", isBonusProc: true);
+                            target.Position, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.GigastormLightning, isBonusProc: true);
                     }
                 }
             }

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using HappyShoot.Domain.Common;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Spatial;
+using HappyShoot.Domain.Waves;
 
 namespace HappyShoot.Domain.Combat
 {
@@ -13,10 +15,13 @@ namespace HappyShoot.Domain.Combat
         public readonly bool ShouldTriggerEruption;
         public readonly int EruptionZoneCount;
         public readonly int CurrentWave;
+        public readonly bool ShouldSpawnMidBoss;
+        public readonly bool PhaseAdvanced;
 
         public Act3VolcanoStepResult(
             bool shouldSpawnMob, MonsterType mobType,
-            bool shouldSpawnBoss, bool shouldTriggerEruption, int eruptionZoneCount, int currentWave)
+            bool shouldSpawnBoss, bool shouldTriggerEruption, int eruptionZoneCount, int currentWave,
+            bool shouldSpawnMidBoss = false, bool phaseAdvanced = false)
         {
             ShouldSpawnMob = shouldSpawnMob;
             MobType = mobType;
@@ -24,6 +29,8 @@ namespace HappyShoot.Domain.Combat
             ShouldTriggerEruption = shouldTriggerEruption;
             EruptionZoneCount = eruptionZoneCount;
             CurrentWave = currentWave;
+            ShouldSpawnMidBoss = shouldSpawnMidBoss;
+            PhaseAdvanced = phaseAdvanced;
         }
     }
 
@@ -34,14 +41,22 @@ namespace HappyShoot.Domain.Combat
         public readonly bool DropTripleLava;
         public readonly bool PulseFlameRing;
         public readonly bool IsEnraged;
+        public readonly BossCombatPhase Phase;
+        public readonly bool JustEnteredPhaseC;
+        public readonly bool IsPhaseC;
 
-        public IgnisBossCommand(bool justEnraged, bool fireEightWayMagma, bool dropTripleLava, bool pulseFlameRing, bool isEnraged)
+        public IgnisBossCommand(
+            bool justEnraged, bool fireEightWayMagma, bool dropTripleLava, bool pulseFlameRing, bool isEnraged,
+            BossCombatPhase phase = BossCombatPhase.PhaseA, bool justEnteredPhaseC = false)
         {
             JustEnraged = justEnraged;
             FireEightWayMagma = fireEightWayMagma;
             DropTripleLava = dropTripleLava;
             PulseFlameRing = pulseFlameRing;
             IsEnraged = isEnraged;
+            Phase = phase;
+            JustEnteredPhaseC = justEnteredPhaseC;
+            IsPhaseC = phase >= BossCombatPhase.PhaseC;
         }
     }
 
@@ -51,17 +66,22 @@ namespace HappyShoot.Domain.Combat
     /// </summary>
     public sealed class Act3VolcanoSimulation
     {
-        public const float BossSpawnTime = 90.0f;
+        public const float Phase2StartTime = 90.0f;
+        public const float Phase3StartTime = 180.0f;
+        public const float MidBossSpawnTime = 115.0f;
+        public const float BossSpawnTime = 240.0f;
         public const float EruptionInterval = 14.0f;
         public const float MagmaPoolPlayerDps = 28.0f;
 
         private static readonly List<ISpatialEntity> _queryBuffer = new List<ISpatialEntity>(48);
-        private readonly Random _random;
+        private readonly IRandomSource _random;
 
         public float ElapsedTime { get; private set; }
         public int CurrentWave { get; private set; } = 1;
+        public bool MidBossSpawned { get; private set; }
         public bool BossSpawned { get; private set; }
         public bool BossEnraged { get; private set; }
+        public bool BossPhaseCReached { get; private set; }
 
         private float _mobTimer;
         private float _eruptionTimer = 8.0f;
@@ -69,18 +89,30 @@ namespace HappyShoot.Domain.Combat
         private int _bossPatternIndex;
 
         public Act3VolcanoSimulation(int? seed = null)
+            : this(seed.HasValue ? (IRandomSource)new SeededRandomSource(seed.Value) : new SystemRandomSource())
         {
-            _random = seed.HasValue ? new Random(seed.Value) : new Random();
+        }
+
+        public Act3VolcanoSimulation(IRandomSource randomSource)
+        {
+            _random = randomSource ?? new SystemRandomSource();
         }
 
         public void Reset()
         {
             ElapsedTime = 0f;
             CurrentWave = 1;
+            MidBossSpawned = false;
             BossSpawned = false;
-            BossEnraged = false;
             _mobTimer = 0f;
             _eruptionTimer = 8.0f;
+            ResetBossPatternState();
+        }
+
+        public void ResetBossPatternState()
+        {
+            BossEnraged = false;
+            BossPhaseCReached = false;
             _bossPatternTimer = 2.5f;
             _bossPatternIndex = 0;
         }
@@ -90,7 +122,16 @@ namespace HappyShoot.Domain.Combat
             if (deltaTime <= 0f) return default;
             ElapsedTime += deltaTime;
 
-            CurrentWave = ElapsedTime < 30f ? 1 : (ElapsedTime < 60f ? 2 : 3);
+            int prevWave = CurrentWave;
+            CurrentWave = ElapsedTime < Phase2StartTime ? 1 : (ElapsedTime < Phase3StartTime ? 2 : 3);
+            bool phaseAdvanced = CurrentWave > prevWave;
+
+            bool spawnMidBoss = false;
+            if (!MidBossSpawned && ElapsedTime >= MidBossSpawnTime)
+            {
+                MidBossSpawned = true;
+                spawnMidBoss = true;
+            }
 
             bool spawnBoss = false;
             if (!BossSpawned && ElapsedTime >= BossSpawnTime)
@@ -112,12 +153,13 @@ namespace HappyShoot.Domain.Combat
             _mobTimer -= deltaTime;
             if (_mobTimer <= 0f)
             {
-                _mobTimer = BossSpawned ? 1.45f : (CurrentWave == 1 ? 0.90f : (CurrentWave == 2 ? 0.72f : 0.58f));
+                var phaseDef = CampaignWaveSchedules.Act3Volcano.GetPhaseByIndex(CurrentWave - 1);
+                _mobTimer = BossSpawned ? 1.45f : phaseDef.BaseSpawnInterval;
                 spawnMob = true;
-                mobType = RollVolcanoMob();
+                mobType = phaseDef.MonsterPool.Roll(_random);
             }
 
-            return new Act3VolcanoStepResult(spawnMob, mobType, spawnBoss, eruption, CurrentWave >= 3 ? 4 : 3, CurrentWave);
+            return new Act3VolcanoStepResult(spawnMob, mobType, spawnBoss, eruption, CurrentWave >= 3 ? 4 : 3, CurrentWave, spawnMidBoss, phaseAdvanced);
         }
 
         /// <summary>
@@ -133,7 +175,7 @@ namespace HappyShoot.Domain.Combat
             if (deltaTime <= 0f || radius <= 0f) return 0;
             float rSqr = radius * radius;
 
-            if (player != null && !player.IsDead && Vector2D.SqrDistance(player.Position, poolCenter) <= rSqr)
+            if (player != null && !player.IsDead && !player.HasMagmaImmunity && Vector2D.SqrDistance(player.Position, poolCenter) <= rSqr)
             {
                 player.TakeDamage(MagmaPoolPlayerDps * deltaTime);
             }
@@ -155,43 +197,54 @@ namespace HappyShoot.Domain.Combat
         }
 
         /// <summary>
-        /// Evaluates Volcanic Lord Ignis's attack cycle and 50% HP Enrage transition.
+        /// Evaluates Volcanic Lord Ignis's standardized 3-Phase attack cycle (65% Phase B, 30% Phase C)
+        /// and pauses cleanly while Groggy or in Phase Transition Breather.
         /// </summary>
         public IgnisBossCommand UpdateBossPattern(MonsterEntity boss, float deltaTime)
         {
             if (boss == null || !boss.IsActive || boss.IsDead || deltaTime <= 0f) return default;
 
+            BossCombatPhase phase = boss.BossPhase;
             bool justEnraged = false;
-            if (!BossEnraged && boss.MaxHealth > 0f && boss.CurrentHealth <= boss.MaxHealth * 0.50f)
+            if (!BossEnraged && (phase >= BossCombatPhase.PhaseB || (boss.MaxHealth > 0f && boss.CurrentHealth <= boss.MaxHealth * 0.65f)))
             {
                 BossEnraged = true;
                 justEnraged = true;
             }
 
-            _bossPatternTimer -= deltaTime * (BossEnraged ? 1.35f : 1.0f);
-            if (_bossPatternTimer > 0f)
+            bool justEnteredPhaseC = false;
+            if (!BossPhaseCReached && (phase >= BossCombatPhase.PhaseC || (boss.MaxHealth > 0f && boss.CurrentHealth <= boss.MaxHealth * 0.30f)))
             {
-                return new IgnisBossCommand(justEnraged, false, false, false, BossEnraged);
+                BossPhaseCReached = true;
+                justEnteredPhaseC = true;
             }
 
-            _bossPatternTimer = BossEnraged ? 3.2f : 4.2f;
+            if (boss.IsBossGroggy || boss.IsInPhaseBreather)
+            {
+                return new IgnisBossCommand(justEnraged, false, false, false, BossEnraged, phase, justEnteredPhaseC);
+            }
+
+            _bossPatternTimer -= deltaTime * boss.BossPhaseTempoMultiplier;
+            if (_bossPatternTimer > 0f)
+            {
+                return new IgnisBossCommand(justEnraged, false, false, false, BossEnraged, phase, justEnteredPhaseC);
+            }
+
+            _bossPatternTimer = BossPhaseCReached ? 2.75f : (BossEnraged ? 3.25f : 4.2f);
             int step = _bossPatternIndex++ % (BossEnraged ? 3 : 2);
             return new IgnisBossCommand(
                 justEnraged,
                 fireEightWayMagma: step == 0,
                 dropTripleLava: step == 1,
                 pulseFlameRing: step == 2,
-                isEnraged: BossEnraged);
+                isEnraged: BossEnraged,
+                phase: phase,
+                justEnteredPhaseC: justEnteredPhaseC);
         }
 
         private MonsterType RollVolcanoMob()
         {
-            int r = _random.Next(100);
-            if (CurrentWave == 1)
-                return r < 60 ? MonsterType.MagmaSlime : MonsterType.FireImp;
-            if (CurrentWave == 2)
-                return r < 40 ? MonsterType.MagmaSlime : (r < 75 ? MonsterType.ObsidianGolem : MonsterType.CinderWyvern);
-            return r < 35 ? MonsterType.CinderWyvern : (r < 70 ? MonsterType.ObsidianGolem : MonsterType.MagmaSlime);
+            return CampaignWaveSchedules.Act3Volcano.GetPhaseByIndex(CurrentWave - 1).MonsterPool.Roll(_random);
         }
     }
 }

@@ -21,7 +21,7 @@ namespace HappyShoot.Domain.Skills.Effects
 
         private readonly float _initialDamage;
 
-        public WindGlaiveEffect(float baseDamage = 28f, float maxDistance = 8.5f, float speed = 15f, int glaiveCount = 1)
+        public WindGlaiveEffect(float baseDamage = 32f, float maxDistance = 8.5f, float speed = 15f, int glaiveCount = 1)
         {
             BaseDamage = baseDamage;
             MaxDistance = maxDistance;
@@ -34,7 +34,7 @@ namespace HappyShoot.Domain.Skills.Effects
         {
             // Lv.1: 1 -> Lv.2: 2 -> Lv.3: 2 -> Lv.4: 3 -> Lv.5: 4 glaives
             GlaiveCount = 1 + (newLevel == 2 ? 1 : (newLevel == 3 ? 1 : (newLevel == 4 ? 2 : (newLevel >= 5 ? 3 : 0))));
-            BaseDamage = _initialDamage + 7.0f * (newLevel - 1); // 28 -> 56 dmg per hit
+            BaseDamage = _initialDamage + 8.0f * (newLevel - 1); // 32 -> 64 dmg per hit
             MaxDistance = 8.5f + 0.8f * (newLevel - 1); // 8.5m -> 11.7m
             Speed = 15f + 1.0f * (newLevel - 1);
         }
@@ -72,6 +72,8 @@ namespace HappyShoot.Domain.Skills.Effects
                     effectiveSpeed,
                     totalGlaives
                 ));
+                context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                    context.CasterId, SkillIds.Glaive, context.CasterPosition, baseDir, effectiveDistance, 0f, totalGlaives, isEvolved: false));
 
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, volume: 0.75f));
             }

@@ -122,6 +122,20 @@ namespace HappyShoot.View.Gems
         public GemManager DomainManager => _domainManager;
         public int ActiveGemViewCount => _viewPool.ActiveCount;
 
+        public void ClearAll()
+        {
+            if (_vacuumSequenceCoroutine != null)
+            {
+                StopCoroutine(_vacuumSequenceCoroutine);
+                _vacuumSequenceCoroutine = null;
+            }
+            _domainManager?.ClearAll();
+            _viewPool.ReleaseAll(v => { if (v != null) v.gameObject.SetActive(false); });
+            _vacuumViewPool.ReleaseAll(v => { if (v != null) v.gameObject.SetActive(false); });
+            _flashTimer = 0f;
+            if (_flashSr != null) _flashSr.color = Color.clear;
+        }
+
         public void Initialize(EventBus eventBus, PlayerView playerView = null)
         {
             _playerView = playerView;

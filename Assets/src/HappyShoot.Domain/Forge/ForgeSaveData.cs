@@ -19,6 +19,9 @@ namespace HappyShoot.Domain.Forge
         /// <summary>runeId → level (0 = not unlocked, 1+ = unlocked at that level)</summary>
         public SerializableDict RuneLevels = new SerializableDict();
 
+        /// <summary>Phase 19: runeId → transcendence tier (0..5, unlocked at base Lv.10)</summary>
+        public SerializableDict RuneTranscendenceLevels = new SerializableDict();
+
         /// <summary>skillId → runeId ("" or missing = no rune equipped)</summary>
         public SerializableStringDict RuneSlotBindings = new SerializableStringDict();
 
@@ -46,10 +49,17 @@ namespace HappyShoot.Domain.Forge
 
         public bool IsRuneUnlocked(string runeId) => RuneLevels.Get(runeId) > 0;
         public int GetRuneLevel(string runeId) => RuneLevels.Get(runeId);
+        public int GetRuneTranscendence(string runeId) => RuneTranscendenceLevels != null ? RuneTranscendenceLevels.Get(runeId) : 0;
 
         public void SetRuneLevel(string runeId, int level)
         {
             RuneLevels.Set(runeId, Math.Max(0, level));
+        }
+
+        public void SetRuneTranscendence(string runeId, int tier)
+        {
+            if (RuneTranscendenceLevels == null) RuneTranscendenceLevels = new SerializableDict();
+            RuneTranscendenceLevels.Set(runeId, Math.Clamp(tier, 0, RuneTranscendencePolicy.MaxTranscendenceTier));
         }
 
         public string GetEquippedRuneId(string skillId)

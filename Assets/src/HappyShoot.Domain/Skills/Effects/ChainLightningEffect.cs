@@ -84,7 +84,7 @@ namespace HappyShoot.Domain.Skills.Effects
                 currentMonster.ApplyShock(duration: 7.0f, damagePerTick: shockDot);
                 CombatHitResolver.ResolveHit(
                     context.CasterEntity, currentMonster, effectiveDamage, DamageType.Lightning,
-                    context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "chain_lightning");
+                    context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.ChainLightning);
                 _hitMonsterIds.Add(currentMonster.Id);
                 _hitPositions.Add(currentMonster.Position);
                 currentOrigin = currentMonster.Position;
@@ -123,7 +123,7 @@ namespace HappyShoot.Domain.Skills.Effects
                     closestNext.ApplyShock(duration: 7.0f, damagePerTick: shockDot);
                     CombatHitResolver.ResolveHit(
                         context.CasterEntity, closestNext, effectiveDamage, DamageType.Lightning,
-                        currentOrigin, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "chain_lightning");
+                        currentOrigin, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.ChainLightning);
                     _hitMonsterIds.Add(closestNext.Id);
                     _hitPositions.Add(closestNext.Position);
                     currentOrigin = closestNext.Position;
@@ -137,6 +137,8 @@ namespace HappyShoot.Domain.Skills.Effects
             if (_hitPositions.Count > 0)
             {
                 context.EventBus?.Publish(new ChainLightningExecutedEvent(context.CasterPosition, _hitPositions, effectiveDamage));
+                context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                    context.CasterId, SkillIds.ChainLightning, context.CasterPosition, context.AimDirection, effectiveJumpRadius, 0f, _hitPositions.Count, isEvolved: false));
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, volume: 0.85f));
             }
         }

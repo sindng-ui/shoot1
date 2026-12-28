@@ -9,7 +9,7 @@ namespace HappyShoot.View.Config
 {
     /// <summary>
     /// Presentation storage repository responsible for loading, saving, and applying real-time tuned skill configurations.
-    /// Persists configurations in JSON format to Application.persistentDataPath/skill_configs.json.
+    /// Uses Assets/Resources/Config/skill_configs.json as the single project SSOT, with runtime persistentDataPath/PlayerPrefs backup.
     /// Strictly modular and under 500 lines.
     /// </summary>
     public class SkillConfigRepository
@@ -26,9 +26,6 @@ namespace HappyShoot.View.Config
             {
                 string resPath = GetResourcesConfigFilePath();
                 if (File.Exists(resPath)) return true;
-
-                string projectPath = GetConfigFilePath();
-                if (File.Exists(projectPath)) return true;
 
                 var textAsset = Resources.Load<TextAsset>("Config/skill_configs");
                 if (textAsset != null && !string.IsNullOrEmpty(textAsset.text)) return true;
@@ -58,19 +55,11 @@ namespace HappyShoot.View.Config
             try
             {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                // 1. Editor / Development: Direct project filesystem files first for live tuning
+                // 1. Editor / Development: Direct project SSOT file first for live tuning
                 string resPath = GetResourcesConfigFilePath();
                 if (File.Exists(resPath))
                 {
                     string json = File.ReadAllText(resPath);
-                    var loaded = JsonUtility.FromJson<SkillConfigData>(json);
-                    if (loaded != null) return loaded;
-                }
-
-                string projectPath = GetConfigFilePath();
-                if (File.Exists(projectPath))
-                {
-                    string json = File.ReadAllText(projectPath);
                     var loaded = JsonUtility.FromJson<SkillConfigData>(json);
                     if (loaded != null) return loaded;
                 }
@@ -150,20 +139,13 @@ namespace HappyShoot.View.Config
             {
                 string json = JsonUtility.ToJson(data, true);
 
-                // 1. Save directly to project Assets/Resources/Config & Assets/Config folder for Git synchronization
+                // 1. Save directly to project Assets/Resources/Config SSOT for Git synchronization
                 string resPath = GetResourcesConfigFilePath();
                 bool resSaved = SaveToPath(resPath, json);
 
-                string projectPath = GetConfigFilePath();
-                if (!string.Equals(resPath, projectPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    SaveToPath(projectPath, json);
-                }
-
                 // 2. Also save to persistentDataPath and PlayerPrefs as backup
                 string persistentPath = GetPersistentConfigFilePath();
-                if (!string.Equals(projectPath, persistentPath, StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(resPath, persistentPath, StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(resPath, persistentPath, StringComparison.OrdinalIgnoreCase))
                 {
                     SaveToPath(persistentPath, json);
                 }
@@ -257,7 +239,7 @@ namespace HappyShoot.View.Config
 
             switch (skill.Id)
             {
-                case "slash":
+                case SkillIds.Slash:
                     if (skill.Effect is GreatswordSlashEffect slash)
                     {
                         if (match.Damage >= 0f) slash.BaseDamage = match.Damage;
@@ -266,7 +248,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "ground_stomp":
+                case SkillIds.GroundStomp:
                     if (skill.Effect is GroundStompEffect stomp)
                     {
                         if (match.Damage >= 0f) stomp.BaseDamage = match.Damage;
@@ -276,7 +258,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "whirlwind":
+                case SkillIds.Whirlwind:
                     if (skill.Effect is WhirlwindEffect ww)
                     {
                         if (match.Damage >= 0f) ww.BaseDamage = match.Damage;
@@ -284,7 +266,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "bow":
+                case SkillIds.Bow:
                     if (skill.Effect is PiercingArrowEffect bow)
                     {
                         if (match.Damage >= 0f) bow.BaseDamage = match.Damage;
@@ -294,7 +276,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "glaive":
+                case SkillIds.Glaive:
                     if (skill.Effect is WindGlaiveEffect glaive)
                     {
                         if (match.Damage >= 0f) glaive.BaseDamage = match.Damage;
@@ -304,7 +286,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "arrow_rain":
+                case SkillIds.ArrowRain:
                     if (skill.Effect is ArrowRainEffect ar)
                     {
                         if (match.Damage >= 0f) ar.BaseDamage = match.Damage;
@@ -314,7 +296,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "fireball":
+                case SkillIds.Fireball:
                     if (skill.Effect is FireballEffect fb)
                     {
                         if (match.Damage >= 0f) fb.BaseDamage = match.Damage;
@@ -324,7 +306,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "frost_nova":
+                case SkillIds.FrostNova:
                     if (skill.Effect is FrostNovaEffect fn)
                     {
                         if (match.Damage >= 0f) fn.BaseDamage = match.Damage;
@@ -333,7 +315,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "blizzard":
+                case SkillIds.Blizzard:
                     if (skill.Effect is BlizzardEffect bz)
                     {
                         if (match.Damage >= 0f) bz.BaseDamage = match.Damage;
@@ -344,7 +326,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "chain_lightning":
+                case SkillIds.ChainLightning:
                     if (skill.Effect is ChainLightningEffect cl)
                     {
                         if (match.Damage >= 0f) cl.BaseDamage = match.Damage;
@@ -353,7 +335,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "orbital":
+                case SkillIds.Orbital:
                     if (skill.Effect is OrbitingBladesEffect orb)
                     {
                         if (match.Damage >= 0f) orb.BaseDamage = match.Damage;
@@ -363,7 +345,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "blood_eater":
+                case SkillIds.BloodEater:
                     if (skill.Effect is BloodEaterEffect be)
                     {
                         if (match.Damage >= 0f) be.BaseDamage = match.Damage;
@@ -372,7 +354,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "storm_bow":
+                case SkillIds.StormBow:
                     if (skill.Effect is StormArrowEffect sb)
                     {
                         if (match.Damage >= 0f) sb.ArrowDamage = match.Damage;
@@ -383,7 +365,7 @@ namespace HappyShoot.View.Config
                     }
                     break;
 
-                case "meteor_strike":
+                case SkillIds.MeteorStrike:
                     if (skill.Effect is MeteorStrikeEffect ms)
                     {
                         if (match.Damage >= 0f) ms.BaseDamage = match.Damage;
@@ -414,27 +396,6 @@ namespace HappyShoot.View.Config
             }
 
             return Path.Combine(currentDir, "Resources", "Config", "skill_configs.json");
-        }
-
-        private string GetConfigFilePath()
-        {
-            try
-            {
-                if (Application.isEditor && !string.IsNullOrEmpty(Application.dataPath))
-                {
-                    return Path.Combine(Application.dataPath, "Config", "skill_configs.json");
-                }
-            }
-            catch { }
-
-            string currentDir = Directory.GetCurrentDirectory();
-            string candidate = Path.Combine(currentDir, "Assets", "Config", "skill_configs.json");
-            if (File.Exists(candidate) || Directory.Exists(Path.Combine(currentDir, "Assets")))
-            {
-                return candidate;
-            }
-
-            return Path.Combine(currentDir, "Config", "skill_configs.json");
         }
 
         private string GetPersistentConfigFilePath()

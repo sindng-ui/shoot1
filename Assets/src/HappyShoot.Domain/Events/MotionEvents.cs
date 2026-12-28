@@ -32,4 +32,40 @@ namespace HappyShoot.Domain.Events
             LeadSeconds = leadSeconds;
         }
     }
+
+    /// <summary>
+    /// Unified zero-GC event fired when any active skill executes so PlayerView/HeroCharacterRigView
+    /// can trigger class-specific combat choreography via a single EventBus subscription filtered by CasterId.
+    /// </summary>
+    public readonly struct SkillVisualTriggerEvent : IDomainEvent
+    {
+        public readonly int CasterId;
+        public readonly string SkillId;
+        public readonly Vector2D Origin;
+        public readonly Vector2D Direction;
+        public readonly float Radius;
+        public readonly float ArcAngleDegrees;
+        public readonly int Count;
+        public readonly bool IsEvolved;
+
+        public SkillVisualTriggerEvent(
+            int casterId,
+            string skillId,
+            Vector2D origin,
+            Vector2D direction,
+            float radius = 2.5f,
+            float arcAngleDegrees = 150f,
+            int count = 1,
+            bool isEvolved = false)
+        {
+            CasterId = casterId;
+            SkillId = skillId;
+            Origin = origin;
+            Direction = direction;
+            Radius = radius;
+            ArcAngleDegrees = arcAngleDegrees;
+            Count = count;
+            IsEvolved = isEvolved;
+        }
+    }
 }

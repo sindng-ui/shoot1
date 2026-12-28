@@ -2,6 +2,7 @@ using UnityEngine;
 using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.View.Cameras;
 using HappyShoot.View.Companion;
 using HappyShoot.View.Effects;
 using HappyShoot.View.Player;
@@ -39,6 +40,7 @@ namespace HappyShoot.View.CharacterMotion
 
         public bool IsSynergyTetherActive => _synergyTimer > 0f;
         public float SynergyRemainingSeconds => Mathf.Max(0f, _synergyTimer);
+        public int TrinityBurstVisualCount { get; private set; }
 
         public void Initialize(PlayerView playerView, CompanionManagerView companionManager, EventBus eventBus, bool deferLeaderSwitchToController = false)
         {
@@ -76,6 +78,7 @@ namespace HappyShoot.View.CharacterMotion
                 _subscribedLeaderSwitch = true;
             }
             _eventBus?.Subscribe<ElementalReactionTriggeredEvent>(OnElementalReaction);
+            _eventBus?.Subscribe<TrinityBurstExecutedEvent>(OnTrinityBurstExecuted);
         }
 
         private HeroCharacterRigView ResolveLeaderRig() => _playerView != null ? _playerView.RigView : _leaderRigOverride;
@@ -89,6 +92,7 @@ namespace HappyShoot.View.CharacterMotion
                 _subscribedLeaderSwitch = false;
             }
             _eventBus?.Unsubscribe<ElementalReactionTriggeredEvent>(OnElementalReaction);
+            _eventBus?.Unsubscribe<TrinityBurstExecutedEvent>(OnTrinityBurstExecuted);
         }
 
         private void BuildVisuals()
@@ -153,6 +157,39 @@ namespace HappyShoot.View.CharacterMotion
             if (!CharacterMotionRuntime.ActiveConfig.EnableElementalWeaponInfusion) return;
             var element = HeroStageDResolver.ResolveInfusionFromReaction(evt.ReactionType);
             ApplyInfusionToParty(element, evt.IsTagResonance ? 5.0f : 4.0f);
+        }
+
+        private void OnTrinityBurstExecuted(TrinityBurstExecutedEvent evt)
+        {
+            TrinityBurstVisualCount++;
+            _activeSynergyColor = new Color(1.00f, 0.86f, 0.36f, 1f);
+            _synergyTimer = Mathf.Max(_synergyTimer, 4.5f);
+            _pulsePhase = 0f;
+
+            // 1. All active heroes perform dramatic combo ceremony poses
+            ResolveLeaderRig()?.TriggerStageDPose(HeroStageDResolver.ResolveTagInPose(evt.InitiatorClass));
+            if (_companionManager != null)
+            {
+                if (_companionManager.IsWarriorActive) _companionManager.WarriorView?.RigView?.TriggerStageDPose(HeroCeremonyPoseType.TagInWarriorMeteor);
+                if (_companionManager.IsWizardActive) _companionManager.WizardView?.RigView?.TriggerStageDPose(HeroCeremonyPoseType.TagInWizardPortal);
+                if (_companionManager.IsRangerActive) _companionManager.RangerView?.RigView?.TriggerStageDPose(HeroCeremonyPoseType.TagInRangerVolley);
+            }
+
+            // 2. Three concentric class-colored shockwave rings + radiant sparks (Zero-Blur)
+            Transform leaderTf = ResolveLeaderTransform();
+            Vector3 center = leaderTf != null ? leaderTf.position : new Vector3(evt.Center.X, evt.Center.Y, 0f);
+            float outerRadius = Mathf.Clamp(evt.Radius * 0.85f, 3.2f, 8.5f);
+            FootstepDustPoolView.Instance?.SpawnRingPulse(center, ResolveClassCrestColor(CharacterClassType.Warrior), 0.70f, outerRadius * 0.72f, 0.36f);
+            FootstepDustPoolView.Instance?.SpawnRingPulse(center, ResolveClassCrestColor(CharacterClassType.Wizard), 0.85f, outerRadius * 0.90f, 0.44f);
+            FootstepDustPoolView.Instance?.SpawnRingPulse(center, ResolveClassCrestColor(CharacterClassType.Ranger), 1.00f, outerRadius, 0.52f);
+            FootstepDustPoolView.Instance?.SpawnBurstDust(center, Vector2.up, _activeSynergyColor, count: 10, speed: 3.4f, scale: 1.25f, useSpark: true);
+            Background.BackgroundAmbientDustView.Instance?.ApplyWindImpulse(new Vector2(center.x, center.y), Vector2.zero, 11.5f, 11.0f);
+
+            // 3. Dramatic impact feel (HitStop + ZoomPunch + Shake + Party Arcane Infusion)
+            HitStopManager.Instance?.TriggerTieredHitStop(HitStopTier.Dramatic, 0.06f, 0.12f);
+            CameraFollowView.Instance?.TriggerZoomPunch(0.35f, 0.28f);
+            CameraFollowView.Instance?.TriggerShake("meteor_strike", 0.50f, 0.25f);
+            ApplyInfusionToParty(WeaponInfusionElement.Arcane, duration: 5.0f);
         }
 
         private void ApplyInfusionToParty(WeaponInfusionElement element, float duration)

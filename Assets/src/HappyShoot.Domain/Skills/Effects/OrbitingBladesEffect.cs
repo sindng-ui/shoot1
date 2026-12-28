@@ -34,7 +34,7 @@ namespace HappyShoot.Domain.Skills.Effects
             BladeCount = bladeCount;
         }
 
-        public void OnLevelUp(int newLevel)
+        public virtual void OnLevelUp(int newLevel)
         {
             BladeCount = 2 + (newLevel - 1);
             BaseDamage = 25f + (newLevel - 1) * 8f;
@@ -116,9 +116,7 @@ namespace HappyShoot.Domain.Skills.Effects
                     {
                         if (!_monsterHitExpiry.TryGetValue(monster.Id, out float expiry) || expiry <= _elapsedTime)
                         {
-                            CombatHitResolver.ResolveHit(
-                                context.CasterEntity, monster, damage, DamageType.Default,
-                                bladePos, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "orbital");
+                            ResolveBladeHit(context, monster, damage, bladePos);
                             _monsterHitExpiry[monster.Id] = _elapsedTime + HitDebounce;
                             hitAny = true;
                         }
@@ -130,6 +128,19 @@ namespace HappyShoot.Domain.Skills.Effects
             {
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, volume: 0.35f));
             }
+
+            OnAfterTick(deltaTime, context, effectiveRadius);
+        }
+
+        protected virtual void ResolveBladeHit(SkillContext context, MonsterEntity monster, float damage, Vector2D bladePos)
+        {
+            CombatHitResolver.ResolveHit(
+                context.CasterEntity, monster, damage, DamageType.Default,
+                bladePos, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.Orbital);
+        }
+
+        protected virtual void OnAfterTick(float deltaTime, SkillContext context, float effectiveRadius)
+        {
         }
     }
 }

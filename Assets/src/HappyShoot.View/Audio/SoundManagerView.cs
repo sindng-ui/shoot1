@@ -34,7 +34,7 @@ namespace HappyShoot.View.Audio
 
         private BgmCrossfadePlayer _bgmPlayer;
         private BiomeAmbiencePlayer _ambiencePlayer;
-        private Phase11DAudioCoordinator _phase11dCoordinator;
+        private BattleAudioEventCoordinator _audioEventCoordinator;
         private BgmTrackType _currentBgmTrack = BgmTrackType.TitleMenu;
         private BgmTrackType _preBossBgmTrack = BgmTrackType.Act1Battle;
         private bool _hasExplicitModeBgm;
@@ -47,11 +47,8 @@ namespace HappyShoot.View.Audio
         private Action _refreshBgmPitchAction;
         private Action<SoundEffectType, float, float> _playSfxAction;
 
-        public static SoundManagerView Instance { get; private set; }
-
         private void Awake()
         {
-            if (Instance == null) Instance = this;
             _refreshBgmPitchAction = RefreshBgmPitch;
             _playSfxAction = PlaySfx;
         }
@@ -139,8 +136,8 @@ namespace HappyShoot.View.Audio
             _eventBus.Subscribe<PlayerDamagedEvent>(OnPlayerDamaged);
             _eventBus.Subscribe<PlayerDiedEvent>(OnPlayerDied);
             _eventBus.Subscribe<GameStateChangedEvent>(OnGameStateChanged);
-            _phase11dCoordinator?.Dispose();
-            _phase11dCoordinator = new Phase11DAudioCoordinator(_eventBus, this, _ambiencePlayer);
+            _audioEventCoordinator?.Dispose();
+            _audioEventCoordinator = new BattleAudioEventCoordinator(_eventBus, this, _ambiencePlayer);
 
             Domain.Settings.GameSettings.OnSettingsChanged += ApplySettingsVolume;
         }
@@ -451,7 +448,6 @@ namespace HappyShoot.View.Audio
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
             Domain.Settings.GameSettings.OnSettingsChanged -= ApplySettingsVolume;
 
             if (_eventBus != null)
@@ -475,7 +471,7 @@ namespace HappyShoot.View.Audio
                 _eventBus.Unsubscribe<GameStateChangedEvent>(OnGameStateChanged);
             }
 
-            _phase11dCoordinator?.Dispose();
+            _audioEventCoordinator?.Dispose();
             _resolver.DisposeProceduralClips();
         }
     }

@@ -1,4 +1,5 @@
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Skills;
 
 namespace HappyShoot.Domain.Combat
 {
@@ -71,9 +72,9 @@ namespace HappyShoot.Domain.Combat
                 {
                     var s = skills[i];
                     if (s == null) continue;
-                    if (s.Id == "blood_eater") { hasEvolved = true; isBloodEater = true; }
-                    else if (s.Id == "tempest_whirlwind" || s.Id == "earthshaker") { hasEvolved = true; }
-                    else if ((s.Id == "slash" || s.Id == "ground_stomp" || s.Id == "whirlwind") && s.Level >= 5) { hasMaster = true; }
+                    if (s.Id == SkillIds.BloodEater) { hasEvolved = true; isBloodEater = true; }
+                    else if (s.Id == SkillIds.TempestWhirlwind || s.Id == SkillIds.Earthshaker) { hasEvolved = true; }
+                    else if ((s.Id == SkillIds.Slash || s.Id == SkillIds.GroundStomp || s.Id == SkillIds.Whirlwind) && s.Level >= 5) { hasMaster = true; }
                 }
 
                 var tier = hasEvolved ? HeroWeaponTier.Tier3Evolved : (hasMaster ? HeroWeaponTier.Tier2Master : HeroWeaponTier.Tier1Base);
@@ -87,14 +88,14 @@ namespace HappyShoot.Domain.Combat
                 {
                     var s = skills[i];
                     if (s == null) continue;
-                    if (s.Id == "meteor_strike")
+                    if (s.Id == SkillIds.MeteorStrike)
                         return new HeroWeaponVisualState(HeroWeaponTier.Tier3Evolved, WizardStaffElement.Inferno);
-                    if (s.Id == "glacial_cataclysm" || s.Id == "blizzard_nova")
+                    if (s.Id == SkillIds.GlacialCataclysm || s.Id == SkillIds.BlizzardNova)
                         return new HeroWeaponVisualState(HeroWeaponTier.Tier3Evolved, WizardStaffElement.Glacial);
-                    if (s.Id == "gigastorm_lightning")
+                    if (s.Id == SkillIds.GigastormLightning)
                         return new HeroWeaponVisualState(HeroWeaponTier.Tier3Evolved, WizardStaffElement.Gigastorm);
 
-                    if ((s.Id == "fireball" || s.Id == "blizzard" || s.Id == "chain_lightning" || s.Id == "frost_nova") && s.Level >= 5)
+                    if ((s.Id == SkillIds.Fireball || s.Id == SkillIds.Blizzard || s.Id == SkillIds.ChainLightning || s.Id == SkillIds.FrostNova) && s.Level >= 5)
                     {
                         hasMaster = true;
                     }
@@ -115,9 +116,9 @@ namespace HappyShoot.Domain.Combat
                 {
                     var s = skills[i];
                     if (s == null) continue;
-                    if (s.Id == "storm_bow") { hasEvolved = true; isStormBow = true; }
-                    else if (s.Id == "phantom_glaive" || s.Id == "stellar_rain") { hasEvolved = true; }
-                    else if ((s.Id == "bow" || s.Id == "piercing_arrow" || s.Id == "glaive" || s.Id == "arrow_rain") && s.Level >= 5) { hasMaster = true; }
+                    if (s.Id == SkillIds.StormBow) { hasEvolved = true; isStormBow = true; }
+                    else if (s.Id == SkillIds.PhantomGlaive || s.Id == SkillIds.StellarRain) { hasEvolved = true; }
+                    else if ((s.Id == SkillIds.Bow || s.Id == SkillIds.PiercingArrowAlias || s.Id == SkillIds.Glaive || s.Id == SkillIds.ArrowRain) && s.Level >= 5) { hasMaster = true; }
                 }
 
                 var tier = hasEvolved ? HeroWeaponTier.Tier3Evolved : (hasMaster ? HeroWeaponTier.Tier2Master : HeroWeaponTier.Tier1Base);

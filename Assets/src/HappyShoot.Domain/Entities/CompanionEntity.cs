@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Skills;
 
 namespace HappyShoot.Domain.Entities
 {
@@ -27,13 +28,7 @@ namespace HappyShoot.Domain.Entities
         public float PassiveScale { get; set; } = 0.3333333f;     // Configurable via Sandbox
 
         public CompanionType Type { get; }
-        public CompanionRole Role => Type switch
-        {
-            CompanionType.Warrior => CompanionRole.Tank,
-            CompanionType.Ranger => CompanionRole.Dps,
-            CompanionType.Wizard => CompanionRole.Support,
-            _ => CompanionRole.Tank
-        };
+        public CompanionRole Role => HeroClassCatalog.GetForCompanion(Type).DefaultCompanionRole;
         public PlayerEntity Owner { get; private set; }
         public Vector2D Position { get; set; }
         public CompanionTacticsMode TacticsMode { get; private set; } = CompanionTacticsMode.Assault;
@@ -44,10 +39,10 @@ namespace HappyShoot.Domain.Entities
         private readonly List<CompanionSkillInstance> _skills = new List<CompanionSkillInstance>();
         public IReadOnlyList<CompanionSkillInstance> Skills => _skills;
 
-        // Class-specific full active skill pools
-        public static readonly string[] WarriorSkillPool = { "slash", "ground_stomp", "whirlwind" };
-        public static readonly string[] RangerSkillPool = { "bow", "glaive", "arrow_rain" };
-        public static readonly string[] WizardSkillPool = { "fireball", "blizzard", "chain_lightning" };
+        // Class-specific full active skill pools (delegated to HeroClassCatalog / SkillIds SSOT)
+        public static readonly string[] WarriorSkillPool = HeroClassCatalog.Get(CharacterClassType.Warrior).CompanionSkillPool;
+        public static readonly string[] RangerSkillPool = HeroClassCatalog.Get(CharacterClassType.Ranger).CompanionSkillPool;
+        public static readonly string[] WizardSkillPool = HeroClassCatalog.Get(CharacterClassType.Wizard).CompanionSkillPool;
 
         public CompanionEntity(CompanionType type, PlayerEntity owner, Vector2D startPos, EventBus eventBus = null)
         {
@@ -56,14 +51,7 @@ namespace HappyShoot.Domain.Entities
             Position = startPos;
             _eventBus = eventBus;
 
-            // Initialize default starting skill (Level 1)
-            string startingSkillId = type switch
-            {
-                CompanionType.Warrior => "slash",
-                CompanionType.Ranger => "bow",
-                CompanionType.Wizard => "fireball",
-                _ => "slash"
-            };
+            string startingSkillId = HeroClassCatalog.GetForCompanion(type).DefaultStartSkillId;
             _skills.Add(new CompanionSkillInstance(startingSkillId, 1));
         }
 
@@ -97,27 +85,9 @@ namespace HappyShoot.Domain.Entities
             }
         }
 
-        private string[] GetSkillPool() => Type switch
-        {
-            CompanionType.Warrior => WarriorSkillPool,
-            CompanionType.Ranger => RangerSkillPool,
-            CompanionType.Wizard => WizardSkillPool,
-            _ => WarriorSkillPool
-        };
+        private string[] GetSkillPool() => HeroClassCatalog.GetForCompanion(Type).CompanionSkillPool;
 
-        private static string MapEvolvedToBaseSkill(string id) => id switch
-        {
-            "blood_eater" => "slash",
-            "tempest_whirlwind" => "whirlwind",
-            "earthshaker" => "ground_stomp",
-            "storm_bow" => "bow",
-            "phantom_glaive" => "glaive",
-            "stellar_rain" => "arrow_rain",
-            "meteor_strike" => "fireball",
-            "glacial_cataclysm" => "blizzard",
-            "gigastorm_lightning" => "chain_lightning",
-            _ => id
-        };
+        private static string MapEvolvedToBaseSkill(string id) => SkillIds.ResolveBaseSkillId(id);
 
         /// <summary>
         /// Rebinds the companion to a new active leader PlayerEntity (used on class switch or real-time party leader switching).

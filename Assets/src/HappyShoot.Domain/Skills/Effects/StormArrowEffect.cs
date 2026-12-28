@@ -90,9 +90,12 @@ namespace HappyShoot.Domain.Skills.Effects
                         critDamageMultiplier: critDmgMult,
                         caster: context.CasterEntity,
                         activeRune: context.ActiveRune,
-                        skillId: context.SkillId ?? "storm_bow"
+                        skillId: context.SkillId ?? SkillIds.StormBow
                     );
                 }
+
+                context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                    context.CasterId, SkillIds.StormBow, context.CasterPosition, baseDir, effectiveRadius, 0f, totalArrows, isEvolved: true));
             }
 
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot, volume: 1.0f));

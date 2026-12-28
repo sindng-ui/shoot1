@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Events;
 using HappyShoot.View.UI.Core;
 using HappyShoot.View.Utils;
@@ -32,22 +33,34 @@ namespace HappyShoot.View.UI
         private CanvasGroup _stripGroup;
 
         private float _elapsed;
+        private float _activeDuration = TotalDuration;
         private bool _playing;
         private string _lastBossName = string.Empty;
+        private BossFinisherKind _lastFinisherKind = BossFinisherKind.None;
+        private Color _activeFlashColor = new Color(0.85f, 0.08f, 0.14f, 0f);
 
         public bool IsPlaying => _rootGo != null && _rootGo.activeSelf && _playing;
         public string LastBossName => _lastBossName;
+        public BossFinisherKind LastFinisherKind => _lastFinisherKind;
 
         public void Initialize(EventBus eventBus)
         {
             _eventBus = eventBus;
             BuildUi();
-            _eventBus?.Subscribe<BossSpawnedEvent>(OnBossSpawned);
+            if (_eventBus != null)
+            {
+                _eventBus.Subscribe<BossSpawnedEvent>(OnBossSpawned);
+                _eventBus.Subscribe<BossFinisherExecutedEvent>(OnBossFinisherExecuted);
+            }
         }
 
         private void OnDestroy()
         {
-            _eventBus?.Unsubscribe<BossSpawnedEvent>(OnBossSpawned);
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<BossSpawnedEvent>(OnBossSpawned);
+                _eventBus.Unsubscribe<BossFinisherExecutedEvent>(OnBossFinisherExecuted);
+            }
             if (_rootGo != null) Destroy(_rootGo);
         }
 
@@ -144,12 +157,88 @@ namespace HappyShoot.View.UI
         {
             BuildUi();
             _lastBossName = string.IsNullOrEmpty(evt.BossName) ? "BOSS" : evt.BossName;
+            _lastFinisherKind = BossFinisherKind.None;
             string skull = UiIconRichText.Tag(UiIconRichText.Skull);
             string warn = UiIconRichText.Tag(UiIconRichText.Warning);
+
+            ApplyRibbonTheme(
+                new Color(0.14f, 0.03f, 0.06f, 0.90f),
+                new Color(1.0f, 0.80f, 0.28f, 0.96f),
+                new Color(1.0f, 0.86f, 0.36f, 1f),
+                new Color(1.0f, 0.52f, 0.48f, 1f),
+                new Color(0.85f, 0.08f, 0.14f, 0f));
 
             if (_bossNameText != null) _bossNameText.text = $"{skull}  {_lastBossName.ToUpper()}  {skull}";
             if (_subtitleText != null) _subtitleText.text = $"{warn} 강력한 우두머리 출현! {warn}";
 
+            StartPlayback(TotalDuration);
+        }
+
+        private void OnBossFinisherExecuted(BossFinisherExecutedEvent evt)
+        {
+            BuildUi();
+            _lastBossName = string.IsNullOrEmpty(evt.BossName) ? "BOSS" : evt.BossName;
+            _lastFinisherKind = evt.Kind;
+            string star = UiIconRichText.Tag(UiIconRichText.Star);
+            string bolt = UiIconRichText.Tag(UiIconRichText.Lightning);
+
+            string title;
+            if (evt.Kind == BossFinisherKind.TranscendentFinisher)
+            {
+                title = $"{star}  TRANSCENDENT EXECUTION!  {star}";
+                ApplyRibbonTheme(
+                    new Color(0.22f, 0.14f, 0.02f, 0.94f),
+                    new Color(1.0f, 0.95f, 0.48f, 1f),
+                    new Color(1.0f, 0.96f, 0.54f, 1f),
+                    new Color(1.0f, 0.84f, 0.38f, 1f),
+                    new Color(1.0f, 0.88f, 0.28f, 0f));
+            }
+            else if (evt.Kind == BossFinisherKind.FeverFinisher)
+            {
+                title = $"{bolt}  FEVER FINISHER!  {bolt}";
+                ApplyRibbonTheme(
+                    new Color(0.22f, 0.05f, 0.03f, 0.92f),
+                    new Color(1.0f, 0.62f, 0.18f, 1f),
+                    new Color(1.0f, 0.86f, 0.32f, 1f),
+                    new Color(1.0f, 0.72f, 0.42f, 1f),
+                    new Color(1.0f, 0.45f, 0.12f, 0f));
+            }
+            else
+            {
+                title = $"{bolt}  BREAK FINISHER!  {bolt}";
+                ApplyRibbonTheme(
+                    new Color(0.16f, 0.12f, 0.02f, 0.92f),
+                    new Color(1.0f, 0.86f, 0.24f, 1f),
+                    new Color(1.0f, 0.92f, 0.42f, 1f),
+                    new Color(0.95f, 0.95f, 0.78f, 1f),
+                    new Color(1.0f, 0.82f, 0.22f, 0f));
+            }
+
+            if (_bossNameText != null) _bossNameText.text = title;
+            if (_subtitleText != null)
+            {
+                string bonusSuffix = evt.FeverRefundPercent > 0f
+                    ? $"보너스 보석 +{evt.BonusGemCount} & 피버 +{(int)evt.FeverRefundPercent}% 환급!"
+                    : $"보너스 보석 +{evt.BonusGemCount} 획득!";
+                _subtitleText.text = $"{star} {_lastBossName} 처형 완료 — {bonusSuffix} {star}";
+            }
+
+            StartPlayback(1.25f);
+        }
+
+        private void ApplyRibbonTheme(Color bg, Color trim, Color titleCol, Color subCol, Color flashCol)
+        {
+            if (_stripBg != null) _stripBg.color = bg;
+            if (_topTrim != null) _topTrim.color = trim;
+            if (_botTrim != null) _botTrim.color = trim;
+            if (_bossNameText != null) _bossNameText.color = titleCol;
+            if (_subtitleText != null) _subtitleText.color = subCol;
+            _activeFlashColor = flashCol;
+        }
+
+        private void StartPlayback(float duration)
+        {
+            _activeDuration = duration;
             _elapsed = 0f;
             _playing = true;
             _rootGo.SetActive(true);
@@ -163,7 +252,7 @@ namespace HappyShoot.View.UI
             if (unscaledDt <= 0f) return;
 
             _elapsed += unscaledDt;
-            if (_elapsed >= TotalDuration)
+            if (_elapsed >= _activeDuration)
             {
                 _playing = false;
                 _rootGo.SetActive(false);
@@ -176,6 +265,7 @@ namespace HappyShoot.View.UI
 
         private void ApplyFrameState(float t)
         {
+            float holdEnd = _activeDuration * (HoldEnd / TotalDuration);
             if (_stripRt != null)
             {
                 float scaleY;
@@ -186,14 +276,14 @@ namespace HappyShoot.View.UI
                     scaleY = 1f - (1f - u) * (1f - u);
                     alpha = scaleY;
                 }
-                else if (t < HoldEnd)
+                else if (t < holdEnd)
                 {
                     scaleY = 1f;
                     alpha = 1f;
                 }
                 else
                 {
-                    float u = (t - HoldEnd) / (TotalDuration - HoldEnd);
+                    float u = (t - holdEnd) / Mathf.Max(0.05f, _activeDuration - holdEnd);
                     float inv = 1f - Mathf.Clamp01(u);
                     scaleY = 0.25f + 0.75f * inv;
                     alpha = inv * inv;
@@ -209,11 +299,11 @@ namespace HappyShoot.View.UI
             if (_nameRt != null) _nameRt.anchoredPosition = new Vector2(Mathf.Lerp(-180f, 0f, sweepEase), 16f);
             if (_subRt != null) _subRt.anchoredPosition = new Vector2(Mathf.Lerp(180f, 0f, sweepEase), -28f);
 
-            // Brief crimson edge flash
+            // Brief edge flash
             if (_edgeFlash != null)
             {
-                float flashAlpha = t < FlashDuration ? (1f - t / FlashDuration) * 0.32f : 0f;
-                _edgeFlash.color = new Color(0.85f, 0.08f, 0.14f, flashAlpha);
+                float flashAlpha = t < FlashDuration ? (1f - t / FlashDuration) * 0.34f : 0f;
+                _edgeFlash.color = new Color(_activeFlashColor.r, _activeFlashColor.g, _activeFlashColor.b, flashAlpha);
             }
         }
 

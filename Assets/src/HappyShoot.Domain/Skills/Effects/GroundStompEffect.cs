@@ -128,7 +128,7 @@ namespace HappyShoot.Domain.Skills.Effects
                             {
                                 CombatHitResolver.ResolveHit(
                                     context.CasterEntity, monster, effectiveDamage, DamageType.Default,
-                                    casterPos, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "ground_stomp");
+                                    casterPos, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.GroundStomp);
                             }
                         }
                     }
@@ -143,6 +143,8 @@ namespace HappyShoot.Domain.Skills.Effects
             }
             for (int i = 0; i < stepCount; i++) _stepArrayCache[i] = _stepPositionsBuffer[i];
             context.EventBus?.Publish(new GroundStompExecutedEvent(casterPos, mainDir, effectiveLength, effectiveRadius, lineCount, _stepArrayCache));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.GroundStomp, casterPos, mainDir, effectiveRadius, 0f, lineCount, isEvolved: false));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.MonsterHit, volume: 0.95f));
         }
     }

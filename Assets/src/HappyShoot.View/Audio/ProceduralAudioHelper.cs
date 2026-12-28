@@ -14,9 +14,9 @@ namespace HappyShoot.View.Audio
 
         public static AudioClip CreateSoundEffect(SoundEffectType type)
         {
-            if (Phase11DAudioSynthHelper.TryCreateSfx(type, out var phase11dClip))
+            if (ProceduralAmbienceSynthHelper.TryCreateSfx(type, out var synthClip))
             {
-                return phase11dClip;
+                return synthClip;
             }
 
             switch (type)

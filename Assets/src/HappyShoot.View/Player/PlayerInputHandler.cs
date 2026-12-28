@@ -16,6 +16,7 @@ namespace HappyShoot.View.Player
         private PlayerView _playerView;
         private PlayerDashController _dashController;
         private UI.TouchJoystickView _touchJoystick;
+        private SideScroll.SideScrollPlatformManager _sideScrollPlatformManager;
 
         // Side-Scrolling Jump Physics
         private float _jumpVelocity = 0f;
@@ -54,6 +55,13 @@ namespace HappyShoot.View.Player
         {
             _dashController = dashController;
         }
+
+        public void SetSideScrollPlatformManager(SideScroll.SideScrollPlatformManager platformManager)
+        {
+            _sideScrollPlatformManager = platformManager;
+        }
+
+        public SideScroll.SideScrollPlatformManager ActiveSideScrollPlatformManager => _sideScrollPlatformManager;
 
         public bool IsSideScrollMode { get; set; }
         public float SideScrollFixedY { get; set; } = -1.8f;
@@ -117,7 +125,7 @@ namespace HappyShoot.View.Player
             if (IsSideScrollMode)
             {
                 vertical = 0f; // Disable standard 2D top-down vertical movement
-                var platformMgr = SideScroll.SideScrollPlatformManager.Instance;
+                var platformMgr = _sideScrollPlatformManager;
 
                 // If platform manager is handling chasm fall animation, yield control
                 if (platformMgr != null && platformMgr.IsFalling)
@@ -232,7 +240,7 @@ namespace HappyShoot.View.Player
             if (!IsSideScrollMode || !_isGrounded)
                 return false;
 
-            var platformMgr = SideScroll.SideScrollPlatformManager.Instance;
+            var platformMgr = _sideScrollPlatformManager;
             if (platformMgr != null && platformMgr.IsFalling)
                 return false;
 

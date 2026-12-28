@@ -38,21 +38,7 @@ namespace HappyShoot.Domain.Entities
 
         public static bool IsEliteMonsterType(MonsterType type)
         {
-            return type == MonsterType.Golem
-                || type == MonsterType.DarkKnight
-                || type == MonsterType.Abomination
-                || type == MonsterType.Reaper
-                || type == MonsterType.BatteringRamGolem
-                || type == MonsterType.IroncladPhalanx
-                || type == MonsterType.ObsidianGolem
-                || type == MonsterType.AbyssalKnight
-                || type == MonsterType.Boss
-                || type == MonsterType.Boss2
-                || type == MonsterType.Boss3
-                || type == MonsterType.BossDreadJuggernaut
-                || type == MonsterType.BossBerserkBalthazar
-                || type == MonsterType.BossIgnisLord
-                || type == MonsterType.BossOblivionEmperor;
+            return MonsterArchetypeCatalog.Get(type).IsEliteTier;
         }
 
         private void InitializePhysicsAndPoise(MonsterType type)
@@ -63,38 +49,9 @@ namespace HappyShoot.Domain.Entities
             _bowlingCarryDamage = 0f;
             _bowlingCooldownTimer = 0f;
 
-            if (IsBoss)
-            {
-                WeightResistance = 0.10f;
-                MaxPoise = 220f;
-            }
-            else if (type == MonsterType.Golem
-                || type == MonsterType.BatteringRamGolem
-                || type == MonsterType.Abomination
-                || type == MonsterType.ObsidianGolem
-                || type == MonsterType.DarkKnight
-                || type == MonsterType.IroncladPhalanx
-                || type == MonsterType.AbyssalKnight)
-            {
-                WeightResistance = 0.38f;
-                MaxPoise = 75f;
-            }
-            else if (type == MonsterType.ToxicSpider
-                || type == MonsterType.Necromancer
-                || type == MonsterType.BoneMortar
-                || type == MonsterType.Reaper
-                || type == MonsterType.CinderWyvern
-                || type == MonsterType.RiftWeaver)
-            {
-                WeightResistance = 0.72f;
-                MaxPoise = 28f;
-            }
-            else
-            {
-                WeightResistance = 1.0f;
-                MaxPoise = 0f;
-            }
-
+            ref readonly MonsterArchetypeSpec spec = ref MonsterArchetypeCatalog.Get(type);
+            WeightResistance = spec.WeightResistance;
+            MaxPoise = spec.MaxPoise;
             CurrentPoise = MaxPoise;
         }
 

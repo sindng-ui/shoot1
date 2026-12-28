@@ -40,8 +40,9 @@ namespace HappyShoot.View.Monsters
 
         public void Tick(MonsterEntity entity, float animTimer)
         {
-            bool shouldShow = entity != null && entity.IsRangedWindupActive;
-            if (!shouldShow)
+            bool isRangedWindup = entity != null && entity.IsRangedWindupActive;
+            bool isTacticalWindup = entity != null && entity.IsTacticalWindupActive;
+            if (!isRangedWindup && !isTacticalWindup)
             {
                 Hide();
                 return;
@@ -50,17 +51,29 @@ namespace HappyShoot.View.Monsters
             EnsureCreated();
             if (!_glintGo.activeSelf) _glintGo.SetActive(true);
 
-            float remaining = Mathf.Max(0f, entity.AttackInterval - entity.AttackTimer);
-            float u = Mathf.Clamp01(1f - (remaining / MonsterEntity.RangedWindupTelegraphDuration));
+            float u;
+            if (isTacticalWindup)
+            {
+                u = Mathf.Clamp01(entity.TacticalWindupProgress);
+            }
+            else
+            {
+                float remaining = Mathf.Max(0f, entity.AttackInterval - entity.AttackTimer);
+                u = Mathf.Clamp01(1f - (remaining / MonsterEntity.RangedWindupTelegraphDuration));
+            }
             float ping = Mathf.PingPong(animTimer * 4.5f, 1f);
 
-            float scale = Mathf.Lerp(0.45f, 1.15f, u);
+            float scale = Mathf.Lerp(0.45f, 1.22f, u);
             _glintTf.localScale = new Vector3(scale, scale, 1f);
             _glintTf.localRotation = Quaternion.Euler(0f, 0f, u * 90f);
-            _glintSr.color = Color.Lerp(
-                new Color(1.0f, 0.20f, 0.16f, 0.95f),
-                new Color(1.0f, 0.88f, 0.42f, 1.0f),
-                ping * 0.65f + u * 0.35f);
+
+            Color startCol = (isTacticalWindup && entity.IsSummoningWindupActive)
+                ? new Color(0.76f, 0.28f, 1.00f, 0.96f)
+                : new Color(1.00f, 0.20f, 0.16f, 0.95f);
+            Color endCol = (isTacticalWindup && entity.IsSummoningWindupActive)
+                ? new Color(1.00f, 0.80f, 1.00f, 1.00f)
+                : new Color(1.00f, 0.88f, 0.42f, 1.00f);
+            _glintSr.color = Color.Lerp(startCol, endCol, ping * 0.65f + u * 0.35f);
         }
 
         private void EnsureCreated()

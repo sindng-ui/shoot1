@@ -76,5 +76,15 @@ namespace HappyShoot.Domain.Leveling
                 _eventBus?.Publish(new PlayerLevelUpEvent(Level));
             }
         }
+
+        /// <summary>
+        /// Resets level and experience back to starting level for zero-reload run restarts or Hub return.
+        /// </summary>
+        public void Reset(int startingLevel = 1)
+        {
+            Level = Math.Max(1, startingLevel);
+            CurrentExp = 0;
+            _eventBus?.Publish(new ExpGainedEvent(0, CurrentExp, RequiredExp));
+        }
     }
 }

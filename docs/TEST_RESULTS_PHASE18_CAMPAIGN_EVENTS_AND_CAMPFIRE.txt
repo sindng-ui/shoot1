@@ -1,0 +1,54 @@
+===============================================================================
+HappyShoot — Phase 18 Verification & Test Results
+===============================================================================
+Date: 2026-12-28
+Scope: Phase 18 (Act 3 4.5m & Act 4 5.0m 3-Phase Expansion · 4 Biome-Specific
+       Field Objects & 2 Biome Weathers · Boss-Fight Orb Filtering ·
+       3 Strategic Risk-Reward Events [Wandering Merchant, Trial Monolith +
+       Bonus B 8m Purification Shockwave/Vacuum, Blood Pact Altar] ·
+       SideScroll Official Hub Portal Bridge · Endless 5-Wave 3-Choice Mutator
+       Draft · Killer Feature #3 Campfire Intermission + Bonus A 20s Warmth)
+Plan:  docs/PLAN_PHASE18_CAMPAIGN_EVENTS_ENDLESS_AND_CAMPFIRE.md
+===============================================================================
+
+[1] Fast-Track Static CI Guardrails & Pure C# Domain Tests
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_domain_tests.ps1
+-------------------------------------------------------------------------------
+[PASS] Guardrail #1: All C# files under Assets/ are <= 500 lines.
+[PASS] Guardrail #2: 0 View combat/status leaks.
+[PASS] Guardrail #3: 0 UI Blur components.
+[PASS] Guardrail #4: 0 empty stub .cs files.
+[PASS] Guardrail #5: 0 duplicate skill_configs.json files (SSOT clean).
+[PASS] Guardrail #6: 0 legacy non-standard Resources/ paths.
+[PASS] Guardrail #7: 0 legacy individual skill manager Views.
+[PASS] Guardrail #8: APP_MAP.md lightweight hub check (<= 250 lines, <= 15 KB).
+[PASS] Pure C# Domain NUnit Suite: Total 439 | Passed 439 | Failed 0 | Skipped 0
+       (+7 new Phase 18 Domain tests in Phase18CampaignEventsAndCampfireTests.cs,
+        including steady-state 0-GC check = 0 bytes)
+
+[2] Unity 6 Batchmode EditMode Full Suite (Domain + View)
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_view_tests.ps1
+-------------------------------------------------------------------------------
+[PASS] Unity EditMode Total: 575 | Passed: 575 | Failed: 0 | Skipped: 0 | Duration: 2.26s
+  - HappyShoot.Domain.Tests.dll: Total=439, Passed=439, Failed=0, Skipped=0
+  - HappyShoot.View.Tests.dll:   Total=136, Passed=136, Failed=0, Skipped=0
+    (+4 new Phase 18 View tests in Phase18EventsMutatorAndCampfireViewTests.cs:
+     FieldObjectSpriteHelper 8/8 GPU-Only sprites,
+     HubPortalGateUiView 6-destination Zero-Blur incl. SideScroll,
+     StrategicEventUiView & EndlessMutatorDraftUiView Zero-Blur interactions,
+     CampfireIntermissionUiView + GameFlowDirector ContinueToNextAct & ReturnToHub)
+[PASS] View Singleton Reflection Ratchet: 8 <= 8 (0 new singletons added)
+[PASS] 9-Mode Cycle, 29-Species Golden Snapshots, & HUD Non-Overlap Guards: 100% PASS
+
+[3] Headless Balance Simulator (180s x 3 Seeds — Regression Check)
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/run_balance_sim.ps1 -DurationSeconds 180 -Seeds 3
+-------------------------------------------------------------------------------
+Hero      | Seeds | AvgSurv(s) | Surv% | AvgLv | AvgKills |  AvgDPS  | PeakMob | TopSkill
+----------+-------+------------+-------+-------+----------+----------+---------+-------------------
+Warrior   |     3 |      180.0 |  100% |  10.3 |    426.0 |    172.9 |      61 | slash
+Ranger    |     3 |      180.0 |  100% |  10.3 |    428.0 |    156.8 |      20 | bow
+Wizard    |     3 |      180.0 |  100% |  10.3 |    433.7 |    167.0 |      17 | fireball
+Result: ZERO balance or survival regression across all 3 hero classes.
+===============================================================================
+OVERALL STATUS: ALL PHASE 18 GATES 100% PASS (575/575)
+===============================================================================

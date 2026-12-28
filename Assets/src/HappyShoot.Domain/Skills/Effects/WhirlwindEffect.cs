@@ -52,6 +52,8 @@ namespace HappyShoot.Domain.Skills.Effects
             // Audio & Event
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, volume: 0.85f));
             context.EventBus?.Publish(new WhirlwindExecutedEvent(center, effectiveRadius));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.Whirlwind, center, context.AimDirection, effectiveRadius, 360f, 1, isEvolved: false));
 
             int hitCount = context.TargetGrid.QueryRadiusNonAlloc(center, effectiveRadius, _hitBuffer);
 
@@ -61,7 +63,7 @@ namespace HappyShoot.Domain.Skills.Effects
                 {
                     CombatHitResolver.ResolveHit(
                         context.CasterEntity, monster, effectiveDamage, DamageType.Default,
-                        center, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "whirlwind");
+                        center, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.Whirlwind);
                 }
             }
         }

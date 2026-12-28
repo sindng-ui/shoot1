@@ -81,22 +81,24 @@ namespace HappyShoot.Domain.LevelDesign
             return NormalizeAngle(_sectorAngle + FlankingSectorOffsetRadians + signedOffset * FlankingHalfSpreadRadians);
         }
 
+        /// <summary>
+        /// Ascension T3+ bonus concurrent ranged cap applied across all Acts (0 by default).
+        /// </summary>
+        public static int GlobalBonusRangedCap { get; set; } = 0;
+
         public static int GetMaxConcurrentRangedMobs(int phaseNumber, bool isBossActive)
         {
-            if (isBossActive) return 4;
-            if (phaseNumber <= 1) return 5;
-            if (phaseNumber == 2) return 7;
-            return 8;
+            int bonus = Math.Max(0, GlobalBonusRangedCap);
+            if (isBossActive) return 4 + bonus;
+            if (phaseNumber <= 1) return 5 + bonus;
+            if (phaseNumber == 2) return 7 + bonus;
+            return 8 + bonus;
         }
 
         public static bool IsRangedMonsterType(MonsterType type)
         {
-            return type == MonsterType.Skeleton
-                || type == MonsterType.DarkKnight
-                || type == MonsterType.Necromancer
-                || type == MonsterType.BoneMortar
-                || type == MonsterType.CinderWyvern
-                || type == MonsterType.RiftWeaver;
+            ref readonly MonsterArchetypeSpec spec = ref MonsterArchetypeCatalog.Get(type);
+            return spec.IsRanged && !spec.IsBoss;
         }
 
         public static MonsterType SubstituteMeleeIfRangedCapped(
@@ -105,13 +107,26 @@ namespace HappyShoot.Domain.LevelDesign
             int phaseNumber,
             bool isBossActive)
         {
+            MonsterType fallback = phaseNumber <= 1
+                ? MonsterType.Slime
+                : (phaseNumber == 2 ? MonsterType.FireImp : MonsterType.Wraith);
+            return SubstituteMeleeIfRangedCapped(rolledType, activeRangedCount, phaseNumber, isBossActive, fallback);
+        }
+
+        /// <summary>
+        /// Data-driven ranged-cap substitution shared across Act 1~4 and Endless modes (OCP).
+        /// </summary>
+        public static MonsterType SubstituteMeleeIfRangedCapped(
+            MonsterType rolledType,
+            int activeRangedCount,
+            int phaseNumber,
+            bool isBossActive,
+            MonsterType fallbackMelee)
+        {
             if (!IsRangedMonsterType(rolledType)) return rolledType;
             int cap = GetMaxConcurrentRangedMobs(phaseNumber, isBossActive);
             if (activeRangedCount < cap) return rolledType;
-
-            if (phaseNumber <= 1) return MonsterType.Slime;
-            if (phaseNumber == 2) return MonsterType.FireImp;
-            return MonsterType.Wraith;
+            return fallbackMelee;
         }
 
         public static int CountActiveRangedNonBoss(IReadOnlyList<MonsterEntity> activeMonsters)

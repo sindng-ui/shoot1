@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Spatial;
 
 namespace HappyShoot.Domain.Progression
@@ -37,9 +38,9 @@ namespace HappyShoot.Domain.Progression
             PlayerProgressionFlags f, ISpatialGrid2D grid, EventBus eventBus)
         {
             bool isMagic = damageType == DamageType.Fireball || damageType == DamageType.Ice || damageType == DamageType.Lightning
-                || skillId == "fireball" || skillId == "meteor_strike" || skillId == "blizzard"
-                || skillId == "glacial_cataclysm" || skillId == "chain_lightning" || skillId == "gigastorm_lightning"
-                || skillId == "frost_nova";
+                || skillId == SkillIds.Fireball || skillId == SkillIds.MeteorStrike || skillId == SkillIds.Blizzard
+                || skillId == SkillIds.GlacialCataclysm || skillId == SkillIds.ChainLightning || skillId == SkillIds.GigastormLightning
+                || skillId == SkillIds.FrostNova;
 
             if (f.MIceChanceFreeze && isMagic && !target.IsDead && RollChance(f.MIceFreezeChance))
             {
@@ -57,9 +58,9 @@ namespace HappyShoot.Domain.Progression
             PlayerEntity caster, MonsterEntity target, float dealtDamage, float ap, string skillId,
             PlayerProgressionFlags f, ISpatialGrid2D grid, EventBus eventBus)
         {
-            bool isSlash = skillId == "slash" || skillId == "blood_eater";
-            bool isWhirlwind = skillId == "whirlwind" || skillId == "tempest_whirlwind";
-            bool isStomp = skillId == "ground_stomp" || skillId == "earthshaker";
+            bool isSlash = skillId == SkillIds.Slash || skillId == SkillIds.BloodEater;
+            bool isWhirlwind = skillId == SkillIds.Whirlwind || skillId == SkillIds.TempestWhirlwind;
+            bool isStomp = skillId == SkillIds.GroundStomp || skillId == SkillIds.Earthshaker;
 
             if (isSlash)
             {
@@ -131,9 +132,9 @@ namespace HappyShoot.Domain.Progression
             PlayerEntity caster, MonsterEntity target, float dealtDamage, bool isCrit, float ap,
             DamageType damageType, string skillId, PlayerProgressionFlags f, ISpatialGrid2D grid, EventBus eventBus)
         {
-            bool isArrow = damageType == DamageType.Arrow || skillId == "bow" || skillId == "storm_bow" || skillId == "r_ice4_turret";
-            bool isGlaive = damageType == DamageType.WindGlaive || skillId == "glaive" || skillId == "phantom_glaive";
-            bool isRain = damageType == DamageType.StellarRain || skillId == "arrow_rain" || skillId == "stellar_rain";
+            bool isArrow = damageType == DamageType.Arrow || skillId == SkillIds.Bow || skillId == SkillIds.StormBow || skillId == "r_ice4_turret";
+            bool isGlaive = damageType == DamageType.WindGlaive || skillId == SkillIds.Glaive || skillId == SkillIds.PhantomGlaive;
+            bool isRain = damageType == DamageType.StellarRain || skillId == SkillIds.ArrowRain || skillId == SkillIds.StellarRain;
 
             if (isArrow)
             {

@@ -77,37 +77,37 @@ namespace HappyShoot.Editor
             ConfigureSingleSprite("Assets/Resources/Monsters/Skeleton/skeleton.png", 750f, new Vector2(0.5f, 0.15f), FilterMode.Bilinear, 1024);
             ConfigureSingleSprite("Assets/Resources/Monsters/FireImp/fireimp.png", 650f, new Vector2(0.5f, 0.20f), FilterMode.Bilinear, 1024);
             ConfigureSingleSprite("Assets/Resources/Monsters/ToxicSpider/toxicspider.png", 650f, new Vector2(0.5f, 0.20f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/Monsters/DarkNight/darknight.png", 600f, new Vector2(0.5f, 0.22f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Monsters/DarkKnight/darknight.png", 600f, new Vector2(0.5f, 0.22f), FilterMode.Bilinear, 1024);
             ConfigureSingleSprite("Assets/Resources/Monsters/AncientRockGolem/ancientrockgolem.png", 650f, new Vector2(0.5f, 0.12f), FilterMode.Bilinear, 1024);
             ConfigureSingleSprite("Assets/Resources/Monsters/Boss1/boss1.png", 550f, new Vector2(0.5f, 0.15f), FilterMode.Bilinear, 1024);
             ConfigureSingleSprite("Assets/Resources/Monsters/Boss2/boss2.png", 550f, new Vector2(0.5f, 0.15f), FilterMode.Bilinear, 1024);
             ConfigureSingleSprite("Assets/Resources/Monsters/LichKing/lichking.png", 650f, new Vector2(0.5f, 0.15f), FilterMode.Bilinear, 1024);
 
             // 4. Existing Resources Drops & Skills (exact PPU & Pivot matching CustomResourceSpriteLoader & CustomSkillSpriteLoader)
-            ConfigureSingleSprite("Assets/Resources/Resources/Ruby/ruby.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/Resources/Emerald/emerald.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/Resources/Amethyst/amethyst.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/Resources/Exp1/exp1.png", 650f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/Resources/Exp2/exp2.png", 617.5f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/Resources/goldcoin/goldcoin.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/Resources/Portal/portal.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/Resources/Portal/portal_frame.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/Resources/Portal/portal_core.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/Resources/VacuumOrb/vacuum_orb.png", 580f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Drops/Ruby/ruby.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Drops/Emerald/emerald.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Drops/Amethyst/amethyst.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Drops/Exp1/exp1.png", 650f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Drops/Exp2/exp2.png", 617.5f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Drops/goldcoin/goldcoin.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Drops/Portal/portal.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Drops/Portal/portal_frame.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Drops/Portal/portal_core.png", 500f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Drops/VacuumOrb/vacuum_orb.png", 580f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
 
-            ConfigureSingleSprite("Assets/Resources/skills/FireBall/fireball_comet_ready.png", 350f, new Vector2(0.7556f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/skills/FireBall/fireball_explosion_ready.png", 350f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/skills/FireBall/icon_fireball_ready.png", 100f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/skills/FrostNova/frost_ring_ready.png", 1024f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/skills/FrostNova/ice_shard_ready.png", 1024f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/skills/FrostNova/icon_frost_nova_ready.png", 100f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/skills/ChainLightning/chainlightning_ready.png", 1584f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/skills/ChainLightning/lightning_spark_ready.png", 1000f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/skills/ChainLightning/icon_chain_lightning_ready.png", 100f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/skills/Blizzard/blizzard_icicle_ready.png", 550f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
-            ConfigureSingleSprite("Assets/Resources/skills/Blizzard/blizzard_rune_circle_ready.png", 1024f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/skills/Blizzard/blizzard_vortex_ready.png", 1024f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
-            ConfigureSingleSprite("Assets/Resources/skills/Blizzard/icon_blizzard_ready.png", 100f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Skills/FireBall/fireball_comet_ready.png", 350f, new Vector2(0.7556f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Skills/FireBall/fireball_explosion_ready.png", 350f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Skills/FireBall/icon_fireball_ready.png", 100f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Skills/FrostNova/frost_ring_ready.png", 1024f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Skills/FrostNova/ice_shard_ready.png", 1024f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Skills/FrostNova/icon_frost_nova_ready.png", 100f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Skills/ChainLightning/chainlightning_ready.png", 1584f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Skills/ChainLightning/lightning_spark_ready.png", 1000f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Skills/ChainLightning/icon_chain_lightning_ready.png", 100f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Skills/Blizzard/blizzard_icicle_ready.png", 550f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
+            ConfigureSingleSprite("Assets/Resources/Skills/Blizzard/blizzard_rune_circle_ready.png", 1024f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Skills/Blizzard/blizzard_vortex_ready.png", 1024f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 1024);
+            ConfigureSingleSprite("Assets/Resources/Skills/Blizzard/icon_blizzard_ready.png", 100f, new Vector2(0.5f, 0.5f), FilterMode.Bilinear, 512);
         }
 
         private static void ConfigureSpritesInFolder(string folder, float ppu, Vector2 pivot, FilterMode filterMode, int maxSize)
@@ -170,10 +170,10 @@ namespace HappyShoot.Editor
                 "Assets/Resources/Characters",
                 "Assets/Art/Packs/DefaultFantasy/Heroes",
                 "Assets/Art/Packs/DefaultFantasy/Weapons"
-            }, FilterMode.Point);
-            results["Monsters"] = CreateAtlas("Atlas_Monsters", new[] { "Assets/Resources/Monsters", "Assets/Art/Packs/DefaultFantasy/Monsters" }, FilterMode.Bilinear);
-            results["SkillsVfx"] = CreateAtlas("Atlas_SkillsVfx", new[] { "Assets/Resources/skills", "Assets/Art/Packs/DefaultFantasy/Vfx" }, FilterMode.Bilinear);
-            results["WorldDrops"] = CreateAtlas("Atlas_WorldDrops", new[] { "Assets/Resources/Resources", "Assets/Art/Packs/DefaultFantasy/World" }, FilterMode.Bilinear);
+            }, FilterMode.Point, maxTextureSize: 4096, generateMipMaps: false, enableTightPacking: false, padding: 4);
+            results["Monsters"] = CreateAtlas("Atlas_Monsters", new[] { "Assets/Resources/Monsters", "Assets/Art/Packs/DefaultFantasy/Monsters" }, FilterMode.Bilinear, maxTextureSize: 4096, generateMipMaps: true, enableTightPacking: true, padding: 8);
+            results["SkillsVfx"] = CreateAtlas("Atlas_SkillsVfx", new[] { "Assets/Resources/Skills", "Assets/Art/Packs/DefaultFantasy/Vfx" }, FilterMode.Bilinear, maxTextureSize: 4096, generateMipMaps: true, enableTightPacking: true, padding: 8);
+            results["WorldDrops"] = CreateAtlas("Atlas_WorldDrops", new[] { "Assets/Resources/Drops", "Assets/Art/Packs/DefaultFantasy/World" }, FilterMode.Bilinear, maxTextureSize: 2048, generateMipMaps: false, enableTightPacking: false, padding: 4);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -182,7 +182,14 @@ namespace HappyShoot.Editor
             return results;
         }
 
-        private static SpriteAtlas CreateAtlas(string atlasName, string[] folders, FilterMode filterMode)
+        private static SpriteAtlas CreateAtlas(
+            string atlasName,
+            string[] folders,
+            FilterMode filterMode,
+            int maxTextureSize = 2048,
+            bool generateMipMaps = false,
+            bool enableTightPacking = false,
+            int padding = 4)
         {
             string path = $"{AtlasFolder}/{atlasName}.spriteatlasv2";
             var atlasAsset = new SpriteAtlasAsset();
@@ -209,20 +216,20 @@ namespace HappyShoot.Editor
                 importer.packingSettings = new SpriteAtlasPackingSettings
                 {
                     enableRotation = false,
-                    enableTightPacking = false,
-                    padding = 4
+                    enableTightPacking = enableTightPacking,
+                    padding = padding
                 };
                 importer.textureSettings = new SpriteAtlasTextureSettings
                 {
                     readable = false,
-                    generateMipMaps = false,
+                    generateMipMaps = generateMipMaps,
                     sRGB = true,
                     filterMode = filterMode
                 };
                 importer.SetPlatformSettings(new TextureImporterPlatformSettings
                 {
                     name = "DefaultTexturePlatform",
-                    maxTextureSize = 2048,
+                    maxTextureSize = maxTextureSize,
                     textureCompression = TextureImporterCompression.Compressed
                 });
                 importer.SaveAndReimport();
@@ -253,8 +260,8 @@ namespace HappyShoot.Editor
                 "Assets/Art/Packs/DefaultFantasy/Weapons"
             });
             catalog.MonsterSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/Monsters", "Assets/Art/Packs/DefaultFantasy/Monsters" });
-            catalog.ResourceSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/Resources" });
-            catalog.SkillSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/skills" });
+            catalog.ResourceSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/Drops" });
+            catalog.SkillSprites = CollectSpritesFromFolders(new[] { "Assets/Resources/Skills" });
             catalog.WorldSprites = CollectSpritesFromFolders(new[] { "Assets/Art/Packs/DefaultFantasy/World" });
             catalog.VfxSprites = CollectSpritesFromFolders(new[] { "Assets/Art/Packs/DefaultFantasy/Vfx" });
 

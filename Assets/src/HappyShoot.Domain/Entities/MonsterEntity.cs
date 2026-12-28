@@ -19,14 +19,7 @@ namespace HappyShoot.Domain.Entities
         public float Radius { get; set; } = 0.4f;
 
         public bool IsActive { get; private set; }
-        public bool IsBoss =>
-            Type == MonsterType.Boss ||
-            Type == MonsterType.Boss2 ||
-            Type == MonsterType.Boss3 ||
-            Type == MonsterType.BossDreadJuggernaut ||
-            Type == MonsterType.BossBerserkBalthazar ||
-            Type == MonsterType.BossIgnisLord ||
-            Type == MonsterType.BossOblivionEmperor;
+        public bool IsBoss => IsBossOverride || MonsterArchetypeCatalog.Get(Type).IsBoss;
         public float MaxHealth { get; private set; }
         public float CurrentHealth { get; private set; }
         public float MoveSpeed { get; private set; }
@@ -101,6 +94,22 @@ namespace HappyShoot.Domain.Entities
         private float _coreContactAttackTimer = 0.5f;
         private float _contactAttackTimer = 0.5f;
         public float ContactAttackInterval { get; set; } = 0.5f;
+
+        // Phase 16: Tactical Squad & Summoner ownership markers
+        public int SquadId { get; private set; }
+        public bool IsSquadCaptain { get; private set; }
+        public int SummonerOwnerId { get; private set; }
+
+        public void AssignSquadRole(int squadId, bool isCaptain)
+        {
+            SquadId = squadId;
+            IsSquadCaptain = isCaptain;
+        }
+
+        public void AssignSummonerOwner(int ownerId)
+        {
+            SummonerOwnerId = ownerId;
+        }
 
         private EventBus _eventBus;
 
@@ -178,10 +187,16 @@ namespace HappyShoot.Domain.Entities
             GuardBrokenTimer = 0f;
             InitializePhysicsAndPoise(type);
             ResetEliteAffixState();
+            ResetTacticalBehaviorState();
+            ResetBossLifecycleState();
+            SquadId = 0;
+            IsSquadCaptain = false;
+            SummonerOwnerId = 0;
             IsActive = true;
 
             if (IsBoss)
             {
+                InitializeBossLifecycle();
                 _eventBus?.Publish(new BossSpawnedEvent(Id, TypeName, MaxHealth, Position));
             }
         }
@@ -242,6 +257,11 @@ namespace HappyShoot.Domain.Entities
             GuardBrokenTimer = 0f;
             ResetPhysicsAndPoise();
             ResetEliteAffixState();
+            ResetTacticalBehaviorState();
+            ResetBossLifecycleState();
+            SquadId = 0;
+            IsSquadCaptain = false;
+            SummonerOwnerId = 0;
             IsPrimingExplosion = false;
             IsInRangedFireDistance = false;
             ExplosionCountdown = 1.5f;
@@ -264,7 +284,9 @@ namespace HappyShoot.Domain.Entities
 
         public bool IsFrontalGuard(Vector2D sourcePosition)
         {
-            if (Type != MonsterType.IroncladPhalanx || IsGuardBroken) return false;
+            ref readonly var spec = ref MonsterArchetypeCatalog.Get(Type);
+            bool hasGuard = spec.HasFrontalShield || spec.SpecialBehavior == MonsterSpecialBehaviorKind.AbyssalGuard;
+            if (!hasGuard || IsGuardBroken) return false;
             Vector2D toSource = sourcePosition - Position;
             if (toSource.SqrMagnitude < 1e-4f) return false;
             Vector2D normSource = toSource.Normalized;
@@ -321,6 +343,11 @@ namespace HappyShoot.Domain.Entities
                 damage *= (1f + MarkedDamageAmplify);
             }
 
+            if (IsBoss && IsBossGroggy)
+            {
+                damage *= (1f + GetGroggyDamageAmplify());
+            }
+
             Vector2D rawHitDir = Position - sourcePosition;
             Vector2D hitDir = rawHitDir.SqrMagnitude > 1e-4f
                 ? rawHitDir.Normalized
@@ -332,13 +359,18 @@ namespace HappyShoot.Domain.Entities
             bool wasShocked = IsShocked;
 
             bool poiseBroken = ApplyHitImpact(hitDir, knockbackImpulse, poiseDamage, carryDamage, isCritical, wasBlocked);
+            if (poiseBroken)
+            {
+                TryInterruptTacticalWindup(fromPoiseBreak: true);
+            }
 
             if (GlobalChronoStasisActive && damageType != DamageType.BurnDot && damageType != DamageType.ShockDot)
             {
                 AddChronoStoredDamage(damage * 0.50f);
             }
 
-            CurrentHealth = Math.Max(0f, CurrentHealth - damage);
+            float hpDamage = AbsorbDamageWithAegisShield(damage, damageType);
+            CurrentHealth = Math.Max(0f, CurrentHealth - hpDamage);
             bool isKillingBlow = CurrentHealth <= 0f;
 
             _eventBus?.Publish(new MonsterDamagedEvent(
@@ -348,6 +380,10 @@ namespace HappyShoot.Domain.Entities
             if (IsBoss)
             {
                 _eventBus?.Publish(new BossHealthUpdatedEvent(Id, CurrentHealth, MaxHealth));
+                if (!isKillingBlow)
+                {
+                    EvaluateBossPhaseTransition();
+                }
             }
 
             if (isKillingBlow)
@@ -365,7 +401,7 @@ namespace HappyShoot.Domain.Entities
 
                 if (IsBoss)
                 {
-                    _eventBus?.Publish(new BossDiedEvent(Id, TypeName, Position, GoldValue * 5));
+                    _eventBus?.Publish(new BossDiedEvent(Id, TypeName, Position, GoldValue * 5, IsBossGroggy, BossVariant));
                 }
             }
         }

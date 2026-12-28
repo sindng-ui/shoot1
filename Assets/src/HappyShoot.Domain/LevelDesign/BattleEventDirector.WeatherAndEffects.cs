@@ -30,6 +30,14 @@ namespace HappyShoot.Domain.LevelDesign
             {
                 _eventBus?.Publish(new BattleBannerEvent("전장 이상기후: 유성우 폭격!", "낙하 지점을 피해 적들을 유인해 불태우세요!", "fire", 2.8f, colorTheme: 3));
             }
+            else if (weather == BattleWeatherType.AshStorm)
+            {
+                _eventBus?.Publish(new BattleBannerEvent("화산 이상기후: 화산재 폭풍!", "열재가 적들에게 화상을 입힙니다 · 보상 1.35배!", "fire", 2.8f, colorTheme: 1));
+            }
+            else if (weather == BattleWeatherType.VoidEclipse)
+            {
+                _eventBus?.Publish(new BattleBannerEvent("공허 이상기후: 공허 일식!", "적 탄속 -25% · 피버 충전 +30% · 보상 1.4배!", "portal", 2.8f, colorTheme: 2));
+            }
         }
 
         private void UpdateChronoStasis(float dt, PlayerEntity leader, MonsterSpawner spawner)
@@ -152,7 +160,7 @@ namespace HappyShoot.Domain.LevelDesign
             }
         }
 
-        private void UpdateWeather(float dt, PlayerEntity leader, MonsterSpawner spawner, bool allowWeatherCycle)
+        private void UpdateWeather(float dt, PlayerEntity leader, MonsterSpawner spawner, bool allowWeatherCycle, GameAct activeAct = GameAct.Act1)
         {
             if (ActiveWeather != BattleWeatherType.Clear)
             {
@@ -160,6 +168,10 @@ namespace HappyShoot.Domain.LevelDesign
                 if (ActiveWeather == BattleWeatherType.MeteorShower)
                 {
                     TickMeteorShower(dt, leader, spawner);
+                }
+                else if (ActiveWeather == BattleWeatherType.AshStorm)
+                {
+                    TickAshStorm(dt, leader, spawner);
                 }
 
                 if (_weatherRemaining <= 0f)
@@ -176,9 +188,29 @@ namespace HappyShoot.Domain.LevelDesign
             _weatherCooldownTimer -= dt;
             if (_weatherCooldownTimer <= 0f)
             {
-                _weatherCooldownTimer = WeatherCycleInterval;
-                BattleWeatherType next = (_weatherToggle++ % 2 == 0) ? BattleWeatherType.BloodMoon : BattleWeatherType.MeteorShower;
+                _weatherCooldownTimer = EffectiveWeatherCycleInterval;
+                BattleWeatherType next;
+                int slot = _weatherToggle++ % 3;
+                if (slot == 2 && activeAct == GameAct.Act3) next = BattleWeatherType.AshStorm;
+                else if (slot == 2 && activeAct == GameAct.Act4) next = BattleWeatherType.VoidEclipse;
+                else next = (slot % 2 == 0) ? BattleWeatherType.BloodMoon : BattleWeatherType.MeteorShower;
                 ForceWeather(next, WeatherDuration);
+            }
+        }
+
+        private void TickAshStorm(float dt, PlayerEntity leader, MonsterSpawner spawner)
+        {
+            _meteorSpawnTimer -= dt;
+            if (_meteorSpawnTimer > 0f || spawner == null || leader == null) return;
+            _meteorSpawnTimer = 1.8f;
+            int hit = spawner.MonsterGrid.QueryRadiusNonAlloc(leader.Position, 11.0f, _queryBuffer);
+            for (int i = 0; i < hit; i++)
+            {
+                var mob = _queryBuffer[i];
+                if (mob != null && mob.IsActive && !mob.IsDead)
+                {
+                    mob.ApplyBurn(4.0f, 10f);
+                }
             }
         }
 

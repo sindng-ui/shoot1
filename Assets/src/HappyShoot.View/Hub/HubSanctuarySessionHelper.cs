@@ -105,19 +105,23 @@ namespace HappyShoot.View.Hub
                 || (ui?.MagicForgeView != null && ui.MagicForgeView.IsOpen)
                 || (ui?.MetaShopUiView != null && ui.MetaShopUiView.IsOpen)
                 || (ui?.SkillTreeUiView != null && ui.SkillTreeUiView.IsOpen)
-                || (ui?.Phase5?.AchievementDialog != null && ui.Phase5.AchievementDialog.IsOpen)
+                || (ui?.CodexView != null && ui.CodexView.IsOpen)
+                || (ui?.SeededChallengeView != null && ui.SeededChallengeView.IsOpen)
+                || (ui?.Campaign?.AchievementDialog != null && ui.Campaign.AchievementDialog.IsOpen)
                 || (ui?.SettingsDialogView != null && ui.SettingsDialogView.IsVisible);
         }
 
         public bool CloseTopModalIfAny(BootstrappedUiContext ui, HubPortalGateUiView portalGate, HubSquadLoadoutUiView squadLoadout = null)
         {
             if (ui?.SettingsDialogView != null && ui.SettingsDialogView.IsVisible) { ui.SettingsDialogView.Hide(); return true; }
+            if (ui?.CodexView != null && ui.CodexView.IsOpen) { ui.CodexView.Hide(); return true; }
+            if (ui?.SeededChallengeView != null && ui.SeededChallengeView.IsOpen) { ui.SeededChallengeView.Hide(); return true; }
             if (squadLoadout != null && squadLoadout.IsOpen) { squadLoadout.Hide(); return true; }
             if (portalGate != null && portalGate.IsOpen) { portalGate.Hide(); return true; }
             if (ui?.MagicForgeView != null && ui.MagicForgeView.IsOpen) { ui.MagicForgeView.Hide(); return true; }
             if (ui?.MetaShopUiView != null && ui.MetaShopUiView.IsOpen) { ui.MetaShopUiView.HideShop(); return true; }
             if (ui?.SkillTreeUiView != null && ui.SkillTreeUiView.IsOpen) { ui.SkillTreeUiView.Hide(); return true; }
-            if (ui?.Phase5?.AchievementDialog != null && ui.Phase5.AchievementDialog.IsOpen) { ui.Phase5.AchievementDialog.Hide(); return true; }
+            if (ui?.Campaign?.AchievementDialog != null && ui.Campaign.AchievementDialog.IsOpen) { ui.Campaign.AchievementDialog.Hide(); return true; }
             return false;
         }
 
@@ -247,7 +251,7 @@ namespace HappyShoot.View.Hub
             if (sys?.SpawnerView != null) sys.SpawnerView.IsSpawningSuppressed = false;
             sys?.ProjManagerView?.ClearAll();
 
-            Background.BackgroundManager.Instance?.SetTilesVisible(true);
+            sys?.BackgroundManager?.SetTilesVisible(true);
             Cameras.AimReticleView.SuppressInHub = false;
             SetCombatHudVisible(sys, visible: true);
 
@@ -270,6 +274,36 @@ namespace HappyShoot.View.Hub
                 sys.CamFollow.SnapToTarget();
             }
             ScreenTransitionView.Instance?.PlayRevealFadeIn(0.42f, new Color(0.05f, 0.04f, 0.14f, 0.94f));
+        }
+
+        public static string GetSavedStartSkillForClass(Domain.Save.UnifiedSaveManager saveManager, CharacterClassType cls)
+        {
+            if (saveManager != null) return saveManager.GetStartSkillForClass(cls);
+            string fallback = HeroClassCatalog.Get(cls).DefaultStartSkillId;
+            string saved = PlayerPrefs.GetString(StartSkillSelectorView.GetPrefsKeyForClass(cls), fallback);
+            return HeroClassCatalog.IsValidStartSkillForClass(cls, saved) ? saved : fallback;
+        }
+
+        public static void SaveStartSkillForClass(Domain.Save.UnifiedSaveManager saveManager, CharacterClassType cls, string skillId)
+        {
+            if (!HeroClassCatalog.IsValidStartSkillForClass(cls, skillId)) return;
+            PlayerPrefs.SetString(StartSkillSelectorView.GetPrefsKeyForClass(cls), skillId);
+            PlayerPrefs.Save();
+            saveManager?.SetStartSkillForClass(cls, skillId);
+        }
+
+        public static string CycleStartSkillForClass(Domain.Save.UnifiedSaveManager saveManager, CharacterClassType cls, string currentSkillId, out string displayName)
+        {
+            var options = StartSkillSelectorView.GetOptionsForClass(cls);
+            int curIdx = 0;
+            for (int i = 0; i < options.Length; i++)
+            {
+                if (options[i].Id == currentSkillId) { curIdx = i; break; }
+            }
+            var next = options[(curIdx + 1) % options.Length];
+            SaveStartSkillForClass(saveManager, cls, next.Id);
+            displayName = next.Name;
+            return next.Id;
         }
 
         public static void QuitApplication()

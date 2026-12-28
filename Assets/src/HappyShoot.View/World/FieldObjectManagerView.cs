@@ -208,7 +208,8 @@ namespace HappyShoot.View.World
                 _spawnerView?.MonsterGrid,
                 _gemManager,
                 _gameSession,
-                allowAutoSpawn: _gameSession.AllowFieldObjects);
+                allowAutoSpawn: _gameSession.AllowFieldObjects,
+                activeCore: _spawnerView?.ActiveCore);
 
             for (int i = _pool.ActiveCount - 1; i >= 0; i--)
             {

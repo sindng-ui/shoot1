@@ -2,6 +2,7 @@ using UnityEngine;
 using HappyShoot.Domain.Background;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Settings;
+using HappyShoot.View.Assets;
 
 namespace HappyShoot.View.Background
 {
@@ -27,12 +28,14 @@ namespace HappyShoot.View.Background
         private BiomeAtmosphereOverlayView _atmosphereView;
         private BackgroundAmbientDustView _ambientDustView;
         private Vector2 _autoScrollVelocity;
+        private EventBus _eventBus;
         private bool _settingsSubscribed;
 
-        public static BackgroundManager Instance { get; private set; }
         public GameAct CurrentAct { get; private set; } = GameAct.Act1;
         public BiomePropSystemView PropSystemView => _propSystemView;
         public BiomeAtmosphereOverlayView AtmosphereOverlayView => _atmosphereView;
+
+        public void SetEventBus(EventBus eventBus) => _eventBus = eventBus;
 
         public void SetAutoScrollVelocity(Vector2 worldUnitsPerSec)
         {
@@ -78,7 +81,7 @@ namespace HappyShoot.View.Background
         {
             CurrentAct = act;
             var profile = BiomeThemeCatalog.GetProfile(act);
-            bool hasCustomTile = BiomeArtLoader.HasCustomGroundTile(act);
+            bool hasCustomTile = BiomeVisualRegistry.HasCustomGroundTile(act);
             RgbaColor tintSrc = hasCustomTile ? profile.TileBaseTint : profile.LegacyFallbackTint;
             Color tileTint = new Color(tintSrc.R, tintSrc.G, tintSrc.B, tintSrc.A);
 
@@ -102,20 +105,7 @@ namespace HappyShoot.View.Background
             _propSystemView?.SetBiome(act, isBastionCoreSafeZone: act == GameAct.Act2);
             _atmosphereView?.SetBiome(act);
             _ambientDustView?.SetBiomeTheme(act);
-            Audio.BiomeAmbiencePlayer.Instance?.SetBiome(act);
-        }
-
-        private void Awake()
-        {
-            if (Instance == null)
-            {
-                Instance = this;
-            }
-            else if (Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
+            _eventBus?.Publish(new BiomeThemeChangedEvent(act));
         }
 
         private void OnDestroy()
@@ -125,11 +115,11 @@ namespace HappyShoot.View.Background
                 GameSettings.OnSettingsChanged -= OnSettingsChanged;
                 _settingsSubscribed = false;
             }
-            if (Instance == this) Instance = null;
         }
 
-        public void Initialize(Camera cam = null)
+        public void Initialize(Camera cam = null, EventBus eventBus = null)
         {
+            if (eventBus != null) _eventBus = eventBus;
             _mainCamera = cam != null ? cam : Camera.main;
             if (_mainCamera != null)
             {
@@ -268,7 +258,7 @@ namespace HappyShoot.View.Background
                     if (wrapped)
                     {
                         var profile = BiomeThemeCatalog.GetProfile(CurrentAct);
-                        RgbaColor tintSrc = BiomeArtLoader.HasCustomGroundTile(CurrentAct) ? profile.TileBaseTint : profile.LegacyFallbackTint;
+                        RgbaColor tintSrc = BiomeVisualRegistry.HasCustomGroundTile(CurrentAct) ? profile.TileBaseTint : profile.LegacyFallbackTint;
                         ApplyTileBiomeVisual(tile, tilePos.x, tilePos.y, CurrentAct, new Color(tintSrc.R, tintSrc.G, tintSrc.B, tintSrc.A));
                     }
                 }

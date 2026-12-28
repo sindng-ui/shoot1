@@ -41,6 +41,8 @@ namespace HappyShoot.Domain.Skills.Effects
 
             // Publish Domain Event for Earthshaker Seismic Rupture & Radial Fissures
             context.EventBus?.Publish(new EarthshakerExecutedEvent(context.CasterPosition, effectiveRadius, effectiveDamage, FissureCount));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.Earthshaker, context.CasterPosition, context.AimDirection, effectiveRadius, 0f, FissureCount, isEvolved: true));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.SlashAttack, volume: 1.0f));
 
             int hitCount = context.TargetGrid.QueryRadiusNonAlloc(context.CasterPosition, effectiveRadius, _hitBuffer);
@@ -50,7 +52,7 @@ namespace HappyShoot.Domain.Skills.Effects
                 {
                     CombatHitResolver.ResolveHit(
                         context.CasterEntity, monster, effectiveDamage, DamageType.Default,
-                        context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "earthshaker");
+                        context.CasterPosition, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.Earthshaker);
                 }
             }
         }

@@ -61,8 +61,22 @@ namespace HappyShoot.Domain.World
                     RequiredChannelTime = 1.0f;
                     break;
                 case FieldObjectType.GoldMagnetObelisk:
-                default:
                     InteractionRadius = 1.9f;
+                    RequiredChannelTime = 0.8f;
+                    break;
+                case FieldObjectType.CoreRepairKit:
+                    InteractionRadius = 2.0f;
+                    RequiredChannelTime = 1.0f;
+                    break;
+                case FieldObjectType.CoolingCrystal:
+                    InteractionRadius = 2.0f;
+                    RequiredChannelTime = 0.8f;
+                    AuraRadius = 6.5f;
+                    break;
+                case FieldObjectType.AncientLightningRod:
+                case FieldObjectType.DimensionalStabilizer:
+                default:
+                    InteractionRadius = 2.0f;
                     RequiredChannelTime = 0.8f;
                     break;
             }

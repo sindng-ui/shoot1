@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.View.Assets;
 using HappyShoot.View.Background;
 using HappyShoot.View.Utils;
 
@@ -81,10 +82,10 @@ namespace HappyShoot.View.SideScroll
                 }
             }
 
-            Sprite archSprite = BiomeArtLoader.TryGetSideScrollLandmark(0);
-            Sprite monolithSprite = BiomeArtLoader.TryGetSideScrollLandmark(1) ?? GetOrCreateMonolithSprite();
-            Sprite crystalIsleSprite = BiomeArtLoader.TryGetSideScrollLandmark(2) ?? monolithSprite;
-            Sprite citadelSprite = BiomeArtLoader.TryGetSideScrollLandmark(3) ?? archSprite ?? monolithSprite;
+            Sprite archSprite = BiomeVisualRegistry.TryGetSideScrollLandmark(0);
+            Sprite monolithSprite = BiomeVisualRegistry.TryGetSideScrollLandmark(1) ?? GetOrCreateMonolithSprite();
+            Sprite crystalIsleSprite = BiomeVisualRegistry.TryGetSideScrollLandmark(2) ?? monolithSprite;
+            Sprite citadelSprite = BiomeVisualRegistry.TryGetSideScrollLandmark(3) ?? archSprite ?? monolithSprite;
 
             // 1. Far Layer (Distant Floating Citadel Silhouettes & Crystal Isles)
             var farGo = new GameObject("Parallax_Far_Citadel");

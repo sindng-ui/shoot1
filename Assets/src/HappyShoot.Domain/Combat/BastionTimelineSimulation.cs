@@ -1,5 +1,6 @@
 using System;
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Waves;
 
 namespace HappyShoot.Domain.Combat
 {
@@ -34,6 +35,11 @@ namespace HappyShoot.Domain.Combat
         public bool IsCompleted { get; private set; }
 
         private float _spawnSubTimer;
+
+        public static MonsterType[] GetSiegeSquad(int waveNumber)
+        {
+            return CampaignWaveSchedules.GetAct2BastionSquad(waveNumber);
+        }
 
         public void Reset()
         {
@@ -126,6 +132,11 @@ namespace HappyShoot.Domain.Combat
     public class CarriagePursuitTimeline
     {
         private float _spawnTimer;
+
+        public static MonsterType[] GetSiegeSquad(int waveNumber)
+        {
+            return CampaignWaveSchedules.GetAct2BastionSquad(waveNumber);
+        }
 
         public void Reset()
         {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Session;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
@@ -17,6 +18,8 @@ namespace HappyShoot.View.SideScroll
     {
         private PlayerView _playerView;
         private MonsterSpawnerView _mainSpawner;
+        private SideScrollPlatformManager _platformManager;
+        private GameSessionEntity _gameSession;
         private Action _onVoidCoreDefeated;
 
         private float _spawnTimer;
@@ -30,11 +33,18 @@ namespace HappyShoot.View.SideScroll
 
         public bool IsBossDefeated { get; private set; }
 
-        public void Initialize(PlayerView playerView, MonsterSpawnerView mainSpawner, Action onVoidCoreDefeated)
+        public void Initialize(
+            PlayerView playerView,
+            MonsterSpawnerView mainSpawner,
+            Action onVoidCoreDefeated,
+            SideScrollPlatformManager platformManager = null,
+            GameSessionEntity gameSession = null)
         {
             _playerView = playerView;
             _mainSpawner = mainSpawner;
             _onVoidCoreDefeated = onVoidCoreDefeated;
+            _platformManager = platformManager;
+            _gameSession = gameSession;
             _spawnTimer = 0.2f; // Spawn initial horde right away!
             _crystalTimer = 4.0f;
             _ringTimer = 7.0f;
@@ -142,8 +152,8 @@ namespace HappyShoot.View.SideScroll
             for (int i = 0; i < groundCount; i++)
             {
                 float posX = spawnX + i * 1.0f;
-                float surfaceY = SideScrollPlatformManager.Instance != null
-                    ? SideScrollPlatformManager.Instance.GetHighestSurfaceYAt(posX)
+                float surfaceY = _platformManager != null
+                    ? _platformManager.GetHighestSurfaceYAt(posX)
                     : -1.8f;
 
                 Vector2D pos = new Vector2D(posX, surfaceY);
@@ -184,8 +194,8 @@ namespace HappyShoot.View.SideScroll
         {
             float halfWidth = GetScreenHalfWidth();
             float crystalX = playerX + halfWidth + 8.0f;
-            float crystalY = SideScrollPlatformManager.Instance != null
-                ? SideScrollPlatformManager.Instance.GetHighestSurfaceYAt(crystalX)
+            float crystalY = _platformManager != null
+                ? _platformManager.GetHighestSurfaceYAt(crystalX)
                 : -1.8f;
 
             var crystalGo = new GameObject("UnstableVoidCrystal");
@@ -201,8 +211,8 @@ namespace HappyShoot.View.SideScroll
         {
             float halfWidth = GetScreenHalfWidth();
             float ringX = playerX + halfWidth + 9.5f;
-            float ringY = SideScrollPlatformManager.Instance != null
-                ? SideScrollPlatformManager.Instance.GetHighestSurfaceYAt(ringX)
+            float ringY = _platformManager != null
+                ? _platformManager.GetHighestSurfaceYAt(ringX)
                 : -1.8f;
 
             var ringGo = new GameObject("SpeedBoostRing");
@@ -225,7 +235,7 @@ namespace HappyShoot.View.SideScroll
                 gemDropGo.transform.position = new Vector3(dropX, dropY, 0f);
 
                 var comp = gemDropGo.AddComponent<FallingGemShowerView>();
-                comp.Initialize(_playerView);
+                comp.Initialize(_playerView, _gameSession);
                 _activeSpawns.Add(gemDropGo);
             }
         }
@@ -236,8 +246,8 @@ namespace HappyShoot.View.SideScroll
         {
             _bossSpawned = true;
 
-            float surfaceY = SideScrollPlatformManager.Instance != null
-                ? SideScrollPlatformManager.Instance.GetHighestSurfaceYAt(bossX)
+            float surfaceY = _platformManager != null
+                ? _platformManager.GetHighestSurfaceYAt(bossX)
                 : -1.0f;
 
             float coreY = surfaceY + 0.9f;

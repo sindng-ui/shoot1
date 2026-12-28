@@ -98,6 +98,11 @@ namespace HappyShoot.Domain.Skills.Effects
                 Vector2D targetPos = _targetsToBlastBuffer[b];
                 context.EventBus?.Publish(new MeteorStrikeLaunchedEvent(staffTipPos, targetPos, effectiveRadius, effectiveDamage, Speed, totalPierce));
                 context.EventBus?.Publish(new MeteorStrikeExecutedEvent(targetPos, effectiveRadius, effectiveDamage));
+                if (b == 0)
+                {
+                    context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                        context.CasterId, SkillIds.MeteorStrike, staffTipPos, primaryDir, effectiveRadius, 0f, _targetsToBlastBuffer.Count, isEvolved: true));
+                }
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.Fireball, volume: 1.0f));
             }
         }

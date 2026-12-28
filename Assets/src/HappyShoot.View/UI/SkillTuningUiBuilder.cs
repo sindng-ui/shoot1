@@ -413,78 +413,11 @@ namespace HappyShoot.View.UI
             return levelButtonImgs;
         }
 
-        public static List<Image> CreateMonsterSubTabs(
+        public static SkillTuningMonsterTabController CreateMonsterTabController(
             Transform contentBox,
-            Action<int> onSelectMonsterType)
+            Action onSelectionChanged)
         {
-            string[] normalNames = { "슬라임", "박쥐", "해골", "골렘", "화염임프", "독거미", "흑기사" };
-            string[] bossNames = { "👹 고블린 킹 (1)", "🐉 드래곤 핀드 (2)", "💀 아크리치 (3)", "🔮 차원의 핵" };
-
-            var images = new List<Image>();
-
-            // Row 1 (-174f): 7 Normal Monsters
-            float startX1 = -198f;
-            float stepX1 = 66f;
-            float y1 = -174f;
-
-            for (int i = 0; i < normalNames.Length; i++)
-            {
-                int captured = i;
-                var btnGo = new GameObject($"BtnMon_{i}");
-                btnGo.transform.SetParent(contentBox, false);
-                var rt = btnGo.AddComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0.5f, 1f);
-                rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(startX1 + i * stepX1, y1);
-                rt.sizeDelta = new Vector2(63f, 22f);
-
-                var img = btnGo.AddComponent<Image>();
-                img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-                img.color = (i == 0) ? new Color(0.8f, 0.3f, 0.2f, 1f) : new Color(0.18f, 0.24f, 0.35f, 1f);
-                images.Add(img);
-
-                var btn = btnGo.AddComponent<Button>();
-                btn.targetGraphic = img;
-                btn.onClick.AddListener(() => onSelectMonsterType?.Invoke(captured));
-
-                SkillTuningSliderFactory.CreateText(btnGo.transform, "Txt", normalNames[i], 10, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.white);
-            }
-
-            // Row 2 (-199f): 4 Boss Monsters
-            float startX2 = -174f;
-            float stepX2 = 116f;
-            float y2 = -199f;
-
-            for (int i = 0; i < bossNames.Length; i++)
-            {
-                int captured = normalNames.Length + i; // 7, 8, 9, 10
-                var btnGo = new GameObject($"BtnMonBoss_{i}");
-                btnGo.transform.SetParent(contentBox, false);
-                var rt = btnGo.AddComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0.5f, 1f);
-                rt.anchorMax = new Vector2(0.5f, 1f);
-                rt.pivot = new Vector2(0.5f, 1f);
-                rt.anchoredPosition = new Vector2(startX2 + i * stepX2, y2);
-                rt.sizeDelta = new Vector2(112f, 22f);
-
-                var img = btnGo.AddComponent<Image>();
-                img.sprite = SpriteHelper.GetOrCreateWhiteSprite();
-                img.color = new Color(0.30f, 0.15f, 0.22f, 0.95f);
-                images.Add(img);
-
-                var outline = btnGo.AddComponent<Outline>();
-                outline.effectColor = new Color(1f, 0.65f, 0.2f, 0.6f);
-                outline.effectDistance = new Vector2(1f, -1f);
-
-                var btn = btnGo.AddComponent<Button>();
-                btn.targetGraphic = img;
-                btn.onClick.AddListener(() => onSelectMonsterType?.Invoke(captured));
-
-                SkillTuningSliderFactory.CreateText(btnGo.transform, "Txt", bossNames[i], 10, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, new Color(1.0f, 0.92f, 0.75f));
-            }
-
-            return images;
+            return SkillTuningMonsterTabController.Create(contentBox, onSelectionChanged);
         }
     }
 }

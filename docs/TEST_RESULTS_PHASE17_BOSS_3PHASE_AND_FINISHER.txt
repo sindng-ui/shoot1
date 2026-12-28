@@ -1,0 +1,54 @@
+===============================================================================
+HappyShoot — Phase 17 Verification & Test Results
+===============================================================================
+Date: 2026-12-28
+Scope: Phase 17 (Boss 3-Phase Standard 65%/30% · Golden Break/Groggy ·
+       Dedicated Goblin King & Dragon Fiend Patterns · Act 3/4 Mid-Bosses
+       Magma Colossus & Void Executor · Killer Feature #2 Boss Break/Fever
+       Finisher Cut-in & Bonus Gem · Bonus A Phase Breather · Bonus B
+       Transcendent Finisher)
+Plan:  docs/PLAN_PHASE17_BOSS_3PHASE_BREAK_AND_FINISHER.md
+===============================================================================
+
+[1] Fast-Track Static CI Guardrails & Pure C# Domain Tests
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_domain_tests.ps1
+-------------------------------------------------------------------------------
+[PASS] Guardrail #1: All C# files under Assets/ are <= 500 lines.
+[PASS] Guardrail #2: 0 View combat/status leaks.
+[PASS] Guardrail #3: 0 UI Blur components.
+[PASS] Guardrail #4: 0 empty stub .cs files.
+[PASS] Guardrail #5: 0 duplicate skill_configs.json files (SSOT clean).
+[PASS] Guardrail #6: 0 legacy non-standard Resources/ paths.
+[PASS] Guardrail #7: 0 legacy individual skill manager Views.
+[PASS] Guardrail #8: APP_MAP.md lightweight hub check (<= 250 lines, <= 15 KB).
+[PASS] Pure C# Domain NUnit Suite: Total 432 | Passed 432 | Failed 0 | Skipped 0
+       (+6 new Phase 17 Domain tests in Phase17BossPhaseBreakAndFinisherTests.cs,
+        including steady-state 0-GC allocation check = 0 bytes)
+
+[2] Unity 6 Batchmode EditMode Full Suite (Domain + View)
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_view_tests.ps1
+-------------------------------------------------------------------------------
+[PASS] Unity EditMode Total: 564 | Passed: 564 | Failed: 0 | Skipped: 0 | Duration: 2.23s
+  - HappyShoot.Domain.Tests.dll: Total=432, Passed=432, Failed=0, Skipped=0
+  - HappyShoot.View.Tests.dll:   Total=132, Passed=132, Failed=0, Skipped=0
+    (+4 new Phase 17 View tests in Phase17BossPatternsAndFinisherViewTests.cs:
+     BossHealthBarView 65%/30% ticks & Golden Break Gauge Zero-Blur & non-overlap,
+     GoblinKing/DragonFiend/MidBosses bind + Groggy pause + 0-GC Tick,
+     DragonFiend Swoop windup Freeze interrupt -> massive TacticalInterrupt break,
+     Boss Finisher Cut-in + 3-cut ImpactCutLine burst + Bonus Gem + Breather clear)
+[PASS] View Singleton Reflection Ratchet: 8 <= 8 (0 new singletons added)
+[PASS] 29-Species Golden Snapshot & Boss3 Dual-Composition Guards: 100% PASS
+[PASS] TopCenterHudStack 6-Element Non-Overlap Guard: 100% PASS (bossBottom -166 > banner -169.5)
+
+[3] Headless Balance Simulator (180s x 3 Seeds — Regression Check)
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/run_balance_sim.ps1 -DurationSeconds 180 -Seeds 3
+-------------------------------------------------------------------------------
+Hero      | Seeds | AvgSurv(s) | Surv% | AvgLv | AvgKills |  AvgDPS  | PeakMob | TopSkill
+----------+-------+------------+-------+-------+----------+----------+---------+-------------------
+Warrior   |     3 |      180.0 |  100% |  10.3 |    426.0 |    172.9 |      61 | slash
+Ranger    |     3 |      180.0 |  100% |  10.3 |    428.0 |    156.8 |      20 | bow
+Wizard    |     3 |      180.0 |  100% |  10.3 |    433.7 |    167.0 |      17 | fireball
+Result: ZERO balance or survival regression across all 3 hero classes.
+===============================================================================
+OVERALL STATUS: ALL PHASE 17 GATES 100% PASS (564/564)
+===============================================================================

@@ -6,6 +6,7 @@ namespace HappyShoot.View.UI
 {
     /// <summary>
     /// Configures monster and boss tuning slider rows for SkillTuningRowConfigurator.
+    /// Supports both legacy Act 1 typed configs (indices 0..10) and data-driven Overrides for all 29 MonsterType species.
     /// </summary>
     public static class SkillTuningMonsterRowConfigurator
     {
@@ -60,6 +61,52 @@ namespace HappyShoot.View.UI
                         AddRow("차원의 핵 크기 배율 (Visual Scale)", mConfig.VoidCore.VisualScale, 0.5f, 3.0f, 0.05f, v => mConfig.VoidCore.VisualScale = v, false);
                     }
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Configures live tuning sliders for ANY Act 1 P3 / Act 2 / Act 3 / Act 4 monster or boss via MonsterTuningConfigData.Overrides.
+        /// </summary>
+        public static void ConfigureOverrideMonsterRows(
+            MonsterType type,
+            string displayLabel,
+            Transform container,
+            MonsterTuningConfigData mConfig,
+            Action<GameObject> onRowCreated)
+        {
+            if (container == null || mConfig == null) return;
+            float yOffset = 0f;
+
+            void AddRow(string title, float curVal, float min, float max, float step, Action<float> onChanged, bool isInt = false)
+            {
+                var row = SkillTuningSliderFactory.CreateSliderRow(container, title, curVal, min, max, step, onChanged, ref yOffset, isInt);
+                onRowCreated?.Invoke(row);
+            }
+
+            ref readonly MonsterArchetypeSpec spec = ref MonsterArchetypeCatalog.Get(type);
+            var ov = mConfig.GetOrCreateOverride(type);
+            string prefix = string.IsNullOrEmpty(displayLabel) ? spec.DefaultName : displayLabel;
+
+            float maxHpCap = spec.IsBoss ? 300000f : 15000f;
+            float hpStep = spec.IsBoss ? 500f : 25f;
+            float minDmg = spec.IsSuicideBomber ? 0f : 1f;
+            float maxDmg = spec.IsBoss ? 300f : 200f;
+            float maxExp = spec.IsBoss ? 6000f : 300f;
+            float maxGold = spec.IsBoss ? 25000f : 500f;
+
+            AddRow($"{prefix} 최대 체력 (HP)", ov.MaxHealth, 20f, maxHpCap, hpStep, v => ov.MaxHealth = v, false);
+            AddRow($"{prefix} 이동 속도 (Speed)", ov.MoveSpeed, 0.4f, 10.0f, 0.1f, v => ov.MoveSpeed = v, false);
+            AddRow($"{prefix} 접촉 공격력 (Damage)", ov.ContactDamage, minDmg, maxDmg, 1f, v => ov.ContactDamage = v, false);
+            AddRow($"{prefix} 처치 경험치 (Exp)", ov.ExpValue, 1f, maxExp, spec.IsBoss ? 25f : 1f, v => ov.ExpValue = (int)v, true);
+            AddRow($"{prefix} 처치 골드 (Gold)", ov.GoldValue, 1f, maxGold, spec.IsBoss ? 50f : 1f, v => ov.GoldValue = (int)v, true);
+            AddRow($"{prefix} 크기 배율 (Visual Scale)", ov.VisualScale, 0.3f, 3.5f, 0.05f, v => ov.VisualScale = v, false);
+
+            if (spec.IsRanged)
+            {
+                float curSpd = ov.ProjectileSpeed > 0f ? ov.ProjectileSpeed : (spec.RangedProfile.ProjectileSpeed > 0f ? spec.RangedProfile.ProjectileSpeed : 3.2f);
+                float curDmg = ov.ProjectileDamage > 0f ? ov.ProjectileDamage : Math.Max(10f, ov.ContactDamage);
+                AddRow($"{prefix} 투사체 속도 (Proj Speed)", curSpd, 1.0f, 12.0f, 0.25f, v => ov.ProjectileSpeed = v, false);
+                AddRow($"{prefix} 투사체 피해량 (Proj Damage)", curDmg, 5.0f, 200.0f, 1f, v => ov.ProjectileDamage = v, false);
             }
         }
 

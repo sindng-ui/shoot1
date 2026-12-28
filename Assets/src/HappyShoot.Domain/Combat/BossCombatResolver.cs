@@ -22,7 +22,8 @@ namespace HappyShoot.Domain.Combat
             Vector2D targetPos,
             PlayerEntity player,
             ArcaneCoreEntity core,
-            EventBus eventBus)
+            EventBus eventBus,
+            MonsterEntity boss = null)
         {
             Vector2D offset = targetPos - bossPos;
             float dist = offset.Magnitude;
@@ -41,6 +42,10 @@ namespace HappyShoot.Domain.Combat
                         playerBlocked = true;
                         player.TakeDamage(60f);
                         eventBus?.Publish(new PlaySoundEvent(SoundEffectType.PlayerHurt, 1.3f));
+                        if (boss != null && boss.IsBoss && boss.IsActive && !boss.IsDead)
+                        {
+                            boss.ApplyBossBreakDamage(BossBreakSource.GimmickCounterplay);
+                        }
                     }
                 }
             }

@@ -63,13 +63,18 @@ namespace HappyShoot.View.CharacterMotion
             _stageDAction.TriggerPose(poseType, duration);
         }
 
+        public void SyncCombatInfusion(IHeroCombatChoreographer strategy)
+        {
+            strategy?.SyncInfusion(_weaponInfusion);
+        }
+
         public void SyncCombatInfusions(WarriorCombatChoreographer warriorChoreo, RangerCombatChoreographer rangerChoreo)
         {
             bool hasRibbon = _weaponInfusion.TryGetRibbonColors(out Color infIn, out Color infOut);
-            warriorChoreo.SetInfusionRibbonColors(hasRibbon, infIn, infOut);
+            warriorChoreo?.SetInfusionRibbonColors(hasRibbon, infIn, infOut);
 
             bool hasArrow = _weaponInfusion.TryGetWeaponAccentColor(out Color arrowCol);
-            rangerChoreo.SetInfusionArrowTint(hasArrow, arrowCol);
+            rangerChoreo?.SetInfusionArrowTint(hasArrow, arrowCol);
         }
 
         public void EvaluateAndComposeStageD(

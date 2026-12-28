@@ -1,6 +1,7 @@
 using UnityEngine;
 using HappyShoot.Domain.Background;
 using HappyShoot.Domain.Events;
+using HappyShoot.View.Assets;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Background
@@ -31,7 +32,7 @@ namespace HappyShoot.View.Background
         public static Sprite GetTileSprite(GameAct act, int variationIndex)
         {
             bool isAccent = (variationIndex & 3) == 2;
-            var custom = BiomeArtLoader.TryGetGroundTile(act, isAccent);
+            var custom = BiomeVisualRegistry.TryGetGroundTile(act, isAccent);
             if (custom != null) return custom;
             return GetTileSprite(variationIndex);
         }

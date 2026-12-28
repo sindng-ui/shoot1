@@ -1,5 +1,6 @@
 using UnityEngine;
 using HappyShoot.Domain.Events;
+using HappyShoot.View.Assets;
 
 namespace HappyShoot.View.World
 {
@@ -12,10 +13,14 @@ namespace HappyShoot.View.World
         private static Sprite _shrineSprite;
         private static Sprite _pylonSprite;
         private static Sprite _obeliskSprite;
+        private static Sprite _lightningRodSprite;
+        private static Sprite _repairKitSprite;
+        private static Sprite _coolingCrystalSprite;
+        private static Sprite _stabilizerSprite;
 
         public static Sprite GetSprite(FieldObjectType type)
         {
-            var custom = Utils.Phase11BArtLoader.TryGetFieldObject(type);
+            var custom = BattleVfxArtCatalog.TryGetFieldObject(type);
             if (custom != null) return custom;
 
             return type switch
@@ -24,6 +29,10 @@ namespace HappyShoot.View.World
                 FieldObjectType.HealingShrine => _shrineSprite ??= CreateShrineSprite(),
                 FieldObjectType.PowerPylon => _pylonSprite ??= CreatePylonSprite(),
                 FieldObjectType.GoldMagnetObelisk => _obeliskSprite ??= CreateObeliskSprite(),
+                FieldObjectType.AncientLightningRod => _lightningRodSprite ??= CreateTintedBeaconSprite(new Color(0.25f, 0.85f, 1.0f), new Color(1.0f, 0.95f, 0.35f)),
+                FieldObjectType.CoreRepairKit => _repairKitSprite ??= CreateTintedBeaconSprite(new Color(0.20f, 0.88f, 0.56f), new Color(1.0f, 0.92f, 0.42f)),
+                FieldObjectType.CoolingCrystal => _coolingCrystalSprite ??= CreateTintedBeaconSprite(new Color(0.32f, 0.86f, 1.0f), new Color(0.84f, 0.98f, 1.0f)),
+                FieldObjectType.DimensionalStabilizer => _stabilizerSprite ??= CreateTintedBeaconSprite(new Color(0.64f, 0.36f, 1.0f), new Color(0.42f, 0.96f, 1.0f)),
                 _ => _barrelSprite ??= CreateBarrelSprite()
             };
         }
@@ -34,6 +43,10 @@ namespace HappyShoot.View.World
             FieldObjectType.HealingShrine => new Color(0.28f, 0.95f, 0.48f, 0.90f),
             FieldObjectType.PowerPylon => new Color(0.82f, 0.42f, 1.0f, 0.90f),
             FieldObjectType.GoldMagnetObelisk => new Color(1.0f, 0.85f, 0.22f, 0.90f),
+            FieldObjectType.AncientLightningRod => new Color(0.32f, 0.90f, 1.0f, 0.92f),
+            FieldObjectType.CoreRepairKit => new Color(0.24f, 0.96f, 0.62f, 0.92f),
+            FieldObjectType.CoolingCrystal => new Color(0.45f, 0.92f, 1.0f, 0.92f),
+            FieldObjectType.DimensionalStabilizer => new Color(0.72f, 0.45f, 1.0f, 0.92f),
             _ => Color.white
         };
 
@@ -137,6 +150,24 @@ namespace HappyShoot.View.World
             }
             for (int x = 6; x <= 9; x++) tex.SetPixel(x, 14, shine);
             tex.SetPixel(7, 15, shine); tex.SetPixel(8, 15, shine);
+            return Finalize(tex, s);
+        }
+
+        private static Sprite CreateTintedBeaconSprite(Color primary, Color core)
+        {
+            const int s = 16;
+            var tex = NewTex(s);
+            Color baseCol = new Color(0.22f, 0.24f, 0.32f, 1f);
+            for (int y = 1; y <= 3; y++)
+                for (int x = 3; x <= 12; x++)
+                    tex.SetPixel(x, y, baseCol);
+            for (int y = 4; y <= 14; y++)
+            {
+                int hw = y < 10 ? 3 : (15 - y) / 2;
+                for (int x = 8 - hw; x <= 7 + hw; x++)
+                    if (x >= 0 && x < s)
+                        tex.SetPixel(x, y, (x == 7 || x == 8) ? core : primary);
+            }
             return Finalize(tex, s);
         }
 

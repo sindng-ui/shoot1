@@ -70,6 +70,8 @@ namespace HappyShoot.Domain.Skills.Effects
                 // Play Audio & Publish event with center, radius, duration, count, and damage per arrow
                 context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot, volume: 0.85f));
                 context.EventBus?.Publish(new ArrowRainExecutedEvent(center, effectiveRadius, Duration, totalArrows, effectiveDamage));
+                context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                    context.CasterId, SkillIds.ArrowRain, center, context.AimDirection, effectiveRadius, 0f, totalArrows, isEvolved: false));
             }
         }
     }

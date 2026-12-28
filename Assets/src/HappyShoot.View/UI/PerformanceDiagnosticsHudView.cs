@@ -4,6 +4,7 @@ using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Session;
 using HappyShoot.Domain.Settings;
@@ -29,6 +30,8 @@ namespace HappyShoot.View.UI
         private MonsterSpawnerView _monsterSpawner;
         private GemManagerView _gemManager;
         private ProjectileManagerView _projectileManager;
+        private Flow.GameFlowDirector _flowDirector;
+        private SkillFieldSimulation _skillFieldSim;
 
         private GameObject _panelRoot;
         private TMP_Text _fpsText;
@@ -36,6 +39,8 @@ namespace HappyShoot.View.UI
         private TMP_Text _gcText;
         private TMP_Text _entitiesText;
         private TMP_Text _modeText;
+        private TMP_Text _flowText;
+        private TMP_Text _fieldsText;
 
         private ProfilerRecorder _drawCallsRecorder;
         private ProfilerRecorder _batchesRecorder;
@@ -50,10 +55,37 @@ namespace HappyShoot.View.UI
         private GameAct _cachedAct = (GameAct)(-1);
         private GamePlayMode _cachedMode = (GamePlayMode)(-1);
         private int _cachedPerfPreset = -1;
+        private int _cachedTransitionCount = -1;
+        private GamePlayMode _cachedFlowMode = (GamePlayMode)(-1);
+        private int _cachedComets = -1;
+        private int _cachedZones = -1;
+        private int _cachedRains = -1;
+        private int _cachedGlaives = -1;
 
         private static readonly string[] ActNames = { "Act?", "Act1", "Act2", "Act3", "Act4" };
         private static readonly string[] ModeNames = { "None", "Survival", "SideScroll", "Bastion", "Carriage", "Sandbox", "Act3Volcano", "Act4Void", "Endless", "HubSanctuary" };
         private static readonly string[] PresetNames = { "Perf", "Balanced", "FullJuice" };
+
+        public string CurrentFlowTelemetryText => _flowText != null ? _flowText.text : string.Empty;
+        public string CurrentFieldsTelemetryText => _fieldsText != null ? _fieldsText.text : string.Empty;
+
+        public void SetFlowDirector(Flow.GameFlowDirector flowDirector)
+        {
+            _flowDirector = flowDirector;
+            _cachedTransitionCount = -1;
+            _cachedFlowMode = (GamePlayMode)(-1);
+            RefreshFlowTelemetry();
+        }
+
+        public void SetSkillFieldSimulation(SkillFieldSimulation simulation)
+        {
+            _skillFieldSim = simulation;
+            _cachedComets = -1;
+            _cachedZones = -1;
+            _cachedRains = -1;
+            _cachedGlaives = -1;
+            RefreshSkillFieldTelemetry();
+        }
 
         public void Initialize(
             GameSessionEntity gameSession,
@@ -101,7 +133,7 @@ namespace HappyShoot.View.UI
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(1f, 1f);
             rt.anchoredPosition = new Vector2(-14f, -14f);
-            rt.sizeDelta = new Vector2(360f, 148f);
+            rt.sizeDelta = new Vector2(360f, 188f);
             canvasMgr.Mount(UiLayer.System, rt, subPriority: 95, insideSafeArea: true);
 
             // Flat opaque-dark backdrop (strictly zero blur)
@@ -149,6 +181,18 @@ namespace HappyShoot.View.UI
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
                 new Vector2(10f, -108f), new Vector2(-20f, 18f),
                 new Color(0.75f, 0.85f, 1.0f, 1f), FontStyles.Normal, withOutline: false);
+
+            _flowText = UiTextFactory.Create(
+                _panelRoot.transform, "FlowLine", "Flow: None | Tx:0", 12f, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(10f, -128f), new Vector2(-20f, 18f),
+                new Color(0.86f, 0.72f, 1.0f, 1f), FontStyles.Normal, withOutline: false);
+
+            _fieldsText = UiTextFactory.Create(
+                _panelRoot.transform, "FieldsLine", "Fields: C:0 Z:0 R:0 G:0", 12f, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(10f, -148f), new Vector2(-20f, 18f),
+                new Color(0.55f, 1.0f, 0.86f, 1f), FontStyles.Normal, withOutline: false);
         }
 
         public void SetVisible(bool visible)
@@ -245,6 +289,39 @@ namespace HappyShoot.View.UI
                     _modeText.SetText("Mode: " + ActNames[actIdx] + "/" + ModeNames[modeIdx] + " | " + PresetNames[perfPreset]);
                 }
             }
+
+            RefreshFlowTelemetry();
+            RefreshSkillFieldTelemetry();
+        }
+
+        private void RefreshSkillFieldTelemetry()
+        {
+            if (_fieldsText == null) return;
+            int c = _skillFieldSim != null ? _skillFieldSim.ActiveCometCount : 0;
+            int z = _skillFieldSim != null ? _skillFieldSim.ActiveStormZoneCount : 0;
+            int r = _skillFieldSim != null ? _skillFieldSim.ActiveArrowRainCount : 0;
+            int g = _skillFieldSim != null ? _skillFieldSim.ActiveBoomerangCount : 0;
+            if (_cachedComets == c && _cachedZones == z && _cachedRains == r && _cachedGlaives == g) return;
+
+            _cachedComets = c;
+            _cachedZones = z;
+            _cachedRains = r;
+            _cachedGlaives = g;
+            _fieldsText.SetText("Fields: C:{0} Z:{1} R:{2} G:{3}", c, z, r, g);
+        }
+
+        private void RefreshFlowTelemetry()
+        {
+            if (_flowText == null || _flowDirector == null) return;
+            int tx = _flowDirector.TransitionCount;
+            GamePlayMode flowMode = _flowDirector.CurrentModeId;
+            if (_cachedTransitionCount == tx && _cachedFlowMode == flowMode) return;
+
+            _cachedTransitionCount = tx;
+            _cachedFlowMode = flowMode;
+            int modeIdx = Mathf.Clamp((int)flowMode, 0, ModeNames.Length - 1);
+            int actIdx = Mathf.Clamp((int)_flowDirector.CurrentAct, 0, ActNames.Length - 1);
+            _flowText.SetText("Flow: " + ActNames[actIdx] + "/" + ModeNames[modeIdx] + " | Tx:{0}", tx);
         }
 #endif
     }

@@ -48,13 +48,31 @@ namespace HappyShoot.View.UI
         private UnifiedSaveManager _saveManager;
         private AchievementManager _achievementManager;
         private DamageMeterTracker _damageMeter;
+        private EndlessModeController _endlessCtrl;
+        private Action _onReturnToHub;
         private bool _hasSettled = false;
 
-        public void ConfigurePhase5(UnifiedSaveManager saveManager, AchievementManager achievementManager, DamageMeterTracker damageMeter)
+        public event Action<bool> OnRunSettled;
+        public void SetReturnToHubCallback(Action onReturnToHub) => _onReturnToHub = onReturnToHub;
+        public void ResetSettlementFlag() => _hasSettled = false;
+
+        public void ResetAndHide()
+        {
+            _hasSettled = false;
+            if (_panelRoot != null) _panelRoot.SetActive(false);
+            Utils.TimeScaleManager.PopPause("game_over");
+        }
+
+        public void ConfigurePhase5(
+            UnifiedSaveManager saveManager,
+            AchievementManager achievementManager,
+            DamageMeterTracker damageMeter,
+            EndlessModeController endlessCtrl = null)
         {
             _saveManager = saveManager;
             _achievementManager = achievementManager;
             _damageMeter = damageMeter;
+            _endlessCtrl = endlessCtrl;
         }
 
         public void Initialize(
@@ -156,13 +174,13 @@ namespace HappyShoot.View.UI
                 {
                     if (_gameSession.IsEndlessMode)
                     {
-                        int wave = EndlessModeController.Instance != null ? EndlessModeController.Instance.CurrentWave : 1;
+                        int wave = _endlessCtrl != null ? _endlessCtrl.CurrentWave : 1;
                         bool isNewBest = _saveManager != null && _saveManager.RecordEndlessRun(_gameSession.ElapsedTime, wave, _gameSession.KillCount);
                         _endlessRecordText.gameObject.SetActive(true);
                         _endlessRecordText.text = isNewBest
                             ? $"{UiIconRichText.Tag(UiIconRichText.Trophy)} 무한 Wave {wave} 도달! — 신기록 달성!"
                             : $"{UiIconRichText.Tag(UiIconRichText.Skull)} 무한 Wave {wave} 도달";
-                        EndlessModeController.Instance?.StopEndlessMode();
+                        _endlessCtrl?.StopEndlessMode();
                     }
                     else
                     {
@@ -171,6 +189,7 @@ namespace HappyShoot.View.UI
                 }
 
                 _achievementManager?.EvaluateProgress(_gameSession, _damageMeter ?? DamageMeterTracker.ActiveTracker);
+                OnRunSettled?.Invoke(false);
                 if (_damageMeterPanel != null)
                 {
                     var tracker = _damageMeter ?? DamageMeterTracker.ActiveTracker;
@@ -185,6 +204,13 @@ namespace HappyShoot.View.UI
 
         public void OnRetryClicked()
         {
+            if (_onReturnToHub != null)
+            {
+                Debug.Log("[GameOverResultUiView] Returning instantaneously to Hub Sanctuary (zero scene reload)!");
+                _onReturnToHub.Invoke();
+                return;
+            }
+
             Debug.Log("[GameOverResultUiView] OnRetryClicked! Reloading active scene...");
             Utils.TimeScaleManager.ResetAll();
             try

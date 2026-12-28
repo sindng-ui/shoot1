@@ -1,0 +1,54 @@
+========================================================================
+HappyShoot Phase 19 Verification Results (2026-12-28)
+Plan: docs/PLAN_PHASE19_ASCENSION_ECONOMY_CODEX_AND_CHALLENGE.md
+Scope: Ascension 1..10 Real Mutators + Act-Targeted 3-Color Gem Farming &
+       Endless Gem Blessing + 6 New Ancient Relics (12->18) +
+       Codex & Bestiary (11 Evolutions / 29 Monsters / 18 Relics) +
+       Endgame Rune Transcendence (+1..+5) + Daily/Weekly/Custom Seeded
+       Challenge Run + Bonus A & Bonus B
+========================================================================
+
+[1] Fast-Track CI & Static Architecture Guardrails
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_domain_tests.ps1
+------------------------------------------------------------------------
+=== [Fast-Track CI] 1/2 Static Architecture & Hygiene Guardrails ===
+[PASS] All C# files under Assets/ are <= 500 lines.
+[PASS] 0 View combat/status leaks.
+[PASS] 0 UI Blur components.
+[PASS] 0 empty stub .cs files.
+[PASS] 0 duplicate skill_configs.json files (SSOT clean).
+[PASS] 0 legacy non-standard Resources/ paths (Drops/Skills/Vfx/Battle/DarkKnight clean).
+[PASS] 0 legacy individual skill manager Views (Stage 5 4-archetype VFX pipeline intact).
+[PASS] APP_MAP.md lightweight hub check (68 lines, <= 15 KB).
+=== [Fast-Track CI] 2/2 Pure C# Domain NUnit Test Suite ===
+[FastNUnitRunner] Total: 446 | Passed: 446 | Failed: 0 | Skipped: 0
+=== [Fast-Track CI] ALL CHECKS PASSED ===
+
+[2] Unity 6 Batchmode EditMode Test Suite (Domain + View + Singleton Ratchet)
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/ci_run_view_tests.ps1
+------------------------------------------------------------------------
+[Unity EditMode] Total: 587 | Passed: 587 | Failed: 0 | Skipped: 0 | Duration: 2.6648854s
+  - HappyShoot.Domain.Tests.dll: Total=446, Passed=446, Failed=0, Skipped=0
+  - HappyShoot.View.Tests.dll: Total=141, Passed=141, Failed=0, Skipped=0
+  - View Singleton Reflection Ratchet: 8 <= 8 PASS
+=== [Unity EditMode CI] ALL TESTS PASSED ===
+
+New Phase 19 Test Suites Added (+12 Tests Total: Domain +7, View +5):
+  - Assets/tests/HappyShoot.Domain.Tests/Phase19AscensionEconomyCodexChallengeTests.cs (7 tests, incl. 0-GC check)
+  - Assets/tests/HappyShoot.View.Tests/Phase19CodexChallengeForgeAndPortalViewTests.cs (5 tests, Zero-Blur verified)
+
+[3] 180s 3-Class Headless Balance Regression Check
+Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/run_balance_sim.ps1 -DurationSeconds 180 -Seeds 3
+------------------------------------------------------------------------
+=== [Headless Balance Simulator] Duration=180s | Seeds=3 | BaseSeed=1001 ===
+
+Hero      | Seeds | AvgSurv(s) | Surv% | AvgLv | AvgKills |  AvgDPS  | PeakMob | TopSkill
+----------+-------+------------+-------+-------+----------+----------+---------+-------------------
+Warrior   |     3 |      180.0 |  100% |  10.3 |    426.0 |    172.9 |      61 | slash
+Ranger    |     3 |      180.0 |  100% |  10.3 |    428.0 |    156.8 |      20 | bow
+Wizard    |     3 |      180.0 |  100% |  10.3 |    433.7 |    167.0 |      17 | fireball
+
+=== [Headless Balance Simulator] COMPLETED ===
+========================================================================
+OVERALL STATUS: ALL VERIFICATION GATES PASSED (ZERO REGRESSIONS)
+========================================================================

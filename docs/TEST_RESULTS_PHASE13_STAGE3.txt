@@ -1,0 +1,77 @@
+================================================================================
+Phase 13 · Stage 3 Phase & 게임 모드 오케스트레이션 통일 검증 결과 (+ 보너스 A/B)
+실행 일시: 2026-12-27
+================================================================================
+
+1. Gate 1: 정적 6대 아키텍처/위생 가드레일 + Domain NUnit (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- [PASS] (1) 전 C# 파일 500줄 상한: Assets/ 하위 모든 .cs 파일 <= 500줄
+  * Domain/Session/ExpeditionLaunchRequest.cs: 208줄 (NEW)
+  * Domain/Events/SessionEvents.cs: 170줄 (+BiomeThemeChangedEvent)
+  * Domain/Session/GameSessionEntity.cs: 321줄 (+ResetForHubReturn)
+  * Domain/Leveling/LevelSystem.cs: 90줄 (+Reset)
+  * Domain/Gems/GemManager.cs: 420줄 (+ClearAll)
+  * View/Flow/GameRuntimeContext.cs: 103줄 (NEW, 비-싱글톤 DI)
+  * View/Flow/IGameModeController.cs: 50줄 (NEW)
+  * View/Flow/GameFlowDirector.cs: 348줄 (NEW, 9모드 원자적 전환 + ReturnToHub)
+  * View/Monsters/MonsterSpawnerView.cs: 319줄 (-99줄, 순수 풀/그리드/뷰동기화)
+  * View/Monsters/MonsterView.cs: 486줄 (EditMode 멱등 Awake 방어)
+  * View/Modes/Act1SurvivalModeController.cs: 262줄 (NEW)
+  * View/Modes/Act3VolcanoModeController.cs: 239줄 (NEW, Act3Act4CampaignController 분리)
+  * View/Modes/Act4VoidCitadelModeController.cs: 281줄 (NEW, Act3Act4CampaignController 분리)
+  * View/Modes/SandboxModeController.cs: 80줄 (NEW)
+  * View/Modes/EndlessModeController.cs: 182줄 (IGameModeController, .Instance 제거)
+  * View/Bastion/BastionDefenseController.cs: 297줄 (IGameModeController, .Instance 제거)
+  * View/Bastion/RailShooterEscapeController.cs: 299줄 (IGameModeController, .Instance 제거)
+  * View/SideScroll/SideScrollModeController.cs: 487줄 (IGameModeController, .Instance/FindObjectsByType/Invoke 제거)
+  * View/SideScroll/SideScrollPlatformManager.cs: 363줄 (.Instance 제거)
+  * View/Hub/HubSanctuaryController.cs: 493줄 (IGameModeController, .Instance/int startPhase 제거)
+  * View/Hub/HubExpeditionPreferences.cs: 217줄 (Act1StartPhase + BuildLaunchRequest)
+  * View/Background/BackgroundManager.cs: 298줄 (.Instance 제거, BiomeThemeChangedEvent 발행)
+  * View/Audio/BattleAudioEventCoordinator.cs: 119줄 (BiomeThemeChangedEvent 구독)
+  * View/Audio/BiomeAmbiencePlayer.cs: 198줄 (.Instance 제거)
+  * View/Audio/SoundManagerView.cs: 478줄 (.Instance 제거)
+  * View/Bootstrap/GameBootstrap.cs: 183줄 (-73줄, GameFlowDirector 위임)
+  * View/Bootstrap/GameBootstrapUiFactory.cs: 338줄 (9모드 조립 + ReturnToHub + F3 텔레메트리)
+  * View/Bootstrap/GameBootstrapCampaignFactory.cs: 109줄 (-33줄)
+  * View/UI/PerformanceDiagnosticsHudView.cs: 287줄 (보너스 B: 0-GC Flow 텔레메트리)
+  * View/UI/PauseMenuUiView.cs: 200줄 (보너스 A: 성역으로 귀환 버튼)
+  * Domain.Tests/Architecture/Stage3ExpeditionLaunchRequestTests.cs: 122줄 (NEW)
+  * View.Tests/Architecture/Stage3ModeFlowGuardTests.cs: 444줄 (NEW)
+  * 삭제: View/Modes/Act3Act4CampaignController.cs (+ .meta)
+- [PASS] (2) View 레이어 전투/상태 변이 누수: 0건
+- [PASS] (3) UI Blur 컴포넌트/셰이더 사용: 0건
+- [PASS] (4) 1줄 빈 .cs 스텁 파일 감지: 0건
+- [PASS] (5) 중복 Assets/Config/skill_configs.json 감지: 0건 (SSOT clean)
+- [PASS] (6) 레거시 비표준 Resources/ 경로 감지: 0건
+- [PASS] Pure C# Domain NUnit 테스트 스위트 (FastNUnitRunner):
+  * 결과: Total 397 | Passed 397 | Failed 0 | Skipped 0 (100% ALL PASS, Exit 0)
+
+2. Gate 2 & 3: Unity 6 Batchmode EditMode 전체 테스트 스위트 (scripts/ci_run_view_tests.ps1)
+--------------------------------------------------------------------------------
+- 실행 상태: Unity 6 (6000.7.1f1) Batchmode EditMode 런타임 전체 실행 성공 (컴파일 에러 0, 신규 경고 0)
+- 결과: Total 503 | Passed 503 | Failed 0 | Skipped 0 | Duration 1.982s (100% ALL PASS, Exit 0)
+  * HappyShoot.Domain.Tests.dll: Total=397, Passed=397, Failed=0, Skipped=0
+  * HappyShoot.View.Tests.dll: Total=106, Passed=106, Failed=0, Skipped=0
+- 신규 추가 Stage 3 아키텍처 가드 테스트 8종 (Domain 3 + View 5, 전량 LIVE PASS):
+  1) Stage3ExpeditionLaunchRequestTests.ExpeditionLaunchRequest_AllTargets_NormalizeModesUnlockFlagsAndSanitizeInputs
+  2) Stage3ExpeditionLaunchRequestTests.BiomeThemeChangedEvent_PublishesActCleanlyViaEventBus
+  3) Stage3ExpeditionLaunchRequestTests.ZeroReloadHubReturn_DomainResets_ClearSessionLevelAndGemStateCleanly
+  4) Stage3ModeFlowGuardTests.GameFlowDirector_Full9ModeAtomicCycle_TicksOnlyActiveModeAndLeavesZeroContamination
+  5) Stage3ModeFlowGuardTests.BackgroundManager_DecouplesAudioViaBiomeThemeChangedEvent_AndHubEntryPreservesHubAmbience
+  6) Stage3ModeFlowGuardTests.GameFlowDirector_ReturnToHub_ClearsRunPoolsResetsSessionAndRestoresHubWithoutReload
+  7) Stage3ModeFlowGuardTests.SideScrollModeController_EnterAndExit_RestoresStatsCameraCompanionsAndUsesZeroFindObjectsByType
+  8) Stage3ModeFlowGuardTests.Stage3SingletonDiet_12RemovedTypesHaveNoInstance_AndF3HudTracksFlowTelemetry
+- 싱글톤 상한 래칫 테스트 (`ViewArchitectureGuardTests.HappyShootView_PublicStaticSingletonCount_DoesNotExceedRatchetLimit`):
+  * 상한 하향: <= 23 -> <= 12 (실측 11개, 1슬롯 여유, LIVE PASS!)
+
+3. Gate 4: 성능·0-GC·회귀 최종 체크리스트
+--------------------------------------------------------------------------------
+- [PASS] View 싱글톤 다이어트: 23개 -> 11개 (-12개 제거: BastionDefense, RailShooterEscape, Act3Act4Campaign, EndlessMode, SideScrollMode, SideScrollPlatformManager, HubSanctuary, BiomeAmbiencePlayer, SoundManagerView, BackgroundManager, ImpactCutLineVfxView, VacuumBannerTextView)
+- [PASS] 매직 넘버 `int startPhase` 코드 참조: Bootstrap / Hub / UI 전역 0건 (`Act1StartPhase` + `ExpeditionLaunchRequest` 전환 완료)
+- [PASS] `SideScroll` `FindObjectsByType` 씬 스캔: 0건 (`ClearAllMonstersAndBosses()` + `CompanionManagerView.CaptureAndHideActiveCompanions` O(1) 0-GC)
+- [PASS] 모드 루프 최적화: 휴면 모드 6개 `Update()` 제거 → `GameFlowDirector.Update()`가 고정 배열 O(1) 조회로 활성 1개 모드 `Tick(dt)`만 실행 (0-GC)
+- [PASS] 보너스 A (`GameFlowDirector.ReturnToHub()`): 씬 리로드 없이 1,200슬롯 몬스터/1,500슬롯 젬/상자/투사체/필드오브젝트/타임스케일 스택/레벨/세션 워터마크 100% 정리 후 즉시 허브 복귀 LIVE PASS
+- [PASS] 보너스 B (`PerformanceDiagnosticsHudView` F3): `Flow: Act/Mode | Tx:{count}` 0-GC 캐시 갱신 & Zero-Blur LIVE PASS
+- [PASS] 기존 495개 테스트 100% 무손실 PASS (총 503/503)
+================================================================================

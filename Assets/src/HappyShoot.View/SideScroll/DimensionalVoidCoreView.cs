@@ -4,6 +4,7 @@ using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Cameras;
+using HappyShoot.Domain.Session;
 using HappyShoot.View.Player;
 
 namespace HappyShoot.View.SideScroll
@@ -209,11 +210,13 @@ namespace HappyShoot.View.SideScroll
     public class FallingGemShowerView : MonoBehaviour
     {
         private PlayerView _playerView;
+        private GameSessionEntity _gameSession;
         private float _fallSpeed = 4.5f;
 
-        public void Initialize(PlayerView playerView)
+        public void Initialize(PlayerView playerView, GameSessionEntity gameSession = null)
         {
             _playerView = playerView;
+            _gameSession = gameSession;
             var sr = gameObject.AddComponent<SpriteRenderer>();
             var coinSprite = Utils.CustomResourceSpriteLoader.TryGetGoldCoinSprite();
             if (coinSprite != null)
@@ -236,7 +239,7 @@ namespace HappyShoot.View.SideScroll
 
             if (_playerView != null && Vector2.Distance(transform.position, _playerView.transform.position) <= 1.2f)
             {
-                SideScrollModeController.Instance?.GameSession?.AddGold(15);
+                _gameSession?.AddGold(15);
                 _playerView.EventBus?.Publish(new Domain.Events.PlaySoundEvent(Domain.Events.SoundEffectType.GemCollect, 0.9f));
                 Destroy(gameObject);
             }

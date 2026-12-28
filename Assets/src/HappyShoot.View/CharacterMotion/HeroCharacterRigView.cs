@@ -1,15 +1,15 @@
 using UnityEngine;
 using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
-using HappyShoot.View.Config;
+using HappyShoot.Domain.Skills;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.CharacterMotion
 {
     /// <summary>
     /// Unified character rig and 4-beat motion hub shared by PlayerView and CompanionView.
-    /// Preserves legacy child hierarchy names (BodyVisual, BlobShadow, WeaponPivot, WeaponVisual)
-    /// and WizardWeaponPlacementHelper.CalculatePlacement contract (15 View tests 100% intact).
+    /// Owns only the invariant core skeleton (BodyVisual, BlobShadow, WeaponPivot, WeaponVisual)
+    /// and delegates class-specific attachments and combat choreography to IHeroCombatChoreographer strategies.
     /// </summary>
     public sealed class HeroCharacterRigView : MonoBehaviour
     {
@@ -25,23 +25,14 @@ namespace HappyShoot.View.CharacterMotion
         private GameObject _weaponGo;
         private SpriteRenderer _weaponSr;
 
-        private SpriteRenderer _staffOrbSr;
-        private Transform _bowStringUpperTf;
-        private Transform _bowStringLowerTf;
-        private SpriteRenderer[] _nockedArrows;
-        private ProceduralSlashRibbonMesh _slashRibbon;
-
         private readonly HeroLocomotionAndFlipAnimator _locomotion = new HeroLocomotionAndFlipAnimator();
         private readonly HeroDualHandRigController _dualHandRig = new HeroDualHandRigController();
         private readonly HeroStageCCharmBundle _charmBundle = new HeroStageCCharmBundle();
         private readonly HeroStageDEVisualCoordinator _stageDE = new HeroStageDEVisualCoordinator();
-        private readonly WarriorCombatChoreographer _warriorChoreo = new WarriorCombatChoreographer();
-        private readonly WizardCombatChoreographer _wizardChoreo = new WizardCombatChoreographer();
-        private readonly RangerCombatChoreographer _rangerChoreo = new RangerCombatChoreographer();
+        private IHeroCombatChoreographer[] _strategies;
+        private IHeroCombatChoreographer _activeStrategy;
 
         private HeroWeaponVisualState _weaponVisualState = HeroWeaponVisualState.Default;
-        private int _cachedBowDrawState = -1;
-        private bool _cachedSmearActive;
         private HeroSpriteHelper.ViewDirection _currentViewDir = HeroSpriteHelper.ViewDirection.Front;
         private HeroSpriteHelper.ViewDirection? _previewDirection;
         private bool? _previewFacingLeft;
@@ -57,6 +48,7 @@ namespace HappyShoot.View.CharacterMotion
         public HeroStageDActionAnimator StageDAction => _stageDE.StageDAction;
         public HeroDynamicShadowView DynamicShadow => _stageDE.DynamicShadow;
         public HeroChibiShaderController ShaderController => _stageDE.ShaderController;
+        public IHeroCombatChoreographer ActiveStrategy => _activeStrategy;
         public HeroWeaponVisualState WeaponVisualState => _weaponVisualState;
         public HeroSpriteHelper.ViewDirection CurrentViewDirection => _currentViewDir;
         public bool IsFacingLeft => _locomotion.VisualFacingLeft;
@@ -76,8 +68,6 @@ namespace HappyShoot.View.CharacterMotion
         {
             if (_weaponVisualState.Equals(state) && _weaponSr != null && _weaponSr.sprite != null) return;
             _weaponVisualState = state;
-            _cachedBowDrawState = -1;
-            _cachedSmearActive = false;
             RefreshActiveWeaponSprite(bowDrawState: 0, useSmear: false, isBloodSmear: false);
         }
 
@@ -118,46 +108,18 @@ namespace HappyShoot.View.CharacterMotion
             SortingLayerHelper.ApplyActorYSort(_weaponSr, transform.position.y, 1);
             _weaponGo.transform.localScale = Vector3.one * 1.3f;
 
-            // Living Wizard staff orb (visible only for Wizard)
-            var orbGo = CreateSpriteChild("StaffOrbVisual", out _staffOrbSr, 18, _weaponGo.transform);
-            orbGo.transform.localPosition = new Vector3(0f, 0.30f, 0f);
-            _staffOrbSr.sprite = WizardCombatChoreographer.GetOrCreateStaffOrbSprite();
-            SortingLayerHelper.ApplyActorYSort(_staffOrbSr, transform.position.y, 2);
-            orbGo.SetActive(false);
-
-            // Dynamic Ranger bowstring & nocked arrows (visible only for Ranger)
-            var barSprite = RangerCombatChoreographer.GetOrCreateThinBarSprite();
-            var upperGo = CreateSpriteChild("BowStringUpper", out var upperSr, 18, _weaponPivotGo.transform);
-            upperSr.sprite = barSprite;
-            upperSr.color = new Color(0.95f, 0.96f, 1.0f, 0.85f);
-            SortingLayerHelper.ApplyActorYSort(upperSr, transform.position.y, 2);
-            upperGo.SetActive(false);
-            _bowStringUpperTf = upperGo.transform;
-
-            var lowerGo = CreateSpriteChild("BowStringLower", out var lowerSr, 18, _weaponPivotGo.transform);
-            lowerSr.sprite = barSprite;
-            lowerSr.color = new Color(0.95f, 0.96f, 1.0f, 0.85f);
-            SortingLayerHelper.ApplyActorYSort(lowerSr, transform.position.y, 2);
-            lowerGo.SetActive(false);
-            _bowStringLowerTf = lowerGo.transform;
-
-            _nockedArrows = new SpriteRenderer[3];
-            for (int i = 0; i < _nockedArrows.Length; i++)
+            _strategies = HeroRigStrategyRegistry.CreateAllStrategies();
+            var attachCtx = new HeroRigAttachmentContext(
+                transform,
+                _weaponPivotGo.transform,
+                _weaponGo.transform,
+                _weaponSr,
+                _isPlayer);
+            for (int i = 0; i < _strategies.Length; i++)
             {
-                var arrowGo = CreateSpriteChild($"NockedArrow_{i}", out var arrowSr, 19, _weaponPivotGo.transform);
-                arrowSr.sprite = barSprite;
-                SortingLayerHelper.ApplyActorYSort(arrowSr, transform.position.y, 3);
-                arrowSr.enabled = false;
-                _nockedArrows[i] = arrowSr;
+                _strategies[i]?.AttachVisuals(in attachCtx);
             }
 
-            // 0-GC Procedural Slash Ribbon Mesh (Warrior)
-            var ribbonGo = new GameObject("SlashRibbonMesh");
-            ribbonGo.transform.SetParent(transform, false);
-            ribbonGo.transform.localPosition = Vector3.zero;
-            _slashRibbon = ribbonGo.AddComponent<ProceduralSlashRibbonMesh>();
-            _slashRibbon.EnsureInitialized();
-            _warriorChoreo.Initialize(_slashRibbon);
             _stageDE.Initialize(transform, _weaponPivotGo.transform, _shadowGo, _shadowSr, _bodySr, _dualHandRig, _weaponSr);
         }
 
@@ -165,8 +127,7 @@ namespace HappyShoot.View.CharacterMotion
         {
             _classType = classType;
             _weaponVisualState = HeroWeaponVisualState.Default;
-            _cachedBowDrawState = -1;
-            _cachedSmearActive = false;
+            _activeStrategy = ResolveStrategy(classType);
             ResetMotionState();
 
             if (_bodySr != null)
@@ -175,11 +136,15 @@ namespace HappyShoot.View.CharacterMotion
                 _dualHandRig.ApplyUnifiedTint(Color.white);
             }
             RefreshActiveWeaponSprite(bowDrawState: 0, useSmear: false, isBloodSmear: false);
-            if (_staffOrbSr != null)
+
+            if (_strategies != null)
             {
-                _staffOrbSr.gameObject.SetActive(_classType == CharacterClassType.Wizard);
+                for (int i = 0; i < _strategies.Length; i++)
+                {
+                    var strategy = _strategies[i];
+                    strategy?.SetActiveClassVisuals(ReferenceEquals(strategy, _activeStrategy));
+                }
             }
-            SetRangerAttachmentsVisible(false);
         }
 
         public void ResetMotionState()
@@ -188,10 +153,13 @@ namespace HappyShoot.View.CharacterMotion
             _dualHandRig.Reset();
             _charmBundle.Reset();
             _stageDE.Reset(_charScaleMultiplier);
-            _warriorChoreo.Reset();
-            _wizardChoreo.Reset();
-            _rangerChoreo.Reset();
-            SetRangerAttachmentsVisible(false);
+            if (_strategies != null)
+            {
+                for (int i = 0; i < _strategies.Length; i++)
+                {
+                    _strategies[i]?.Reset();
+                }
+            }
             if (_weaponPivotGo != null) _weaponPivotGo.transform.localRotation = Quaternion.identity;
         }
 
@@ -209,92 +177,111 @@ namespace HappyShoot.View.CharacterMotion
         public void TriggerAnticipation(string skillId, Vector2 aimDir, float leadSeconds = 0.09f)
         {
             if (!_isPlayer && !CharacterMotionRuntime.ActiveConfig.EnableCompanionFullMotion) return;
-            if (_classType == CharacterClassType.Warrior) _warriorChoreo.TriggerAnticipation(skillId, aimDir, leadSeconds);
-            else if (_classType == CharacterClassType.Wizard) _wizardChoreo.TriggerAnticipation(skillId, aimDir, leadSeconds);
-            else if (_classType == CharacterClassType.Ranger) _rangerChoreo.TriggerAnticipation(skillId, aimDir, leadSeconds);
+            _activeStrategy?.TriggerAnticipation(skillId, aimDir, leadSeconds);
         }
 
         public void TriggerWarriorSlash(float dirAngleDeg, float arcAngleDeg, float radius, bool isBloodEater)
         {
             if (_classType != CharacterClassType.Warrior) return;
-            _warriorChoreo.TriggerSlash(dirAngleDeg, arcAngleDeg, radius, isBloodEater, emitCameraFeedback: _isPlayer);
             float rad = dirAngleDeg * Mathf.Deg2Rad;
-            EmitDustWind(new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)), Mathf.Max(4.5f, radius * 1.8f), isBloodEater ? 8.5f : 5.5f);
+            DispatchSkillAction(new HeroSkillActionRequest(
+                isBloodEater ? SkillIds.BloodEater : SkillIds.Slash,
+                new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)),
+                radius,
+                arcAngleDeg,
+                count: 1,
+                isEvolved: isBloodEater,
+                emitCameraFeedback: _isPlayer));
         }
 
         public void TriggerWarriorGroundStomp(Vector2 dir, bool isEarthshaker)
         {
             if (_classType != CharacterClassType.Warrior) return;
-            _warriorChoreo.TriggerGroundStomp(dir, isEarthshaker);
-            EmitDustWind(dir, isEarthshaker ? 9.0f : 6.8f, isEarthshaker ? 11.0f : 8.0f);
+            DispatchSkillAction(new HeroSkillActionRequest(
+                isEarthshaker ? SkillIds.Earthshaker : SkillIds.GroundStomp,
+                dir,
+                isEvolved: isEarthshaker,
+                emitCameraFeedback: _isPlayer));
         }
 
         public void TriggerWarriorWhirlwind(bool isTempest)
         {
             if (_classType != CharacterClassType.Warrior) return;
-            _warriorChoreo.TriggerWhirlwind(isTempest);
-            EmitDustWind(Vector2.zero, isTempest ? 8.5f : 6.5f, isTempest ? 10.0f : 7.0f);
+            DispatchSkillAction(new HeroSkillActionRequest(
+                isTempest ? SkillIds.TempestWhirlwind : SkillIds.Whirlwind,
+                Vector2.right,
+                isEvolved: isTempest,
+                emitCameraFeedback: _isPlayer));
         }
 
         public void TriggerWizardCast(string skillId, Vector2 aimDir)
         {
             if (_classType != CharacterClassType.Wizard) return;
-            _wizardChoreo.TriggerCast(skillId, aimDir);
-            bool heavySpell = skillId == "meteor_strike" || skillId == "glacial_cataclysm" || skillId == "blizzard" || skillId == "gigastorm_lightning";
-            EmitDustWind(aimDir, heavySpell ? 9.0f : 5.5f, heavySpell ? 9.5f : 4.5f);
+            DispatchSkillAction(new HeroSkillActionRequest(skillId, aimDir, emitCameraFeedback: _isPlayer));
         }
 
-        private void EmitDustWind(Vector2 dir, float radius, float force) =>
-            Background.BackgroundAmbientDustView.Instance?.ApplyWindImpulse(new Vector2(transform.position.x, transform.position.y), dir, radius, force);
-        public void TriggerRangerShot(Vector2 dir, int arrowCount = 1, bool isStormBow = false) { if (_classType == CharacterClassType.Ranger) _rangerChoreo.TriggerBowShot(dir, arrowCount, isStormBow); }
-        public void TriggerRangerArrowRain(bool isStellarRain = false) { if (_classType == CharacterClassType.Ranger) _rangerChoreo.TriggerArrowRain(isStellarRain); }
-        public void TriggerRangerGlaiveThrow(Vector2 dir, bool isPhantom = false) { if (_classType == CharacterClassType.Ranger) _rangerChoreo.TriggerGlaiveThrow(dir, isPhantom); }
-        public void TriggerGlaiveCatch() { if (_classType == CharacterClassType.Ranger) _rangerChoreo.TriggerGlaiveCatch(); }
+        public void TriggerRangerShot(Vector2 dir, int arrowCount = 1, bool isStormBow = false)
+        {
+            if (_classType != CharacterClassType.Ranger) return;
+            DispatchSkillAction(new HeroSkillActionRequest(
+                isStormBow ? SkillIds.StormBow : SkillIds.Bow,
+                dir,
+                count: arrowCount,
+                isEvolved: isStormBow,
+                emitCameraFeedback: _isPlayer));
+        }
+
+        public void TriggerRangerArrowRain(bool isStellarRain = false)
+        {
+            if (_classType != CharacterClassType.Ranger) return;
+            DispatchSkillAction(new HeroSkillActionRequest(
+                isStellarRain ? SkillIds.StellarRain : SkillIds.ArrowRain,
+                Vector2.right,
+                isEvolved: isStellarRain,
+                emitCameraFeedback: _isPlayer));
+        }
+
+        public void TriggerRangerGlaiveThrow(Vector2 dir, bool isPhantom = false)
+        {
+            if (_classType != CharacterClassType.Ranger) return;
+            DispatchSkillAction(new HeroSkillActionRequest(
+                isPhantom ? SkillIds.PhantomGlaive : SkillIds.Glaive,
+                dir,
+                isEvolved: isPhantom,
+                emitCameraFeedback: _isPlayer));
+        }
+
+        public void TriggerGlaiveCatch()
+        {
+            if (_classType != CharacterClassType.Ranger) return;
+            DispatchSkillAction(new HeroSkillActionRequest(SkillIds.GlaiveCatchAction, Vector2.right, emitCameraFeedback: false));
+        }
 
         public void TriggerSkillVisual(string skillId, Vector2 aimDir, float radius = 2.5f, float arcAngle = 150f, int count = 1, bool isEvolved = false)
         {
             if (!_isPlayer && !CharacterMotionRuntime.ActiveConfig.EnableCompanionFullMotion)
             {
-                if (skillId == "slash" || skillId == "blood_eater")
+                if (skillId == SkillIds.Slash || skillId == SkillIds.BloodEater)
                 {
-                    TriggerWarriorSlash(Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg, arcAngle, radius, isEvolved || skillId == "blood_eater");
+                    TriggerWarriorSlash(Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg, arcAngle, radius, isEvolved || skillId == SkillIds.BloodEater);
                 }
                 return;
             }
 
-            switch (skillId)
+            DispatchSkillAction(new HeroSkillActionRequest(skillId, aimDir, radius, arcAngle, count, isEvolved, emitCameraFeedback: _isPlayer));
+        }
+
+        private void DispatchSkillAction(in HeroSkillActionRequest req)
+        {
+            if (_activeStrategy == null) return;
+            if (_activeStrategy.TriggerSkillAction(in req, out var dustWind) && dustWind.HasWind)
             {
-                case "slash":
-                case "blood_eater":
-                    TriggerWarriorSlash(Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg, arcAngle, radius, isEvolved || skillId == "blood_eater");
-                    break;
-                case "ground_stomp":
-                case "earthshaker":
-                    TriggerWarriorGroundStomp(aimDir, isEvolved || skillId == "earthshaker");
-                    break;
-                case "whirlwind":
-                case "tempest_whirlwind":
-                    TriggerWarriorWhirlwind(isEvolved || skillId == "tempest_whirlwind");
-                    break;
-                case "bow":
-                case "piercing_arrow":
-                case "storm_bow":
-                    TriggerRangerShot(aimDir, count, isEvolved || skillId == "storm_bow");
-                    break;
-                case "arrow_rain":
-                case "stellar_rain":
-                    TriggerRangerArrowRain(isEvolved || skillId == "stellar_rain");
-                    break;
-                case "glaive":
-                case "wind_glaive":
-                case "phantom_glaive":
-                    TriggerRangerGlaiveThrow(aimDir, isEvolved || skillId == "phantom_glaive");
-                    break;
-                default:
-                    if (_classType == CharacterClassType.Wizard) TriggerWizardCast(skillId, aimDir);
-                    break;
+                EmitDustWind(dustWind.Direction, dustWind.Radius, dustWind.Force);
             }
         }
+
+        private void EmitDustWind(Vector2 dir, float radius, float force) =>
+            Background.BackgroundAmbientDustView.Instance?.ApplyWindImpulse(new Vector2(transform.position.x, transform.position.y), dir, radius, force);
 
         public void UpdateTopDown(
             float dt,
@@ -313,43 +300,31 @@ namespace HappyShoot.View.CharacterMotion
             bool visualFacingLeft = _locomotion.VisualFacingLeft;
             HeroSpriteHelper.ViewDirection resolvedDir = targetViewDir;
             HeroBodyPoseOffset combatPose = HeroBodyPoseOffset.Identity;
-
             bool isActivelyAttacking = false;
             float rangerTension = 0f;
-            _stageDE.SyncCombatInfusions(_warriorChoreo, _rangerChoreo);
 
-            if (_classType == CharacterClassType.Warrior)
+            _stageDE.SyncCombatInfusion(_activeStrategy);
+            if (_activeStrategy != null)
             {
-                combatPose = _warriorChoreo.UpdateAndApplyWeapon(
-                    scaledDt, _charScaleMultiplier, _locomotion.CurrentHop, visualFacingLeft,
-                    _weaponPivotGo.transform, _weaponGo.transform, _weaponSr, worldY);
-                isActivelyAttacking = _warriorChoreo.IsActivelyAttacking;
-                bool wantSmear = CharacterMotionRuntime.ActiveConfig.EnableWeaponSmearFrames && _warriorChoreo.IsPeakSmearFrame;
-                if (wantSmear != _cachedSmearActive)
+                var updateCtx = new HeroCombatUpdateContext(
+                    scaledDt,
+                    _charScaleMultiplier,
+                    _locomotion.CurrentHop,
+                    visualFacingLeft,
+                    resolvedDir,
+                    worldY,
+                    _weaponPivotGo != null ? _weaponPivotGo.transform : null,
+                    _weaponGo != null ? _weaponGo.transform : null,
+                    _weaponSr,
+                    _weaponVisualState);
+
+                _activeStrategy.UpdatePose(in updateCtx, out var result);
+                combatPose = result.BodyPose;
+                isActivelyAttacking = result.IsActivelyAttacking;
+                rangerTension = result.RangerDrawTension;
+                if (result.RequestWeaponSpriteRefresh)
                 {
-                    _cachedSmearActive = wantSmear;
-                    RefreshActiveWeaponSprite(0, wantSmear, _warriorChoreo.IsBloodEaterSwing || _weaponVisualState.IsBloodEater);
-                }
-            }
-            else if (_classType == CharacterClassType.Wizard)
-            {
-                combatPose = _wizardChoreo.Evaluate(scaledDt, visualFacingLeft, out var overlay, out var orbCol, out var orbScale);
-                isActivelyAttacking = overlay.ForceFrontSorting;
-                ApplyWizardStaff(resolvedDir, visualFacingLeft, overlay, orbCol, orbScale, worldY, combatPose.JumpHeight);
-            }
-            else if (_classType == CharacterClassType.Ranger)
-            {
-                combatPose = _rangerChoreo.UpdateAndApplyWeapon(
-                    scaledDt, _charScaleMultiplier, _locomotion.CurrentHop, visualFacingLeft, resolvedDir,
-                    _weaponPivotGo.transform, _weaponGo.transform, _weaponSr,
-                    _bowStringUpperTf, _bowStringLowerTf, _nockedArrows, worldY);
-                isActivelyAttacking = _rangerChoreo.IsActivelyFiring;
-                rangerTension = _rangerChoreo.CurrentDrawTension;
-                int drawState = _rangerChoreo.CurrentBowDrawState;
-                if (drawState != _cachedBowDrawState)
-                {
-                    _cachedBowDrawState = drawState;
-                    RefreshActiveWeaponSprite(drawState, false, false);
+                    RefreshActiveWeaponSprite(result.RequestedBowDrawState, result.RequestedSmear, result.RequestedBloodSmear);
                 }
             }
 
@@ -383,7 +358,8 @@ namespace HappyShoot.View.CharacterMotion
                 scaledDt, _classType, _currentViewDir, visualFacingLeft, isActivelyAttacking || stageDFocus, _charScaleMultiplier, worldY,
                 _bodyVisualGo != null ? _bodyVisualGo.transform : null,
                 _weaponPivotGo != null ? _weaponPivotGo.transform : null,
-                _staffOrbSr, in idleCharm, bodyAlpha);
+                in idleCharm, bodyAlpha);
+            _activeStrategy?.ApplyIdleCharmOverlay(in idleCharm, isActivelyAttacking || stageDFocus);
             _stageDE.PostUpdateVisuals(
                 scaledDt, _classType, deltaMove, _charmBundle.DashChoreo.IsActive, isActivelyAttacking || stageDFocus,
                 _charScaleMultiplier, worldY, bodyAlpha, _bodySr, _dualHandRig, _weaponSr);
@@ -404,48 +380,6 @@ namespace HappyShoot.View.CharacterMotion
             _weaponSr.sprite = HeroPartSpriteCatalog.GetWeaponSprite(_classType, _weaponVisualState, bowDrawState);
         }
 
-        private void ApplyWizardStaff(
-            HeroSpriteHelper.ViewDirection viewDir,
-            bool visualFacingLeft,
-            WizardCombatChoreographer.StaffOverlay overlay,
-            Color orbColor,
-            float orbScale,
-            float worldY,
-            float jumpHeight)
-        {
-            var staffOffsets = SkillConfigRepository.Instance?.GetConfig()?.WizardStaffOffsets;
-            var placement = WizardWeaponPlacementHelper.CalculatePlacement(viewDir, visualFacingLeft, 0f, staffOffsets);
-
-            _weaponPivotGo.transform.localPosition = new Vector3(
-                (placement.LocalPosition.x + overlay.LocalPosOffset.x) * _charScaleMultiplier,
-                ((placement.LocalPosition.y + overlay.LocalPosOffset.y) * _charScaleMultiplier) + _locomotion.CurrentHop + jumpHeight,
-                0f);
-            _weaponPivotGo.transform.localRotation = Quaternion.Euler(0f, 0f, placement.RotationZ + overlay.AngleDelta);
-
-            if (_weaponSr != null)
-            {
-                _weaponSr.flipX = placement.FlipX;
-                _weaponSr.flipY = false;
-                _weaponSr.color = Color.white;
-                int baseOffset = placement.SortingOrder - 16;
-                int finalOffset = overlay.ForceFrontSorting ? Mathf.Max(2, baseOffset) : baseOffset;
-                SortingLayerHelper.ApplyActorYSort(_weaponSr, worldY, finalOffset);
-
-                if (_staffOrbSr != null)
-                {
-                    if (!_staffOrbSr.gameObject.activeSelf) _staffOrbSr.gameObject.SetActive(true);
-                    _staffOrbSr.color = orbColor;
-                    _staffOrbSr.transform.localScale = Vector3.one * orbScale;
-                    SortingLayerHelper.ApplyActorYSort(_staffOrbSr, worldY, finalOffset + 1);
-                }
-            }
-
-            if (_weaponGo != null)
-            {
-                _weaponGo.transform.localScale = placement.Scale * (overlay.ScaleMultiplier * _charScaleMultiplier);
-            }
-        }
-
         private void ApplyComposedBodyAndShadow(in HeroBodyPoseOffset combatPose, float bodyAlpha)
         {
             float baseScale = 1.5f * _charScaleMultiplier;
@@ -464,15 +398,15 @@ namespace HappyShoot.View.CharacterMotion
             _stageDE.UpdateDynamicShadow(totalHeight, _charScaleMultiplier, bodyAlpha, landingSquashBoost);
         }
 
-        private void SetRangerAttachmentsVisible(bool visible)
+        private IHeroCombatChoreographer ResolveStrategy(CharacterClassType classType)
         {
-            if (_bowStringUpperTf != null) _bowStringUpperTf.gameObject.SetActive(visible);
-            if (_bowStringLowerTf != null) _bowStringLowerTf.gameObject.SetActive(visible);
-            if (_nockedArrows == null) return;
-            for (int i = 0; i < _nockedArrows.Length; i++)
+            if (_strategies == null || _strategies.Length == 0) return null;
+            int idx = (int)classType;
+            if ((uint)idx < (uint)_strategies.Length && _strategies[idx] != null)
             {
-                if (_nockedArrows[i] != null) _nockedArrows[i].enabled = visible;
+                return _strategies[idx];
             }
+            return _strategies[0];
         }
 
         private static GameObject CreateSpriteChild(string name, out SpriteRenderer sr, int sortingOrder, Transform parent)

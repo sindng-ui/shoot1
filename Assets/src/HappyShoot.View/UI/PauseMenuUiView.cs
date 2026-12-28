@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -24,8 +25,19 @@ namespace HappyShoot.View.UI
         private GameSessionEntity _gameSession;
         private EventBus _eventBus;
         private SettingsDialogUiView _settingsDialog;
+        private CodexUiView _codexView;
+        private Action _onReturnToHub;
 
         public void SetSettingsDialog(SettingsDialogUiView dialog) => _settingsDialog = dialog;
+        public void SetCodexView(CodexUiView codexView) => _codexView = codexView;
+        public void SetReturnToHubCallback(Action onReturnToHub) => _onReturnToHub = onReturnToHub;
+
+        public void ResetAndHide()
+        {
+            _codexView?.Hide();
+            if (_panelRoot != null) _panelRoot.SetActive(false);
+            Utils.TimeScaleManager.PopPause("pause_menu");
+        }
 
         public void Initialize(GameSessionEntity gameSession, EventBus eventBus)
         {
@@ -55,6 +67,11 @@ namespace HappyShoot.View.UI
         {
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                if (_codexView != null && _codexView.IsOpen)
+                {
+                    _codexView.Hide();
+                    return;
+                }
                 if (_settingsDialog != null && _settingsDialog.IsVisible)
                 {
                     _settingsDialog.Hide();
@@ -100,6 +117,16 @@ namespace HappyShoot.View.UI
             else HidePauseMenu();
         }
 
+        public void OnReturnToHubClicked()
+        {
+            if (_onReturnToHub != null)
+            {
+                _onReturnToHub.Invoke();
+                return;
+            }
+            OnRestartClicked();
+        }
+
         public void OnRestartClicked()
         {
             Utils.TimeScaleManager.ResetAll();
@@ -134,7 +161,7 @@ namespace HappyShoot.View.UI
             var dialogRt = dialogGo.GetComponent<RectTransform>();
             dialogRt.anchorMin = new Vector2(0.5f, 0.5f);
             dialogRt.anchorMax = new Vector2(0.5f, 0.5f);
-            dialogRt.sizeDelta = new Vector2(480f, 540f);
+            dialogRt.sizeDelta = new Vector2(480f, 580f);
             var dialogImg = dialogGo.AddComponent<Image>();
             dialogImg.sprite = Utils.SpriteHelper.GetOrCreateWhiteSprite();
             dialogImg.color = new Color(0.12f, 0.15f, 0.22f, 0.96f);
@@ -148,10 +175,12 @@ namespace HappyShoot.View.UI
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -46f), new Vector2(420f, 48f), Color.white, FontStyles.Bold, withOutline: true);
 
-            _resumeButton = CreateButton(dialogGo.transform, "ResumeBtn", UiIconRichText.WithIcon(UiIconRichText.Play, "계속하기"), new Vector2(0f, 76f), new Color(0.2f, 0.6f, 0.9f, 1f), OnResumeClicked);
-            CreateButton(dialogGo.transform, "SettingsBtn", UiIconRichText.WithIcon(UiIconRichText.Settings, "환경 설정"), new Vector2(0f, -6f), new Color(0.32f, 0.42f, 0.60f, 1f), () => _settingsDialog?.Show());
-            _restartButton = CreateButton(dialogGo.transform, "RestartBtn", UiIconRichText.WithIcon(UiIconRichText.Restart, "다시 시작"), new Vector2(0f, -88f), new Color(0.3f, 0.7f, 0.4f, 1f), OnRestartClicked);
-            _quitButton = CreateButton(dialogGo.transform, "QuitBtn", UiIconRichText.WithIcon(UiIconRichText.Exit, "게임 종료"), new Vector2(0f, -170f), new Color(0.85f, 0.25f, 0.25f, 1f), OnQuitClicked);
+            _resumeButton = CreateButton(dialogGo.transform, "ResumeBtn", UiIconRichText.WithIcon(UiIconRichText.Play, "계속하기"), new Vector2(0f, 162f), new Color(0.2f, 0.6f, 0.9f, 1f), OnResumeClicked);
+            CreateButton(dialogGo.transform, "CodexBtn", UiIconRichText.WithIcon(UiIconRichText.Star, "도감 / 진화표"), new Vector2(0f, 92f), new Color(0.24f, 0.52f, 0.68f, 1f), () => _codexView?.Show(CodexTabKind.Evolutions));
+            CreateButton(dialogGo.transform, "SettingsBtn", UiIconRichText.WithIcon(UiIconRichText.Settings, "환경 설정"), new Vector2(0f, 22f), new Color(0.32f, 0.42f, 0.60f, 1f), () => _settingsDialog?.Show());
+            CreateButton(dialogGo.transform, "ReturnHubBtn", UiIconRichText.WithIcon(UiIconRichText.Portal, "성역으로 귀환 (허브)"), new Vector2(0f, -48f), new Color(0.46f, 0.28f, 0.78f, 1f), OnReturnToHubClicked);
+            _restartButton = CreateButton(dialogGo.transform, "RestartBtn", UiIconRichText.WithIcon(UiIconRichText.Restart, "처음부터 재시작"), new Vector2(0f, -118f), new Color(0.3f, 0.7f, 0.4f, 1f), OnRestartClicked);
+            _quitButton = CreateButton(dialogGo.transform, "QuitBtn", UiIconRichText.WithIcon(UiIconRichText.Exit, "게임 종료"), new Vector2(0f, -188f), new Color(0.85f, 0.25f, 0.25f, 1f), OnQuitClicked);
         }
 
         private Button CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Color btnColor, UnityEngine.Events.UnityAction onClick)
@@ -163,7 +192,7 @@ namespace HappyShoot.View.UI
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = new Vector2(320f, 64f);
+            rt.sizeDelta = new Vector2(320f, 58f);
 
             var img = btnGo.AddComponent<Image>();
             img.sprite = Utils.SpriteHelper.GetOrCreateWhiteSprite();

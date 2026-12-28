@@ -1,5 +1,7 @@
 using System;
+using HappyShoot.Domain.Common;
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Waves;
 
 namespace HappyShoot.Domain.Combat
 {
@@ -13,12 +15,14 @@ namespace HappyShoot.Domain.Combat
         public readonly MonsterType BossType;
         public readonly float HpMultiplier;
         public readonly float DamageMultiplier;
+        public readonly bool ShouldOfferMutatorDraft;
 
         public EndlessStepResult(
             bool waveAdvanced, int newWave,
             bool shouldSpawnMob, MonsterType mobType,
             bool shouldSpawnBoss, MonsterType bossType,
-            float hpMultiplier, float damageMultiplier)
+            float hpMultiplier, float damageMultiplier,
+            bool shouldOfferMutatorDraft = false)
         {
             WaveAdvanced = waveAdvanced;
             NewWave = newWave;
@@ -28,6 +32,7 @@ namespace HappyShoot.Domain.Combat
             BossType = bossType;
             HpMultiplier = hpMultiplier;
             DamageMultiplier = damageMultiplier;
+            ShouldOfferMutatorDraft = shouldOfferMutatorDraft;
         }
     }
 
@@ -41,33 +46,7 @@ namespace HappyShoot.Domain.Combat
         public const float WaveDurationSeconds = 30.0f;
         public const float BossRushIntervalSeconds = 60.0f;
 
-        private static readonly MonsterType[] BossRotation =
-        {
-            MonsterType.Boss,
-            MonsterType.Boss2,
-            MonsterType.Boss3,
-            MonsterType.BossIgnisLord,
-            MonsterType.BossOblivionEmperor
-        };
-
-        private static readonly MonsterType[] EarlyRoster =
-        {
-            MonsterType.Slime, MonsterType.Bat, MonsterType.Skeleton, MonsterType.FireImp, MonsterType.ToxicSpider
-        };
-
-        private static readonly MonsterType[] MidRoster =
-        {
-            MonsterType.DarkKnight, MonsterType.Wraith, MonsterType.Necromancer,
-            MonsterType.IroncladPhalanx, MonsterType.MagmaSlime, MonsterType.CinderWyvern
-        };
-
-        private static readonly MonsterType[] LateRoster =
-        {
-            MonsterType.Abomination, MonsterType.Reaper, MonsterType.ObsidianGolem,
-            MonsterType.CinderWyvern, MonsterType.VoidStalker, MonsterType.RiftWeaver, MonsterType.AbyssalKnight
-        };
-
-        private readonly Random _random;
+        private readonly IRandomSource _random;
         private float _spawnTimer;
         private int _bossRushCount;
 
@@ -89,8 +68,13 @@ namespace HappyShoot.Domain.Combat
         public float CurrentSpawnInterval => Math.Max(0.18f, 0.95f - 0.05f * Math.Max(0, CurrentWave - 1));
 
         public EndlessModeSimulation(int? seed = null)
+            : this(seed.HasValue ? (IRandomSource)new SeededRandomSource(seed.Value) : new SystemRandomSource())
         {
-            _random = seed.HasValue ? new Random(seed.Value) : new Random();
+        }
+
+        public EndlessModeSimulation(IRandomSource randomSource)
+        {
+            _random = randomSource ?? new SystemRandomSource();
         }
 
         public void Reset()
@@ -115,7 +99,8 @@ namespace HappyShoot.Domain.Combat
             int expectedBosses = (int)(ElapsedTime / BossRushIntervalSeconds);
             if (expectedBosses > _bossRushCount)
             {
-                bossType = BossRotation[_bossRushCount % BossRotation.Length];
+                var bosses = CampaignWaveSchedules.EndlessBossRotation;
+                bossType = bosses[_bossRushCount % bosses.Length];
                 _bossRushCount = expectedBosses;
                 spawnBoss = true;
             }
@@ -130,29 +115,31 @@ namespace HappyShoot.Domain.Combat
                 mobType = RollMixedRosterType();
             }
 
+            bool offerMutator = waveAdvanced && CurrentWave >= 5 && (CurrentWave % 5 == 0);
             return new EndlessStepResult(
                 waveAdvanced, CurrentWave,
                 spawnMob, mobType,
                 spawnBoss, bossType,
-                DifficultyHpMultiplier, DifficultyDamageMultiplier);
+                DifficultyHpMultiplier, DifficultyDamageMultiplier,
+                offerMutator);
         }
 
         public MonsterType RollMixedRosterType()
         {
             if (CurrentWave <= 2)
-                return EarlyRoster[_random.Next(EarlyRoster.Length)];
+                return CampaignWaveSchedules.EndlessEarlyPool.Roll(_random);
 
             if (CurrentWave <= 5)
             {
-                return _random.Next(100) < 65
-                    ? MidRoster[_random.Next(MidRoster.Length)]
-                    : EarlyRoster[_random.Next(EarlyRoster.Length)];
+                return _random.NextInt(100) < 65
+                    ? CampaignWaveSchedules.EndlessMidPool.Roll(_random)
+                    : CampaignWaveSchedules.EndlessEarlyPool.Roll(_random);
             }
 
-            int r = _random.Next(100);
-            if (r < 65) return LateRoster[_random.Next(LateRoster.Length)];
-            if (r < 90) return MidRoster[_random.Next(MidRoster.Length)];
-            return EarlyRoster[_random.Next(EarlyRoster.Length)];
+            int r = _random.NextInt(100);
+            if (r < 65) return CampaignWaveSchedules.EndlessLatePool.Roll(_random);
+            if (r < 90) return CampaignWaveSchedules.EndlessMidPool.Roll(_random);
+            return CampaignWaveSchedules.EndlessEarlyPool.Roll(_random);
         }
     }
 }

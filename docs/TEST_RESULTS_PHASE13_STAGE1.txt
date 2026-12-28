@@ -1,0 +1,45 @@
+================================================================================
+Phase 13 · Stage 1 위생 정비·설정 SSOT 복구·레거시 제거 검증 결과
+실행 일시: 2026-12-27
+================================================================================
+
+1. Gate 1: 정적 5대 아키텍처/위생 가드레일(전량 FAIL 모드) + Domain NUnit (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- [PASS] (1) 전 C# 파일 500줄 상한: Assets/ 하위 모든 .cs 파일 <= 500줄
+  * SkillConfigRepository.cs: 417줄 (-39줄)
+  * GameBootstrapUiFactory.cs: 228줄 (-13줄)
+  * GameBootstrap.cs: 256줄
+  * GameBootstrapCampaignFactory.cs: 142줄
+  * GameBootstrapLevelDesignFactory.cs: 125줄
+  * SkillTuningResetController.cs: 269줄
+  * HubSanctuaryController.cs: 484줄
+  * HubSanctuarySessionHelper.cs: 284줄
+  * Cameras/CameraFollowView.cs: 254줄
+  * UI/MainMenuLaunchTarget.cs: 14줄
+  * ViewArchitectureGuardTests.cs: 348줄
+- [PASS] (2) View 레이어 전투/상태 변이 누수: 0건
+- [PASS] (3) UI Blur 컴포넌트/셰이더 사용: 0건
+- [PASS] (4) 1줄 빈 .cs 스텁 파일 감지 (기본 FAIL 승격): 0건
+- [PASS] (5) 중복 Assets/Config/skill_configs.json 감지 (기본 FAIL 승격): 0건 (SSOT clean)
+- [PASS] Linux CI 스크립트 문법 검사 (`bash -n scripts/ci_run_domain_tests.sh`): EXIT 0
+- [PASS] Pure C# Domain NUnit 테스트 스위트 (FastNUnitRunner):
+  * 결과: Total 394 | Passed 394 | Failed 0 | Skipped 0 (100% ALL PASS, Exit 0)
+  * 비고: 미사용 레거시 `WaveTimelineTests.cs` (4개 죽은 테스트) 제거로 398 -> 394 정상 조정
+
+2. Gate 2 & 3: Unity 6 View 테스트 러너 & 통합 컴파일 검증 (scripts/ci_run_view_tests.ps1)
+--------------------------------------------------------------------------------
+- 실행 상태: Unity Editor 6000.7.1f1 실행 중(Temp/UnityLockfile 활성) -> 오프라인 4-어셈블리 통합 컴파일 폴백 자동 실행
+- 대상: HappyShoot.Domain + HappyShoot.View + HappyShoot.Domain.Tests + HappyShoot.View.Tests (신규 Stage 1 SSOT 테스트 포함 총 490개 = Domain 394 + View 96, 78파일)
+- 결과: 오류 0개, 신규 경고 0개 (기존 CS0169 경고 9개만 유지), 경과 시간 5.58s (EXIT 0, PASS)
+- 신규 추가 View 가드 테스트:
+  * ViewArchitectureGuardTests.SkillConfigRepository_LoadsPhase10And12BalanceFromSingleResourcesSsot_WithNoDuplicateConfigFile
+- 안내: Unity 에디터 내 `Window > General > Test Runner > EditMode > Run All` 또는 에디터 종료 후 `pwsh -File scripts/ci_run_view_tests.ps1`로 490/490 런타임 실행 가능
+
+3. 잔여 레거시 심볼·GUID·성능 최종 체크리스트
+--------------------------------------------------------------------------------
+- [PASS] 삭제/리네이밍 심볼 전수 grep (`ArcaneExplosion*`, `WaveTimeline*`, `WaveStep`, `CharacterSelectUiView`, `CompanionSelectPreviewHelper`, `MainMenuActSelectorHelper`, `GameBootstrapPhase5/10Factory`, `BootstrappedPhase5/10Context`, `GetConfigFilePath`): 프로덕션 참조 0건
+- [PASS] 이동/리네이밍 3개 파일(`.meta` 동반 이동) Unity GUID 100% 보존 (`CameraFollowView`, `GameBootstrapCampaignFactory`, `GameBootstrapLevelDesignFactory`)
+- [PASS] 부팅 시 숨겨진 `CharacterSelectUI` 캔버스 트리·프리뷰 애니메이터·버튼 생성 제거로 부트 메모리/초기 GC 절감
+- [PASS] 활성 의존 파일(`StartSkillSelectorView.cs`, `MainMenuHeroPreviewAnimator.cs`, `MainMenuLaunchTarget.cs`) 무손상 보존
+- [PASS] View 싱글톤 상한(23) 유지, UI Blur 0건, 0-GC 핫패스 무회귀
+================================================================================

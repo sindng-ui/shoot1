@@ -63,6 +63,8 @@ namespace HappyShoot.Domain.Skills.Effects
 
             // Audio & Events
             context.EventBus?.Publish(new FrostNovaExecutedEvent(center, effectiveRadius, effectiveDamage));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.FrostNova, center, context.AimDirection, effectiveRadius, 0f, 1, isEvolved: false));
             context.EventBus?.Publish(new PlaySoundEvent(SoundEffectType.MagicExplosion, volume: 0.85f));
 
             int hitCount = context.TargetGrid.QueryRadiusNonAlloc(center, effectiveRadius, _hitBuffer);
@@ -73,7 +75,7 @@ namespace HappyShoot.Domain.Skills.Effects
                     monster.ApplyChill(duration: ChillDuration, slowFactor: effectiveSlow);
                     CombatHitResolver.ResolveHit(
                         context.CasterEntity, monster, effectiveDamage, DamageType.Ice,
-                        center, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? "frost_nova");
+                        center, context.TargetGrid, context.EventBus, context.ActiveRune, context.SkillId ?? SkillIds.FrostNova);
                 }
             }
         }

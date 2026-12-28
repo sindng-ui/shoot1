@@ -7,6 +7,7 @@ using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Background;
 using HappyShoot.View.Cameras;
 using HappyShoot.View.Companion;
+using HappyShoot.View.Flow;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
 using HappyShoot.View.Projectiles;
@@ -16,14 +17,15 @@ using HappyShoot.View.Utils;
 namespace HappyShoot.View.Bastion
 {
     /// <summary>
-    /// Presentation controller for Act 2 Step 5 (Moving Rail-Shooter Escape Finale).
-    /// Delegates pursuit wave scheduling and carriage-monster collision/knockback to Domain CarriagePursuitTimeline & BastionCombatResolver,
-    /// and synchronizes GameSessionEntity mode state.
+    /// IGameModeController for Act 2 Step 5 (Moving Rail-Shooter Escape Finale).
+    /// Delegates pursuit wave scheduling and carriage-monster collision/knockback to Domain CarriagePursuitTimeline
+    /// and BastionCombatResolver with zero global singletons.
     /// </summary>
-    public class RailShooterEscapeController : MonoBehaviour
+    public class RailShooterEscapeController : MonoBehaviour, IGameModeController
     {
-        public static RailShooterEscapeController Instance { get; private set; }
-
+        public GamePlayMode ModeId => GamePlayMode.CarriageEscape;
+        public GameAct DefaultAct => GameAct.Act2;
+        public bool IsModeActive => IsEscapeActive;
         public bool IsEscapeActive { get; private set; }
         public DimensionalCarriageView ActiveCarriageView { get; private set; }
         public DimensionalCarriageEntity ActiveCarriageEntity => ActiveCarriageView != null ? ActiveCarriageView.Entity : null;
@@ -37,6 +39,7 @@ namespace HappyShoot.View.Bastion
         private StageVictoryUiView _victoryUiView;
         private GameOverResultUiView _gameOverUiView;
         private CarriageEscapeProgressBarView _progressBarView;
+        private BackgroundManager _backgroundManager;
         private GameSessionEntity _gameSession;
         private EventBus _eventBus;
         private bool _isVictoryTriggered;
@@ -45,9 +48,8 @@ namespace HappyShoot.View.Bastion
         private Transform[] _speedLineTransforms;
         private float[] _speedLineVelocities;
 
-        private void Awake() => Instance = this;
-
         public void SetGameSession(GameSessionEntity session) => _gameSession = session;
+        public void SetBackgroundManager(BackgroundManager backgroundManager) => _backgroundManager = backgroundManager;
 
         public void Initialize(
             PlayerView playerView,
@@ -58,7 +60,8 @@ namespace HappyShoot.View.Bastion
             GameOverResultUiView gameOverUiView,
             CarriageEscapeProgressBarView progressBarView,
             EventBus eventBus,
-            GameSessionEntity gameSession = null)
+            GameSessionEntity gameSession = null,
+            BackgroundManager backgroundManager = null)
         {
             _playerView = playerView;
             _companionManager = companionManager;
@@ -69,6 +72,7 @@ namespace HappyShoot.View.Bastion
             _progressBarView = progressBarView;
             _eventBus = eventBus;
             if (gameSession != null) _gameSession = gameSession;
+            if (backgroundManager != null) _backgroundManager = backgroundManager;
 
             SetupSpeedLines();
             _eventBus?.Subscribe<CarriageDamagedEvent>(OnCarriageDamaged);
@@ -79,10 +83,29 @@ namespace HappyShoot.View.Bastion
         private void OnDestroy()
         {
             ReleaseEscapeLocks();
-            if (Instance == this) Instance = null;
             _eventBus?.Unsubscribe<CarriageDamagedEvent>(OnCarriageDamaged);
             _eventBus?.Unsubscribe<CarriageDestroyedEvent>(OnCarriageDestroyed);
             _eventBus?.Unsubscribe<CarriageEscapedEvent>(OnCarriageEscaped);
+        }
+
+        public void Enter(in ModeTransitionContext ctx)
+        {
+            StartEscape();
+        }
+
+        public void Exit()
+        {
+            IsEscapeActive = false;
+            _isVictoryTriggered = false;
+            ReleaseEscapeLocks();
+            CleanupCarriageAndSpeedLines();
+            _progressBarView?.Hide();
+        }
+
+        public void ResetForNewRun()
+        {
+            Exit();
+            _pursuitTimeline.Reset();
         }
 
         private void SetEscapeLocks(bool locked)
@@ -103,7 +126,7 @@ namespace HappyShoot.View.Bastion
         private void ReleaseEscapeLocks()
         {
             SetEscapeLocks(false);
-            BackgroundManager.Instance?.SetAutoScrollVelocity(Vector2.zero);
+            _backgroundManager?.SetAutoScrollVelocity(Vector2.zero);
             _enemyProjManager?.SetActiveCarriage(null);
             ActiveCarriageView?.DismountHeroes();
         }
@@ -142,6 +165,7 @@ namespace HappyShoot.View.Bastion
             _isVictoryTriggered = false;
             _pursuitTimeline.Reset();
             _gameSession?.StartCarriageEscape();
+            if (_spawnerView != null) _spawnerView.IsSpawningSuppressed = false;
 
             _enemyProjManager?.ClearAll();
             SpawnCarriage();
@@ -150,10 +174,13 @@ namespace HappyShoot.View.Bastion
             ActiveCarriageView?.MountHeroes();
             _progressBarView?.Show();
 
-            for (int i = 0; i < SpeedLineCount; i++)
-                if (_speedLineTransforms[i] != null) _speedLineTransforms[i].gameObject.SetActive(true);
+            if (_speedLineTransforms != null)
+            {
+                for (int i = 0; i < SpeedLineCount; i++)
+                    if (_speedLineTransforms[i] != null) _speedLineTransforms[i].gameObject.SetActive(true);
+            }
 
-            BackgroundManager.Instance?.SetAutoScrollVelocity(new Vector2(-14f, 0f));
+            _backgroundManager?.SetAutoScrollVelocity(new Vector2(-14f, 0f));
             _eventBus?.Publish(new PlayBgmEvent(BgmTrackType.Act2Escape, 1.0f, 0.7f));
             _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.4f));
         }
@@ -171,17 +198,16 @@ namespace HappyShoot.View.Bastion
             ActiveCarriageView.Initialize(carriageEntity, _playerView, _companionManager, _eventBus);
         }
 
-        private void Update()
+        public void Tick(float dt)
         {
-            if (!IsEscapeActive || _isVictoryTriggered) return;
+            if (!IsEscapeActive || _isVictoryTriggered || dt <= 0f) return;
 
-            float dt = Time.deltaTime;
             UpdateSpeedLines(dt);
 
             if (ActiveCarriageEntity == null) return;
 
             float scrollSpeed = Mathf.Lerp(-14f, -22f, ActiveCarriageEntity.Progress);
-            BackgroundManager.Instance?.SetAutoScrollVelocity(new Vector2(scrollSpeed, 0f));
+            _backgroundManager?.SetAutoScrollVelocity(new Vector2(scrollSpeed, 0f));
 
             if (!ActiveCarriageEntity.IsDestroyed && !ActiveCarriageEntity.IsEscaped)
             {
@@ -197,6 +223,7 @@ namespace HappyShoot.View.Bastion
 
         private void UpdateSpeedLines(float dt)
         {
+            if (_speedLineTransforms == null) return;
             for (int i = 0; i < SpeedLineCount; i++)
             {
                 var tf = _speedLineTransforms[i];
@@ -244,17 +271,15 @@ namespace HappyShoot.View.Bastion
 
             if (ActiveCarriageView != null)
             {
-                Destroy(ActiveCarriageView.gameObject);
+                if (Application.isPlaying) Destroy(ActiveCarriageView.gameObject);
+                else DestroyImmediate(ActiveCarriageView.gameObject);
                 ActiveCarriageView = null;
             }
         }
 
         private void OnCarriageDestroyed(CarriageDestroyedEvent evt)
         {
-            IsEscapeActive = false;
-            ReleaseEscapeLocks();
-            CleanupCarriageAndSpeedLines();
-            _progressBarView?.Hide();
+            Exit();
             _gameOverUiView?.ShowGameOverPopup();
         }
 

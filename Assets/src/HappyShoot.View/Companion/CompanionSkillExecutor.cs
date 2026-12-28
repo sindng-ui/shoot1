@@ -3,6 +3,7 @@ using UnityEngine;
 using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Config;
 using HappyShoot.View.Monsters;
@@ -36,48 +37,48 @@ namespace HappyShoot.View.Companion
 
             switch (skillId)
             {
-                case "slash":
+                case SkillIds.Slash:
                     onSlashTriggered?.Invoke(Mathf.Atan2(attackDir.y, attackDir.x) * Mathf.Rad2Deg);
                     CompanionCombatResolver.ResolveSlash(entity, dir2D, cfg.Slash.Damage, cfg.Slash.Radius * areaMult, cfg.Slash.ArcAngle, grid, eventBus);
                     break;
 
-                case "ground_stomp":
-                    onSkillVisualTriggered?.Invoke("ground_stomp", attackDir, 1);
+                case SkillIds.GroundStomp:
+                    onSkillVisualTriggered?.Invoke(SkillIds.GroundStomp, attackDir, 1);
                     CompanionCombatResolver.ResolveGroundStomp(entity, dir2D, cfg.GroundStomp.Damage, cfg.GroundStomp.Length * areaMult, cfg.GroundStomp.Radius, skillLevel, grid, eventBus);
                     break;
 
-                case "whirlwind":
-                    onSkillVisualTriggered?.Invoke("whirlwind", attackDir, 1);
+                case SkillIds.Whirlwind:
+                    onSkillVisualTriggered?.Invoke(SkillIds.Whirlwind, attackDir, 1);
                     CompanionCombatResolver.ResolveWhirlwind(entity, cfg.Whirlwind.Damage, cfg.Whirlwind.Radius * areaMult, grid, eventBus);
                     break;
 
-                case "bow":
-                    onSkillVisualTriggered?.Invoke("bow", attackDir, cfg.Bow.ArrowCount + (skillLevel - 1));
+                case SkillIds.Bow:
+                    onSkillVisualTriggered?.Invoke(SkillIds.Bow, attackDir, cfg.Bow.ArrowCount + (skillLevel - 1));
                     ExecuteBow(cfg.Bow.Damage, cfg.Bow.Speed, cfg.Bow.ArrowCount, cfg.Bow.SpreadAngle, skillLevel, entity, attackDir, projManager, eventBus);
                     break;
 
-                case "glaive":
-                    onSkillVisualTriggered?.Invoke("glaive", attackDir, 1);
+                case SkillIds.Glaive:
+                    onSkillVisualTriggered?.Invoke(SkillIds.Glaive, attackDir, 1);
                     ExecuteGlaive(cfg.Glaive.Damage, cfg.Glaive.Speed, cfg.Glaive.Distance, entity, attackDir, companionTransform, eventBus);
                     break;
 
-                case "arrow_rain":
-                    onSkillVisualTriggered?.Invoke("arrow_rain", attackDir, 1);
+                case SkillIds.ArrowRain:
+                    onSkillVisualTriggered?.Invoke(SkillIds.ArrowRain, attackDir, 1);
                     ExecuteArrowRain(cfg.ArrowRain.Damage, cfg.ArrowRain.Radius * areaMult, entity, attackDir, eventBus);
                     break;
 
-                case "fireball":
-                    onSkillVisualTriggered?.Invoke("fireball", attackDir, 1);
+                case SkillIds.Fireball:
+                    onSkillVisualTriggered?.Invoke(SkillIds.Fireball, attackDir, 1);
                     ExecuteWizardFireball(cfg.Fireball.Damage, cfg.Fireball.Radius * areaMult, cfg.Fireball.Speed, entity, attackDir, eventBus);
                     break;
 
-                case "blizzard":
-                    onSkillVisualTriggered?.Invoke("blizzard", attackDir, 1);
+                case SkillIds.Blizzard:
+                    onSkillVisualTriggered?.Invoke(SkillIds.Blizzard, attackDir, 1);
                     ExecuteWizardBlizzard(cfg.Blizzard.Damage, cfg.Blizzard.Radius * areaMult, cfg.Blizzard.Duration, cfg.Blizzard.TickInterval, cfg.Blizzard.SlowFactor, cfg.Blizzard.ChillDuration, cfg.Blizzard.EnableVortex, entity, attackDir, eventBus);
                     break;
 
-                case "chain_lightning":
-                    onSkillVisualTriggered?.Invoke("chain_lightning", attackDir, 1);
+                case SkillIds.ChainLightning:
+                    onSkillVisualTriggered?.Invoke(SkillIds.ChainLightning, attackDir, 1);
                     CompanionCombatResolver.ResolveWizardChainLightning(entity, cfg.ChainLightning.Damage, cfg.ChainLightning.ChainCount, cfg.ChainLightning.JumpRadius * areaMult, grid, eventBus);
                     break;
 
@@ -89,12 +90,12 @@ namespace HappyShoot.View.Companion
                     }
                     else if (entity.Type == CompanionType.Wizard)
                     {
-                        onSkillVisualTriggered?.Invoke("fireball", attackDir, 1);
+                        onSkillVisualTriggered?.Invoke(SkillIds.Fireball, attackDir, 1);
                         ExecuteWizardFireball(35f, 1.6f * areaMult, 14f, entity, attackDir, eventBus);
                     }
                     else
                     {
-                        onSkillVisualTriggered?.Invoke("bow", attackDir, 1);
+                        onSkillVisualTriggered?.Invoke(SkillIds.Bow, attackDir, 1);
                         ExecuteBow(25f, 16f, 1, 0f, 1, entity, attackDir, projManager, eventBus);
                     }
                     break;
@@ -140,10 +141,16 @@ namespace HappyShoot.View.Companion
                 ? (Vector2)companionTransform.position
                 : new Vector2(entity.Position.X, entity.Position.Y);
 
-            if (WindGlaiveManagerView.Instance != null)
-                WindGlaiveManagerView.Instance.LaunchGlaive(origin, attackDir, actualDamage, distance, speed, count: 1, returnTarget: companionTransform);
-            else
-                eventBus?.Publish(new WindGlaiveExecutedEvent(new Vector2D(origin.x, origin.y), new Vector2D(attackDir.x, attackDir.y), actualDamage, distance, speed, glaiveCount: 1));
+            eventBus?.Publish(new WindGlaiveExecutedEvent(
+                new Vector2D(origin.x, origin.y),
+                new Vector2D(attackDir.x, attackDir.y),
+                actualDamage,
+                distance,
+                speed,
+                glaiveCount: 1,
+                returnCasterId: (int)entity.Type + 1,
+                isCompanionReturn: true,
+                companionType: entity.Type));
 
             eventBus?.Publish(new PlaySoundEvent(SoundEffectType.BowShoot));
         }

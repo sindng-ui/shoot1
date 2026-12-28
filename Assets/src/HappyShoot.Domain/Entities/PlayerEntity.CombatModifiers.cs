@@ -1,4 +1,5 @@
 using System;
+using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Spatial;
 
 namespace HappyShoot.Domain.Entities
@@ -36,6 +37,33 @@ namespace HappyShoot.Domain.Entities
         private float _relicMirrorDurationBonus;
         private float _relicMirrorDamageBonus;
 
+        // 5. Phase 18: Cooling Crystal Magma Immunity, Campfire Warmth, Blood Pact & Endless Mutator modifiers
+        private float _magmaImmunityTimer;
+        private float _campfireWarmthTimer;
+        private bool _bloodPactApplied;
+        private float _bloodPactApBonus;
+        private float _bloodPactCritBonus;
+        private float _mutatorApBonus;
+        private float _mutatorCritBonus;
+        private float _mutatorCdrBonus;
+        private float _mutatorMoveBonus;
+        private int _mutatorExtraProjectiles;
+
+        // 6. Phase 19: Ascension T7 Healing Efficiency & 6 New Ancient Relic Hooks
+        private float _healingEfficiencyMultiplier = 1.0f;
+        private float _relicCdrBonus;
+        private float _relicReactionDamageMult = 1.0f;
+        private float _relicBossBreakGainMult = 1.0f;
+        private float _relicGroggyDamageBonus;
+        private float _relicTagSwitchCdReduction;
+        private float _relicTagBurstTimer;
+        private float _relicTagBurstApBonus;
+        private bool _hasPhoenixFeatherRelic;
+        private bool _phoenixFeatherConsumed;
+        private float _relicMaxHpMultiplierApplied = 1.0f;
+
+        public event Action<PlayerEntity> OnPhoenixReviveTriggered;
+
         public bool HasMirrorReflector => _mirrorReflectTimer > 0f;
         public float MirrorReflectorRemaining => _mirrorReflectTimer;
         public float MirrorReflectRadius => _mirrorReflectRadius;
@@ -43,10 +71,122 @@ namespace HappyShoot.Domain.Entities
         public float OverdriveFrenzyRemaining => _overdriveTimer;
         public bool HasFeverBuff => _feverTimer > 0f;
         public float FeverBuffRemaining => _feverTimer;
-        public int BonusExtraProjectiles => _overdriveExtraProjectiles;
+        public int BonusExtraProjectiles => _overdriveExtraProjectiles + _mutatorExtraProjectiles;
         public float RelicBossDamageMultiplier => _relicBossDamageMultiplier;
         public float RelicMirrorDurationBonus => _relicMirrorDurationBonus;
         public float RelicMirrorDamageBonus => _relicMirrorDamageBonus;
+        public bool HasMagmaImmunity => _magmaImmunityTimer > 0f;
+        public float MagmaImmunityRemaining => _magmaImmunityTimer;
+        public bool HasCampfireWarmth => _campfireWarmthTimer > 0f;
+        public float CampfireWarmthRemaining => _campfireWarmthTimer;
+        public float CampfireWarmthFeverChargeMult => HasCampfireWarmth ? 1.25f : 1.0f;
+        public bool HasBloodPact => _bloodPactApplied;
+        public float HealingEfficiencyMultiplier => _healingEfficiencyMultiplier;
+        public float RelicReactionDamageMultiplier => _relicReactionDamageMult;
+        public float RelicBossBreakGainMultiplier => _relicBossBreakGainMult;
+        public float RelicGroggyDamageBonus => _relicGroggyDamageBonus;
+        public float RelicTagSwitchCooldownReduction => _relicTagSwitchCdReduction;
+        public bool HasPhoenixFeatherAvailable => _hasPhoenixFeatherRelic && !_phoenixFeatherConsumed;
+
+        public void SetHealingEfficiencyMultiplier(float multiplier)
+        {
+            _healingEfficiencyMultiplier = Math.Clamp(multiplier, 0.25f, 2.0f);
+        }
+
+        public void SetRelicTagBurstBuff(float duration = 4.0f, float apBonus = 0.22f)
+        {
+            if (duration <= 0f) return;
+            _relicTagBurstTimer = Math.Max(_relicTagBurstTimer, duration);
+            _relicTagBurstApBonus = Math.Max(_relicTagBurstApBonus, Math.Max(0f, apBonus));
+        }
+
+        public void ApplyPhase19RelicProfile(
+            float cdrBonus,
+            float reactionDamageMult,
+            float bossBreakGainMult,
+            float groggyDamageBonus,
+            float tagSwitchCdReduction,
+            bool hasPhoenixFeather,
+            float maxHpMultiplier)
+        {
+            _relicCdrBonus = Math.Clamp(cdrBonus, 0f, 0.30f);
+            _relicReactionDamageMult = Math.Max(1.0f, reactionDamageMult);
+            _relicBossBreakGainMult = Math.Max(1.0f, bossBreakGainMult);
+            _relicGroggyDamageBonus = Math.Max(0f, groggyDamageBonus);
+            _relicTagSwitchCdReduction = Math.Max(0f, tagSwitchCdReduction);
+            _hasPhoenixFeatherRelic = hasPhoenixFeather;
+
+            float targetHpMult = Math.Max(1.0f, maxHpMultiplier);
+            if (Math.Abs(targetHpMult - _relicMaxHpMultiplierApplied) > 0.001f && _relicMaxHpMultiplierApplied > 0.001f)
+            {
+                float ratio = targetHpMult / _relicMaxHpMultiplierApplied;
+                _relicMaxHpMultiplierApplied = targetHpMult;
+                var s = Stats;
+                float nextMax = Math.Max(20f, s.MaxHealth * ratio);
+                Stats = new CharacterStats(
+                    nextMax, s.HealthRegen, s.MoveSpeed, s.AttackPowerMultiplier, s.Armor,
+                    s.CritChance, s.CritDamageMultiplier, s.CooldownReduction, s.AreaMultiplier,
+                    s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
+                if (ratio > 1f) CurrentHealth = Math.Min(nextMax, CurrentHealth * ratio);
+                else if (CurrentHealth > nextMax) CurrentHealth = nextMax;
+            }
+        }
+
+        private bool TryTriggerRelicPhoenixRevive()
+        {
+            if (!_hasPhoenixFeatherRelic || _phoenixFeatherConsumed) return false;
+            _phoenixFeatherConsumed = true;
+            CurrentHealth = Math.Max(1f, Stats.MaxHealth * 0.45f);
+            _invincibilityTimer = Math.Max(_invincibilityTimer, 2.0f);
+            _eventBus?.Publish(new PlayerHealedEvent(Id, CurrentHealth, CurrentHealth, Stats.MaxHealth));
+            _eventBus?.Publish(new BattleBannerEvent("불사조 잿빛 깃털 발동!", "치명 피해를 극복하고 화염 충격파와 함께 부활!", "fire", 2.6f, colorTheme: 1));
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.SupernovaBlast, 1.0f));
+            OnPhoenixReviveTriggered?.Invoke(this);
+            return true;
+        }
+
+        public void SetMagmaImmunity(float duration = 8.0f)
+        {
+            if (duration <= 0f) return;
+            _magmaImmunityTimer = Math.Max(_magmaImmunityTimer, duration);
+        }
+
+        public void SetCampfireWarmthBuff(float duration = 20.0f)
+        {
+            if (duration <= 0f) return;
+            _campfireWarmthTimer = Math.Max(_campfireWarmthTimer, duration);
+        }
+
+        public bool ApplyBloodPact(float maxHpLossRatio = 0.20f, float apBonus = 0.28f, float critBonus = 0.12f)
+        {
+            if (_bloodPactApplied || IsDead) return false;
+            _bloodPactApplied = true;
+            _bloodPactApBonus = Math.Max(0f, apBonus);
+            _bloodPactCritBonus = Math.Max(0f, critBonus);
+
+            float newMaxHp = Math.Max(20f, Stats.MaxHealth * (1f - Math.Clamp(maxHpLossRatio, 0f, 0.50f)));
+            var s = Stats;
+            Stats = new CharacterStats(
+                newMaxHp, s.HealthRegen, s.MoveSpeed, s.AttackPowerMultiplier, s.Armor,
+                s.CritChance, s.CritDamageMultiplier, s.CooldownReduction, s.AreaMultiplier,
+                s.ProjectileSpeedMultiplier, s.ExtraProjectiles, s.PickupRadius);
+            if (CurrentHealth > newMaxHp) CurrentHealth = newMaxHp;
+            return true;
+        }
+
+        public void ApplyEndlessMutatorBonuses(float apBonus, float critBonus, float cdrBonus, float moveBonus, int extraProjectiles)
+        {
+            _mutatorApBonus = Math.Max(0f, apBonus);
+            _mutatorCritBonus = Math.Max(0f, critBonus);
+            _mutatorCdrBonus = Math.Clamp(cdrBonus, 0f, 0.45f);
+            _mutatorMoveBonus = Math.Max(0f, moveBonus);
+            _mutatorExtraProjectiles = Math.Max(0, extraProjectiles);
+        }
+
+        private float GetExtraPhase18MoveSpeedBonus()
+        {
+            return _mutatorMoveBonus + (HasCampfireWarmth ? 0.15f : 0f);
+        }
 
         public void SetMirrorReflector(float duration = 10.0f, float radius = 2.3f, float damageMultiplier = 2.5f)
         {
@@ -104,6 +244,27 @@ namespace HappyShoot.Domain.Entities
             _feverCdrBonus = 0f;
             _feverMoveBonus = 0f;
             _prismAutoReflectCooldown = 0f;
+            _magmaImmunityTimer = 0f;
+            _campfireWarmthTimer = 0f;
+            _bloodPactApplied = false;
+            _bloodPactApBonus = 0f;
+            _bloodPactCritBonus = 0f;
+            _mutatorApBonus = 0f;
+            _mutatorCritBonus = 0f;
+            _mutatorCdrBonus = 0f;
+            _mutatorMoveBonus = 0f;
+            _mutatorExtraProjectiles = 0;
+            _healingEfficiencyMultiplier = 1.0f;
+            _relicCdrBonus = 0f;
+            _relicReactionDamageMult = 1.0f;
+            _relicBossBreakGainMult = 1.0f;
+            _relicGroggyDamageBonus = 0f;
+            _relicTagSwitchCdReduction = 0f;
+            _relicTagBurstTimer = 0f;
+            _relicTagBurstApBonus = 0f;
+            _hasPhoenixFeatherRelic = false;
+            _phoenixFeatherConsumed = false;
+            _relicMaxHpMultiplierApplied = 1.0f;
             ApplyRelicStatProfile(0f, 0f, 1.0f, false, false, 0f, 0f);
         }
 
@@ -149,16 +310,17 @@ namespace HappyShoot.Domain.Entities
 
         private float GetEffectiveRelicCritBonus()
         {
+            float bonus = _bloodPactCritBonus + _mutatorCritBonus;
             if (_hasBerserkerHeartRelic && Stats.MaxHealth > 0f && CurrentHealth <= Stats.MaxHealth * 0.50f)
             {
-                return Math.Max(0.15f, Stats.CritChance); // Effectively doubles crit chance (at least +15%)
+                bonus += Math.Max(0.15f, Stats.CritChance);
             }
-            return 0f;
+            return bonus;
         }
 
         private float GetEffectiveRelicAttackBonus()
         {
-            float bonus = _relicAttackBonus;
+            float bonus = _relicAttackBonus + _bloodPactApBonus + _mutatorApBonus + (_relicTagBurstTimer > 0f ? _relicTagBurstApBonus : 0f);
             if (_hasBerserkerHeartRelic && Stats.MaxHealth > 0f && CurrentHealth <= Stats.MaxHealth * 0.50f)
             {
                 bonus += 0.25f;
@@ -200,6 +362,26 @@ namespace HappyShoot.Domain.Entities
             if (_prismAutoReflectCooldown > 0f)
             {
                 _prismAutoReflectCooldown = Math.Max(0f, _prismAutoReflectCooldown - deltaTime);
+            }
+
+            if (_magmaImmunityTimer > 0f)
+            {
+                _magmaImmunityTimer = Math.Max(0f, _magmaImmunityTimer - deltaTime);
+            }
+
+            if (_campfireWarmthTimer > 0f)
+            {
+                _campfireWarmthTimer = Math.Max(0f, _campfireWarmthTimer - deltaTime);
+            }
+
+            if (_relicTagBurstTimer > 0f)
+            {
+                _relicTagBurstTimer -= deltaTime;
+                if (_relicTagBurstTimer <= 0f)
+                {
+                    _relicTagBurstTimer = 0f;
+                    _relicTagBurstApBonus = 0f;
+                }
             }
         }
     }

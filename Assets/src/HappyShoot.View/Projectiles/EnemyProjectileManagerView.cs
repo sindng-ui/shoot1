@@ -43,13 +43,35 @@ namespace HappyShoot.View.Projectiles
         public void SetActiveCore(ArcaneCoreEntity core) => _coreEntity = core;
         public void SetActiveCarriage(DimensionalCarriageEntity carriage) => _carriageEntity = carriage;
         public void SetMonsterGrid(ISpatialGrid2D monsterGrid) => _monsterGrid = monsterGrid;
-        public void SetEventBus(EventBus eventBus) => _eventBus = eventBus;
+
+        public void SetEventBus(EventBus eventBus)
+        {
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<SolarWheelInterceptPulseEvent>(OnSolarWheelInterceptPulse);
+            }
+            _eventBus = eventBus;
+            if (_eventBus != null)
+            {
+                _eventBus.Subscribe<SolarWheelInterceptPulseEvent>(OnSolarWheelInterceptPulse);
+            }
+        }
 
         public void ClearAll() => _simulation.ClearAll();
 
         public int ClearProjectilesAround(Vector2 center, float radius)
         {
             return _simulation.ClearEnemyProjectilesInRadius(new Vector2D(center.x, center.y), radius, _eventBus);
+        }
+
+        public bool InterceptSingleProjectileAround(Vector2 center, float radius)
+        {
+            return _simulation.TryInterceptSingleEnemyProjectile(new Vector2D(center.x, center.y), radius, _eventBus);
+        }
+
+        private void OnSolarWheelInterceptPulse(SolarWheelInterceptPulseEvent evt)
+        {
+            _simulation.TryInterceptSingleEnemyProjectile(evt.Center, evt.Radius, _eventBus);
         }
 
         public void Initialize(PlayerView playerView)
@@ -79,6 +101,10 @@ namespace HappyShoot.View.Projectiles
 
         private void OnDestroy()
         {
+            if (_eventBus != null)
+            {
+                _eventBus.Unsubscribe<SolarWheelInterceptPulseEvent>(OnSolarWheelInterceptPulse);
+            }
             _simulation.OnSlotDespawned -= OnSlotDespawned;
         }
 

@@ -134,10 +134,10 @@ namespace HappyShoot.View.Audio
                 if (loaded != null) return loaded;
             }
 
-            if (Phase11DAudioSynthHelper.TryCreateBgm(track, out var phase11dBgm) && phase11dBgm != null)
+            if (ProceduralAmbienceSynthHelper.TryCreateBgm(track, out var synthBgm) && synthBgm != null)
             {
-                _ownedProceduralClips.Add(phase11dBgm);
-                return phase11dBgm;
+                _ownedProceduralClips.Add(synthBgm);
+                return synthBgm;
             }
 
             if (track != BgmTrackType.Act1Battle)

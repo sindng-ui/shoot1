@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.View.Effects;
 using HappyShoot.View.Player;
@@ -11,13 +12,18 @@ namespace HappyShoot.View.Monsters
     /// Orchestrates 8-way soul spirals, triple death slashes, and undead escort summonings.
     /// Strictly modular and under 500 lines.
     /// </summary>
-    public class ArchLichPatternController : MonoBehaviour
+    public class ArchLichPatternController : MonoBehaviour, IBossPatternController
     {
         private MonsterEntity _lichEntity;
         private PlayerView _playerView;
         private EnemyProjectileManagerView _projManager;
         private MonsterSpawner _domainSpawner;
         private System.Action<MonsterEntity> _onMinionSpawned;
+        private bool _drivenExternally;
+
+        public MonsterType SupportedBoss => MonsterType.Boss3;
+        public bool IsActive => _lichEntity != null && _lichEntity.IsActive && !_lichEntity.IsDead;
+        public bool Supports(MonsterType type) => type == MonsterType.Boss3;
 
         private float _soulSpiralTimer;
         private const float SoulSpiralInterval = 2.2f;
@@ -37,6 +43,13 @@ namespace HappyShoot.View.Monsters
         private bool _isWindingUpSummon;
         private float _summonWindupTimer;
         private Vector2 _pendingSummonOrigin;
+
+        public void Bind(in BossPatternBindContext ctx)
+        {
+            _drivenExternally = true;
+            Clear();
+            Initialize(ctx.Boss, ctx.PlayerView, ctx.EnemyProjManager, ctx.DomainSpawner, ctx.OnMinionSpawned);
+        }
 
         public void Initialize(
             MonsterEntity lichEntity,
@@ -67,14 +80,22 @@ namespace HappyShoot.View.Monsters
 
         private void Update()
         {
-            if (_lichEntity == null || !_lichEntity.IsActive || _lichEntity.IsDead) return;
-            if (_playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead) return;
+            if (_drivenExternally) return;
+            Tick(Time.deltaTime);
+        }
 
-            float dt = Time.deltaTime;
+        public void Tick(float dt)
+        {
+            if (_lichEntity == null || !_lichEntity.IsActive || _lichEntity.IsDead || dt <= 0f) return;
+            if (_playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead) return;
+            if (_lichEntity.IsBossGroggy || _lichEntity.IsInPhaseBreather) return;
+
+            float scaledDt = dt * _lichEntity.BossPhaseTempoMultiplier;
+            BossCombatPhase phase = _lichEntity.BossPhase;
             Vector2 bossPos = new Vector2(_lichEntity.Position.X, _lichEntity.Position.Y);
             Vector2 playerPos = new Vector2(_playerView.Entity.Position.X, _playerView.Entity.Position.Y);
 
-            // 1. 8-Way Soul Barrage Spiral with 0.45s Telegraph
+            // 1. Soul Barrage Spiral (8-way Phase A, 10-way Phase B, 12-way Phase C) with 0.45s Telegraph
             if (_isWindingUpSpiral)
             {
                 _spiralWindupTimer -= dt;
@@ -84,7 +105,7 @@ namespace HappyShoot.View.Monsters
                     _spiralAngleOffset += 22.5f;
                     if (_projManager != null)
                     {
-                        const int projCount = 8;
+                        int projCount = phase == BossCombatPhase.PhaseC ? 12 : (phase == BossCombatPhase.PhaseB ? 10 : 8);
                         for (int i = 0; i < projCount; i++)
                         {
                             float angleDeg = (360f / projCount) * i + _spiralAngleOffset;
@@ -97,7 +118,7 @@ namespace HappyShoot.View.Monsters
             }
             else
             {
-                _soulSpiralTimer -= dt;
+                _soulSpiralTimer -= scaledDt;
                 if (_soulSpiralTimer <= 0f)
                 {
                     _soulSpiralTimer = SoulSpiralInterval;
@@ -107,20 +128,20 @@ namespace HappyShoot.View.Monsters
                 }
             }
 
-            // 2. Triple Death Slash with 0.40s Line Telegraph
+            // 2. Death Slash Fan (3-hit Phase A, 4-hit Phase B, 5-hit Phase C) with 0.40s Line Telegraph
             if (_isWindingUpSlash)
             {
                 _slashWindupTimer -= dt;
                 if (_slashWindupTimer <= 0f)
                 {
                     _isWindingUpSlash = false;
-                    _slashesLeft = 3;
+                    _slashesLeft = phase == BossCombatPhase.PhaseC ? 5 : (phase == BossCombatPhase.PhaseB ? 4 : 3);
                     _slashBurstSubTimer = 0f;
                 }
             }
             else
             {
-                _deathSlashTimer -= dt;
+                _deathSlashTimer -= scaledDt;
                 if (_deathSlashTimer <= 0f && _slashesLeft <= 0)
                 {
                     _deathSlashTimer = DeathSlashInterval;
@@ -142,7 +163,7 @@ namespace HappyShoot.View.Monsters
                     Vector2 toPlayer = (playerPos - bossPos).normalized;
                     if (toPlayer.sqrMagnitude < 0.01f) toPlayer = Vector2.left;
 
-                    // Slight angular fan spread (-10 deg, 0 deg, +10 deg)
+                    // Slight angular fan spread
                     float spreadAngle = (_slashesLeft - 1) * 12f;
                     Vector2 slashDir = Quaternion.Euler(0f, 0f, spreadAngle) * toPlayer;
 
@@ -167,7 +188,7 @@ namespace HappyShoot.View.Monsters
             }
             else
             {
-                _summonTimer -= dt;
+                _summonTimer -= scaledDt;
                 if (_summonTimer <= 0f)
                 {
                     _summonTimer = SummonInterval;

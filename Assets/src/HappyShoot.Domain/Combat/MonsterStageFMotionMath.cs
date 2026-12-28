@@ -37,15 +37,10 @@ namespace HappyShoot.Domain.Combat
     /// </summary>
     public static class MonsterStageFMotionMath
     {
-        public static MonsterMotionArchetype ClassifyArchetype(MonsterType type) => type switch
+        public static MonsterMotionArchetype ClassifyArchetype(MonsterType type)
         {
-            MonsterType.Slime or MonsterType.MagmaSlime => MonsterMotionArchetype.SlimeHop,
-            MonsterType.Bat or MonsterType.PursuitGargoyle or MonsterType.CinderWyvern or MonsterType.Wraith => MonsterMotionArchetype.WingedFlap,
-            MonsterType.Skeleton or MonsterType.DarkKnight or MonsterType.Reaper or MonsterType.IroncladPhalanx or MonsterType.AbyssalKnight or MonsterType.VoidStalker => MonsterMotionArchetype.ArmedMelee,
-            MonsterType.Golem or MonsterType.Abomination or MonsterType.BatteringRamGolem or MonsterType.ObsidianGolem or MonsterType.BoneMortar => MonsterMotionArchetype.HeavyBrute,
-            MonsterType.Boss or MonsterType.Boss2 or MonsterType.Boss3 or MonsterType.BossDreadJuggernaut or MonsterType.BossBerserkBalthazar or MonsterType.BossIgnisLord or MonsterType.BossOblivionEmperor => MonsterMotionArchetype.BossOverlord,
-            _ => MonsterMotionArchetype.Standard
-        };
+            return MonsterArchetypeCatalog.Get(type).MotionArchetype;
+        }
 
         public static MonsterMotionSample EvaluateMotion(
             MonsterType type,

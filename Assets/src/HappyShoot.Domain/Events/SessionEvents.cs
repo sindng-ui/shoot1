@@ -115,6 +115,20 @@ namespace HappyShoot.Domain.Events
     }
 
     /// <summary>
+    /// Published when the battlefield visual biome theme changes (including Endless biome rotation),
+    /// decoupling Background rendering from Audio ambience and VFX listeners.
+    /// </summary>
+    public readonly struct BiomeThemeChangedEvent : IDomainEvent
+    {
+        public GameAct Act { get; }
+
+        public BiomeThemeChangedEvent(GameAct act)
+        {
+            Act = act;
+        }
+    }
+
+    /// <summary>
     /// Published whenever a player's equipped skills or passives change so HUD updates event-driven (0-GC).
     /// </summary>
     public readonly struct PlayerLoadoutChangedEvent : IDomainEvent

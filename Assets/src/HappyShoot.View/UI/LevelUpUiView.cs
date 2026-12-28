@@ -110,7 +110,7 @@ namespace HappyShoot.View.UI
                 return;
 
             // In Side-Scrolling Dimension Mode: suppress 3-choice popup entirely
-            if (SideScroll.SideScrollModeController.Instance != null && SideScroll.SideScrollModeController.Instance.IsActive)
+            if (_gameSession != null && _gameSession.IsSideScrollMode)
                 return;
 
             _levelUpQueue.Enqueue(newLevel);
@@ -404,6 +404,14 @@ namespace HappyShoot.View.UI
             HitStopManager.Instance?.CancelHitStop();
             TimeScaleManager.PopPause("level_up");
             Player.PlayerInputHandler.SuppressActionInputs(0.12f);
+        }
+
+        public void ResetAndHide()
+        {
+            _levelUpQueue.Clear();
+            _currentOptions = null;
+            if (_panelRoot != null) _panelRoot.SetActive(false);
+            TimeScaleManager.PopPause("level_up");
         }
 
         private void Update()

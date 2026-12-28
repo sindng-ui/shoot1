@@ -79,12 +79,14 @@ namespace HappyShoot.View.UI
 
         private Action _onCloseCallback;
         private Action _onResetTutorialCallback;
+        private EventBus _eventBus;
         private bool _tutorialJustReset;
 
         public void SetResetTutorialCallback(Action callback) => _onResetTutorialCallback = callback;
 
-        public void Initialize()
+        public void Initialize(EventBus eventBus = null)
         {
+            _eventBus = eventBus;
             BuildUi();
             Hide();
         }
@@ -97,7 +99,7 @@ namespace HappyShoot.View.UI
             RefreshAllValues();
             SwitchTab(SettingsTab.Gameplay);
             UiMotionHelper.TriggerSpringPopIn(_panelRect, 0f, 0.20f);
-            SoundManagerView.Instance?.PlaySfx(SoundEffectType.UiPopupOpen, 0.55f, 0.12f);
+            _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.UiPopupOpen, 0.55f));
         }
 
         public void Hide()

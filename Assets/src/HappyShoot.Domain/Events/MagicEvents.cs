@@ -247,4 +247,19 @@ namespace HappyShoot.Domain.Events
             EnableShatter = enableShatter;
         }
     }
+
+    /// <summary>
+    /// Periodic 0-GC pulse emitted by SolarWheel (evolved Orbiting Blades) to intercept one enemy projectile in radius.
+    /// </summary>
+    public readonly struct SolarWheelInterceptPulseEvent : IDomainEvent
+    {
+        public readonly Vector2D Center;
+        public readonly float Radius;
+
+        public SolarWheelInterceptPulseEvent(Vector2D center, float radius)
+        {
+            Center = center;
+            Radius = radius;
+        }
+    }
 }

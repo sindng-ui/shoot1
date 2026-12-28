@@ -1,6 +1,7 @@
 using UnityEngine;
 using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
+using HappyShoot.View.Assets;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.Monsters
@@ -109,13 +110,13 @@ namespace HappyShoot.View.Monsters
 
             if (wantWings)
             {
-                Color wingCol = ResolveWingColor(type);
+                Color wingCol = MonsterVisualRegistry.GetSpec(type).AccentPartColor;
                 _wingLeftSr.color = wingCol;
                 _wingRightSr.color = wingCol;
             }
             if (wantBossParts)
             {
-                Color bossCol = ResolveBossPartColor(type);
+                Color bossCol = MonsterVisualRegistry.GetSpec(type).AccentPartColor;
                 _bossPartLeftSr.color = bossCol;
                 _bossPartRightSr.color = bossCol;
             }
@@ -331,23 +332,6 @@ namespace HappyShoot.View.Monsters
         {
             if (go != null && go.activeSelf != active) go.SetActive(active);
         }
-
-        private static Color ResolveWingColor(MonsterType type) => type switch
-        {
-            MonsterType.CinderWyvern => new Color(0.95f, 0.36f, 0.18f, 0.92f),
-            MonsterType.PursuitGargoyle => new Color(0.56f, 0.48f, 0.72f, 0.90f),
-            MonsterType.Wraith => new Color(0.46f, 0.88f, 1.00f, 0.78f),
-            _ => new Color(0.42f, 0.26f, 0.56f, 0.92f)
-        };
-
-        private static Color ResolveBossPartColor(MonsterType type) => type switch
-        {
-            MonsterType.Boss3 => new Color(0.68f, 0.38f, 1.00f, 0.92f),
-            MonsterType.BossDreadJuggernaut or MonsterType.BossBerserkBalthazar => new Color(1.00f, 0.48f, 0.20f, 0.94f),
-            MonsterType.BossIgnisLord => new Color(1.00f, 0.62f, 0.16f, 0.95f),
-            MonsterType.BossOblivionEmperor => new Color(0.84f, 0.38f, 1.00f, 0.95f),
-            _ => new Color(0.96f, 0.78f, 0.28f, 0.92f)
-        };
 
         private static void EnsureSprites()
         {

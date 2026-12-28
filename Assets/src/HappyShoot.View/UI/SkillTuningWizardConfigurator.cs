@@ -1,4 +1,5 @@
 using System;
+using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Skills.Effects;
 using HappyShoot.Domain.Skills.Triggers;
@@ -18,11 +19,12 @@ namespace HappyShoot.View.UI
             SkillTuningMemoryCache.LevelMemory mem,
             CooldownTrigger cdTrigger,
             bool isInfiniteSpam,
-            Action<string, float, float, float, float, Action<float>, bool> addRow)
+            Action<string, float, float, float, float, Action<float>, bool> addRow,
+            EventBus eventBus = null)
         {
             switch (skillId)
             {
-                case "fireball":
+                case SkillIds.Fireball:
                     if (skill.Effect is FireballEffect fb)
                     {
                         addRow("🔥 공격력 (Damage)", fb.BaseDamage, 10f, 300f, 5f, v => { fb.BaseDamage = v; mem.Damage = v; }, false);
@@ -39,7 +41,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "frost_nova":
+                case SkillIds.FrostNova:
                     if (skill.Effect is FrostNovaEffect fn)
                     {
                         addRow("❄️ 공격력 (Damage)", fn.BaseDamage, 10f, 300f, 5f, v => { fn.BaseDamage = v; mem.Damage = v; }, false);
@@ -54,7 +56,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "blizzard":
+                case SkillIds.Blizzard:
                     if (skill.Effect is BlizzardEffect bz)
                     {
                         addRow("🌨️ 틱 공격력 (Damage/Tick)", bz.BaseDamage, 5f, 150f, 2f, v => { bz.BaseDamage = v; mem.Damage = v; }, false);
@@ -75,18 +77,20 @@ namespace HappyShoot.View.UI
                             {
                                 bzEffect.EnableVortex = enabled;
                             }
-                            Projectiles.BlizzardManagerView.Instance?.SetVortexEnabled(enabled);
+                            eventBus?.Publish(new SkillZoneLiveTuningEvent(
+                                isCataclysm: false, hasVortex: true, enableVortex: enabled));
                         }, true);
                         addRow("🎨 장판 투명도 (Decal Opacity %: 10~100%)", config.Blizzard.DecalOpacity * 100f, 10f, 100f, 5f, v =>
                         {
                             config.Blizzard.DecalOpacity = v / 100f;
-                            Projectiles.BlizzardManagerView.Instance?.SetDecalOpacity(config.Blizzard.DecalOpacity);
+                            eventBus?.Publish(new SkillZoneLiveTuningEvent(
+                                isCataclysm: false, hasDecalOpacity: true, decalOpacity: config.Blizzard.DecalOpacity));
                         }, true);
                         addRow("📳 카메라 셰이크 (%: 0~100%)", config.Blizzard.CameraShakeScale, 0f, 100f, 5f, v => config.Blizzard.CameraShakeScale = v, true);
                     }
                     break;
 
-                case "chain_lightning":
+                case SkillIds.ChainLightning:
                     if (skill.Effect is ChainLightningEffect cl)
                     {
                         addRow("⚡ 공격력 (Damage)", cl.BaseDamage, 10f, 300f, 5f, v => { cl.BaseDamage = v; mem.Damage = v; }, false);

@@ -39,6 +39,8 @@ namespace HappyShoot.Domain.LevelDesign
             GemDropBonusChance = gemDropBonusChance;
         }
 
+        public AscensionMutatorRules Mutators => AscensionMutatorRules.ForTier(Tier);
+
         public static AscensionContract ForTier(int tier)
         {
             int t = Math.Clamp(tier, 0, MaxTier);
@@ -77,6 +79,25 @@ namespace HappyShoot.Domain.LevelDesign
             }
         }
 
+        public static string GetTierMutatorHeadline(int tier)
+        {
+            int t = Math.Clamp(tier, 0, MaxTier);
+            switch (t)
+            {
+                case 0: return "표준 전장 규칙";
+                case 1: return "러시 밀도 +15%";
+                case 2: return "초반 호위 정예 +1";
+                case 3: return "적 탄속↑ · 원거리 상한 +2";
+                case 4: return "정비 -4초 · 스쿼드 가속";
+                case 5: return "날씨 주기 -30% · 혈월 이속↑";
+                case 6: return "보스 브레이크 +25% · 2P 72%";
+                case 7: return "회복 효율 -25% · 오브젝트 쿨↑";
+                case 8: return "이중 수식어 정예 35%";
+                case 9: return "보스 3P 38% · 2P 정예 소환";
+                default: return "전 규칙 + 시작 전설성물 + 황금칭호";
+            }
+        }
+
         public static string GetTierSummary(int tier)
         {
             var c = ForTier(tier);
@@ -88,8 +109,8 @@ namespace HappyShoot.Domain.LevelDesign
             int hpPct = (int)Math.Round((c.MonsterHpMult - 1f) * 100f);
             int dmgPct = (int)Math.Round((c.MonsterDamageMult - 1f) * 100f);
             int goldPct = (int)Math.Round((c.GoldRewardMult - 1f) * 100f);
-            string extra = c.Tier >= 3 ? " · 탄막 가속" : (c.Tier >= 2 ? " · 엘리트 증가" : string.Empty);
-            return $"적 HP +{hpPct}% · 공격 +{dmgPct}%{extra} | 골드 +{goldPct}%";
+            string mutator = GetTierMutatorHeadline(c.Tier);
+            return $"적 HP +{hpPct}% · 공격 +{dmgPct}% · {mutator} | 골드 +{goldPct}%";
         }
 
         /// <summary>

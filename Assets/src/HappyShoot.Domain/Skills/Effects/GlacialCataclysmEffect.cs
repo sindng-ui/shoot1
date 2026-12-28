@@ -104,6 +104,8 @@ namespace HappyShoot.Domain.Skills.Effects
                 effectiveShatterDamage,
                 EnableVortex,
                 EnableShatter));
+            context.EventBus?.Publish(new SkillVisualTriggerEvent(
+                context.CasterId, SkillIds.GlacialCataclysm, center, context.AimDirection, effectiveRadius, 0f, 1, isEvolved: true));
         }
     }
 }

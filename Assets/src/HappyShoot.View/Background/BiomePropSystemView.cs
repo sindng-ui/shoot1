@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.View.Assets;
 using HappyShoot.Domain.Background;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Settings;
@@ -207,7 +208,7 @@ namespace HappyShoot.View.Background
                     for (int k = 0; k < count && slotCursor < PoolCapacity; k++)
                     {
                         var p = _cellScratch[k];
-                        Sprite sprite = BiomeArtLoader.TryGetBiomeProp(_currentAct, p.PropVariantIndex);
+                        Sprite sprite = BiomeVisualRegistry.TryGetBiomeProp(_currentAct, p.PropVariantIndex);
                         if (sprite == null) continue;
 
                         BindSlot(_slots[slotCursor++], in p, sprite, glowTint, allowGlow);

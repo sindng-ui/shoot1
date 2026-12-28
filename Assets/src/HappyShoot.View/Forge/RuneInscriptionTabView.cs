@@ -148,7 +148,7 @@ namespace HappyShoot.View.Forge
             if (_equipTargetButtonsRow == null) return;
             for (int i = _equipTargetButtonsRow.childCount - 1; i >= 0; i--)
             {
-                Destroy(_equipTargetButtonsRow.GetChild(i).gameObject);
+                DestroySafe(_equipTargetButtonsRow.GetChild(i).gameObject);
             }
 
             var skills = ActiveSkills;
@@ -185,7 +185,7 @@ namespace HappyShoot.View.Forge
         {
             for (int i = _slotContainer.childCount - 1; i >= 0; i--)
             {
-                Destroy(_slotContainer.GetChild(i).gameObject);
+                DestroySafe(_slotContainer.GetChild(i).gameObject);
             }
 
             var skills = ActiveSkills;
@@ -206,7 +206,9 @@ namespace HappyShoot.View.Forge
 
                 if (runeDef != null)
                 {
-                    string runeInfo = $"{runeDef.Name} Lv.{level}";
+                    int tr = _runeManager.GetTranscendenceLevel(runeId);
+                    string trBadge = tr > 0 ? $" <color=#FFD700>★+{tr}</color>" : string.Empty;
+                    string runeInfo = $"{runeDef.Name} Lv.{level}{trBadge}";
                     CreateText(slotGo.transform, "RuneName", runeInfo, 15, FontStyle.Bold,
                         new Vector2(-90f, -18f), new Vector2(260f, 28f), new Color(0.45f, 0.90f, 1f));
 
@@ -228,7 +230,7 @@ namespace HappyShoot.View.Forge
         {
             for (int i = _runeGridContainer.childCount - 1; i >= 0; i--)
             {
-                Destroy(_runeGridContainer.GetChild(i).gameObject);
+                DestroySafe(_runeGridContainer.GetChild(i).gameObject);
             }
 
             int index = 0;
@@ -270,7 +272,9 @@ namespace HappyShoot.View.Forge
                     RuneGrade.Rare => "◆ 희귀",
                     _ => "● 일반"
                 };
-                string subText = isUnlocked ? $"{gradeBadge} | Lv.{level}/{def.MaxLevel}" : $"{gradeBadge} | {UiIconRichText.WithIcon(UiIconRichText.Lock, "미해금")}";
+                int transcend = _runeManager.GetTranscendenceLevel(def.Id);
+                string trTag = transcend > 0 ? $" ★+{transcend}" : string.Empty;
+                string subText = isUnlocked ? $"{gradeBadge} | Lv.{level}/{def.MaxLevel}{trTag}" : $"{gradeBadge} | {UiIconRichText.WithIcon(UiIconRichText.Lock, "미해금")}";
                 Color subCol = isUnlocked ? new Color(0.9f, 0.9f, 0.9f) : new Color(0.6f, 0.6f, 0.6f);
                 CreateText(cardGo.transform, "Sub", subText, 13, FontStyle.Normal,
                     new Vector2(0f, -20f), new Vector2(185f, 26f), subCol);
@@ -294,19 +298,35 @@ namespace HappyShoot.View.Forge
                 _ => "<color=#77FF88>[일반 룬]</color>"
             };
 
-            _detailTitleText.text = $"{gradeBadge} {def.Name} {(isUnlocked ? $"<color=#FFD700>Lv.{level}/{def.MaxLevel}</color>" : "<color=#888888>(잠김)</color>")}";
+            int transcend = _runeManager.GetTranscendenceLevel(def.Id);
+            string trTitle = transcend > 0 ? $" <color=#FFAA33>★+{transcend}</color>" : string.Empty;
+            _detailTitleText.text = $"{gradeBadge} {def.Name} {(isUnlocked ? $"<color=#FFD700>Lv.{level}/{def.MaxLevel}</color>{trTitle}" : "<color=#888888>(잠김)</color>")}";
             _detailDescText.text = def.Description;
 
             if (isUnlocked)
             {
                 bool isMax = level >= def.MaxLevel;
-                var curMods = def.CalculateModifiers(level);
+                var curMods = RuneTranscendencePolicy.ApplyTranscendenceModifiers(def.CalculateModifiers(level), transcend);
                 if (isMax)
                 {
-                    _detailStatsText.text = $"최대 강화: 쿨감 {(1f - curMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(curMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}% │ 범위 {(curMods.AreaMultiplier - 1f) * 100f:+0.#;-0.#;0}%";
-                    _detailCostText.text = "<color=#66FF88>★ 최대 레벨 도달 (MAX)</color>";
-                    _actionButtonText.text = "★ 최대 강화 완료 (MAX)";
-                    _actionButton.interactable = false;
+                    bool maxTr = transcend >= RuneTranscendencePolicy.MaxTranscendenceTier;
+                    if (maxTr)
+                    {
+                        _detailStatsText.text = $"초월 완료 (★+{transcend}): 쿨감 {(1f - curMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(curMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}% │ 범위 {(curMods.AreaMultiplier - 1f) * 100f:+0.#;-0.#;0}%";
+                        _detailCostText.text = "<color=#66FF88>★ 최대 초월 도달 (MAX)</color>";
+                        _actionButtonText.text = "★ 최대 초월 완료 (MAX)";
+                        _actionButton.interactable = false;
+                    }
+                    else
+                    {
+                        var nextMods = RuneTranscendencePolicy.ApplyTranscendenceModifiers(def.CalculateModifiers(level), transcend + 1);
+                        var trCost = RuneTranscendencePolicy.GetCost(def, transcend);
+                        _detailStatsText.text = $"현재(★+{transcend}): 쿨감 {(1f - curMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(curMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}% │ 범위 {(curMods.AreaMultiplier - 1f) * 100f:+0.#;-0.#;0}%\n" +
+                                                $"초월(★+{transcend + 1}): 쿨감 {(1f - nextMods.CooldownMultiplier) * 100f:+0.#;-0.#;0}% │ 피해 {(nextMods.DamageMultiplier - 1f) * 100f:+0.#;-0.#;0}% │ 범위 {(nextMods.AreaMultiplier - 1f) * 100f:+0.#;-0.#;0}%";
+                        _detailCostText.text = $"초월 비용: <color=#FFDD44>{trCost.GoldCost:N0}G</color> · <color=#FF5555>루비 {trCost.RubyCost}</color> · <color=#44FF77>에메 {trCost.EmeraldCost}</color> · <color=#D477FF>자수 {trCost.AmethystCost}</color>";
+                        _actionButtonText.text = UiIconRichText.WithIcon(UiIconRichText.Star, $"초월 강화 (★+{transcend + 1})");
+                        _actionButton.interactable = _walletManager != null && _runeManager.CanTranscendRune(def.Id, _walletManager.SaveData);
+                    }
                 }
                 else
                 {
@@ -351,7 +371,9 @@ namespace HappyShoot.View.Forge
 
             if (_runeManager.IsUnlocked(def.Id))
             {
-                success = _runeManager.TryUpgradeRune(def.Id, wallet);
+                success = _runeManager.IsMaxLevel(def.Id)
+                    ? _runeManager.TryTranscendRune(def.Id, wallet)
+                    : _runeManager.TryUpgradeRune(def.Id, wallet);
             }
             else
             {
@@ -383,6 +405,13 @@ namespace HappyShoot.View.Forge
         }
 
         // ── UI Helper Methods (Standard zero GC Canvas elements) ──
+
+        private static void DestroySafe(GameObject go)
+        {
+            if (go == null) return;
+            if (Application.isPlaying) Destroy(go);
+            else DestroyImmediate(go);
+        }
 
         private GameObject CreatePanel(Transform parent, string name, Vector2 pos, Vector2 size)
         {

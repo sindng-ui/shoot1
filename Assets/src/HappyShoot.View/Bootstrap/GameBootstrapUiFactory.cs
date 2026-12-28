@@ -1,6 +1,4 @@
 using UnityEngine;
-using HappyShoot.Domain.Entities;
-using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Forge;
 using HappyShoot.Domain.Leveling;
 using HappyShoot.Domain.Meta;
@@ -10,7 +8,9 @@ using HappyShoot.Domain.Session;
 using HappyShoot.View.Bastion;
 using HappyShoot.View.Chests;
 using HappyShoot.View.Companion;
+using HappyShoot.View.Flow;
 using HappyShoot.View.Forge;
+using HappyShoot.View.Modes;
 using HappyShoot.View.Player;
 using HappyShoot.View.Shop;
 using HappyShoot.View.SideScroll;
@@ -27,13 +27,16 @@ namespace HappyShoot.View.Bootstrap
         public MetaShopUiView MetaShopUiView;
         public SkillTreeUiView SkillTreeUiView;
         public MagicForgeUiView MagicForgeView;
+        public CodexUiView CodexView;
+        public SeededChallengeUiView SeededChallengeView;
         public PartySwitchController PartySwitchCtrl;
         public BastionDefenseController BastionCtrl;
         public OnboardingTutorialUiView TutorialView;
-        public CharacterSelectUiView CharSelectView;
         public Hub.HubSanctuaryController HubController;
-        public BootstrappedPhase5Context Phase5;
-        public BootstrappedPhase10Context Phase10;
+        public GameFlowDirector FlowDirector;
+        public GameRuntimeContext Runtime;
+        public BootstrappedCampaignContext Campaign;
+        public BootstrappedLevelDesignContext LevelDesign;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public DevSkillSelectorUiView DevConsoleView;
         public SkillTuningUiView SkillTuningView;
@@ -41,7 +44,8 @@ namespace HappyShoot.View.Bootstrap
     }
 
     /// <summary>
-    /// Constructs HUD, Mobile Controls, Expedition Party, Mode Controllers, and Dev/Sandbox UIs.
+    /// Constructs HUD, Mobile Controls, Expedition Party, all 9 IGameModeController instances,
+    /// GameRuntimeContext, and GameFlowDirector during boot.
     /// </summary>
     public static class GameBootstrapUiFactory
     {
@@ -50,6 +54,7 @@ namespace HappyShoot.View.Bootstrap
             GameSessionEntity gameSession,
             LevelSystem levelSystem,
             SkillRewardManager rewardManager,
+            LevelUpUiView levelUpUiView,
             SkillTreeManager skillTreeManager,
             MetaShopManager metaShopManager,
             RuneManager runeManager,
@@ -61,10 +66,8 @@ namespace HappyShoot.View.Bootstrap
             var spawnerView = sys.SpawnerView;
             var eventBus = playerView.EventBus;
 
-            // Wire GameSessionEntity across mode-aware systems
             spawnerView.SetGameSession(gameSession);
-            sys.BlizzardSkillView?.SetGameSession(gameSession);
-            sys.GlacialCataclysmView?.SetGameSession(gameSession);
+            sys.PersistentZoneVfx?.SetGameSession(gameSession);
 
             var metaShopUiView = new GameObject("MetaShopUI").AddComponent<MetaShopUiView>();
             metaShopUiView.Initialize(metaShopManager);
@@ -73,7 +76,7 @@ namespace HappyShoot.View.Bootstrap
             skillTreeUiView.Initialize(skillTreeManager);
 
             var settingsDialogView = new GameObject("SettingsDialogUI").AddComponent<SettingsDialogUiView>();
-            settingsDialogView.Initialize();
+            settingsDialogView.Initialize(eventBus);
             settingsDialogView.SetResetTutorialCallback(() => unifiedSaveManager.ResetTutorial());
 
             var hudGo = new GameObject("InGameHUD");
@@ -119,11 +122,10 @@ namespace HappyShoot.View.Bootstrap
 
             var victoryView = new GameObject("StageVictoryUI").AddComponent<StageVictoryUiView>();
             victoryView.Initialize(gameSession, metaShopManager, skillTreeManager, skillTreeUiView, gemCounterView, hudGo.transform, unlockPopupView);
-            spawnerView.SetVictoryUiView(victoryView);
-            spawnerView.SetSkillTreeManager(skillTreeManager);
 
             var companionManager = new GameObject("CompanionManager").AddComponent<CompanionManagerView>();
             companionManager.Initialize(playerView, spawnerView, sys.ProjManagerView, eventBus, skillTreeManager);
+            sys.ChainBoomerangVfx?.SetCompanionManager(companionManager);
 
             new GameObject("HeroCombatBanterController").AddComponent<HeroCombatBanterController>()
                 .Initialize(playerView, companionManager, gameSession, eventBus);
@@ -149,10 +151,14 @@ namespace HappyShoot.View.Bootstrap
 
             var sideScrollCtrl = new GameObject("SideScrollModeController").AddComponent<SideScrollModeController>();
             sideScrollCtrl.SetPartySwitchController(partySwitchCtrl);
-            sideScrollCtrl.Initialize(playerView, companionManager, spawnerView, victoryView, sys.CamFollow, gameSession, sys.GemManagerView.DomainManager, gameOverView);
+            sideScrollCtrl.Initialize(
+                playerView, companionManager, spawnerView, victoryView, sys.CamFollow,
+                gameSession, sys.GemManagerView.DomainManager, gameOverView, sys.BackgroundManager);
 
             var bastionCtrl = new GameObject("BastionDefenseController").AddComponent<BastionDefenseController>();
-            bastionCtrl.Initialize(playerView, spawnerView, sys.EnemyProjManagerView, victoryView, gameOverView, gameSession, eventBus);
+            bastionCtrl.Initialize(
+                playerView, spawnerView, sys.EnemyProjManagerView, victoryView, gameOverView,
+                gameSession, eventBus, sys.BackgroundManager);
 
             if (hudFullBleedRoot != null)
             {
@@ -170,7 +176,14 @@ namespace HappyShoot.View.Bootstrap
 
             var railShooterCtrl = new GameObject("RailShooterEscapeController").AddComponent<RailShooterEscapeController>();
             railShooterCtrl.SetGameSession(gameSession);
-            railShooterCtrl.Initialize(playerView, companionManager, spawnerView, sys.EnemyProjManagerView, victoryView, gameOverView, carriageProgressBarView, eventBus);
+            railShooterCtrl.Initialize(
+                playerView, companionManager, spawnerView, sys.EnemyProjManagerView,
+                victoryView, gameOverView, carriageProgressBarView, eventBus, gameSession, sys.BackgroundManager);
+
+            var hubCtrl = new GameObject("HubSanctuaryController").AddComponent<Hub.HubSanctuaryController>();
+            var act1Ctrl = new GameObject("Act1SurvivalModeController").AddComponent<Act1SurvivalModeController>();
+            var sandboxCtrl = new GameObject("SandboxModeController").AddComponent<SandboxModeController>();
+            var flowDirector = new GameObject("GameFlowDirector").AddComponent<GameFlowDirector>();
 
             var ctx = new BootstrappedUiContext
             {
@@ -180,9 +193,12 @@ namespace HappyShoot.View.Bootstrap
                 SkillTreeUiView = skillTreeUiView,
                 PartySwitchCtrl = partySwitchCtrl,
                 BastionCtrl = bastionCtrl,
-                TutorialView = tutorialView
+                TutorialView = tutorialView,
+                HubController = hubCtrl,
+                FlowDirector = flowDirector
             };
 
+            PerformanceDiagnosticsHudView perfHudView = null;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var devConsoleView = new GameObject("DevSkillSelectorUI").AddComponent<DevSkillSelectorUiView>();
             devConsoleView.Initialize(playerView, rewardManager, levelSystem, gameSession, spawnerView, companionManager, skillTreeManager);
@@ -199,12 +215,15 @@ namespace HappyShoot.View.Bootstrap
                 ForgeStorage = forgeStorage,
                 GameSession = gameSession,
                 MetaShopManager = metaShopManager,
-                UnifiedSaveManager = unifiedSaveManager
+                UnifiedSaveManager = unifiedSaveManager,
+                OnHubRefreshRequested = hubCtrl.RefreshProgressVisuals
             });
             skillTuningView.Hide();
 
-            var perfHudView = new GameObject("PerformanceDiagnosticsHUD").AddComponent<PerformanceDiagnosticsHudView>();
+            perfHudView = new GameObject("PerformanceDiagnosticsHUD").AddComponent<PerformanceDiagnosticsHudView>();
             perfHudView.Initialize(gameSession, spawnerView, sys.GemManagerView, sys.ProjManagerView);
+            perfHudView.SetFlowDirector(flowDirector);
+            perfHudView.SetSkillFieldSimulation(sys.SkillFieldSimulation);
 
             ctx.DevConsoleView = devConsoleView;
             ctx.SkillTuningView = skillTuningView;
@@ -214,26 +233,169 @@ namespace HappyShoot.View.Bootstrap
             magicForgeView.Initialize(runeManager, skillTreeManager, forgeStorage);
             ctx.MagicForgeView = magicForgeView;
 
-            var charSelectView = new GameObject("CharacterSelectUI").AddComponent<CharacterSelectUiView>();
-            charSelectView.SetSettingsDialog(settingsDialogView);
-            charSelectView.SetSkillTreeUiView(skillTreeUiView);
-            charSelectView.SetSkillTreeManager(skillTreeManager);
-            charSelectView.SetMagicForgeCallback(() => magicForgeView.Show());
-            charSelectView.SetMetaShopCallback(() =>
-            {
-                unifiedSaveManager.SyncSkillTreeGoldToMeta();
-                metaShopUiView.ShowShop();
-            });
-            charSelectView.SetSelectedStartingLeader(unifiedSaveManager.GetSelectedStartingClass());
-            ctx.CharSelectView = charSelectView;
-            ctx.Phase5 = GameBootstrapPhase5Factory.CreateAndWirePhase5(
+            ctx.Campaign = GameBootstrapCampaignFactory.CreateAndWireCampaign(
                 sys, gameSession, unifiedSaveManager, skillTreeManager,
-                partySwitchCtrl, bastionCtrl, victoryView, gameOverView, charSelectView);
-            ctx.Phase10 = GameBootstrapPhase10Factory.CreateAndWirePhase10(
+                partySwitchCtrl, victoryView, gameOverView);
+            ctx.LevelDesign = GameBootstrapLevelDesignFactory.CreateAndWireLevelDesign(
                 sys, gameSession, rewardManager, metaShopManager, unifiedSaveManager, chestView);
+            partySwitchCtrl.SetFeverSystem(ctx.LevelDesign?.FeverSystem);
+
+            // Phase 18 non-singleton Strategic Events, Endless Mutators & Campfire Intermission
+            var strategicDirector = new Domain.LevelDesign.StrategicEventDirector(eventBus: eventBus);
+            var strategicWorld = new GameObject("StrategicEventWorldView").AddComponent<LevelDesign.StrategicEventWorldView>();
+            strategicWorld.Initialize(strategicDirector, playerView, spawnerView, sys.GemManagerView.DomainManager, gameSession, levelUpUiView);
+
+            var strategicUi = new GameObject("StrategicEventUI").AddComponent<LevelDesign.StrategicEventUiView>();
+            strategicUi.Initialize(strategicDirector, gameSession, () => partySwitchCtrl?.Party,
+                ctx.LevelDesign?.RelicManager, ctx.LevelDesign?.FeverSystem, eventBus,
+                onSkillBoost: _ => levelUpUiView?.ShowLevelUpPopup(gameSession.PlayerLevel));
+
+            var mutatorDraftView = new GameObject("EndlessMutatorDraftUI").AddComponent<EndlessMutatorDraftUiView>();
+            mutatorDraftView.Initialize();
+            ctx.Campaign?.EndlessCtrl?.SetMutatorDraftView(mutatorDraftView);
+
+            var campfireView = new GameObject("CampfireIntermissionUI").AddComponent<CampfireIntermissionUiView>();
+            campfireView.Initialize(gameSession, () => partySwitchCtrl?.Party,
+                ctx.LevelDesign?.RelicManager, sys.GemManagerView.DomainManager, ctx.LevelDesign?.FeverSystem,
+                onSkillBoost: _ => levelUpUiView?.ShowLevelUpPopup(gameSession.PlayerLevel));
+
+            // Phase 19 non-singleton Codex & Bestiary, Seeded Challenge & Ascension FieldObject bridge
+            ctx.LevelDesign?.EventManagerView?.SetFieldObjectManager(ctx.Campaign?.FieldObjectView?.DomainManager);
+            var codexTracker = new Domain.Codex.CodexProgressTracker();
+            codexTracker.LoadFromSave(unifiedSaveManager?.Data);
+            codexTracker.BindEventBus(eventBus);
+
+            var codexView = new GameObject("ExpeditionCodexUI").AddComponent<CodexUiView>();
+            codexView.Initialize(codexTracker, ctx.LevelDesign?.RelicManager, unifiedSaveManager, () => playerView?.Entity);
+            pauseView.SetCodexView(codexView);
+            ctx.CodexView = codexView;
+
+            var challengeView = new GameObject("SeededChallengeUI").AddComponent<SeededChallengeUiView>();
+            challengeView.Initialize(unifiedSaveManager, desc => hubCtrl.LaunchSeededChallenge(desc));
+            ctx.SeededChallengeView = challengeView;
+
             new GameObject("OffscreenIndicatorOverlayUI").AddComponent<OffscreenIndicatorOverlayView>()
-                .Initialize(spawnerView, chestView, ctx.Phase10?.EventManagerView, ctx.Phase5?.FieldObjectView, gameSession);
-            ctx.HubController = new GameObject("HubSanctuaryController").AddComponent<Hub.HubSanctuaryController>();
+                .Initialize(spawnerView, chestView, ctx.LevelDesign?.EventManagerView, ctx.Campaign?.FieldObjectView, gameSession);
+
+            var bossPatternDispatcher = new Monsters.BossPatternDispatcher();
+            var balthazarPatternCtrl = new GameObject("BalthazarBossPatternController")
+                .AddComponent<Monsters.BalthazarBossPatternController>();
+            bossPatternDispatcher.Register(balthazarPatternCtrl);
+            bossPatternDispatcher.Register(new Monsters.MidBossPatternController(Domain.Combat.BossVariantId.MagmaColossus));
+            bossPatternDispatcher.Register(new Monsters.MidBossPatternController(Domain.Combat.BossVariantId.VoidExecutor));
+
+            act1Ctrl.Initialize(
+                playerView, spawnerView, sys.EnemyProjManagerView, levelSystem,
+                skillTreeManager, victoryView, flowDirector, eventBus, bossPatternDispatcher);
+            act1Ctrl.SetPartySwitchController(partySwitchCtrl);
+            ctx.Campaign?.Act3Ctrl?.SetBossPatternDispatcher(bossPatternDispatcher);
+            ctx.Campaign?.Act4Ctrl?.SetBossPatternDispatcher(bossPatternDispatcher);
+            ctx.Campaign?.EndlessCtrl?.SetBossPatternDispatcher(bossPatternDispatcher, sys.EnemyProjManagerView);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            sandboxCtrl.Initialize(playerView, spawnerView, ctx.SkillTuningView);
+#else
+            sandboxCtrl.Initialize(playerView, spawnerView);
+#endif
+            bastionCtrl.SetFlowDirector(flowDirector);
+
+            var runtime = new GameRuntimeContext
+            {
+                MainCamera = sys.MainCamera,
+                CamFollow = sys.CamFollow,
+                BackgroundManager = sys.BackgroundManager,
+                PlayerView = playerView,
+                DashController = sys.DashController,
+                SpawnerView = spawnerView,
+                ProjManagerView = sys.ProjManagerView,
+                EnemyProjManagerView = sys.EnemyProjManagerView,
+                SkillFieldSimulation = sys.SkillFieldSimulation,
+                CometExplosionVfx = sys.CometExplosionVfx,
+                PersistentZoneVfx = sys.PersistentZoneVfx,
+                RadialSlashWaveVfx = sys.RadialSlashWaveVfx,
+                ChainBoomerangVfx = sys.ChainBoomerangVfx,
+                GemManagerView = sys.GemManagerView,
+                SoundView = sys.SoundView,
+                EventBus = eventBus,
+                GameSession = gameSession,
+                LevelSystem = levelSystem,
+                RewardManager = rewardManager,
+                SkillTreeManager = skillTreeManager,
+                MetaShopManager = metaShopManager,
+                RuneManager = runeManager,
+                UnifiedSaveManager = unifiedSaveManager,
+                AchievementManager = ctx.Campaign?.AchievementManager,
+                DamageMeter = ctx.Campaign?.DamageMeter,
+                CodexTracker = codexTracker,
+                HudView = hudView,
+                SettingsDialogView = settingsDialogView,
+                MetaShopUiView = metaShopUiView,
+                SkillTreeUiView = skillTreeUiView,
+                MagicForgeView = magicForgeView,
+                GemCounterView = gemCounterView,
+                LevelUpView = levelUpUiView,
+                ChestView = chestView,
+                PauseView = pauseView,
+                VictoryView = victoryView,
+                GameOverView = gameOverView,
+                CompanionManager = companionManager,
+                PartySwitchCtrl = partySwitchCtrl,
+                TutorialView = tutorialView,
+                FieldObjectView = ctx.Campaign?.FieldObjectView,
+                EventManagerView = ctx.LevelDesign?.EventManagerView,
+                StrategicEventWorldView = strategicWorld,
+                StrategicEventUiView = strategicUi,
+                EndlessHudView = ctx.Campaign?.EndlessHudView,
+                EndlessMutatorDraftView = mutatorDraftView,
+                CampfireView = campfireView,
+                CodexView = codexView,
+                SeededChallengeView = challengeView,
+                CarriageProgressBarView = carriageProgressBarView,
+                PerfHudView = perfHudView,
+                FlowDirector = flowDirector,
+                BossPatternDispatcher = bossPatternDispatcher,
+                HubController = hubCtrl,
+                Act1ModeCtrl = act1Ctrl,
+                SideScrollCtrl = sideScrollCtrl,
+                BastionCtrl = bastionCtrl,
+                RailShooterCtrl = railShooterCtrl,
+                Act3Ctrl = ctx.Campaign?.Act3Ctrl,
+                Act4Ctrl = ctx.Campaign?.Act4Ctrl,
+                EndlessCtrl = ctx.Campaign?.EndlessCtrl,
+                SandboxCtrl = sandboxCtrl
+            };
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            runtime.DevConsoleView = ctx.DevConsoleView;
+            runtime.SkillTuningView = ctx.SkillTuningView;
+            ctx.DevConsoleView?.SetRuntimeContext(runtime);
+#endif
+            ctx.Runtime = runtime;
+            var phase19Coord = new Phase19RunCoordinator(runtime);
+            runtime.Phase19Coordinator = phase19Coord;
+            victoryView.OnRunSettled += phase19Coord.OnRunSettled;
+            gameOverView.OnRunSettled += phase19Coord.OnRunSettled;
+
+            flowDirector.Initialize(runtime);
+            flowDirector.RegisterMode(hubCtrl);
+            flowDirector.RegisterMode(act1Ctrl);
+            flowDirector.RegisterMode(sideScrollCtrl);
+            flowDirector.RegisterMode(bastionCtrl);
+            flowDirector.RegisterMode(railShooterCtrl);
+            flowDirector.RegisterMode(ctx.Campaign?.Act3Ctrl);
+            flowDirector.RegisterMode(ctx.Campaign?.Act4Ctrl);
+            flowDirector.RegisterMode(ctx.Campaign?.EndlessCtrl);
+            flowDirector.RegisterMode(sandboxCtrl);
+
+            victoryView.ConfigurePhase5(
+                unifiedSaveManager, ctx.Campaign?.AchievementManager, ctx.Campaign?.DamageMeter,
+                flowDirector.ContinueToNextAct);
+
+            pauseView.SetReturnToHubCallback(flowDirector.ReturnToHub);
+            victoryView.SetReturnToHubCallback(flowDirector.ReturnToHub);
+            gameOverView.SetReturnToHubCallback(flowDirector.ReturnToHub);
+
+            hubCtrl.Initialize(
+                sys, ctx, gameSession, skillTreeManager, metaShopManager, runeManager,
+                unifiedSaveManager, ctx.Campaign?.AchievementManager, flowDirector.LaunchExpedition);
 
             return ctx;
         }

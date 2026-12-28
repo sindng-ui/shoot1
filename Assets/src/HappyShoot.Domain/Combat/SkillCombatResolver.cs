@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HappyShoot.Domain.Common;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Progression;
@@ -31,7 +32,7 @@ namespace HappyShoot.Domain.Combat
         {
             if (grid == null || radius <= 0f || damage <= 0f) return 0;
 
-            var rune = CombatHitResolver.FindSkillRune(caster, "fireball");
+            var rune = CombatHitResolver.FindSkillRune(caster, SkillIds.Fireball);
             float burnDot = ElementalAwakeningProcessor.ComputeBurnDot(caster, damage * 0.12f);
             Vector2D sourcePos = caster != null ? caster.Position : explosionOrigin;
 
@@ -44,7 +45,7 @@ namespace HappyShoot.Domain.Combat
                     monster.ApplyBurn(duration: 7.0f, damagePerTick: burnDot);
                     CombatHitResolver.ResolveHit(
                         caster, monster, damage, DamageType.Fireball,
-                        sourcePos, grid, eventBus, rune, "fireball");
+                        sourcePos, grid, eventBus, rune, SkillIds.Fireball);
                     affected++;
                 }
             }
@@ -89,7 +90,7 @@ namespace HappyShoot.Domain.Combat
         {
             if (grid == null || radius <= 0f || damage <= 0f) return 0;
 
-            var rune = CombatHitResolver.FindSkillRune(caster, "meteor_strike");
+            var rune = CombatHitResolver.FindSkillRune(caster, SkillIds.MeteorStrike);
             float burnDot = ElementalAwakeningProcessor.ComputeBurnDot(caster, damage * 0.15f);
 
             int hitCount = grid.QueryRadiusNonAlloc(origin, radius, SpatialBuffer);
@@ -101,7 +102,7 @@ namespace HappyShoot.Domain.Combat
                     monster.ApplyBurn(duration: 7.0f, damagePerTick: burnDot);
                     CombatHitResolver.ResolveHit(
                         caster, monster, damage, DamageType.Fireball,
-                        origin, grid, eventBus, rune, "meteor_strike");
+                        origin, grid, eventBus, rune, SkillIds.MeteorStrike);
                     affected++;
                 }
             }
@@ -125,7 +126,7 @@ namespace HappyShoot.Domain.Combat
         {
             return ResolveIceStormTick(
                 caster, center, radius, damagePerTick, slowFactor, chillDuration,
-                isSideScrollMode, grid, eventBus, "blizzard");
+                isSideScrollMode, grid, eventBus, SkillIds.Blizzard);
         }
 
         /// <summary>
@@ -144,7 +145,7 @@ namespace HappyShoot.Domain.Combat
         {
             return ResolveIceStormTick(
                 caster, center, radius, damagePerTick, slowFactor, chillDuration,
-                isSideScrollMode, grid, eventBus, "glacial_cataclysm");
+                isSideScrollMode, grid, eventBus, SkillIds.GlacialCataclysm);
         }
 
         private static int ResolveIceStormTick(
@@ -230,6 +231,29 @@ namespace HappyShoot.Domain.Combat
             SpatialGrid2D<MonsterEntity> grid,
             out Vector2D targetPos)
         {
+            return TrySelectSmartSpikeTargetInternal(center, zoneRadius, isGiant, rng, null, grid, out targetPos);
+        }
+
+        public static bool TrySelectSmartSpikeTarget(
+            Vector2D center,
+            float zoneRadius,
+            bool isGiant,
+            IRandomSource rng,
+            SpatialGrid2D<MonsterEntity> grid,
+            out Vector2D targetPos)
+        {
+            return TrySelectSmartSpikeTargetInternal(center, zoneRadius, isGiant, null, rng, grid, out targetPos);
+        }
+
+        private static bool TrySelectSmartSpikeTargetInternal(
+            Vector2D center,
+            float zoneRadius,
+            bool isGiant,
+            Random legacyRng,
+            IRandomSource deterministicRng,
+            SpatialGrid2D<MonsterEntity> grid,
+            out Vector2D targetPos)
+        {
             targetPos = center;
             if (grid == null) return false;
 
@@ -259,7 +283,9 @@ namespace HappyShoot.Domain.Combat
 
             if (!isGiant && livingCount > 0)
             {
-                int idx = rng != null ? rng.Next(0, livingCount) : 0;
+                int idx = deterministicRng != null
+                    ? deterministicRng.NextInt(0, livingCount)
+                    : (legacyRng != null ? legacyRng.Next(0, livingCount) : 0);
                 bestTarget = TargetBuffer[idx];
             }
 
@@ -318,7 +344,7 @@ namespace HappyShoot.Domain.Combat
             if (grid == null || splashRadius <= 0f) return 0;
 
             int count = grid.QueryRadiusNonAlloc(impactPos, splashRadius, SpatialBuffer);
-            var rune = CombatHitResolver.FindSkillRune(caster, "glacial_cataclysm");
+            var rune = CombatHitResolver.FindSkillRune(caster, SkillIds.GlacialCataclysm);
             int affected = 0;
 
             for (int i = 0; i < count; i++)
@@ -328,7 +354,7 @@ namespace HappyShoot.Domain.Combat
                     monster.ApplyFreeze(freezeDuration);
                     CombatHitResolver.ResolveHit(
                         caster, monster, damage, DamageType.Ice,
-                        impactPos, grid, eventBus, rune, "glacial_cataclysm");
+                        impactPos, grid, eventBus, rune, SkillIds.GlacialCataclysm);
                     affected++;
                 }
             }
@@ -349,7 +375,7 @@ namespace HappyShoot.Domain.Combat
             if (grid == null || radius <= 0f) return 0;
 
             int count = grid.QueryRadiusNonAlloc(center, radius * 1.15f, SpatialBuffer);
-            var rune = CombatHitResolver.FindSkillRune(caster, "glacial_cataclysm");
+            var rune = CombatHitResolver.FindSkillRune(caster, SkillIds.GlacialCataclysm);
             int affected = 0;
 
             for (int i = 0; i < count; i++)
@@ -359,7 +385,7 @@ namespace HappyShoot.Domain.Combat
                     monster.ApplyChill(duration: 2.5f, slowFactor: 0.40f);
                     CombatHitResolver.ResolveHit(
                         caster, monster, shatterDamage, DamageType.Ice,
-                        center, grid, eventBus, rune, "glacial_cataclysm");
+                        center, grid, eventBus, rune, SkillIds.GlacialCataclysm);
                     affected++;
                 }
             }
@@ -368,6 +394,7 @@ namespace HappyShoot.Domain.Combat
 
         /// <summary>
         /// Resolves Arrow Rain / Stellar Rain single arrow landing splash damage.
+        /// Stellar Rain applies Fireball damage + 3s Burn for cross-class Melt/Overload reactions.
         /// </summary>
         public static int ResolveArrowRainImpact(
             PlayerEntity caster,
@@ -375,11 +402,15 @@ namespace HappyShoot.Domain.Combat
             float impactRadius,
             float damage,
             ISpatialGrid2D grid,
-            EventBus eventBus)
+            EventBus eventBus,
+            bool isStellar = false)
         {
             if (grid == null || impactRadius <= 0f) return 0;
 
-            var rune = CombatHitResolver.FindSkillRune(caster, "arrow_rain");
+            string skillId = isStellar ? SkillIds.StellarRain : SkillIds.ArrowRain;
+            var rune = CombatHitResolver.FindSkillRune(caster, skillId);
+            DamageType dmgType = isStellar ? DamageType.Fireball : DamageType.StellarRain;
+            float burnDot = isStellar ? Math.Max(5f, damage * 0.12f) : 0f;
             int hitCount = grid.QueryRadiusNonAlloc(impactPos, impactRadius, SpatialBuffer);
             int affected = 0;
 
@@ -387,9 +418,10 @@ namespace HappyShoot.Domain.Combat
             {
                 if (SpatialBuffer[i] is MonsterEntity monster && monster.IsActive && !monster.IsDead)
                 {
+                    if (isStellar) monster.ApplyBurn(duration: 3.0f, damagePerTick: burnDot);
                     CombatHitResolver.ResolveHit(
-                        caster, monster, damage, DamageType.StellarRain,
-                        impactPos, grid, eventBus, rune, "arrow_rain");
+                        caster, monster, damage, dmgType,
+                        impactPos, grid, eventBus, rune, skillId);
                     affected++;
                 }
             }
@@ -398,6 +430,7 @@ namespace HappyShoot.Domain.Combat
 
         /// <summary>
         /// Resolves Wind Glaive / Phantom Glaive boomerang collision sweep with per-phase deduplication.
+        /// Phantom Glaive applies Ice damage + 3s Chill for cross-class Melt/Superconduct reactions.
         /// </summary>
         public static int ResolveWindGlaiveSweep(
             PlayerEntity caster,
@@ -406,12 +439,15 @@ namespace HappyShoot.Domain.Combat
             float damage,
             HashSet<int> hitSet,
             ISpatialGrid2D grid,
-            EventBus eventBus)
+            EventBus eventBus,
+            bool isPhantom = false)
         {
             if (grid == null || hitSet == null) return 0;
 
             float hitRadius = 0.65f * Math.Max(0.5f, bladeScale);
-            var rune = CombatHitResolver.FindSkillRune(caster, "glaive");
+            string skillId = isPhantom ? SkillIds.PhantomGlaive : SkillIds.Glaive;
+            var rune = CombatHitResolver.FindSkillRune(caster, skillId);
+            DamageType dmgType = isPhantom ? DamageType.Ice : DamageType.WindGlaive;
             int count = grid.QueryRadiusNonAlloc(position, hitRadius, SpatialBuffer);
             int affected = 0;
 
@@ -421,9 +457,10 @@ namespace HappyShoot.Domain.Combat
                 {
                     if (hitSet.Add(monster.Id))
                     {
+                        if (isPhantom) monster.ApplyChill(duration: 3.0f, slowFactor: 0.35f);
                         CombatHitResolver.ResolveHit(
-                            caster, monster, damage, DamageType.WindGlaive,
-                            position, grid, eventBus, rune, "glaive");
+                            caster, monster, damage, dmgType,
+                            position, grid, eventBus, rune, skillId);
                         affected++;
                     }
                 }

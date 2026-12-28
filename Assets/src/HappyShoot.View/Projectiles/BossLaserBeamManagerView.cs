@@ -48,6 +48,8 @@ namespace HappyShoot.View.Projectiles
         private float _dmgTick;
         private float _fireTimer;
 
+        public bool DrivenExternally { get; set; }
+
         private static Sprite _beamSprite;
 
         public void Initialize(EventBus eventBus, PlayerView playerView)
@@ -85,16 +87,27 @@ namespace HappyShoot.View.Projectiles
 
         private void Update()
         {
-            if (_boss == null || _boss.IsDead || !_boss.IsActive) return;
+            if (DrivenExternally) return;
+            TickInternal(Time.deltaTime);
+        }
 
-            _fireTimer -= Time.deltaTime;
+        public void TickExternal(float dt)
+        {
+            TickInternal(dt);
+        }
+
+        private void TickInternal(float dt)
+        {
+            if (_boss == null || _boss.IsDead || !_boss.IsActive || dt <= 0f) return;
+
+            _fireTimer -= dt;
             if (_fireTimer <= 0f)
             {
                 _fireTimer = FireInterval;
                 FireSixBeams();
             }
 
-            UpdateBeams();
+            UpdateBeams(dt);
         }
 
         private void FireSixBeams()
@@ -122,11 +135,10 @@ namespace HappyShoot.View.Projectiles
             slot.Root.SetActive(true);
         }
 
-        private void UpdateBeams()
+        private void UpdateBeams(float dt)
         {
             if (_beamPool.ActiveCount == 0) return;
 
-            float dt = Time.deltaTime;
             _dmgTick -= dt;
 
             Vector2 bossPos = _boss != null ? new Vector2(_boss.Position.X, _boss.Position.Y) : Vector2.zero;

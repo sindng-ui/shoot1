@@ -22,6 +22,16 @@ namespace HappyShoot.View.Chests
         public TreasureChestManager DomainManager => _domainManager;
         public int ActiveViewCount => _viewPool != null ? _viewPool.ActiveCount : 0;
 
+        public void ClearAll()
+        {
+            _domainManager?.Clear();
+            _boundViews.Clear();
+            if (_viewPool != null)
+            {
+                _viewPool.ReleaseAll(v => { if (v != null) v.gameObject.SetActive(false); });
+            }
+        }
+
         public void Initialize(PlayerView playerView, SkillRewardManager rewardManager)
         {
             _playerView = playerView;

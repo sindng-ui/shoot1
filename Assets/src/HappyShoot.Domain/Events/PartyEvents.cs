@@ -60,4 +60,52 @@ namespace HappyShoot.Domain.Events
             ClassType = classType;
         }
     }
+
+    /// <summary>
+    /// Published when a first-run guest companion temporarily joins the expedition party
+    /// for the current run only (zero permanent save mutation).
+    /// </summary>
+    public readonly struct GuestCompanionJoinedEvent : IDomainEvent
+    {
+        public readonly CharacterClassType JoinedClass;
+        public readonly int DefeatedBossIndex;
+        public readonly string BannerTitle;
+
+        public GuestCompanionJoinedEvent(CharacterClassType joinedClass, int defeatedBossIndex, string bannerTitle)
+        {
+            JoinedClass = joinedClass;
+            DefeatedBossIndex = defeatedBossIndex;
+            BannerTitle = bannerTitle ?? "";
+        }
+    }
+
+    /// <summary>
+    /// Published when the 3-hero Trinity Burst combo ultimate executes (0-GC).
+    /// TriggerSource: 0 = 3-chain Tag Resonance, 1 = Fever Tag-In.
+    /// </summary>
+    public readonly struct TrinityBurstExecutedEvent : IDomainEvent
+    {
+        public readonly Vector2D Center;
+        public readonly float Radius;
+        public readonly float TotalDamage;
+        public readonly int AffectedCount;
+        public readonly int TriggerSource;
+        public readonly CharacterClassType InitiatorClass;
+
+        public TrinityBurstExecutedEvent(
+            Vector2D center,
+            float radius,
+            float totalDamage,
+            int affectedCount,
+            int triggerSource,
+            CharacterClassType initiatorClass)
+        {
+            Center = center;
+            Radius = radius;
+            TotalDamage = totalDamage;
+            AffectedCount = affectedCount;
+            TriggerSource = triggerSource;
+            InitiatorClass = initiatorClass;
+        }
+    }
 }

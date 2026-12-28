@@ -1,9 +1,10 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Leveling;
-using HappyShoot.Domain.Progression;
 using HappyShoot.Domain.Session;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.Player;
@@ -13,53 +14,47 @@ using HappyShoot.View.Utils;
 namespace HappyShoot.View.Monsters
 {
     /// <summary>
-    /// Synchronizes domain MonsterSpawner with an O(1) Stack-backed 1,200-slot PooledActiveList&lt;MonsterView&gt;.
-    /// Delegates EXP scaling to MonsterScalingCalculator, Boss progression to BossSpawnCoordinator,
-    /// and respects GameSessionEntity Act/Mode state machine.
+    /// Pure presentation &amp; pool coordinator synchronizing Domain MonsterSpawner with an O(1)
+    /// 1,200-slot PooledActiveList&lt;MonsterView&gt; and SpatialGrid2D.
+    /// All Act 1 wave/boss/portal progression lives in Act1SurvivalModeController (IGameModeController).
+    /// Strictly 0-GC in Update/SyncActiveViews and zero mode singleton dependencies.
     /// </summary>
     public class MonsterSpawnerView : MonoBehaviour
     {
         [Header("References")]
         [SerializeField] private PlayerView _playerView;
 
-        [Header("Spawn Settings")]
-        [SerializeField] private float _spawnRadius = 21.0f;
+        public const int MaxPoolCapacity = 1200;
 
-        private const int MaxPoolCapacity = 1200;
         private MonsterSpawner _domainSpawner;
         private SpatialGrid2D<MonsterEntity> _monsterGrid;
         private readonly PooledActiveList<MonsterView> _viewPool = new PooledActiveList<MonsterView>(MaxPoolCapacity);
         private readonly Dictionary<int, MonsterView> _activeViewMap = new Dictionary<int, MonsterView>(MaxPoolCapacity);
-        private readonly WavePhaseController _phaseCtrl = new WavePhaseController();
-        private readonly BossSpawnCoordinator _bossCoordinator = new BossSpawnCoordinator();
-        private readonly Domain.LevelDesign.WavePressureBalancer _pressureBalancer = new Domain.LevelDesign.WavePressureBalancer();
 
         private LevelSystem _levelSystem;
         private GameSessionEntity _gameSession;
         private EventBus _eventBus;
         private EnemyProjectileManagerView _enemyProjManager;
-        private BossLaserBeamManagerView _laserManager;
-        private BossHazardZoneManagerView _hazardManager;
-        private ArchLichPatternController _lichPatternCtrl;
-        private UI.StageVictoryUiView _victoryUiView;
-        private SkillTreeManager _skillTreeManager;
+        private MonsterTacticalHazardView _tacticalHazardView;
 
-        private float _timer;
-        private float _elapsedTime;
         private Camera _mainCam;
-        private System.Func<int, MonsterView> _createMonsterViewFactory;
-        private System.Action<MonsterEntity> _ensureViewAction;
+        private Func<int, MonsterView> _createMonsterViewFactory;
         private readonly float[] _cachedVisualScales = new float[32];
-        private Domain.Entities.MonsterTuningConfigData _lastScaleConfig;
+        private MonsterTuningConfigData _lastScaleConfig;
         private float _scaleCacheRefreshTimer;
         private int _lastVisibleCount;
 
         public MonsterSpawner DomainSpawner => EnsureDomainSpawner();
         public SpatialGrid2D<MonsterEntity> MonsterGrid => _monsterGrid;
+        public LevelSystem LevelSystem => _levelSystem;
         public int ActiveViewCount => _viewPool.ActiveCount;
         public bool IsSpawningSuppressed { get; set; }
+        public float CurrentWaveElapsedTime { get; set; }
         public bool HasActiveBoss => _domainSpawner != null && HasLiveBossInSpawner();
         public ArcaneCoreEntity ActiveCore => _domainSpawner?.ActiveCore;
+        public MonsterTacticalHazardView TacticalHazardView => _tacticalHazardView;
+
+        public event Action OnMonstersCleared;
 
         private bool HasLiveBossInSpawner()
         {
@@ -69,26 +64,6 @@ namespace HappyShoot.View.Monsters
                 if (list[i].IsActive && !list[i].IsDead && list[i].IsBoss) return true;
             }
             return false;
-        }
-
-        public MonsterEntity SpawnAffixElite(Vector2D spawnPos, Domain.LevelDesign.EliteAffixType affix, bool isCursedPact = false)
-        {
-            var cfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters;
-            var def = MonsterDefinition.FromConfig(_elapsedTime < 90f ? MonsterType.Skeleton : MonsterType.DarkKnight, cfg);
-            float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, _elapsedTime);
-            var m = EnsureDomainSpawner().SpawnByDefinition(def, spawnPos, hpScale, MonsterScalingCalculator.AscensionDamageMultiplier);
-            m.ApplyEliteAffix(affix, isCursedPact);
-            GetOrCreateView(m);
-            return m;
-        }
-
-        public MonsterEntity SpawnTreasureGoblin(Vector2D spawnPos)
-        {
-            float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, _elapsedTime);
-            var m = EnsureDomainSpawner().SpawnMonster("황금 고블린", 240f * hpScale, 4.1f, 0f, 35, 320, spawnPos, MonsterType.Slime);
-            m.ConfigureAsTreasureGoblin(240f * hpScale, 4.1f, 320);
-            GetOrCreateView(m);
-            return m;
         }
 
         public void SetGameSession(GameSessionEntity session) => _gameSession = session;
@@ -101,47 +76,14 @@ namespace HappyShoot.View.Monsters
 
         public void SetEnemyProjectileManager(EnemyProjectileManagerView mgr) => _enemyProjManager = mgr;
         public void SetLevelSystem(LevelSystem levelSystem) => _levelSystem = levelSystem;
-        public void SetVictoryUiView(UI.StageVictoryUiView victoryUiView) => _victoryUiView = victoryUiView;
-        public void SetSkillTreeManager(SkillTreeManager mgr) => _skillTreeManager = mgr;
-
-        private bool IsCustomSpawningModeActive()
-        {
-            if (_gameSession != null)
-            {
-                return !_gameSession.AllowStandardSpawning || ActiveCore != null;
-            }
-            return ActiveCore != null ||
-                   (Bastion.BastionDefenseController.Instance != null && Bastion.BastionDefenseController.Instance.IsAct2Active) ||
-                   (Bastion.RailShooterEscapeController.Instance != null && Bastion.RailShooterEscapeController.Instance.IsEscapeActive) ||
-                   (Modes.EndlessModeController.Instance != null && Modes.EndlessModeController.Instance.IsEndlessActive) ||
-                   (Modes.Act3Act4CampaignController.Instance != null && Modes.Act3Act4CampaignController.Instance.IsCampaignModeActive);
-        }
-
-        private bool IsSideScrollActive()
-        {
-            if (_gameSession != null) return _gameSession.IsSideScrollMode;
-            return SideScroll.SideScrollModeController.Instance != null && SideScroll.SideScrollModeController.Instance.IsActive;
-        }
-
-        public void JumpToPhase(int phaseNumber)
-        {
-            ClearAllMonstersAndBosses();
-            _phaseCtrl.JumpToPhase(phaseNumber);
-            _bossCoordinator.ResetForPhase(phaseNumber);
-            _pressureBalancer.Reset();
-            _elapsedTime = phaseNumber switch { 2 => 65f, 3 => 120f, _ => 0f };
-        }
 
         public void ClearAllMonstersAndBosses()
         {
             _domainSpawner?.DespawnAll();
+            _tacticalHazardView?.HideAll();
             _activeViewMap.Clear();
             _viewPool.ReleaseAll(v => { if (v != null) v.gameObject.SetActive(false); });
-            _bossCoordinator.ResetAll();
-            _pressureBalancer.Reset();
-            _lichPatternCtrl?.Clear();
-            _laserManager?.ClearBoss();
-            _hazardManager?.ClearBoss();
+            OnMonstersCleared?.Invoke();
         }
 
         private MonsterSpawner EnsureDomainSpawner()
@@ -153,33 +95,41 @@ namespace HappyShoot.View.Monsters
             if (_domainSpawner == null)
             {
                 _domainSpawner = new MonsterSpawner(_monsterGrid, _eventBus, initialPoolSize: MaxPoolCapacity);
+                _domainSpawner.OnSubordinateSpawned += EnsureViewForEntity;
             }
             return _domainSpawner;
+        }
+
+        private void EnsureTacticalHazardView()
+        {
+            if (_tacticalHazardView != null)
+            {
+                _tacticalHazardView.BindEventBus(_eventBus);
+                return;
+            }
+            var go = new GameObject("MonsterTacticalHazardView");
+            go.transform.SetParent(transform, false);
+            _tacticalHazardView = go.AddComponent<MonsterTacticalHazardView>();
+            _tacticalHazardView.Initialize(_eventBus);
         }
 
         private void Awake()
         {
             _createMonsterViewFactory = CreateMonsterView;
-            _ensureViewAction = EnsureViewForEntity;
             _monsterGrid = new SpatialGrid2D<MonsterEntity>(cellSize: 3.5f);
             _viewPool.Prewarm(MaxPoolCapacity, _createMonsterViewFactory);
-
-            var laserGo = new GameObject("BossLaserManager");
-            laserGo.transform.SetParent(transform, false);
-            _laserManager = laserGo.AddComponent<BossLaserBeamManagerView>();
-
-            var hazardGo = new GameObject("BossHazardManager");
-            hazardGo.transform.SetParent(transform, false);
-            _hazardManager = hazardGo.AddComponent<BossHazardZoneManagerView>();
-            _lichPatternCtrl = gameObject.AddComponent<ArchLichPatternController>();
         }
 
         private void OnDestroy()
         {
+            if (_domainSpawner != null)
+            {
+                _domainSpawner.OnSubordinateSpawned -= EnsureViewForEntity;
+            }
             if (_eventBus != null)
             {
                 _eventBus.Unsubscribe<MonsterDamagedEvent>(OnMonsterDamaged);
-                _eventBus.Unsubscribe<BossDiedEvent>(OnBossDied);
+                _eventBus.Unsubscribe<MonsterDeathShardBurstEvent>(OnDeathShardBurst);
             }
         }
 
@@ -192,26 +142,6 @@ namespace HappyShoot.View.Monsters
             return view;
         }
 
-        public void SpawnTrainingDummies(Vector2D center, int count = 5)
-        {
-            MonsterTrainingDummyHelper.SpawnTrainingDummies(center, count, EnsureDomainSpawner(), ClearAllMonstersAndBosses, GetOrCreateView);
-        }
-
-        public void SpawnBatDummies(Vector2D center, int batCount = 10)
-        {
-            MonsterTrainingDummyHelper.SpawnBatDummies(center, batCount, EnsureDomainSpawner(), GetOrCreateView);
-        }
-
-        public void SpawnStaticHubDummy(Vector2D position, Sprite customSprite = null)
-        {
-            var monster = EnsureDomainSpawner().SpawnMonster("훈련 허수아비", 999999f, 0f, 0f, 1, 0, position, MonsterType.Golem);
-            var view = GetOrCreateView(monster);
-            if (customSprite != null && view != null)
-            {
-                view.SetCustomSpriteOverride(customSprite, customBaseScale: 1.0f);
-            }
-        }
-
         public void Initialize(PlayerView playerView, LevelSystem levelSystem = null)
         {
             _playerView = playerView;
@@ -219,30 +149,30 @@ namespace HappyShoot.View.Monsters
             if (playerView != null && playerView.EventBus != null)
             {
                 _eventBus = playerView.EventBus;
+                if (_domainSpawner != null) _domainSpawner.OnSubordinateSpawned -= EnsureViewForEntity;
                 _domainSpawner = new MonsterSpawner(_monsterGrid, _eventBus, initialPoolSize: MaxPoolCapacity);
+                _domainSpawner.OnSubordinateSpawned += EnsureViewForEntity;
                 _eventBus.Subscribe<MonsterDamagedEvent>(OnMonsterDamaged);
-                _eventBus.Subscribe<BossDiedEvent>(OnBossDied);
-                _laserManager.Initialize(_eventBus, playerView);
-                _hazardManager.Initialize(_eventBus, playerView);
+                _eventBus.Subscribe<MonsterDeathShardBurstEvent>(OnDeathShardBurst);
             }
             else
             {
                 EnsureDomainSpawner();
             }
+            EnsureTacticalHazardView();
+        }
+
+        private void OnDeathShardBurst(MonsterDeathShardBurstEvent evt)
+        {
+            MonsterRangedDispatchHelper.FireDeathShardBurst(_enemyProjManager, in evt);
         }
 
         private void OnMonsterDamaged(MonsterDamagedEvent evt)
         {
             if (_activeViewMap.TryGetValue(evt.MonsterId, out var view) && view != null && view.gameObject.activeSelf)
+            {
                 view.OnHitFeedback(evt);
-        }
-
-        private void OnBossDied(BossDiedEvent evt)
-        {
-            bool allowAct1Progression = !IsSideScrollActive() && !IsCustomSpawningModeActive();
-            _bossCoordinator.HandleBossDied(
-                evt, allowAct1Progression, _phaseCtrl, _skillTreeManager, _victoryUiView, _playerView,
-                _lichPatternCtrl, _laserManager, _hazardManager, ClearAllMonstersAndBosses, SpawnDimensionPortal);
+            }
         }
 
         private void Update()
@@ -250,57 +180,17 @@ namespace HappyShoot.View.Monsters
             if (_playerView == null || _playerView.Entity == null || _playerView.Entity.IsDead) return;
 
             float dt = Time.deltaTime;
-            Vector2D playerPos = _playerView.Entity.Position;
+            var spawner = EnsureDomainSpawner();
+            spawner.Update(_playerView.Entity, dt);
 
-            if (IsSpawningSuppressed)
+            if (!IsSpawningSuppressed)
             {
-                _domainSpawner.Update(_playerView.Entity, dt);
-                SyncActiveViews();
-                return;
+                var monsterCfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters;
+                MonsterRangedDispatchHelper.DispatchPendingAttacks(
+                    spawner, _playerView.Entity.Position, ActiveCore, _enemyProjManager, monsterCfg);
             }
 
-            _elapsedTime += dt;
-            _phaseCtrl.Update(dt);
-            _pressureBalancer.Update(dt);
-
-            var monsterCfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters;
-            if (!IsCustomSpawningModeActive())
-            {
-                _bossCoordinator.CheckBossSpawns(
-                    _elapsedTime, playerPos, _phaseCtrl, EnsureDomainSpawner(), _levelSystem, _playerView,
-                    _enemyProjManager, _laserManager, _hazardManager, _lichPatternCtrl, _ensureViewAction);
-
-                bool bossActive = HasActiveBoss;
-                float currentSpawnInterval = MonsterScalingCalculator.GetSpawnInterval(_elapsedTime, _phaseCtrl, _levelSystem);
-                int currentMaxMonsters = MonsterScalingCalculator.GetMaxMonsters(_elapsedTime, _phaseCtrl, _levelSystem, MaxPoolCapacity, bossActive);
-
-                _timer += dt;
-                if (_timer >= currentSpawnInterval && _domainSpawner.ActiveCount < currentMaxMonsters)
-                {
-                    _timer = 0f;
-                    Vector2 moveDir = _playerView.CurrentMoveDirection;
-                    float spawnAngle = _phaseCtrl.Boss1Defeated
-                        ? _pressureBalancer.ComputeDirectionalSpawnAngle(new Vector2D(moveDir.x, moveDir.y), Random.value, Random.value)
-                        : MonsterScalingCalculator.GetBiasedSpawnAngle(moveDir);
-
-                    int phaseNum = _phaseCtrl.Boss2Defeated ? 3 : (_phaseCtrl.Boss1Defeated ? 2 : 1);
-                    MonsterType rolledType = _phaseCtrl.Boss2Defeated
-                        ? _phaseCtrl.RollPhase3Type()
-                        : (_phaseCtrl.Boss1Defeated
-                            ? _phaseCtrl.RollPhase2Type()
-                            : _phaseCtrl.RollPhase1Type(_elapsedTime));
-                    int activeRanged = Domain.LevelDesign.WavePressureBalancer.CountActiveRangedNonBoss(_domainSpawner.ActiveMonsters);
-                    MonsterType finalType = Domain.LevelDesign.WavePressureBalancer.SubstituteMeleeIfRangedCapped(rolledType, activeRanged, phaseNum, bossActive);
-                    MonsterDefinition archetype = MonsterDefinition.FromConfig(finalType, monsterCfg);
-
-                    float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, _elapsedTime);
-                    var monster = _domainSpawner.SpawnDefinitionAroundPlayer(playerPos, _spawnRadius, spawnAngle, archetype, hpMultiplier: hpScale);
-                    GetOrCreateView(monster);
-                }
-            }
-
-            _domainSpawner.Update(_playerView.Entity, dt);
-            MonsterRangedDispatchHelper.DispatchPendingAttacks(_domainSpawner, playerPos, ActiveCore, _enemyProjManager, monsterCfg);
+            _tacticalHazardView?.SyncFromSimulation(spawner.HazardZones, dt);
             SyncActiveViews();
         }
 
@@ -363,7 +253,7 @@ namespace HappyShoot.View.Monsters
             _lastVisibleCount = visibleCount;
         }
 
-        private void RefreshVisualScaleCacheIfNeeded(Domain.Entities.MonsterTuningConfigData monsterCfg, float udt)
+        private void RefreshVisualScaleCacheIfNeeded(MonsterTuningConfigData monsterCfg, float udt)
         {
             _scaleCacheRefreshTimer -= udt;
             if (ReferenceEquals(_lastScaleConfig, monsterCfg) && _scaleCacheRefreshTimer > 0f) return;
@@ -379,6 +269,7 @@ namespace HappyShoot.View.Monsters
         private MonsterView GetOrCreateView(MonsterEntity entity)
         {
             if (entity == null) return null;
+            if (_createMonsterViewFactory == null) _createMonsterViewFactory = CreateMonsterView;
 
             var view = _viewPool.Acquire(_createMonsterViewFactory);
             view.Bind(entity);
@@ -386,31 +277,93 @@ namespace HappyShoot.View.Monsters
             return view;
         }
 
-        public void SpawnDimensionPortal(Vector3 pos)
-        {
-            var go = new GameObject("DimensionPortal");
-            go.transform.position = pos;
-            var portal = go.AddComponent<SideScroll.DimensionPortalView>();
-            portal.Initialize(_playerView, () => SideScroll.SideScrollModeController.Instance?.EnterSideScrollMode());
-        }
-
-        public void TriggerSideScrollMode() => SideScroll.SideScrollModeController.Instance?.EnterSideScrollMode();
-
         public void EnsureViewForEntity(MonsterEntity entity)
         {
             if (entity != null) GetOrCreateView(entity);
         }
 
-        public MonsterEntity SpawnSiegeMonster(MonsterType type, Vector2D pos)
+        public MonsterEntity SpawnDefinitionAroundPlayer(
+            Vector2D playerPos,
+            float spawnRadius,
+            float spawnAngle,
+            MonsterDefinition archetype,
+            float hpMultiplier = 1.0f)
         {
-            return SpawnScaledMonster(type, pos, 1.0f, 1.0f);
+            var monster = EnsureDomainSpawner().SpawnDefinitionAroundPlayer(
+                playerPos, spawnRadius, spawnAngle, archetype, hpMultiplier: hpMultiplier);
+            GetOrCreateView(monster);
+            return monster;
+        }
+
+        public MonsterEntity SpawnAffixElite(
+            Vector2D spawnPos,
+            Domain.LevelDesign.EliteAffixType affix,
+            bool isCursedPact = false,
+            Domain.LevelDesign.EliteAffixType secondaryAffix = Domain.LevelDesign.EliteAffixType.None)
+        {
+            float elapsed = CurrentWaveElapsedTime > 0f ? CurrentWaveElapsedTime : (_gameSession != null ? _gameSession.ElapsedTime : 0f);
+            var cfg = Config.SkillConfigRepository.Instance.GetConfig()?.Monsters;
+            var def = MonsterDefinition.FromConfig(elapsed < 90f ? MonsterType.Skeleton : MonsterType.DarkKnight, cfg);
+            float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, elapsed);
+            var m = EnsureDomainSpawner().SpawnByDefinition(def, spawnPos, hpScale, MonsterScalingCalculator.AscensionDamageMultiplier);
+            m.ApplyEliteAffix(affix, isCursedPact);
+            if (secondaryAffix != Domain.LevelDesign.EliteAffixType.None)
+            {
+                m.ApplySecondaryEliteAffix(secondaryAffix);
+            }
+            GetOrCreateView(m);
+            return m;
+        }
+
+        public MonsterEntity SpawnTreasureGoblin(Vector2D spawnPos)
+        {
+            float elapsed = CurrentWaveElapsedTime > 0f ? CurrentWaveElapsedTime : (_gameSession != null ? _gameSession.ElapsedTime : 0f);
+            float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(_levelSystem, elapsed);
+            var m = EnsureDomainSpawner().SpawnMonster("황금 고블린", 240f * hpScale, 4.1f, 0f, 35, 320, spawnPos, MonsterType.Slime);
+            m.ConfigureAsTreasureGoblin(240f * hpScale, 4.1f, 320);
+            GetOrCreateView(m);
+            return m;
+        }
+
+        public void SpawnTrainingDummies(Vector2D center, int count = 5)
+        {
+            MonsterTrainingDummyHelper.SpawnTrainingDummies(center, count, EnsureDomainSpawner(), ClearAllMonstersAndBosses, GetOrCreateView);
+        }
+
+        public void SpawnBatDummies(Vector2D center, int batCount = 10)
+        {
+            MonsterTrainingDummyHelper.SpawnBatDummies(center, batCount, EnsureDomainSpawner(), GetOrCreateView);
+        }
+
+        public void SpawnStaticHubDummy(Vector2D position, Sprite customSprite = null)
+        {
+            var monster = EnsureDomainSpawner().SpawnMonster("훈련 허수아비", 999999f, 0f, 0f, 1, 0, position, MonsterType.Golem);
+            var view = GetOrCreateView(monster);
+            if (customSprite != null && view != null)
+            {
+                view.SetCustomSpriteOverride(customSprite, customBaseScale: 1.0f);
+            }
+        }
+
+        public MonsterEntity SpawnSiegeMonster(MonsterType type, Vector2D pos, float elapsedSeconds = 0f)
+        {
+            bool isBoss = MonsterArchetypeCatalog.Get(type).IsBoss;
+            var scaling = MonsterScalingCalculator.GetCampaignScaling(GameAct.Act2, _levelSystem, elapsedSeconds, isBoss);
+            return SpawnScaledMonster(type, pos, scaling.HpMultiplier, scaling.DamageMultiplier);
         }
 
         public MonsterEntity SpawnScaledMonster(MonsterType type, Vector2D pos, float hpMultiplier, float damageMultiplier)
         {
-            if (_domainSpawner == null) return null;
-            var def = MonsterDefinition.GetDefinition(type);
-            var monster = _domainSpawner.SpawnByDefinition(def, pos, hpMultiplier, damageMultiplier);
+            var monsterCfg = Config.SkillConfigRepository.Instance?.GetConfig()?.Monsters;
+            var def = MonsterDefinition.FromConfig(type, monsterCfg);
+            var monster = EnsureDomainSpawner().SpawnByDefinition(def, pos, hpMultiplier, damageMultiplier);
+            EnsureViewForEntity(monster);
+            return monster;
+        }
+
+        public MonsterEntity SpawnBossVariant(BossVariantId variantId, Vector2D pos, float hpMultiplier, float damageMultiplier)
+        {
+            var monster = EnsureDomainSpawner().SpawnBossVariant(variantId, pos, hpMultiplier, damageMultiplier);
             EnsureViewForEntity(monster);
             return monster;
         }

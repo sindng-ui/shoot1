@@ -222,8 +222,20 @@ namespace HappyShoot.Domain.Events
         public readonly float MaxDistance;
         public readonly float Speed;
         public readonly int GlaiveCount;
+        public readonly int ReturnCasterId;
+        public readonly bool IsCompanionReturn;
+        public readonly Entities.CompanionType CompanionType;
 
-        public WindGlaiveExecutedEvent(Vector2D origin, Vector2D targetDirection, float damage, float maxDistance, float speed, int glaiveCount)
+        public WindGlaiveExecutedEvent(
+            Vector2D origin,
+            Vector2D targetDirection,
+            float damage,
+            float maxDistance,
+            float speed,
+            int glaiveCount,
+            int returnCasterId = 0,
+            bool isCompanionReturn = false,
+            Entities.CompanionType companionType = Entities.CompanionType.Ranger)
         {
             Origin = origin;
             TargetDirection = targetDirection;
@@ -231,6 +243,9 @@ namespace HappyShoot.Domain.Events
             MaxDistance = maxDistance;
             Speed = speed;
             GlaiveCount = glaiveCount;
+            ReturnCasterId = returnCasterId;
+            IsCompanionReturn = isCompanionReturn;
+            CompanionType = companionType;
         }
     }
 

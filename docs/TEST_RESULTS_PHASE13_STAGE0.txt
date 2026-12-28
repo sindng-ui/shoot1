@@ -1,0 +1,52 @@
+================================================================================
+Phase 13 · Stage 0 회귀 방지 안전망(Regression Safety Net) 검증 결과
+실행 일시: 2026-12-27
+================================================================================
+
+0. 프로덕션 코드 무변경 검증 (Zero-Production-Change Invariant)
+--------------------------------------------------------------------------------
+- `git diff Assets/src/`: 0줄 (Assets/src/** 하위 프로덕션 코드 변경 0건 확인)
+- 신규 테스트 파일 라인 수 (프로젝트 CI 500줄 상한 준수):
+  * Assets/tests/HappyShoot.Domain.Tests/Architecture/ArchitectureContractTests.cs: 456줄 (<= 500줄 PASS)
+  * Assets/tests/HappyShoot.View.Tests/Architecture/ViewArchitectureGuardTests.cs: 305줄 (<= 500줄 PASS)
+
+1. Gate 1: 정적 5대 아키텍처/위생 가드레일 + Pure C# Domain NUnit (scripts/ci_run_domain_tests.ps1)
+--------------------------------------------------------------------------------
+- [PASS] (1) 전 C# 파일 500줄 상한: Assets/ 하위 모든 .cs 파일 <= 500줄
+- [PASS] (2) View 레이어 전투/상태 변이 누수: 0건
+- [PASS] (3) UI Blur 컴포넌트/셰이더 사용: 0건
+- [WARN] (4) 1줄 빈 .cs 스텁 파일 감지 (Stage 0 허용 2종 외 신규 0건):
+    * Assets\src\HappyShoot.Domain\Skills\Effects\ArcaneExplosionEffect.cs (Stage 1 삭제 예정)
+    * Assets\src\HappyShoot.View\Projectiles\ArcaneExplosionManagerView.cs (Stage 1 삭제 예정)
+- [WARN] (5) 중복 설정 파일 감지 (Stage 1 정리 예정):
+    * Assets\Config\skill_configs.json
+- [PASS] `-StrictHygiene` 엄격 모드 검증: Stage 1 정리 대기 항목 검출 시 Exit Code 1로 정상 FAIL 확인
+- [PASS] Pure C# Domain NUnit 테스트 스위트 (FastNUnitRunner):
+    * 결과: Total 398 | Passed 398 | Failed 0 | Skipped 0 (100% ALL PASS, Exit 0)
+    * 신규 ArchitectureContractTests.cs (4/4 PASS):
+      1) MonsterType_All29Species_HaveValidDefinitions_AndMatchGoldenSnapshots: PASS (29종 GetDefinition + FromConfig 이중 골든 스냅샷 + 반복 조회 0-GC)
+      2) GameAct_AndCharacterClassType_HaveCompleteCatalogAndFactoryContracts: PASS (4종 GameAct + Endless 2웨이브 순환 + 3종 Hero + 마법사 시작스킬 4종)
+      3) GameSessionEntity_Full9ModeCycle_EnforcesInvariantsEventsAndWatermarks: PASS (9모드 순환 + 이벤트 + 불변식 + 워터마크 + GetFormattedTime 0-GC)
+      4) SkillConfigsJson_ResourcesConfig_HasValidStructureAndCoreBalanceFields: PASS (JSON 구조 균형 + 필수 19섹션 + Phase 10/12 핵심 밸런스 키)
+
+2. Gate 2 & 3: Unity 6 View 테스트 러너 & 통합 컴파일 검증 (scripts/ci_run_view_tests.ps1)
+--------------------------------------------------------------------------------
+- 실행 상태: Unity Editor 6000.7.1f1이 현재 열려 있어(Temp/UnityLockfile 활성) 에디터 잠금 충돌 방지를 위해 오프라인 4-어셈블리 통합 컴파일 폴백 모드로 자동 전환
+- 대상: HappyShoot.Domain + HappyShoot.View + HappyShoot.Domain.Tests + HappyShoot.View.Tests (신규 ViewArchitectureGuardTests.cs 5종 포함)
+- 결과: 오류 0개, 신규 경고 0개 (기존 CS0169 경고 9개만 유지), 경과 시간 6.10s (EXIT 0, PASS)
+- 신규 ViewArchitectureGuardTests.cs (5종 — 컴파일 0에러 확인, 총 스위트 493개 = Domain 398 + View 95):
+  1) MonsterVisualPresetHelper_All29Types_ReturnValidSprites_AndMatchGoldenVisualSnapshots
+  2) BiomeArtLoader_All4ActsAndLandmarks_LoadValidGpuOnlySpritesSafely
+  3) HeroCharacterRigView_All3Classes_PreserveInvariantChildHierarchyNames
+  4) HappyShootView_PublicStaticSingletonCount_DoesNotExceedRatchetLimit (상한 <= 23 래칫)
+  5) SkillConfigsJson_DeserializesCleanlyViaUnityJsonUtility_WithExpectedCoreValues
+- 안내: Unity 에디터 내 `Window > General > Test Runner > EditMode`에서 Run All을 실행하거나, Unity 에디터를 닫은 뒤 `pwsh -File scripts/ci_run_view_tests.ps1`을 실행하면 Batchmode EditMode 전체 493/493 런타임 검증 및 NUnit XML 요약 출력을 즉시 수행할 수 있습니다.
+
+3. 성능·메모리·회귀 최종 체크리스트
+--------------------------------------------------------------------------------
+- [PASS] 프로덕션 런타임 핫패스 무변경(0줄) — DrawCall/GC/FPS 회귀 0%
+- [PASS] MonsterDefinition.GetDefinition / FromConfig(default) 29종 10회 반복 조회 실측 0-GC (0 bytes)
+- [PASS] GameSessionEntity.GetFormattedTime() 동일 초 100회 반복 조회 실측 0-GC (0 bytes)
+- [PASS] ViewArchitectureGuardTests [TearDown] 임시 GameObject 전량 DestroyImmediate 정리 (누수 0)
+- [PASS] Windows(.ps1) 및 GitHub Actions Linux(.sh) CI 5대 가드레일 동기화 완료
+================================================================================

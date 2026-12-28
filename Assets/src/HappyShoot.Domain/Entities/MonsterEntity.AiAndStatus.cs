@@ -17,6 +17,7 @@ namespace HappyShoot.Domain.Entities
             if (duration <= 0f) return;
             float effectiveDuration = IsBoss ? duration * 0.40f : duration;
             FreezeTimer = Math.Max(FreezeTimer, effectiveDuration);
+            TryInterruptTacticalWindup(fromPoiseBreak: false);
         }
 
         public void ApplyBurn(float duration = 7.0f, float damagePerTick = 4.0f)
@@ -147,6 +148,9 @@ namespace HappyShoot.Domain.Entities
             {
                 GuardBrokenTimer = Math.Max(0f, GuardBrokenTimer - deltaTime);
             }
+
+            TickAegisShield(deltaTime);
+            TickBossPhaseAndBreak(deltaTime);
         }
 
         public void UpdateAI(PlayerEntity player, float deltaTime)
@@ -186,8 +190,9 @@ namespace HappyShoot.Domain.Entities
                 return;
             }
 
-            // Suicide Bomber Goblin Logic
-            if (Type == MonsterType.BomberGoblin)
+            // Suicide Bomber Archetype Logic
+            ref readonly MonsterArchetypeSpec archetype = ref MonsterArchetypeCatalog.Get(Type);
+            if (archetype.IsSuicideBomber)
             {
                 if (!IsPrimingExplosion)
                 {
@@ -239,7 +244,7 @@ namespace HappyShoot.Domain.Entities
                     if (_coreContactAttackTimer >= ContactAttackInterval)
                     {
                         _coreContactAttackTimer = 0f;
-                        float dmg = (Type == MonsterType.BatteringRamGolem) ? ContactDamage * 2.0f : ContactDamage;
+                        float dmg = ContactDamage * archetype.CoreDamageMultiplier;
                         core.TakeDamage(dmg);
                     }
                 }
@@ -294,7 +299,7 @@ namespace HappyShoot.Domain.Entities
 
             UpdateStatusEffects(deltaTime);
             UpdateKnockbackPhysics(deltaTime);
-            if (IsDead || IsFrozen) return;
+            if (IsDead || IsFrozen || IsBossGroggy) return;
 
             float hitstunScale = IsHitstunned ? 0.25f : 1.0f;
             float effectiveMoveSpeed = MoveSpeed * hitstunScale * (IsChilled ? Math.Max(0.1f, 1f - ChillSlowFactor) : 1f);
@@ -309,6 +314,12 @@ namespace HappyShoot.Domain.Entities
                     newY = SideScrollBaseY + (float)Math.Sin(_sideScrollTimer * SideScrollWaveSpeed) * SideScrollWaveAmplitude;
                 }
                 Position = new Vector2D(newX, newY);
+                return;
+            }
+
+            // Phase 16: Tactical role behaviors (Charger dash, VoidStalker/PhaseBlink, RiftWeaver evade, Poison trail, Necro summon)
+            if (TickTacticalBehavior(targetPosition, deltaTime, effectiveMoveSpeed))
+            {
                 return;
             }
 
@@ -329,9 +340,10 @@ namespace HappyShoot.Domain.Entities
                     Position -= new Vector2D(diff.X * invDist * (effectiveMoveSpeed * 0.7f * deltaTime), diff.Y * invDist * (effectiveMoveSpeed * 0.7f * deltaTime));
                 }
 
-                float maxFireDist = (IsBoss || Type == MonsterType.BoneMortar)
-                    ? BossOrMortarMaxRangedFireDistance
-                    : DefaultMaxRangedFireDistance;
+                ref readonly MonsterArchetypeSpec rangedSpec = ref MonsterArchetypeCatalog.Get(Type);
+                float maxFireDist = rangedSpec.RangedProfile.MaxFireDistance > 0f
+                    ? rangedSpec.RangedProfile.MaxFireDistance
+                    : (rangedSpec.IsBoss ? BossOrMortarMaxRangedFireDistance : DefaultMaxRangedFireDistance);
                 IsInRangedFireDistance = distSqr <= (maxFireDist * maxFireDist);
                 if (IsInRangedFireDistance)
                 {
@@ -348,7 +360,7 @@ namespace HappyShoot.Domain.Entities
                     if (AttackTimer > holdCap) AttackTimer = holdCap;
                 }
             }
-            else if (Type == MonsterType.FireImp || Type == MonsterType.ToxicSpider || Type == MonsterType.DarkKnight)
+            else if (MonsterArchetypeCatalog.Get(Type).MovementArchetype == MonsterMovementArchetype.SmoothSteer)
             {
                 Vector2D desiredDir = diff.Normalized;
                 Vector2D currentDir = Velocity.SqrMagnitude > 0.01f ? Velocity.Normalized : desiredDir;

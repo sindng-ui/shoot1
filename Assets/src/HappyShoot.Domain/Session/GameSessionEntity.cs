@@ -198,6 +198,7 @@ namespace HappyShoot.Domain.Session
             if (GoldEarned < amount) return false;
 
             GoldEarned -= amount;
+            if (_settledGold > GoldEarned) _settledGold = GoldEarned;
             _eventBus?.Publish(new GoldGainedEvent(GoldEarned, -amount));
             return true;
         }
@@ -250,6 +251,37 @@ namespace HappyShoot.Domain.Session
             PlayerLevel = 1;
             SetMode(GameAct.Act1, GamePlayMode.TopDownSurvival);
             SetState(GameState.Playing);
+        }
+
+        /// <summary>
+        /// Resets run-scoped telemetry and settlement watermarks without mutating mode or state.
+        /// Invoked at the start of any non-carry-over expedition launch.
+        /// </summary>
+        public void ResetRunCounters()
+        {
+            ElapsedTime = 0f;
+            _timeSyncTimer = 0f;
+            _cachedFormattedSeconds = 0;
+            _cachedFormattedTime = "00:00";
+            KillCount = 0;
+            GoldEarned = 0;
+            _settledGold = 0;
+            _settledRuby = 0;
+            _settledEmerald = 0;
+            _settledAmethyst = 0;
+            _hasIncrementedClearCount = false;
+            PlayerLevel = 1;
+        }
+
+        /// <summary>
+        /// Resets all run counters, settlement watermarks, and returns the session cleanly to Hub Sanctuary
+        /// with GameState.None for zero-reload instant Hub return.
+        /// </summary>
+        public void ResetForHubReturn()
+        {
+            ResetRunCounters();
+            SetMode(GameAct.Act1, GamePlayMode.HubSanctuary);
+            SetState(GameState.None);
         }
 
         private void SetState(GameState newState)

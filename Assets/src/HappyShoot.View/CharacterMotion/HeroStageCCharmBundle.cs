@@ -143,6 +143,24 @@ namespace HappyShoot.View.CharacterMotion
             float worldY,
             Transform bodyVisualTf,
             Transform weaponPivotTf,
+            in IdleCharmOutput idleCharm,
+            float bodyAlpha)
+        {
+            PostComposeUpdate(
+                dt, classType, viewDir, facingLeft, isAttacking, charScale, worldY,
+                bodyVisualTf, weaponPivotTf, null, in idleCharm, bodyAlpha);
+        }
+
+        public void PostComposeUpdate(
+            float dt,
+            CharacterClassType classType,
+            HeroSpriteHelper.ViewDirection viewDir,
+            bool facingLeft,
+            bool isAttacking,
+            float charScale,
+            float worldY,
+            Transform bodyVisualTf,
+            Transform weaponPivotTf,
             SpriteRenderer staffOrbSr,
             in IdleCharmOutput idleCharm,
             float bodyAlpha)

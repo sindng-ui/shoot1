@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.Domain.Combat;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.LevelDesign;
 using HappyShoot.View.Utils;
@@ -31,6 +32,7 @@ namespace HappyShoot.View.Monsters
         private bool _isActive;
         private int _activeOrbitCount;
         private bool _hasCrown;
+        private bool _isAegisShieldAura;
         private float _orbitRadius = 0.46f;
         private float _orbitSpeed = 2.6f;
         private Color _accentColor = Color.white;
@@ -39,6 +41,27 @@ namespace HappyShoot.View.Monsters
         public bool HasAuraVisible => _auraGo != null && _auraGo.activeSelf;
         public bool HasCrownVisible => _crownGo != null && _crownGo.activeSelf;
         public int ActiveOrbitCount => _activeOrbitCount;
+
+        public static Color ResolveBaseTintColor(MonsterEntity entity)
+        {
+            if (entity == null) return Color.white;
+            if (entity.BossVariant != BossVariantId.None)
+            {
+                ref readonly var v = ref BossEncounterCatalog.GetVariant(entity.BossVariant);
+                return new Color(v.TintR, v.TintG, v.TintB, 1f);
+            }
+            if (entity.IsFleeingGoblin) return new Color(1.0f, 0.88f, 0.22f, 1f);
+            return entity.Affix switch
+            {
+                EliteAffixType.Molten => new Color(1.0f, 0.52f, 0.28f, 1f),
+                EliteAffixType.Splitter => new Color(0.55f, 1.0f, 0.45f, 1f),
+                EliteAffixType.Barrage => new Color(0.85f, 0.45f, 1.0f, 1f),
+                EliteAffixType.Gilded => new Color(1.0f, 0.92f, 0.35f, 1f),
+                EliteAffixType.Aegis => new Color(0.46f, 0.92f, 1.0f, 1f),
+                EliteAffixType.PhaseBlink => new Color(0.84f, 0.56f, 1.0f, 1f),
+                _ => Color.white
+            };
+        }
 
         public void Initialize(Transform rootTf)
         {
@@ -50,6 +73,7 @@ namespace HappyShoot.View.Monsters
             _isActive = false;
             _activeOrbitCount = 0;
             _hasCrown = false;
+            _isAegisShieldAura = false;
             SetActiveSafe(_auraGo, false);
             SetActiveSafe(_crownGo, false);
             for (int i = 0; i < _orbitGos.Length; i++) SetActiveSafe(_orbitGos[i], false);
@@ -57,7 +81,7 @@ namespace HappyShoot.View.Monsters
 
         public void OnBind(MonsterEntity entity)
         {
-            if (entity == null || (!entity.IsFleeingGoblin && entity.Affix == EliteAffixType.None))
+            if (entity == null || (!entity.IsFleeingGoblin && !entity.HasEliteAffix))
             {
                 Hide();
                 return;
@@ -68,6 +92,7 @@ namespace HappyShoot.View.Monsters
             _isActive = true;
             _activeOrbitCount = 0;
             _hasCrown = false;
+            _isAegisShieldAura = entity.HasAffix(EliteAffixType.Aegis);
 
             if (entity.IsFleeingGoblin || entity.Affix == EliteAffixType.Gilded)
             {
@@ -92,6 +117,22 @@ namespace HappyShoot.View.Monsters
                 _activeOrbitCount = 3;
                 _orbitRadius = 0.48f;
                 _orbitSpeed = 3.2f;
+            }
+            else if (entity.Affix == EliteAffixType.Aegis)
+            {
+                _accentColor = new Color(0.28f, 0.92f, 1.00f, 0.96f);
+                _hasCrown = true;
+                _activeOrbitCount = 2;
+                _orbitRadius = 0.50f;
+                _orbitSpeed = 2.2f;
+            }
+            else if (entity.Affix == EliteAffixType.PhaseBlink)
+            {
+                _accentColor = new Color(0.84f, 0.34f, 1.00f, 0.95f);
+                _hasCrown = true;
+                _activeOrbitCount = 2;
+                _orbitRadius = 0.46f;
+                _orbitSpeed = 3.8f;
             }
 
             if (_auraSr != null)
@@ -131,11 +172,27 @@ namespace HappyShoot.View.Monsters
             if (!_isActive || entity == null) return;
 
             float worldY = entity.Position.Y;
-            if (_auraTf != null && _auraGo.activeSelf)
+            if (_auraTf != null && _auraGo != null)
             {
-                _auraTf.Rotate(0f, 0f, -55f * dt);
-                float pulse = 1.0f + Mathf.Sin(animTime * 0.75f) * 0.06f;
-                _auraTf.localScale = new Vector3(1.18f * pulse, 0.72f * pulse, 1f);
+                if (_isAegisShieldAura)
+                {
+                    bool hasShield = entity.HasActiveAegisShield;
+                    SetActiveSafe(_auraGo, hasShield);
+                    if (hasShield)
+                    {
+                        float ratio = entity.MaxAegisShield > 0.01f ? Mathf.Clamp01(entity.CurrentAegisShield / entity.MaxAegisShield) : 0f;
+                        _auraTf.Rotate(0f, 0f, -75f * dt);
+                        float scaleMul = Mathf.Lerp(0.95f, 1.30f, ratio);
+                        _auraTf.localScale = new Vector3(scaleMul, scaleMul * 0.72f, 1f);
+                        _auraSr.color = new Color(_accentColor.r, _accentColor.g, _accentColor.b, Mathf.Lerp(0.35f, 0.92f, ratio));
+                    }
+                }
+                else if (_auraGo.activeSelf)
+                {
+                    _auraTf.Rotate(0f, 0f, -55f * dt);
+                    float pulse = 1.0f + Mathf.Sin(animTime * 0.75f) * 0.06f;
+                    _auraTf.localScale = new Vector3(1.18f * pulse, 0.72f * pulse, 1f);
+                }
             }
 
             if (_hasCrown && _crownTf != null && _crownGo.activeSelf)

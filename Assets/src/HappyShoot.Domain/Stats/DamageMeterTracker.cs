@@ -1,6 +1,7 @@
 using System;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Skills;
 
 namespace HappyShoot.Domain.Stats
 {
@@ -249,6 +250,46 @@ namespace HappyShoot.Domain.Stats
             };
         }
 
+        public SkillDamageSummary[] BuildAllSkillSummaries(float elapsedSeconds)
+        {
+            if (_slotCount <= 0) return Array.Empty<SkillDamageSummary>();
+
+            float safeSec = Math.Max(1.0f, elapsedSeconds);
+            float total = TotalDamage;
+            float invTotal = total > 0.001f ? (100f / total) : 0f;
+
+            var order = new int[_slotCount];
+            for (int i = 0; i < _slotCount; i++) order[i] = i;
+            for (int i = 1; i < _slotCount; i++)
+            {
+                int cur = order[i];
+                float curDmg = _slots[cur].TotalDamage;
+                int j = i - 1;
+                while (j >= 0 && _slots[order[j]].TotalDamage < curDmg)
+                {
+                    order[j + 1] = order[j];
+                    j--;
+                }
+                order[j + 1] = cur;
+            }
+
+            var all = new SkillDamageSummary[_slotCount];
+            for (int i = 0; i < _slotCount; i++)
+            {
+                ref readonly var s = ref _slots[order[i]];
+                all[i] = new SkillDamageSummary(
+                    s.SkillId,
+                    GetSkillDisplayName(s.SkillId),
+                    s.SourceClass,
+                    s.TotalDamage,
+                    s.TotalDamage / safeSec,
+                    s.TotalDamage * invTotal,
+                    s.HitCount,
+                    s.CritCount);
+            }
+            return all;
+        }
+
         private string ResolvePlayStyleTitle(float totalDmg)
         {
             if (TotalReactionCount >= 12 || (totalDmg > 0f && TotalReactionDamage / totalDmg >= 0.22f))
@@ -287,29 +328,33 @@ namespace HappyShoot.Domain.Stats
 
         public static string GetSkillDisplayName(string skillId) => skillId switch
         {
-            "fireball" => "화염구",
-            "meteor_strike" => "메테오 스트라이크",
-            "blizzard" => "블리자드",
-            "glacial_cataclysm" => "글레이셜 카타클리즘",
-            "chain_lightning" => "연쇄 번개",
-            "gigastorm_lightning" => "기가스톰 체인",
-            "frost_nova" => "서리 폭발",
-            "slash" => "대검 베기",
-            "blood_eater" => "블러드 이터",
-            "whirlwind" => "휠윈드",
-            "tempest_whirlwind" => "템페스트 휠윈드",
-            "ground_stomp" => "지면 강타",
-            "earthshaker" => "어스쉐이커",
-            "bow" => "관통 화살",
-            "storm_bow" => "폭풍의 활",
-            "glaive" => "윈드 글레이브",
-            "phantom_glaive" => "팬텀 글레이브",
-            "arrow_rain" => "화살비",
-            "stellar_rain" => "스텔라 레인",
-            "orbit_blades" => "수호의 칼날",
-            "tag_wizard" => "태그: 비전 폭발",
-            "tag_warrior" => "태그: 수호의 강타",
-            "tag_ranger" => "태그: 질풍 사격",
+            SkillIds.Fireball => "화염구",
+            SkillIds.MeteorStrike => "메테오 스트라이크",
+            SkillIds.Blizzard => "블리자드",
+            SkillIds.GlacialCataclysm => "글레이셜 카타클리즘",
+            SkillIds.ChainLightning => "연쇄 번개",
+            SkillIds.GigastormLightning => "기가스톰 체인",
+            SkillIds.FrostNova => "서리 폭발",
+            SkillIds.BlizzardNova => "블리자드 노바",
+            SkillIds.Slash => "대검 베기",
+            SkillIds.BloodEater => "블러드 이터",
+            SkillIds.Whirlwind => "휠윈드",
+            SkillIds.TempestWhirlwind => "템페스트 휠윈드",
+            SkillIds.GroundStomp => "지면 강타",
+            SkillIds.Earthshaker => "어스쉐이커",
+            SkillIds.Bow => "관통 화살",
+            SkillIds.StormBow => "폭풍의 활",
+            SkillIds.Glaive => "윈드 글레이브",
+            SkillIds.PhantomGlaive => "팬텀 글레이브",
+            SkillIds.ArrowRain => "화살비",
+            SkillIds.StellarRain => "스텔라 레인",
+            SkillIds.Orbital => "수호의 검",
+            SkillIds.SolarWheel => "태양륜의 수호검",
+            SkillIds.OrbitBladesLegacy => "수호의 칼날",
+            SkillIds.TagWizard => "태그: 비전 폭발",
+            SkillIds.TagWarrior => "태그: 수호의 강타",
+            SkillIds.TagRanger => "태그: 질풍 사격",
+            SkillIds.TrinityBurst => "트라이니티 버스트",
             "companion_warrior" => "동료 전사",
             "companion_ranger" => "동료 궁수",
             "companion_wizard" => "동료 마법사",

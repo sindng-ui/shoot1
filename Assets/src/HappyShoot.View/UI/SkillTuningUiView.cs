@@ -45,13 +45,12 @@ namespace HappyShoot.View.UI
 
         private string _selectedCategory = "warrior";
         private string _selectedSkillId = "slash";
-        private int _selectedMonsterIdx = 0;
         private List<GameObject> _utilityToolbarGos;
         private readonly List<GameObject> _activeSliderRows = new List<GameObject>();
         private readonly Dictionary<string, Image> _categoryTabImgs = new Dictionary<string, Image>();
         private readonly Dictionary<string, (GameObject go, Image img)> _skillTabButtons = new Dictionary<string, (GameObject, Image)>();
         private List<Image> _levelButtonImgs = new List<Image>();
-        private List<Image> _monsterSubTabImgs = new List<Image>();
+        private SkillTuningMonsterTabController _monsterTabs;
         private SkillTuningResetController _resetController;
 
         public void Initialize(
@@ -145,7 +144,7 @@ namespace HappyShoot.View.UI
             _utilityToolbarGos = utils.toolbarGos;
 
             _levelButtonImgs = SkillTuningUiBuilder.CreateLevelSelectors(_contentBox.transform, SetSkillLevel);
-            _monsterSubTabImgs = SkillTuningUiBuilder.CreateMonsterSubTabs(_contentBox.transform, SelectMonsterSubTab);
+            _monsterTabs = SkillTuningUiBuilder.CreateMonsterTabController(_contentBox.transform, RebuildSlidersForSelectedSkill);
             SetMonsterSubTabsVisible(false);
 
             _slidersContainer = SkillTuningUiBuilder.CreateSlidersScrollView(_contentBox.transform);
@@ -161,8 +160,7 @@ namespace HappyShoot.View.UI
 
         private void SetMonsterSubTabsVisible(bool visible)
         {
-            for (int i = 0; i < _monsterSubTabImgs.Count; i++)
-                if (_monsterSubTabImgs[i] != null) _monsterSubTabImgs[i].gameObject.SetActive(visible);
+            _monsterTabs?.SetVisible(visible);
             for (int i = 0; i < _levelButtonImgs.Count; i++)
                 if (_levelButtonImgs[i] != null) _levelButtonImgs[i].gameObject.SetActive(!visible);
             if (_utilityToolbarGos != null)
@@ -170,25 +168,6 @@ namespace HappyShoot.View.UI
                 for (int i = 0; i < _utilityToolbarGos.Count; i++)
                     if (_utilityToolbarGos[i] != null) _utilityToolbarGos[i].SetActive(!visible);
             }
-        }
-
-        private void SelectMonsterSubTab(int idx)
-        {
-            _selectedMonsterIdx = idx;
-            for (int i = 0; i < _monsterSubTabImgs.Count; i++)
-            {
-                if (i == idx)
-                {
-                    // Selected: Bosses get fiery vermilion, normal monsters get red-orange
-                    _monsterSubTabImgs[i].color = (i >= 7) ? new Color(0.95f, 0.40f, 0.15f, 1f) : new Color(0.8f, 0.3f, 0.2f, 1f);
-                }
-                else
-                {
-                    // Unselected: Bosses get deep burgundy/wine, normal monsters get slate blue
-                    _monsterSubTabImgs[i].color = (i >= 7) ? new Color(0.30f, 0.15f, 0.22f, 0.95f) : new Color(0.18f, 0.24f, 0.35f, 1f);
-                }
-            }
-            RebuildSlidersForSelectedSkill();
         }
 
         private void SetSelectionMode(bool isAddMode)
@@ -418,11 +397,18 @@ namespace HappyShoot.View.UI
 
             if (_selectedSkillId == "monster_tuning")
             {
-                SkillTuningRowConfigurator.ConfigureMonsterRows(
-                    _selectedMonsterIdx,
-                    _slidersContainer,
-                    _config?.Monsters,
-                    row => _activeSliderRows.Add(row));
+                if (_monsterTabs != null && !_monsterTabs.IsLegacyAct1Tab)
+                {
+                    var spec = _monsterTabs.CurrentSpec;
+                    SkillTuningMonsterRowConfigurator.ConfigureOverrideMonsterRows(
+                        spec.Type, spec.Label, _slidersContainer, _config?.Monsters, row => _activeSliderRows.Add(row));
+                }
+                else
+                {
+                    int legacyIdx = _monsterTabs != null ? _monsterTabs.SelectedLegacyIndex : 0;
+                    SkillTuningRowConfigurator.ConfigureMonsterRows(
+                        legacyIdx, _slidersContainer, _config?.Monsters, row => _activeSliderRows.Add(row));
+                }
                 return;
             }
 

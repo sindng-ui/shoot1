@@ -65,7 +65,7 @@ namespace HappyShoot.View.UI
 
             switch (skillId)
             {
-                case "slash":
+                case SkillIds.Slash:
                     if (skill.Effect is GreatswordSlashEffect slash)
                     {
                         if (mem.Damage.HasValue) slash.BaseDamage = mem.Damage.Value;
@@ -74,7 +74,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "ground_stomp":
+                case SkillIds.GroundStomp:
                     if (skill.Effect is GroundStompEffect stomp)
                     {
                         if (mem.Damage.HasValue) stomp.BaseDamage = mem.Damage.Value;
@@ -84,7 +84,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "whirlwind":
+                case SkillIds.Whirlwind:
                     if (skill.Effect is WhirlwindEffect ww)
                     {
                         if (mem.Damage.HasValue) ww.BaseDamage = mem.Damage.Value;
@@ -92,7 +92,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "bow":
+                case SkillIds.Bow:
                     if (skill.Effect is PiercingArrowEffect bow)
                     {
                         if (mem.Damage.HasValue) bow.BaseDamage = mem.Damage.Value;
@@ -102,7 +102,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "glaive":
+                case SkillIds.Glaive:
                     if (skill.Effect is WindGlaiveEffect glaive)
                     {
                         if (mem.Damage.HasValue) glaive.BaseDamage = mem.Damage.Value;
@@ -112,7 +112,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "arrow_rain":
+                case SkillIds.ArrowRain:
                     if (skill.Effect is ArrowRainEffect ar)
                     {
                         if (mem.Damage.HasValue) ar.BaseDamage = mem.Damage.Value;
@@ -122,7 +122,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "fireball":
+                case SkillIds.Fireball:
                     if (skill.Effect is FireballEffect fb)
                     {
                         if (mem.Damage.HasValue) fb.BaseDamage = mem.Damage.Value;
@@ -132,7 +132,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "frost_nova":
+                case SkillIds.FrostNova:
                     if (skill.Effect is FrostNovaEffect fn)
                     {
                         if (mem.Damage.HasValue) fn.BaseDamage = mem.Damage.Value;
@@ -141,7 +141,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "blizzard":
+                case SkillIds.Blizzard:
                     if (skill.Effect is BlizzardEffect bz)
                     {
                         if (mem.Damage.HasValue) bz.BaseDamage = mem.Damage.Value;
@@ -152,7 +152,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "chain_lightning":
+                case SkillIds.ChainLightning:
                     if (skill.Effect is ChainLightningEffect cl)
                     {
                         if (mem.Damage.HasValue) cl.BaseDamage = mem.Damage.Value;
@@ -161,7 +161,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "orbital":
+                case SkillIds.Orbital:
                     if (skill.Effect is OrbitingBladesEffect orb)
                     {
                         if (mem.Damage.HasValue) orb.BaseDamage = mem.Damage.Value;
@@ -171,7 +171,7 @@ namespace HappyShoot.View.UI
                     }
                     break;
 
-                case "meteor_strike":
+                case SkillIds.MeteorStrike:
                     if (skill.Effect is MeteorStrikeEffect ms)
                     {
                         if (mem.Damage.HasValue) ms.BaseDamage = mem.Damage.Value;

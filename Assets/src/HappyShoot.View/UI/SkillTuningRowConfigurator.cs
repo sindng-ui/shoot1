@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Gems;
 using HappyShoot.Domain.Leveling;
 using HappyShoot.Domain.Skills;
@@ -176,7 +177,7 @@ namespace HappyShoot.View.UI
 
             switch (skillId)
             {
-                case "slash":
+                case SkillIds.Slash:
                     if (skill.Effect is GreatswordSlashEffect slash)
                     {
                         AddRow("⚔️ 공격력 (Damage)", slash.BaseDamage, 10f, 300f, 5f, v => { slash.BaseDamage = v; mem.Damage = v; });
@@ -189,7 +190,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.Slash.CameraShakeScale, 0f, 100f, 5f, v => config.Slash.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "ground_stomp":
+                case SkillIds.GroundStomp:
                     if (skill.Effect is GroundStompEffect stomp)
                     {
                         AddRow("💥 공격력 (Damage)", stomp.BaseDamage, 10f, 300f, 5f, v => { stomp.BaseDamage = v; mem.Damage = v; });
@@ -203,7 +204,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.GroundStomp.CameraShakeScale, 0f, 100f, 5f, v => config.GroundStomp.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "whirlwind":
+                case SkillIds.Whirlwind:
                     if (skill.Effect is WhirlwindEffect ww)
                     {
                         AddRow("🌀 공격력 (Damage)", ww.BaseDamage, 10f, 300f, 5f, v => { ww.BaseDamage = v; mem.Damage = v; });
@@ -215,7 +216,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.Whirlwind.CameraShakeScale, 0f, 100f, 5f, v => config.Whirlwind.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "bow":
+                case SkillIds.Bow:
                     if (skill.Effect is PiercingArrowEffect bow)
                     {
                         AddRow("🏹 공격력 (Damage)", bow.BaseDamage, 10f, 300f, 5f, v => { bow.BaseDamage = v; mem.Damage = v; });
@@ -229,7 +230,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.Bow.CameraShakeScale, 0f, 100f, 5f, v => config.Bow.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "glaive":
+                case SkillIds.Glaive:
                     if (skill.Effect is WindGlaiveEffect glaive)
                     {
                         AddRow("🪓 공격력 (Damage)", glaive.BaseDamage, 10f, 300f, 5f, v => { glaive.BaseDamage = v; mem.Damage = v; });
@@ -243,7 +244,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.Glaive.CameraShakeScale, 0f, 100f, 5f, v => config.Glaive.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "arrow_rain":
+                case SkillIds.ArrowRain:
                     if (skill.Effect is ArrowRainEffect ar)
                     {
                         AddRow("🌧️ 공격력 (Damage)", ar.BaseDamage, 10f, 300f, 5f, v => { ar.BaseDamage = v; mem.Damage = v; });
@@ -257,15 +258,15 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.ArrowRain.CameraShakeScale, 0f, 100f, 5f, v => config.ArrowRain.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "fireball":
-                case "frost_nova":
-                case "blizzard":
-                case "chain_lightning":
-                    SkillTuningWizardConfigurator.ConfigureRows(skillId, skill, config, mem, cdTrigger, isInfiniteSpam, AddRow);
+                case SkillIds.Fireball:
+                case SkillIds.FrostNova:
+                case SkillIds.Blizzard:
+                case SkillIds.ChainLightning:
+                    SkillTuningWizardConfigurator.ConfigureRows(skillId, skill, config, mem, cdTrigger, isInfiniteSpam, AddRow, player.EventBus);
                     break;
 
 
-                case "orbital":
+                case SkillIds.Orbital:
                     if (skill.Effect is OrbitingBladesEffect orb)
                     {
                         AddRow("⚔️ 공격력 (Damage)", orb.BaseDamage, 10f, 300f, 5f, v => { orb.BaseDamage = v; mem.Damage = v; });
@@ -279,7 +280,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.Orbital.CameraShakeScale, 0f, 100f, 5f, v => config.Orbital.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "blood_eater":
+                case SkillIds.BloodEater:
                     if (skill.Effect is BloodEaterEffect be)
                     {
                         AddRow("🩸 공격력 (Damage)", be.BaseDamage, 20f, 400f, 5f, v => { be.BaseDamage = v; mem.Damage = v; });
@@ -293,7 +294,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.BloodEater.CameraShakeScale, 0f, 100f, 5f, v => config.BloodEater.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "storm_bow":
+                case SkillIds.StormBow:
                     if (skill.Effect is StormArrowEffect sb)
                     {
                         AddRow("🏹 화살 대미지 (ArrowDmg)", sb.ArrowDamage, 20f, 400f, 5f, v => { sb.ArrowDamage = v; mem.Damage = v; });
@@ -308,7 +309,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.StormBow.CameraShakeScale, 0f, 100f, 5f, v => config.StormBow.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "meteor_strike":
+                case SkillIds.MeteorStrike:
                     if (skill.Effect is MeteorStrikeEffect ms)
                     {
                         AddRow("☄️ 공격력 (Damage)", ms.BaseDamage, 20f, 400f, 5f, v => { ms.BaseDamage = v; mem.Damage = v; if (config?.MeteorStrike != null) config.MeteorStrike.Damage = v; });
@@ -323,7 +324,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.MeteorStrike.CameraShakeScale, 0f, 100f, 5f, v => config.MeteorStrike.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "tempest_whirlwind":
+                case SkillIds.TempestWhirlwind:
                     if (skill.Effect is TempestWhirlwindEffect tw)
                     {
                         AddRow("🌪️ 공격력 (Damage)", tw.BaseDamage, 20f, 400f, 5f, v => { tw.BaseDamage = v; mem.Damage = v; });
@@ -336,7 +337,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.TempestWhirlwind.CameraShakeScale, 0f, 100f, 5f, v => config.TempestWhirlwind.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "earthshaker":
+                case SkillIds.Earthshaker:
                     if (skill.Effect is EarthshakerEffect es)
                     {
                         AddRow("🌋 공격력 (Damage)", es.BaseDamage, 20f, 400f, 5f, v => { es.BaseDamage = v; mem.Damage = v; });
@@ -349,7 +350,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.Earthshaker.CameraShakeScale, 0f, 100f, 5f, v => config.Earthshaker.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "phantom_glaive":
+                case SkillIds.PhantomGlaive:
                     if (skill.Effect is PhantomGlaiveEffect pg)
                     {
                         AddRow("🪃 공격력 (Damage)", pg.BaseDamage, 20f, 400f, 5f, v => { pg.BaseDamage = v; mem.Damage = v; });
@@ -364,7 +365,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.PhantomGlaive.CameraShakeScale, 0f, 100f, 5f, v => config.PhantomGlaive.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "stellar_rain":
+                case SkillIds.StellarRain:
                     if (skill.Effect is StellarRainEffect sr)
                     {
                         AddRow("🌟 공격력 (Damage)", sr.BaseDamage, 20f, 400f, 5f, v => { sr.BaseDamage = v; mem.Damage = v; });
@@ -378,7 +379,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.StellarRain.CameraShakeScale, 0f, 100f, 5f, v => config.StellarRain.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "gigastorm_lightning":
+                case SkillIds.GigastormLightning:
                     if (skill.Effect is GigastormLightningEffect gl)
                     {
                         AddRow("⚡ 공격력 (Damage)", gl.BaseDamage, 20f, 400f, 5f, v => { gl.BaseDamage = v; mem.Damage = v; });
@@ -393,7 +394,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.GigastormLightning.CameraShakeScale, 0f, 100f, 5f, v => config.GigastormLightning.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "blizzard_nova":
+                case SkillIds.BlizzardNova:
                     if (skill.Effect is BlizzardNovaEffect bn)
                     {
                         AddRow("❄️ 공격력 (Damage)", bn.BaseDamage, 20f, 400f, 5f, v => { bn.BaseDamage = v; mem.Damage = v; });
@@ -406,7 +407,7 @@ namespace HappyShoot.View.UI
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.BlizzardNova.CameraShakeScale, 0f, 100f, 5f, v => config.BlizzardNova.CameraShakeScale = v, isInt: true);
                     break;
 
-                case "glacial_cataclysm":
+                case SkillIds.GlacialCataclysm:
                     if (skill.Effect is GlacialCataclysmEffect gc)
                     {
                         AddRow("🌨️ 틱 공격력 (Damage/Tick)", gc.BaseDamage, 5f, 200f, 5f, v => { gc.BaseDamage = v; mem.Damage = v; });
@@ -416,7 +417,7 @@ namespace HappyShoot.View.UI
                         AddRow("🌀 중력 흡인력 (Pull Force: 0~10)", gc.PullForce, 0f, 10f, 0.5f, v => {
                             gc.PullForce = v;
                             if (config?.GlacialCataclysm != null) config.GlacialCataclysm.PullForce = v;
-                            Projectiles.GlacialCataclysmManagerView.Instance?.SetPullForce(v);
+                            player.EventBus?.Publish(new SkillZoneLiveTuningEvent(isCataclysm: true, hasPullForce: true, pullForce: v));
                         });
                         AddRow("🗡️ 거대 빙하창 공격력 (Giant Spike Damage)", gc.GiantSpikeDamage, 20f, 500f, 10f, v => {
                             gc.GiantSpikeDamage = v;
@@ -441,19 +442,19 @@ namespace HappyShoot.View.UI
                             bool enabled = v >= 0.5f;
                             config.GlacialCataclysm.EnableVortex = enabled;
                             if (skill.Effect is GlacialCataclysmEffect gcEffect) gcEffect.EnableVortex = enabled;
-                            Projectiles.GlacialCataclysmManagerView.Instance?.SetVortexEnabled(enabled);
+                            player.EventBus?.Publish(new SkillZoneLiveTuningEvent(isCataclysm: true, hasVortex: true, enableVortex: enabled));
                         }, isInt: true);
                         AddRow("💥 대빙하기 파쇄 폭발 (Shatter: 0=Off, 1=On)", config.GlacialCataclysm.EnableShatter ? 1f : 0f, 0f, 1f, 1f, v =>
                         {
                             bool enabled = v >= 0.5f;
                             config.GlacialCataclysm.EnableShatter = enabled;
                             if (skill.Effect is GlacialCataclysmEffect gcEffect) gcEffect.EnableShatter = enabled;
-                            Projectiles.GlacialCataclysmManagerView.Instance?.SetShatterEnabled(enabled);
+                            player.EventBus?.Publish(new SkillZoneLiveTuningEvent(isCataclysm: true, hasShatter: true, enableShatter: enabled));
                         }, isInt: true);
                         AddRow("🎨 장판 투명도 (Decal Opacity %: 10~100%)", config.GlacialCataclysm.DecalOpacity * 100f, 10f, 100f, 5f, v =>
                         {
                             config.GlacialCataclysm.DecalOpacity = v / 100f;
-                            Projectiles.GlacialCataclysmManagerView.Instance?.SetDecalOpacity(config.GlacialCataclysm.DecalOpacity);
+                            player.EventBus?.Publish(new SkillZoneLiveTuningEvent(isCataclysm: true, hasDecalOpacity: true, decalOpacity: config.GlacialCataclysm.DecalOpacity));
                         }, isInt: true);
                         AddRow("📳 카메라 셰이크 (%: 0~100%)", config.GlacialCataclysm.CameraShakeScale, 0f, 100f, 5f, v => config.GlacialCataclysm.CameraShakeScale = v, isInt: true);
                     }

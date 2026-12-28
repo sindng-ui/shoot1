@@ -1,4 +1,5 @@
 using UnityEngine;
+using HappyShoot.Domain.Skills;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.CharacterMotion
@@ -103,27 +104,27 @@ namespace HappyShoot.View.CharacterMotion
 
             switch (skillId)
             {
-                case "meteor_strike":
+                case SkillIds.MeteorStrike:
                     _activeStyle = WizardCastStyle.ArcaneLevitation;
                     _duration = 0.38f;
                     break;
 
-                case "blizzard":
-                case "frost_nova":
-                case "blizzard_nova":
-                case "glacial_cataclysm":
+                case SkillIds.Blizzard:
+                case SkillIds.FrostNova:
+                case SkillIds.BlizzardNova:
+                case SkillIds.GlacialCataclysm:
                     _activeStyle = WizardCastStyle.SkywardLiftSlam;
                     _duration = 0.34f;
                     break;
 
-                case "chain_lightning":
-                case "gigastorm_lightning":
+                case SkillIds.ChainLightning:
+                case SkillIds.GigastormLightning:
                     _activeStyle = WizardCastStyle.ConductorLift;
                     _duration = 0.26f;
                     break;
 
-                case "fireball":
-                case "inferno_fireball":
+                case SkillIds.Fireball:
+                case SkillIds.InfernoFireballAlias:
                 default:
                     _activeStyle = WizardCastStyle.FireballThrust;
                     _duration = 0.22f;

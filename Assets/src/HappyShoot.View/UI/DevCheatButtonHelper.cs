@@ -3,13 +3,14 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using HappyShoot.Domain.Entities;
+using HappyShoot.Domain.Events;
 using HappyShoot.Domain.Leveling;
 using HappyShoot.Domain.Progression;
 using HappyShoot.Domain.Session;
 using HappyShoot.View.Companion;
+using HappyShoot.View.Flow;
 using HappyShoot.View.Monsters;
 using HappyShoot.View.Player;
-using HappyShoot.View.SideScroll;
 using HappyShoot.View.UI.Core;
 
 namespace HappyShoot.View.UI
@@ -25,6 +26,7 @@ namespace HappyShoot.View.UI
         public MonsterSpawnerView SpawnerView;
         public CompanionManagerView CompanionManager;
         public SkillTreeManager SkillTreeManager;
+        public GameRuntimeContext Runtime;
     }
 
     /// <summary>
@@ -90,11 +92,11 @@ namespace HappyShoot.View.UI
 
             // Row 6: Phase Jump Buttons
             CreateSmallButton(contentBox.transform, "BtnP1", "1️⃣ Phase 1", new Vector2(-118f, currentY), new Vector2(114f, 30f),
-                new Color(0.20f, 0.45f, 0.70f, 1f), () => ctx.SpawnerView?.JumpToPhase(1), out _);
+                new Color(0.20f, 0.45f, 0.70f, 1f), () => ctx.Runtime?.Act1ModeCtrl?.JumpToPhase(Act1StartPhase.Phase1), out _);
             CreateSmallButton(contentBox.transform, "BtnP2", "2️⃣ Phase 2", new Vector2(0f, currentY), new Vector2(114f, 30f),
-                new Color(0.65f, 0.35f, 0.15f, 1f), () => ctx.SpawnerView?.JumpToPhase(2), out _);
+                new Color(0.65f, 0.35f, 0.15f, 1f), () => ctx.Runtime?.Act1ModeCtrl?.JumpToPhase(Act1StartPhase.Phase2), out _);
             CreateSmallButton(contentBox.transform, "BtnP3", "3️⃣ Phase 3", new Vector2(118f, currentY), new Vector2(114f, 30f),
-                new Color(0.55f, 0.15f, 0.65f, 1f), () => ctx.SpawnerView?.JumpToPhase(3), out _);
+                new Color(0.55f, 0.15f, 0.65f, 1f), () => ctx.Runtime?.Act1ModeCtrl?.JumpToPhase(Act1StartPhase.Phase3), out _);
             currentY -= 35f;
 
             // Row 7: Companion Cheat Toggle Buttons
@@ -109,16 +111,10 @@ namespace HappyShoot.View.UI
                 new Color(0.5f, 0.2f, 0.8f, 1f), () =>
                 {
                     Vector3 spawnPos = ctx.PlayerView != null ? ctx.PlayerView.transform.position + new Vector3(2.5f, 0f, 0f) : Vector3.zero;
-                    ctx.SpawnerView?.SpawnDimensionPortal(spawnPos);
+                    ctx.Runtime?.Act1ModeCtrl?.SpawnDimensionPortal(spawnPos);
                 }, out _);
             CreateSmallButton(contentBox.transform, "BtnSideScroll", "🚀 횡스크롤 즉시 진입", new Vector2(90f, currentY), new Vector2(174f, 30f),
-                new Color(0.15f, 0.6f, 0.75f, 1f), () =>
-                {
-                    if (ctx.SpawnerView != null)
-                        ctx.SpawnerView.TriggerSideScrollMode();
-                    else
-                        SideScrollModeController.Instance?.EnterSideScrollMode();
-                }, out _);
+                new Color(0.15f, 0.6f, 0.75f, 1f), () => ctx.Runtime?.FlowDirector?.TransitionToSideScroll(), out _);
             currentY -= 35f;
 
             // Row 9: Act 2 Arcane Core Spawn & Damage Test
@@ -144,23 +140,23 @@ namespace HappyShoot.View.UI
 
             // Row 12: Act 2 Bastion Defense & Core Supernova
             CreateSmallButton(contentBox.transform, "BtnAct2Start", "🏰 [Act2] 120s 수호 시작", new Vector2(-90f, currentY), new Vector2(174f, 30f),
-                new Color(0.1f, 0.75f, 0.6f, 1f), () => Bastion.BastionDefenseController.Instance?.StartBastionDefense(), out _);
+                new Color(0.1f, 0.75f, 0.6f, 1f), () => ctx.Runtime?.FlowDirector?.TransitionTo(GameAct.Act2, GamePlayMode.BastionDefense), out _);
             CreateSmallButton(contentBox.transform, "BtnSupernova", "💥 [코어] 슈퍼노바 발동", new Vector2(90f, currentY), new Vector2(174f, 30f),
-                new Color(0.85f, 0.35f, 0.95f, 1f), () => Bastion.BastionDefenseController.Instance?.ActiveCoreEntity?.ForceSupernova(14f, 3000f), out _);
+                new Color(0.85f, 0.35f, 0.95f, 1f), () => ctx.Runtime?.BastionCtrl?.ActiveCoreEntity?.ForceSupernova(14f, 3000f), out _);
             currentY -= 35f;
 
             // Row 13: Core Energy & Health Boosts
             CreateSmallButton(contentBox.transform, "BtnCoreEnergy", "⚡ [코어] 마력 100% 충전", new Vector2(-90f, currentY), new Vector2(174f, 30f),
-                new Color(0.95f, 0.8f, 0.2f, 1f), () => Bastion.BastionDefenseController.Instance?.ActiveCoreEntity?.AddEnergy(1.0f), out _);
+                new Color(0.95f, 0.8f, 0.2f, 1f), () => ctx.Runtime?.BastionCtrl?.ActiveCoreEntity?.AddEnergy(1.0f), out _);
             CreateSmallButton(contentBox.transform, "BtnCoreHeal", "💚 [코어] HP 1000 수리", new Vector2(90f, currentY), new Vector2(174f, 30f),
-                new Color(0.2f, 0.85f, 0.4f, 1f), () => Bastion.BastionDefenseController.Instance?.ActiveCoreEntity?.Heal(1000f), out _);
+                new Color(0.2f, 0.85f, 0.4f, 1f), () => ctx.Runtime?.BastionCtrl?.ActiveCoreEntity?.Heal(1000f), out _);
             currentY -= 35f;
 
             // Row 14: Act 2 Step 5 Dimensional Carriage Rail-Shooter Escape
             CreateSmallButton(contentBox.transform, "BtnAct2Escape", "🚂 [Act2] 차원 마차 탈출 시작", new Vector2(-90f, currentY), new Vector2(174f, 30f),
-                new Color(0.2f, 0.7f, 0.9f, 1f), () => Bastion.RailShooterEscapeController.Instance?.StartEscape(), out _);
+                new Color(0.2f, 0.7f, 0.9f, 1f), () => ctx.Runtime?.FlowDirector?.TransitionBastionToEscape(), out _);
             CreateSmallButton(contentBox.transform, "BtnCarriageHeal", "🔧 [마차] HP 500 수리", new Vector2(90f, currentY), new Vector2(174f, 30f),
-                new Color(0.25f, 0.8f, 0.4f, 1f), () => Bastion.RailShooterEscapeController.Instance?.ActiveCarriageEntity?.Repair(500f), out _);
+                new Color(0.25f, 0.8f, 0.4f, 1f), () => ctx.Runtime?.RailShooterCtrl?.ActiveCarriageEntity?.Repair(500f), out _);
             currentY -= 35f;
         }
 

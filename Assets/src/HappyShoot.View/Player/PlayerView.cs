@@ -1,6 +1,7 @@
 using UnityEngine;
 using HappyShoot.Domain.Entities;
 using HappyShoot.Domain.Events;
+using HappyShoot.Domain.Skills;
 using HappyShoot.Domain.Spatial;
 using HappyShoot.View.CharacterMotion;
 using HappyShoot.View.Utils;
@@ -32,6 +33,7 @@ namespace HappyShoot.View.Player
         private Camera _cachedMainCam;
         private int _cachedOrbitalLevel = -1;
         private float _cachedOrbitalArea = -1f;
+        private bool _cachedOrbitalSolarStyle;
         private float _visualTierSyncTimer;
         private bool _hasEvolutionPreviewOverride;
         private float? _healthRatioPreviewOverride;
@@ -43,6 +45,7 @@ namespace HappyShoot.View.Player
         public SpriteRenderer WeaponRenderer => _rigView != null ? _rigView.WeaponRenderer : null;
         public Transform BodyVisualTransform => _rigView != null ? _rigView.BodyVisualTransform : null;
         public HeroCharacterRigView RigView => _rigView;
+        public Projectiles.OrbitingBladeView OrbitingBladeView => _orbitingBladeView;
         public EventBus EventBus => _eventBus;
         public Vector2 CurrentMoveDirection { get; private set; } = Vector2.zero;
         public bool IsGameStarted { get; set; }
@@ -87,38 +90,26 @@ namespace HappyShoot.View.Player
             _eventBus.Subscribe<SkillEvolvedEvent>(_ => _rigView?.TriggerHappyExpression(2.0f));
             _eventBus.Subscribe<GameStateChangedEvent>(e => { if (e.NewState == GameState.Victory) _rigView?.TriggerHappyExpression(4.0f); });
 
-            // Warrior 4-beat motions
-            _eventBus.Subscribe<PlayerSlashExecutedEvent>(OnPlayerSlashExecuted);
-            _eventBus.Subscribe<BloodEaterExecutedEvent>(OnBloodEaterExecuted);
-            _eventBus.Subscribe<GroundStompExecutedEvent>(e => _rigView?.TriggerWarriorGroundStomp(new Vector2(e.MainDirection.X, e.MainDirection.Y), isEarthshaker: false));
-            _eventBus.Subscribe<EarthshakerExecutedEvent>(_ => _rigView?.TriggerWarriorGroundStomp(LastAimDirection, isEarthshaker: true));
-            _eventBus.Subscribe<WhirlwindExecutedEvent>(_ => _rigView?.TriggerWarriorWhirlwind(isTempest: false));
-            _eventBus.Subscribe<TempestWhirlwindExecutedEvent>(_ => _rigView?.TriggerWarriorWhirlwind(isTempest: true));
-
-            // Ranger 360-aim, bow tension & acrobatic motions
-            _eventBus.Subscribe<PiercingArrowExecutedEvent>(e => _rigView?.TriggerRangerShot(new Vector2(e.TargetDirection.X, e.TargetDirection.Y), e.ArrowCount, isStormBow: false));
-            _eventBus.Subscribe<StormBowExecutedEvent>(e => _rigView?.TriggerRangerShot(new Vector2(e.TargetDirection.X, e.TargetDirection.Y), e.ArrowCount, isStormBow: true));
-            _eventBus.Subscribe<WindGlaiveExecutedEvent>(e => _rigView?.TriggerRangerGlaiveThrow(new Vector2(e.TargetDirection.X, e.TargetDirection.Y), isPhantom: false));
-            _eventBus.Subscribe<PhantomGlaiveExecutedEvent>(e => _rigView?.TriggerRangerGlaiveThrow(new Vector2(e.TargetDirection.X, e.TargetDirection.Y), isPhantom: true));
-            _eventBus.Subscribe<ArrowRainExecutedEvent>(_ => _rigView?.TriggerRangerArrowRain(isStellarRain: false));
-            _eventBus.Subscribe<StellarRainExecutedEvent>(_ => _rigView?.TriggerRangerArrowRain(isStellarRain: true));
-
-            // Wizard 4-color spell choreography (including previously unwired Blizzard & GlacialCataclysm)
-            _eventBus.Subscribe<FireballLaunchedEvent>(e => _rigView?.TriggerWizardCast("fireball", ResolveDir(e.StartPosition, e.TargetPosition)));
-            _eventBus.Subscribe<MeteorStrikeLaunchedEvent>(e => _rigView?.TriggerWizardCast("meteor_strike", ResolveDir(e.StartPosition, e.TargetPosition)));
-            _eventBus.Subscribe<MeteorStrikeExecutedEvent>(_ => _rigView?.TriggerWizardCast("meteor_strike", LastAimDirection));
-            _eventBus.Subscribe<ChainLightningExecutedEvent>(_ => _rigView?.TriggerWizardCast("chain_lightning", LastAimDirection));
-            _eventBus.Subscribe<GigastormLightningExecutedEvent>(_ => _rigView?.TriggerWizardCast("gigastorm_lightning", LastAimDirection));
-            _eventBus.Subscribe<FrostNovaExecutedEvent>(_ => _rigView?.TriggerWizardCast("frost_nova", LastAimDirection));
-            _eventBus.Subscribe<BlizzardNovaExecutedEvent>(_ => _rigView?.TriggerWizardCast("blizzard_nova", LastAimDirection));
-            _eventBus.Subscribe<BlizzardExecutedEvent>(_ => _rigView?.TriggerWizardCast("blizzard", LastAimDirection));
-            _eventBus.Subscribe<GlacialCataclysmExecutedEvent>(_ => _rigView?.TriggerWizardCast("glacial_cataclysm", LastAimDirection));
+            // Unified skill visual trigger (filters by CasterId so companion casts never drive leader rig)
+            _eventBus.Subscribe<SkillVisualTriggerEvent>(OnSkillVisualTrigger);
         }
 
-        private Vector2 ResolveDir(Vector2D from, Vector2D to)
+        private void OnSkillVisualTrigger(SkillVisualTriggerEvent evt)
         {
-            Vector2 d = new Vector2(to.X - from.X, to.Y - from.Y);
-            return d.sqrMagnitude > 0.001f ? d.normalized : LastAimDirection;
+            if (_entity == null || _rigView == null) return;
+            if (evt.CasterId != 0 && evt.CasterId != _entity.Id) return;
+
+            Vector2 dir = new Vector2(evt.Direction.X, evt.Direction.Y);
+            if (dir.sqrMagnitude < 0.001f) dir = LastAimDirection;
+            else dir.Normalize();
+
+            _rigView.TriggerSkillVisual(
+                evt.SkillId,
+                dir,
+                evt.Radius > 0f ? evt.Radius : 2.5f,
+                evt.ArcAngleDegrees > 0f ? evt.ArcAngleDegrees : 150f,
+                evt.Count > 0 ? evt.Count : 1,
+                evt.IsEvolved);
         }
 
         private void OnSkillAnticipation(SkillAnticipationEvent evt)
@@ -311,29 +302,40 @@ namespace HappyShoot.View.Player
             return HeroSpriteHelper.ViewDirection.Side;
         }
 
-        private void UpdateOrbitalBladesVisual()
+        public void UpdateOrbitalBladesVisual()
         {
             if (_entity == null || _orbitingBladeView == null) return;
 
             Domain.Skills.ISkill orbitalSkill = null;
+            bool isSolarWheel = false;
             var skills = _entity.Skills;
             for (int i = 0; i < skills.Count; i++)
             {
-                if (skills[i].Id == "orbital") { orbitalSkill = skills[i]; break; }
+                if (skills[i].Id == SkillIds.SolarWheel)
+                {
+                    orbitalSkill = skills[i];
+                    isSolarWheel = true;
+                    break;
+                }
+                if (skills[i].Id == SkillIds.Orbital && orbitalSkill == null)
+                {
+                    orbitalSkill = skills[i];
+                }
             }
 
             if (orbitalSkill != null)
             {
                 if (!_orbitingBladeView.gameObject.activeSelf) _orbitingBladeView.gameObject.SetActive(true);
                 var orbitalEffect = (orbitalSkill as Domain.Skills.CompositeSkill)?.Effect as Domain.Skills.Effects.OrbitingBladesEffect;
-                int bladeCount = orbitalEffect != null ? orbitalEffect.BladeCount : (2 + (orbitalSkill.Level - 1));
-                float radius = (orbitalEffect != null ? orbitalEffect.OrbitRadius : 2.0f) * _entity.Stats.AreaMultiplier;
+                int bladeCount = orbitalEffect != null ? orbitalEffect.BladeCount : (isSolarWheel ? 6 : 2 + (orbitalSkill.Level - 1));
+                float radius = (orbitalEffect != null ? orbitalEffect.OrbitRadius : (isSolarWheel ? 2.6f : 2.0f)) * _entity.Stats.AreaMultiplier;
 
-                if (_cachedOrbitalLevel != bladeCount || Mathf.Abs(_cachedOrbitalArea - radius) > 0.01f)
+                if (_cachedOrbitalLevel != bladeCount || Mathf.Abs(_cachedOrbitalArea - radius) > 0.01f || _cachedOrbitalSolarStyle != isSolarWheel)
                 {
                     _cachedOrbitalLevel = bladeCount;
                     _cachedOrbitalArea = radius;
-                    _orbitingBladeView.SetBlades(bladeCount, radius);
+                    _cachedOrbitalSolarStyle = isSolarWheel;
+                    _orbitingBladeView.SetBlades(bladeCount, radius, isSolarWheel);
                 }
             }
             else if (_orbitingBladeView.gameObject.activeSelf)
@@ -341,12 +343,6 @@ namespace HappyShoot.View.Player
                 _orbitingBladeView.gameObject.SetActive(false);
             }
         }
-
-        private void OnPlayerSlashExecuted(PlayerSlashExecutedEvent evt) =>
-            _rigView?.TriggerWarriorSlash(evt.DirectionAngleDegrees, evt.ArcAngleDegrees, evt.Radius, isBloodEater: false);
-
-        private void OnBloodEaterExecuted(BloodEaterExecutedEvent evt) =>
-            _rigView?.TriggerWarriorSlash(evt.DirectionAngleDegrees, evt.ArcAngleDegrees, evt.Radius, isBloodEater: true);
 
         private void SyncWeaponVisualTier()
         {
