@@ -22,6 +22,8 @@ namespace HappyShoot.View.UI
     /// </summary>
     public sealed class OffscreenIndicatorOverlayView : MonoBehaviour
     {
+        public delegate bool WorldPositionProvider(out Vector3 position);
+
         public const int MaxSlots = 6;
         private const float EdgePadding = 44f;
         private static readonly string DistanceFormat = "{0:0}m";
@@ -48,8 +50,11 @@ namespace HappyShoot.View.UI
         private BattleEventManagerView _eventView;
         private FieldObjectManagerView _fieldObjView;
         private GameSessionEntity _session;
+        private WorldPositionProvider _dimensionPortalProvider;
         private Camera _cachedCam;
         private int _activeCount;
+
+        public void SetDimensionPortalProvider(WorldPositionProvider provider) => _dimensionPortalProvider = provider;
 
         public int ActiveIndicatorCount => _activeCount;
         public int MaxIndicatorSlots => MaxSlots;
@@ -198,7 +203,17 @@ namespace HappyShoot.View.UI
 
             int used = 0;
 
-            // 1. Live Bosses (highest priority)
+            // 0. Active Dimension Portal (highest priority so StageClear exit is never lost)
+            if (_dimensionPortalProvider != null && _dimensionPortalProvider(out Vector3 portalPos) && used < MaxSlots)
+            {
+                if (TryPlaceIndicator(used, cam, camPos, portalPos.x, portalPos.y, halfW, halfH,
+                    new Color(0.82f, 0.36f, 1.0f, 1f), UiIconRichText.Portal, urgentPulse: true, unscaledTime))
+                {
+                    used++;
+                }
+            }
+
+            // 1. Live Bosses (highest combat priority)
             var monsters = _spawnerView?.DomainSpawner?.ActiveMonsters;
             if (monsters != null)
             {

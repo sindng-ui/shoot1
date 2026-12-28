@@ -20,36 +20,40 @@ namespace HappyShoot.Domain.Tests
         }
 
         [Test]
-        public void CompositeSkill_AppliesPlayerCooldownReduction_AndClampsAt75Percent()
+        public void CompositeSkill_AppliesPlayerCooldownReduction_AndRespectsAbilityHasteCap()
         {
             var grid = new SpatialGrid2D<MonsterEntity>(cellSize: 4f);
+            // 0.50 raw haste (50 Haste) -> 50 / 150 = 33.33% effective CDR -> 2.0s cooldown becomes 1.333s
             var stats50 = new CharacterStats(100f, 0f, 5f, 1f, 0f, 0f, 1.5f, cooldownReduction: 0.50f, 1f, 1f, 0, 2f);
             var player = new PlayerEntity(1, stats50, Vector2D.Zero);
             var effect = new DummyEffect();
             var skill = new CompositeSkill("test_cdr", "Test CDR", new CooldownTrigger(2.0f), new SelfTargeter(), effect, range: 5f);
             player.AddSkill(skill);
 
-            // With 50% CDR, a 2.0s cooldown must trigger at 1.0s (first trigger is immediate at dt > 0, second after 1.0s)
+            // First trigger is immediate at dt > 0, second triggers after ~1.333s (not at 1.25s)
             player.Update(0.01f, grid);
             Assert.That(effect.TriggerCount, Is.EqualTo(1));
 
-            player.Update(0.99f, grid);
+            player.Update(1.25f, grid);
             Assert.That(effect.TriggerCount, Is.EqualTo(1));
 
-            player.Update(0.02f, grid);
+            player.Update(0.12f, grid);
             Assert.That(effect.TriggerCount, Is.EqualTo(2));
 
-            // Extreme CDR (0.99) is clamped to 0.75 -> 2.0s cooldown becomes 0.5s
-            var stats99 = new CharacterStats(100f, 0f, 5f, 1f, 0f, 0f, 1.5f, cooldownReduction: 0.99f, 1f, 1f, 0, 2f);
-            var clampedPlayer = new PlayerEntity(2, stats99, Vector2D.Zero);
+            // Extreme stacked haste (1.00 permanent + 2.00 overdrive = 300 Haste -> 75% uncapped, hard-capped at 62% CDR -> 0.76s cooldown)
+            var stats100 = new CharacterStats(100f, 0f, 5f, 1f, 0f, 0f, 1.5f, cooldownReduction: 1.50f, 1f, 1f, 0, 2f);
+            var clampedPlayer = new PlayerEntity(2, stats100, Vector2D.Zero);
+            clampedPlayer.SetOverdriveFrenzy(duration: 10f, cdrBonus: 2.0f);
+            Assert.That(clampedPlayer.EffectiveCooldownReduction, Is.EqualTo(Combat.CooldownHastePolicy.MaxEffectiveCdr).Within(0.001f));
+
             var effect2 = new DummyEffect();
             clampedPlayer.AddSkill(new CompositeSkill("test_clamp", "Test Clamp", new CooldownTrigger(2.0f), new SelfTargeter(), effect2, range: 5f));
 
             clampedPlayer.Update(0.01f, grid);
             Assert.That(effect2.TriggerCount, Is.EqualTo(1));
-            clampedPlayer.Update(0.40f, grid);
+            clampedPlayer.Update(0.70f, grid);
             Assert.That(effect2.TriggerCount, Is.EqualTo(1));
-            clampedPlayer.Update(0.12f, grid);
+            clampedPlayer.Update(0.10f, grid);
             Assert.That(effect2.TriggerCount, Is.EqualTo(2));
         }
 

@@ -204,7 +204,7 @@ namespace HappyShoot.Domain.Entities
         {
             if (Owner == null) return 0f;
             float ownerCdr = Owner.Stats.CooldownReduction;
-            return Math.Min(0.75f, Math.Max(0f, ownerCdr * PassiveScale));
+            return Combat.CooldownHastePolicy.ToEffectiveCdr(Math.Max(0f, ownerCdr * PassiveScale));
         }
 
         /// <summary>
@@ -232,7 +232,8 @@ namespace HappyShoot.Domain.Entities
         public float CalculateEffectiveCooldown(float baseCooldown)
         {
             float cdr = GetEffectiveCooldownReduction();
-            return Math.Max(0.2f, baseCooldown * (1f - cdr));
+            float scale = Combat.CooldownHastePolicy.ComputeEffectiveScaleForBaseCooldown(baseCooldown, cdr, 1f);
+            return Math.Max(0.20f, baseCooldown * scale);
         }
     }
 }

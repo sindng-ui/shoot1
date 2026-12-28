@@ -1,0 +1,48 @@
+=== HappyShoot 테스트 결과서: FEVER 페이싱 / 스킬 가속(Ability Haste) / Act 1 차원문 림보 수정 ===
+작성일시: 2026-12-29
+관련 계획서: docs/PLAN_FEVER_HASTE_AND_ACT1_PORTAL_FIX.md
+
+[1] 정적 CI 아키텍처 & 위생 가드레일 (scripts/ci_run_domain_tests.ps1) — 8/8 ALL PASS
+- [PASS] All C# files under Assets/ are <= 500 lines (PlayerEntity.cs=491, BattleEventManagerView.cs=500)
+- [PASS] 0 View combat/status leaks (각성 충격파/스킬 가속 전부 HappyShoot.Domain 격리)
+- [PASS] 0 UI Blur components (Zero-Blur 유지)
+- [PASS] 0 empty stub .cs files
+- [PASS] 0 duplicate skill_configs.json files (SSOT clean)
+- [PASS] 0 legacy non-standard Resources/ paths
+- [PASS] 0 legacy individual skill manager Views
+- [PASS] APP_MAP.md lightweight hub check (<= 250 lines, <= 15 KB)
+
+[2] Pure C# Domain NUnit 테스트 스위트 — 460 / 460 PASS (0 Failed, 0 Skipped)
+- 신규 추가: Assets/tests/HappyShoot.Domain.Tests/CooldownHasteAndFeverPacingTests.cs (4개 케이스)
+  1) CooldownHastePolicy_ScalesCastRateLinearly_AndEnforcesHardCapsAndFloors
+  2) CompositeSkill_WithMaxStackedHasteAndRune_NeverExceeds286xCastSpeed
+  3) CompanionEntity_UsesAbilityHasteDiminishingReturns
+  4) FeverGaugeSystem_EnforcesPreciousCadence_Cooldown_ProgressiveScaling_AndAwakeningShockwave
+- 기존 갱신: Phase0StabilizationTests, Phase5ElementalAndRoleTests, Phase10LevelDesignAndPacingTests, Phase19AscensionEconomyCodexChallengeTests, Entities/CompanionTests
+
+[3] Headless Balance Simulator v2 풀 매트릭스 (scripts/run_balance_sim.ps1 -Matrix -GateCheck -Seeds 3) — 12 / 12 KPI ALL PASS
+- KPI-1A Hero DPS Balance (180s): PASS | ±3.4% (W=262, R=249, Z=249) [목표 <= ±15%]
+- KPI-1B Hero DPS Balance (330s): PASS | ±14.5% (W=458, R=466, Z=368) [목표 <= ±15%]
+- KPI-2  Core Skill Diversity (4 Skills): PASS | 12.6%..36.6% [목표 10%..45%]
+- KPI-3A Act1 Boss1 TTK (Goblin King): PASS | 24.0s (6/6) [목표 20~35s]
+- KPI-3B Act1 Boss2 TTK (Dragon Fiend): PASS | 33.3s (6/6) [목표 30~45s]
+- KPI-3C Act1 Boss3 TTK (Arch-Lich): PASS | 63.6s (6/6) [목표 50~80s]
+- KPI-4A Ascension T0 NoMeta Survival: PASS | 100% (12/12) [목표 75~100%]
+- KPI-4B Ascension T3 NoMeta Survival: PASS | 42% (5/12) [목표 35~75%]
+- KPI-4C Ascension T6 NoMeta Wall: PASS | 17% (2/12) [목표 0~20%]
+- KPI-4D Ascension T10 NoMeta Impossible: PASS | 0% (0/12) [목표 0~5%]
+- KPI-4E Ascension T10 Endgame 3-Hero Clearable: PASS | 100% (4/4) [목표 >= 50%]
+- KPI-5  3-Hero Party Triad Synergy: PASS | Tags=112, Reactions=418, Trinity=36
+
+[4] Unity View 통합 검증 (scripts/ci_run_view_tests.ps1) — PASS (0 Errors)
+- 신규 추가: Assets/tests/HappyShoot.View.Tests/PortalAndPauseHudFixViewTests.cs (4개 케이스)
+  1) DimensionPortalView_AppliesExplicitSortingLayers_SoVfxNeverHidesPortal
+  2) Act1SurvivalModeController_SpawnDimensionPortal_SuppressesSpawns_VacuumsGems_AndPublishesBanner
+  3) PauseMenuUiView_DisplaysSkillHasteAndEffectiveCdrSummary_OnOpen
+  4) OffscreenIndicatorOverlayView_AcceptsDimensionPortalProvider_WithoutErrors
+- 실행 환경 참고: Unity Editor가 열려 있어(Temp/UnityLockfile 활성) Batchmode EditMode 대신 Offline 4-Assembly Integrated Compile Check(Domain + View + Domain.Tests + View.Tests)로 0에러 통과. Unity 에디터 내 Test Runner > EditMode에서 런타임 실행 가능.
+
+[5] 성능 & 리그레션 사후 점검
+- 0-GC 핫 패스: FeverGaugeSystem._shockwaveQueryBuffer 사전 할당(64슬롯), OffscreenIndicatorOverlayView.WorldPositionProvider(out Vector3) 무박싱, Act1SurvivalModeController.TryGetActiveDimensionPortalPosition 무할당, GemManager.TriggerScreenVacuum(null) 무할당, Phase10HudOverlayView 기존 5Hz 갱신 유지, PauseMenuUiView 팝업 오픈 시 1회 갱신(프레임당 0 연산).
+- UI 성능: Zero-Blur 정책 준수, 불필요한 Canvas 리빌드 없음.
+- 리그레션: 460/460 Domain 테스트 및 12/12 밸런스 KPI 전량 통과, 7일 경과 계획서 PLAN_PHASE4_ARCHITECTURE_AND_PERF.md -> docs/history/ 아카이빙 완료.

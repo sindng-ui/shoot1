@@ -1,7 +1,9 @@
 using System;
+using TMPro;
 using UnityEngine;
 using HappyShoot.View.Cameras;
 using HappyShoot.View.Player;
+using HappyShoot.View.UI;
 using HappyShoot.View.Utils;
 
 namespace HappyShoot.View.SideScroll
@@ -20,6 +22,13 @@ namespace HappyShoot.View.SideScroll
         private SpriteRenderer _glowSr;
         private SpriteRenderer _shadowSr;
         private SpriteRenderer _innerShadowSr;
+        private Transform _labelTf;
+        private TextMeshPro _labelTmp;
+
+        public SpriteRenderer FrameRenderer => _frameSr;
+        public SpriteRenderer CoreRenderer => _portalSr;
+        public SpriteRenderer GlowRenderer => _glowSr;
+        public SpriteRenderer ShadowRenderer => _shadowSr;
 
         private float _swirlAngle;
         private float _pulseTimer;
@@ -50,7 +59,7 @@ namespace HappyShoot.View.SideScroll
             outerShadowGo.transform.localScale = new Vector3(3.2f, 1.25f, 1f);
             _shadowSr = outerShadowGo.AddComponent<SpriteRenderer>();
             _shadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
-            _shadowSr.sortingOrder = 8;
+            SortingLayerHelper.ApplyLayer(_shadowSr, SortingLayerHelper.GroundDecalId, 10);
             _shadowSr.color = new Color(0.01f, 0.01f, 0.03f, 0.88f); // Deep solid shadow
 
             var innerShadowGo = new GameObject("PortalInnerShadow");
@@ -59,20 +68,20 @@ namespace HappyShoot.View.SideScroll
             innerShadowGo.transform.localScale = new Vector3(2.3f, 0.8f, 1f);
             _innerShadowSr = innerShadowGo.AddComponent<SpriteRenderer>();
             _innerShadowSr.sprite = SpriteHelper.GetOrCreateBlobShadowSprite();
-            _innerShadowSr.sortingOrder = 9;
+            SortingLayerHelper.ApplyLayer(_innerShadowSr, SortingLayerHelper.GroundDecalId, 11);
             _innerShadowSr.color = new Color(0f, 0f, 0f, 0.98f); // Absolute occlusion contact
 
             // Center position elevated so portal bottom firmly plants onto the floor shadow
             Vector3 centerPos = new Vector3(0f, PortalCenterY, 0f);
 
-            // 2. Outer Glow Aura (Behind portal)
+            // 2. Outer Glow Aura (Above ground decals & blizzard VFX so never buried)
             var glowGo = new GameObject("PortalGlow");
             glowGo.transform.SetParent(transform, false);
             glowGo.transform.localPosition = centerPos;
             glowGo.transform.localScale = new Vector3(1.7f, 1.9f, 1f);
             _glowSr = glowGo.AddComponent<SpriteRenderer>();
             _glowSr.sprite = GetOrCreatePortalGlowSprite();
-            _glowSr.sortingOrder = 13;
+            SortingLayerHelper.ApplyLayer(_glowSr, SortingLayerHelper.VfxProjectilesId, 20);
             _glowSr.color = new Color(0.55f, 0.15f, 0.95f, 0.45f);
 
             // 3. Cosmic Portal Core (Rotating vortex inside stone gate)
@@ -82,7 +91,7 @@ namespace HappyShoot.View.SideScroll
             coreGo.transform.localScale = new Vector3(1.15f, 1.28f, 1f);
             _portalSr = coreGo.AddComponent<SpriteRenderer>();
             _portalSr.sprite = GetPortalCoreSprite();
-            _portalSr.sortingOrder = 14;
+            SortingLayerHelper.ApplyLayer(_portalSr, SortingLayerHelper.VfxProjectilesId, 22);
 
             // 4. Static Stone Frame (Firmly planted upright on the ground)
             var frameGo = new GameObject("PortalStoneFrame");
@@ -91,7 +100,22 @@ namespace HappyShoot.View.SideScroll
             frameGo.transform.localScale = new Vector3(1.15f, 1.28f, 1f);
             _frameSr = frameGo.AddComponent<SpriteRenderer>();
             _frameSr.sprite = GetPortalFrameSprite();
-            _frameSr.sortingOrder = 15; // In front of core vortex
+            SortingLayerHelper.ApplyLayer(_frameSr, SortingLayerHelper.VfxProjectilesId, 24); // In front of core vortex
+
+            // 5. Crisp Zero-Blur world-space floating label above the portal gate
+            var labelGo = new GameObject("PortalBeaconLabel");
+            labelGo.transform.SetParent(transform, false);
+            labelGo.transform.localPosition = new Vector3(0f, 2.35f, 0f);
+            _labelTf = labelGo.transform;
+            _labelTmp = labelGo.AddComponent<TextMeshPro>();
+            var tmpFont = DamageFontHelper.GetDamageTmpFont();
+            if (tmpFont != null) _labelTmp.font = tmpFont;
+            _labelTmp.text = "▼ 차원문 진입 (Act 2)";
+            _labelTmp.fontSize = 3.6f;
+            _labelTmp.alignment = TextAlignmentOptions.Center;
+            _labelTmp.color = new Color(0.92f, 0.80f, 1.0f, 1f);
+            var mr = labelGo.GetComponent<MeshRenderer>();
+            if (mr != null) SortingLayerHelper.ApplyLayer(mr, SortingLayerHelper.WorldUiId, 50);
         }
 
         private void Update()
@@ -145,6 +169,10 @@ namespace HappyShoot.View.SideScroll
             {
                 float innerW = 2.3f + Mathf.Sin(_pulseTimer) * 0.08f;
                 _innerShadowSr.transform.localScale = new Vector3(innerW, 0.8f, 1f);
+            }
+            if (_labelTf != null)
+            {
+                _labelTf.localPosition = new Vector3(0f, 2.35f + Mathf.Sin(_pulseTimer * 1.4f) * 0.12f, 0f);
             }
 
             if (_isEntering)

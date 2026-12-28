@@ -56,7 +56,7 @@ namespace HappyShoot.Domain.Entities
             Armor = Math.Max(0f, armor);
             CritChance = Math.Max(0f, Math.Min(1f, critChance));
             CritDamageMultiplier = Math.Max(1.0f, critDamageMultiplier);
-            CooldownReduction = Math.Max(0f, Math.Min(0.75f, cooldownReduction)); // Max 75% CDR
+            CooldownReduction = Math.Max(0f, Math.Min(Combat.CooldownHastePolicy.MaxPermanentRawHaste, cooldownReduction)); // Max 100 permanent Haste
             AreaMultiplier = Math.Max(0.1f, areaMultiplier);
             ProjectileSpeedMultiplier = Math.Max(0.1f, projectileSpeedMultiplier);
             ExtraProjectiles = Math.Max(0, extraProjectiles);

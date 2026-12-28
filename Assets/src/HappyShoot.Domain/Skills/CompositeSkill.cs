@@ -77,7 +77,9 @@ namespace HappyShoot.Domain.Skills
                 ? context.CasterEntity.EffectiveCooldownReduction
                 : 0f;
             float runeScale = (Rune.IsActive && Rune.CooldownMultiplier > 0f) ? Rune.CooldownMultiplier : 1f;
-            float effectiveCooldownScale = Math.Max(0.15f, (1f - playerCdr) * runeScale);
+            float effectiveCooldownScale = Trigger is Triggers.CooldownTrigger cdTriggerForScale
+                ? Combat.CooldownHastePolicy.ComputeEffectiveScaleForBaseCooldown(cdTriggerForScale.Cooldown, playerCdr, runeScale)
+                : Combat.CooldownHastePolicy.ComputeCooldownScale(playerCdr, runeScale);
             float effectiveDelta = deltaTime / effectiveCooldownScale;
 
             if (Trigger.CanTrigger(effectiveDelta))

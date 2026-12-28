@@ -51,13 +51,22 @@ namespace HappyShoot.View.Monsters
             EnemyProjectileManagerView enemyProjManager,
             BossPatternDispatcher bossDispatcher,
             EventBus eventBus,
-            Action<MonsterEntity> ensureView)
+            Action<MonsterEntity> ensureView,
+            Action onBoss3FailsafeDefeated = null)
         {
             if (_spawnedBoss1 && !waveDirector.Boss1Defeated && (_activeBoss == null || _activeBoss.IsDead || !_activeBoss.IsActive))
                 waveDirector.OnBossDefeated(1);
 
             if (_spawnedBoss2 && !waveDirector.Boss2Defeated && (_activeBoss == null || _activeBoss.IsDead || !_activeBoss.IsActive))
                 waveDirector.OnBossDefeated(2);
+
+            if (_spawnedBoss3 && !waveDirector.Boss3Defeated && (_activeBoss == null || _activeBoss.IsDead || !_activeBoss.IsActive))
+            {
+                waveDirector.OnBossDefeated(3);
+                _activeBoss = null;
+                onBoss3FailsafeDefeated?.Invoke();
+                return;
+            }
 
             var monsterCfg = SkillConfigRepository.Instance.GetConfig()?.Monsters;
             float hpScale = MonsterScalingCalculator.GetExpGrowthHpScale(levelSystem, elapsedTime);
@@ -162,7 +171,7 @@ namespace HappyShoot.View.Monsters
                 bool isSideScrollBridgeUnlocked = skillTreeManager != null && skillTreeManager.ClearCount >= 1;
                 if (isSideScrollBridgeUnlocked)
                 {
-                    Vector3 spawnPos = playerView != null ? playerView.transform.position + new Vector3(2.5f, 0f, 0f) : Vector3.zero;
+                    Vector3 spawnPos = playerView != null ? playerView.transform.position + new Vector3(3.0f, 0f, 0f) : Vector3.zero;
                     spawnDimensionPortal?.Invoke(spawnPos);
                 }
                 else

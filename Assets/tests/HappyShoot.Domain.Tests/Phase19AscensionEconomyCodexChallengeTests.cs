@@ -196,9 +196,16 @@ namespace HappyShoot.Domain.Tests
             Assert.That(player.RelicBossBreakGainMultiplier, Is.EqualTo(1.35f).Within(0.01f));
             Assert.That(player.RelicGroggyDamageBonus, Is.EqualTo(0.20f).Within(0.01f));
 
-            // ElementalConduit charges +4 Fever on reaction
+            // ElementalConduit charges +2.5 Fever on reaction with 1.0s ICD
             relics.OnElementalReactionTriggered(player, fever);
-            Assert.That(fever.Charge, Is.GreaterThanOrEqualTo(4.0f));
+            Assert.That(fever.Charge, Is.EqualTo(RelicManager.ElementalConduitFeverGain).Within(0.01f));
+            // Immediate second reaction within 1.0s ICD is throttled
+            relics.OnElementalReactionTriggered(player, fever);
+            Assert.That(fever.Charge, Is.EqualTo(RelicManager.ElementalConduitFeverGain).Within(0.01f));
+            // After ICD expires, next reaction charges again
+            relics.Update(RelicManager.ElementalConduitIcdSeconds + 0.1f, player, grid);
+            relics.OnElementalReactionTriggered(player, fever);
+            Assert.That(fever.Charge, Is.EqualTo(RelicManager.ElementalConduitFeverGain * 2f).Within(0.01f));
 
             // PhoenixEmberFeather saves player ONCE from lethal hit with 45% HP + shockwave callback
             int phoenixProcs = 0;

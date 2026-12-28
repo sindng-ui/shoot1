@@ -2,7 +2,7 @@
 
 [🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
 
-> **규칙**: `docs/`의 계획서(`PLAN_*.md`)는 작성 후 7일이 경과하면 `docs/history/`로 아카이빙합니다. (`2026-12-28` 기준 `PLAN_PHASE3_UI_UX_AND_MOBILE.md` 이동 완료)
+> **규칙**: `docs/`의 계획서(`PLAN_*.md`)는 작성 후 7일이 경과하면 `docs/history/`로 아카이빙합니다. (`2026-12-29` 기준 `PLAN_PHASE4_ARCHITECTURE_AND_PERF.md` 이동 완료)
 
 ---
 
@@ -40,6 +40,9 @@
 
 | 단계 | 계획서 | 테스트 결과서 |
 | :--- | :--- | :--- |
+| **FEVER/스킬 가속/Act 1 차원문 수정 (`2026-12-29`)** | [`PLAN_FEVER_HASTE_AND_ACT1_PORTAL_FIX.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_FEVER_HASTE_AND_ACT1_PORTAL_FIX.md) | [`TEST_RESULTS_FEVER_HASTE_AND_ACT1_PORTAL_FIX.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_FEVER_HASTE_AND_ACT1_PORTAL_FIX.txt) |
+| **영웅 셰이더/동료 핫픽스 (`2026-12-29`)** | [`PLAN_HERO_SHADER_SPLIT_AND_COMPANION_JITTER_FIX.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_HERO_SHADER_SPLIT_AND_COMPANION_JITTER_FIX.md) | [`TEST_RESULTS_HERO_SHADER_SPLIT_AND_COMPANION_JITTER_FIX.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_HERO_SHADER_SPLIT_AND_COMPANION_JITTER_FIX.txt) |
+| **콘솔 핫픽스 (`2026-12-28`)** | [`PLAN_CONSOLE_AUDIO_MIXER_AND_SLASH_RIBBON_FIX.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_CONSOLE_AUDIO_MIXER_AND_SLASH_RIBBON_FIX.md) | [`TEST_RESULTS_CONSOLE_AUDIO_AND_SLASH_RIBBON_FIX.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_CONSOLE_AUDIO_AND_SLASH_RIBBON_FIX.txt) |
 | **Phase 12** | [`PLAN_PHASE12_COMBAT_PACING_AND_HUB_UX_OVERHAUL.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE12_COMBAT_PACING_AND_HUB_UX_OVERHAUL.md) | [`TEST_RESULTS_PHASE12_COMBAT_PACING_AND_HUB_UX.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE12_COMBAT_PACING_AND_HUB_UX.txt) |
 | **Phase 11D** | [`PLAN_PHASE11D_AUDIO_QOL_AND_BANTER.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE11D_AUDIO_QOL_AND_BANTER.md) | [`TEST_RESULTS_PHASE11D_AUDIO_QOL_AND_BANTER.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE11D_AUDIO_QOL_AND_BANTER.txt) |
 | **Phase 11C** | [`PLAN_PHASE11C_UI_SKIN_AND_NAVIGATION.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE11C_UI_SKIN_AND_NAVIGATION.md) | [`TEST_RESULTS_PHASE11C_UI_SKIN_AND_NAVIGATION.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE11C_UI_SKIN_AND_NAVIGATION.txt) |
@@ -52,12 +55,11 @@
 | **Phase 7 (A~F)** | [`PLAN_PHASE7_CHARACTER_MOTION_OVERHAUL.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE7_CHARACTER_MOTION_OVERHAUL.md) | `TEST_RESULTS_PHASE7_STAGE_{A..F}.txt` |
 | **Phase 6** | [`PLAN_PHASE6_GAME_JUICE_OVERHAUL.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE6_GAME_JUICE_OVERHAUL.md) | [`TEST_RESULTS_PHASE6_GAME_JUICE.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE6_GAME_JUICE.txt) |
 | **Phase 5** | [`PLAN_PHASE5_CONTENT_AND_EXPANSION.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE5_CONTENT_AND_EXPANSION.md) | [`TEST_RESULTS_PHASE5_CONTENT_AND_EXPANSION.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE5_CONTENT_AND_EXPANSION.txt) |
-| **Phase 4** | [`PLAN_PHASE4_ARCHITECTURE_AND_PERF.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_PHASE4_ARCHITECTURE_AND_PERF.md) | [`TEST_RESULTS_PHASE4_ARCHITECTURE_AND_PERF.txt`](file:///k:/unityprojects/shoot1/shoot1/docs/TEST_RESULTS_PHASE4_ARCHITECTURE_AND_PERF.txt) |
 | **마스터 로드맵** | [`PLAN_MASTER_UPGRADE_ROADMAP.md`](file:///k:/unityprojects/shoot1/shoot1/docs/PLAN_MASTER_UPGRADE_ROADMAP.md) | `TEST_RESULTS_STAGE3_OPTIMIZATION.txt` / `PERF_AND_REGRESSION_FIX.txt` |
 
 ---
 
 ## 3. 아카이브 (`docs/history/`, 7일 경과 계획서)
 
-- **[`docs/history/`](file:///k:/unityprojects/shoot1/shoot1/docs/history/)**: Phase 0~3 초기 계획서 및 과거 단발 구현 계획서 보관 (`2026-12-28`에 [`PLAN_PHASE3_UI_UX_AND_MOBILE.md`](file:///k:/unityprojects/shoot1/shoot1/docs/history/PLAN_PHASE3_UI_UX_AND_MOBILE.md) 추가 이동).
+- **[`docs/history/`](file:///k:/unityprojects/shoot1/shoot1/docs/history/)**: Phase 0~4 초기 계획서 및 과거 단발 구현 계획서 보관 (`2026-12-29`에 [`PLAN_PHASE4_ARCHITECTURE_AND_PERF.md`](file:///k:/unityprojects/shoot1/shoot1/docs/history/PLAN_PHASE4_ARCHITECTURE_AND_PERF.md) 추가 이동).
 - **CI 설정 매뉴얼**: [`docs/GITHUB_ACTIONS_SETUP.md`](file:///k:/unityprojects/shoot1/shoot1/docs/GITHUB_ACTIONS_SETUP.md)

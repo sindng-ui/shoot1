@@ -372,14 +372,14 @@ namespace HappyShoot.View.LevelDesign
                 float weatherSpawn = _eventDirector != null ? _eventDirector.WeatherSpawnMultiplier : 1.0f;
                 MonsterScalingCalculator.ExternalSpawnRateMultiplier = step.SpawnRateMultiplier * weatherSpawn;
 
-                if (step.ShouldSpawnAffixElite && _spawnerView != null)
+                if (step.ShouldSpawnAffixElite && _spawnerView != null && !_spawnerView.IsSpawningSuppressed)
                 {
                     float ang = Random.Range(0f, Mathf.PI * 2f);
                     Vector2D pos = leader.Position + new Vector2D(Mathf.Cos(ang) * 14f, Mathf.Sin(ang) * 14f);
                     _spawnerView.SpawnAffixElite(pos, step.EliteAffix, isCursedPact: false, secondaryAffix: step.SecondaryEliteAffix);
                 }
                 _ascensionApplier.TickOpeningEscort(dt, leader, _spawnerView);
-                if (step.ShouldTriggerWildEvent && _eventDirector != null)
+                if (step.ShouldTriggerWildEvent && _eventDirector != null && (_spawnerView == null || !_spawnerView.IsSpawningSuppressed))
                 {
                     _eventDirector.TriggerRandomWildEvent(leader.Position, _pacingDirector.IsBossActive);
                 }

@@ -225,6 +225,7 @@ namespace HappyShoot.View.Companion
             {
                 view.Entity.Position = new Vector2D(leaderPos.x, leaderPos.y);
             }
+            view.ResetLocomotionState();
         }
 
         /// <summary>
@@ -338,6 +339,7 @@ namespace HappyShoot.View.Companion
 
             var view = go.AddComponent<CompanionView>();
             view.Initialize(entity, _playerView, _spawnerView, _projManager, _eventBus);
+            view.SetCompanionManager(this);
             view.SetSideScrollPlatformManager(_sideScrollPlatformManager);
             return view;
         }

@@ -276,14 +276,28 @@ namespace HappyShoot.Domain.Tests
             var player = new PlayerEntity(1, CharacterStats.Default, Vector2D.Zero, bus);
             var fever = new FeverGaugeSystem(bus);
 
-            for (int i = 0; i < 9; i++) fever.RegisterKill(isBoss: false, isElite: true, player); // 9 * 12 = 108 >= 100
+            // 16 elite kills * 6.5 = 104 >= 100 triggers 1st Awakening Fever
+            for (int i = 0; i < 16; i++) fever.RegisterKill(isBoss: false, isElite: true, player);
 
             Assert.That(fever.IsFeverActive, Is.True);
             Assert.That(player.HasFeverBuff, Is.True);
             Assert.That(fever.FeverTriggerCount, Is.EqualTo(1));
 
+            // After 10.5s Fever ends and enters 18s post-Fever cooldown
             fever.Update(10.5f, player);
             Assert.That(fever.IsFeverActive, Is.False);
+            Assert.That(fever.IsOnCooldown, Is.True);
+            Assert.That(fever.RequiredCharge, Is.EqualTo(125f).Within(0.01f));
+
+            // Kills during cooldown must NOT refill the gauge
+            fever.RegisterKill(isBoss: true, isElite: false, player);
+            Assert.That(fever.Charge, Is.EqualTo(0f));
+
+            // After cooldown completes, gauge accepts kills again
+            fever.Update(FeverGaugeSystem.PostFeverCooldownSeconds + 0.5f, player);
+            Assert.That(fever.IsOnCooldown, Is.False);
+            fever.RegisterKill(isBoss: true, isElite: false, player);
+            Assert.That(fever.Charge, Is.GreaterThan(0f));
         }
 
         [Test]

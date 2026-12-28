@@ -126,7 +126,7 @@ namespace HappyShoot.View.UI
                     if (cStat != null) { cStat.Armor = v; cStat.IsCustom = true; }
                 }, isInt: true);
 
-                AddRow("⏱️ 쿨타임 감소율 (CDR: 0~75%)", s.CooldownReduction * 100f, 0f, 75f, 1f, v =>
+                AddRow("⏱️ 스킬 가속 (Haste: 0~100)", s.CooldownReduction * 100f, 0f, 100f, 1f, v =>
                 {
                     var cur = player.Stats;
                     player.Stats = new CharacterStats(cur.MaxHealth, cur.HealthRegen, cur.MoveSpeed, cur.AttackPowerMultiplier, cur.Armor, cur.CritChance, cur.CritDamageMultiplier, v / 100f, cur.AreaMultiplier, cur.ProjectileSpeedMultiplier, cur.ExtraProjectiles, cur.PickupRadius);

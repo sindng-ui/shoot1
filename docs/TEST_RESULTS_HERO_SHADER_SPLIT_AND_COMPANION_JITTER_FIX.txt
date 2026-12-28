@@ -1,0 +1,45 @@
+================================================================================
+HappyShoot 테스트 및 검증 결과서 (2026-12-29)
+대상: 마법사 몸 2단 분리(HeroChibiUnlit 동적 배칭) & 전사 동료 분신술/추격 떨림/부드러운 이동 수정
+계획서: docs/PLAN_HERO_SHADER_SPLIT_AND_COMPANION_JITTER_FIX.md
+================================================================================
+
+[1] Fast-Track CI — 정적 아키텍처 & 위생 가드레일 (8/8 PASS)
+- 실행: & .\scripts\ci_run_domain_tests.ps1
+- 결과:
+  [PASS] All C# files under Assets/ are <= 500 lines.
+         - HeroChibiShaderController.cs    : 288 lines (<= 500)
+         - CompanionLocomotionHelper.cs    : 206 lines (<= 500)
+         - CompanionView.cs                : 490 lines (<= 500)
+         - CompanionManagerView.cs         : 347 lines (<= 500)
+         - HeroRigVisualIntegrityTests.cs  : 241 lines (<= 500)
+  [PASS] 0 View combat/status leaks.
+  [PASS] 0 UI Blur components.
+  [PASS] 0 empty stub .cs files.
+  [PASS] 0 duplicate skill_configs.json files (SSOT clean).
+  [PASS] 0 legacy non-standard Resources/ paths.
+  [PASS] 0 legacy individual skill manager Views.
+  [PASS] APP_MAP.md lightweight hub check (<= 250 lines, <= 15 KB).
+
+[2] Pure C# Domain NUnit 테스트 스위트
+- 실행: FastNUnitRunner (ci_run_domain_tests.ps1)
+- 결과: Total: 456 | Passed: 456 | Failed: 0 | Skipped: 0 (100% PASS)
+
+[3] View 테스트 스위트 & 통합 컴파일 검증
+- 실행: & .\scripts\ci_run_view_tests.ps1
+- 상태: Unity Editor 실행 중(Temp/UnityLockfile 활성)으로 Batchmode EditMode 스킵 -> Offline 4-Assembly Integrated Compile Check 자동 실행
+- 결과: [PASS] 0 errors (Domain + View + Domain.Tests + View.Tests, 신규/수정 파일 경고 0건)
+- 신규 추가 View 회귀 가드 테스트 (4종, Assets/tests/HappyShoot.View.Tests/HeroRigVisualIntegrityTests.cs):
+  1. HeroChibiUnlit_DeclaresDisableBatchingAndWorldPivotShearProperties
+  2. HeroChibiShaderController_SyncsWorldPivotAcrossBodyHeadCape_FarFromOrigin
+  3. CompanionLocomotionHelper_Hysteresis_Separation_Smoothing_AndFacingDeadzone
+  4. CompanionView_WarpOver18m_SyncsEntityPositionAndResetsLocomotion
+- 안내: Unity 에디터 내 Window > General > Test Runner > EditMode에서 HeroRigVisualIntegrityTests + Phase7StageEViewTests 실행 또는 에디터 종료 후 scripts/ci_run_view_tests.ps1 재실행으로 런타임 단언 검증 가능.
+
+[4] 성능 & 리그레션 체크리스트
+- Zero-Blur 유지: HeroChibiUnlit.shader 1-Pass Unlit 유지, Blur 미사용.
+- 배칭 영향 격리: "DisableBatching"="True"는 최대 3기(플레이어 1 + 동료 2) 영웅 전용 셰이더에만 적용되며 몬스터/투사체/VFX/보석 배칭에 영향 0.
+- 0-GC 핫패스: HeroChibiShaderController는 정적 _sharedBlock 재사용(정지 시 0-MPB 쓰기), CompanionLocomotionHelper는 O(1) 순수 struct 연산(할당 0, FindObjectsByType 0).
+- API 하위호환: CompanionView.Initialize 5-인자 시그니처 보존, Phase7StageEViewTests 1프레임 전단/비활성 제로화 계약 보존.
+- 7일 경과 계획서 점검 (2026-12-29 00:25 기준): 7일(168시간) 초과 PLAN_*.md 0건.
+================================================================================

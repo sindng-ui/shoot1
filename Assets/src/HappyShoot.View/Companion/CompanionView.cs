@@ -23,14 +23,27 @@ namespace HappyShoot.View.Companion
         public bool IsSideScrollMode { get; set; }
         public bool IsMountedOnCarriage { get; set; }
         public HeroCharacterRigView RigView => _rigView;
+        public bool IsMeleeChasing => _isMeleeChasing;
+        public Vector2 CurrentVelocity => _currentVelocity;
 
         private Player.PlayerView _playerView;
         private MonsterSpawnerView _spawnerView;
         private ProjectileManagerView _projManager;
         private EventBus _eventBus;
+        private CompanionManagerView _companionManager;
         private SideScroll.SideScrollPlatformManager _sideScrollPlatformManager;
 
         public void SetSideScrollPlatformManager(SideScroll.SideScrollPlatformManager platformManager) => _sideScrollPlatformManager = platformManager;
+        public void SetCompanionManager(CompanionManagerView manager) => _companionManager = manager;
+        public void TickMovementForTests(float dt, CompanionTuningConfig compCfg = null) => UpdatePositionAndAnimation(dt, compCfg);
+
+        public void ResetLocomotionState()
+        {
+            _lastPos = transform.position;
+            _isRegrouping = false;
+            _isMeleeChasing = false;
+            _currentVelocity = Vector2.zero;
+        }
 
         private HeroCharacterRigView _rigView;
         private CompanionSpeechBubbleView _speechBubble;
@@ -45,6 +58,8 @@ namespace HappyShoot.View.Companion
         private System.Action<float> _cachedOnSlashTriggered;
         private System.Action<string, Vector2, int> _cachedOnSkillVisualTriggered;
         private bool _isRegrouping;
+        private bool _isMeleeChasing;
+        private Vector2 _currentVelocity;
         private Vector3 _regroupTarget;
         private CompanionTacticsMode _lastTacticsMode = CompanionTacticsMode.Assault;
 
@@ -251,8 +266,13 @@ namespace HappyShoot.View.Companion
             if (distToAnchor > 18f)
             {
                 transform.position = anchorPos + (Vector3)formation;
-                _lastPos = transform.position;
-                _isRegrouping = false;
+                Entity.Position = new Vector2D(transform.position.x, transform.position.y);
+                ResetLocomotionState();
+                if (_rigView != null)
+                {
+                    ResolveCompanionFacing(Vector3.zero, out var warpDir, out bool warpLeft);
+                    _rigView.UpdateTopDown(dt, Vector3.zero, warpDir, warpLeft, transform.position.y);
+                }
                 return;
             }
 
@@ -275,6 +295,7 @@ namespace HappyShoot.View.Companion
             bool shouldMove = false;
             if (_isRegrouping)
             {
+                _isMeleeChasing = false;
                 _regroupTarget = anchorPos + (Vector3)formation;
                 moveTargetPos = _regroupTarget;
                 shouldMove = true;
@@ -282,17 +303,23 @@ namespace HappyShoot.View.Companion
             else if (_currentTarget != null && !_currentTarget.IsDead && Entity.Type == CompanionType.Warrior)
             {
                 Vector3 monsterPos = new Vector3(_currentTarget.Position.X, _currentTarget.Position.Y, 0f);
-                if (Vector3.Distance(monsterPos, transform.position) > 1.5f)
+                float distToMonster = Vector3.Distance(monsterPos, transform.position);
+                _isMeleeChasing = CompanionLocomotionHelper.EvaluateMeleeChase(_isMeleeChasing, distToMonster);
+                if (_isMeleeChasing)
                 {
                     moveTargetPos = monsterPos;
                     shouldMove = true;
                 }
             }
-
-            if (shouldMove)
+            else
             {
-                transform.position = Vector3.MoveTowards(transform.position, moveTargetPos, moveSpeed * dt);
+                _isMeleeChasing = false;
             }
+
+            Vector2 sepVel = CompanionLocomotionHelper.ComputeSeparationVelocity(
+                transform.position, playerPos, this, _companionManager, moveSpeed);
+            transform.position = CompanionLocomotionHelper.StepSmoothedPosition(
+                transform.position, moveTargetPos, shouldMove, moveSpeed, dt, sepVel, ref _currentVelocity);
             Entity.Position = new Vector2D(transform.position.x, transform.position.y);
 
             Vector3 deltaMove = transform.position - _lastPos;
@@ -311,29 +338,8 @@ namespace HappyShoot.View.Companion
 
         private void ResolveCompanionFacing(Vector3 deltaMove, out HeroSpriteHelper.ViewDirection viewDir, out bool faceLeft)
         {
-            Vector2 dir;
-            if (deltaMove.sqrMagnitude > 0.0001f)
-            {
-                dir = new Vector2(deltaMove.x, deltaMove.y);
-                faceLeft = deltaMove.x < -0.01f;
-            }
-            else if (_currentTarget != null && !_currentTarget.IsDead)
-            {
-                dir = new Vector2(_currentTarget.Position.X - transform.position.x, _currentTarget.Position.Y - transform.position.y);
-                faceLeft = _currentTarget.Position.X < transform.position.x;
-            }
-            else
-            {
-                dir = Vector2.down;
-                faceLeft = false;
-            }
-
-            float angleDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            if (angleDeg >= -112.5f && angleDeg <= -67.5f) viewDir = HeroSpriteHelper.ViewDirection.Front;
-            else if ((angleDeg > -157.5f && angleDeg < -112.5f) || (angleDeg > -67.5f && angleDeg < -22.5f)) viewDir = HeroSpriteHelper.ViewDirection.FrontDiagonal;
-            else if (angleDeg >= 67.5f && angleDeg <= 112.5f) viewDir = HeroSpriteHelper.ViewDirection.Back;
-            else if ((angleDeg > 22.5f && angleDeg < 67.5f) || (angleDeg > 112.5f && angleDeg < 157.5f)) viewDir = HeroSpriteHelper.ViewDirection.BackDiagonal;
-            else viewDir = HeroSpriteHelper.ViewDirection.Side;
+            bool currentLeft = _rigView != null && _rigView.IsFacingLeft;
+            CompanionLocomotionHelper.ResolveFacing(deltaMove, transform.position, _currentTarget, currentLeft, out viewDir, out faceLeft);
         }
 
         private void UpdateSideScrollMovement(float dt, Vector3 playerPos)

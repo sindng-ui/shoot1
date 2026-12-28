@@ -28,6 +28,7 @@ namespace HappyShoot.View.CharacterMotion
         private readonly int[] _triangles = new int[MaxIndices];
 
         private int _sampleCount;
+        private int _activeIndexCount;
         private float _innerRadius = 0.55f;
         private float _outerRadius = 2.4f;
         private Color _innerColor = new Color(1.0f, 0.72f, 0.18f, 0.85f);
@@ -59,10 +60,10 @@ namespace HappyShoot.View.CharacterMotion
             {
                 Shader shader = Shader.Find("Sprites/Default");
                 if (shader == null) shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
-                _sharedMaterial = new Material(shader) { name = "SlashRibbon_SharedUnlit" };
+                if (shader != null) _sharedMaterial = new Material(shader) { name = "SlashRibbon_SharedUnlit" };
             }
 
-            _meshRenderer.sharedMaterial = _sharedMaterial;
+            if (_sharedMaterial != null) _meshRenderer.sharedMaterial = _sharedMaterial;
             _meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _meshRenderer.receiveShadows = false;
             _meshRenderer.sortingLayerID = SortingLayerHelper.VfxProjectilesId;
@@ -80,6 +81,12 @@ namespace HappyShoot.View.CharacterMotion
                 _triangles[t + 5] = v + 3;
             }
 
+            // Allocate fixed-size vertex/UV/color buffers once to avoid native reallocations and index-shrink mismatches
+            _mesh.SetVertices(_vertices, 0, MaxVertices);
+            _mesh.SetUVs(0, _uvs, 0, MaxVertices);
+            _mesh.SetColors(_colors, 0, MaxVertices);
+            _mesh.SetTriangles(_triangles, 0, 0, 0, calculateBounds: false);
+            _activeIndexCount = 0;
             _meshRenderer.enabled = false;
         }
 
@@ -94,7 +101,8 @@ namespace HappyShoot.View.CharacterMotion
             _isActive = true;
             _isFading = false;
             _fadeTimer = 0f;
-            _meshRenderer.enabled = true;
+            ClearMeshIndicesIfNeeded();
+            if (_meshRenderer != null) _meshRenderer.enabled = false;
         }
 
         public void PushAngleSample(float angleDeg, bool rebuildNow = true)
@@ -136,7 +144,17 @@ namespace HappyShoot.View.CharacterMotion
             _isActive = false;
             _isFading = false;
             _sampleCount = 0;
+            ClearMeshIndicesIfNeeded();
             if (_meshRenderer != null) _meshRenderer.enabled = false;
+        }
+
+        private void ClearMeshIndicesIfNeeded()
+        {
+            if (_mesh != null && _activeIndexCount != 0)
+            {
+                _mesh.SetTriangles(_triangles, 0, 0, 0, calculateBounds: false);
+                _activeIndexCount = 0;
+            }
         }
 
         public void TickFade(float dt)
@@ -158,7 +176,6 @@ namespace HappyShoot.View.CharacterMotion
         {
             if (_sampleCount < 2 || _mesh == null) return;
 
-            int activeVerts = _sampleCount * 2;
             int activeIndices = (_sampleCount - 1) * 6;
             float invSpan = 1f / (_sampleCount - 1);
 
@@ -190,24 +207,28 @@ namespace HappyShoot.View.CharacterMotion
                 _colors[vi + 1] = (Color32)cOut;
             }
 
-            // Park unused vertices at origin to keep fixed-array SetVertices clean
-            for (int v = activeVerts; v < MaxVertices; v++)
+            // Update fixed MaxVertices buffer in-place; activeIndices always references vertices < MaxVertices
+            _mesh.SetVertices(_vertices, 0, MaxVertices);
+            _mesh.SetUVs(0, _uvs, 0, MaxVertices);
+            _mesh.SetColors(_colors, 0, MaxVertices);
+            if (_activeIndexCount != activeIndices)
             {
-                _vertices[v] = Vector3.zero;
-                _colors[v] = new Color32(0, 0, 0, 0);
+                _mesh.SetTriangles(_triangles, 0, activeIndices, 0, calculateBounds: false);
+                _activeIndexCount = activeIndices;
             }
 
-            _mesh.SetVertices(_vertices, 0, activeVerts);
-            _mesh.SetUVs(0, _uvs, 0, activeVerts);
-            _mesh.SetColors(_colors, 0, activeVerts);
-            _mesh.SetTriangles(_triangles, 0, activeIndices, 0, calculateBounds: false);
+            if (_meshRenderer != null && !_meshRenderer.enabled)
+            {
+                _meshRenderer.enabled = true;
+            }
         }
 
         private void OnDestroy()
         {
             if (_mesh != null)
             {
-                Destroy(_mesh);
+                if (Application.isPlaying) Destroy(_mesh);
+                else DestroyImmediate(_mesh);
                 _mesh = null;
             }
         }

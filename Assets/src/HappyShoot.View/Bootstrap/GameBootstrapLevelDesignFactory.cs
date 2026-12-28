@@ -41,7 +41,10 @@ namespace HappyShoot.View.Bootstrap
 
             var pacingDirector = new WavePacingDirector(eventBus);
             var eventDirector = new BattleEventDirector(eventBus);
-            var feverSystem = new FeverGaugeSystem(eventBus);
+            var feverSystem = new FeverGaugeSystem(eventBus)
+            {
+                ActiveMonsterGrid = sys.SpawnerView?.MonsterGrid
+            };
             var relicManager = new RelicManager(eventBus);
             relicManager.SyncUnlocksFromSave(saveManager?.Data);
 

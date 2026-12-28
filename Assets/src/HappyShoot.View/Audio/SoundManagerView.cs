@@ -17,11 +17,6 @@ namespace HappyShoot.View.Audio
         private const int UiSfxPoolSize = 4;
         private const float DefaultDebounceTime = 0.02f;
 
-        private const string ParamMasterDb = "MasterVolumeDb";
-        private const string ParamBgmDb = "BgmVolumeDb";
-        private const string ParamSfxDb = "SfxVolumeDb";
-        private const string ParamUiDb = "UiVolumeDb";
-
         private readonly AudioSource[] _sfxSources = new AudioSource[SfxPoolSize];
         private readonly AudioSource[] _uiSources = new AudioSource[UiSfxPoolSize];
         private readonly Dictionary<SoundEffectType, float> _lastPlayTimes = new Dictionary<SoundEffectType, float>(32);
@@ -225,13 +220,12 @@ namespace HappyShoot.View.Audio
             float sfxSetting = muted ? 0f : Domain.Settings.GameSettings.SfxVolume;
 
             float effectiveStateMul = _bgmStateMultiplier * _currentDuckMultiplier;
-            var mixer = _resolver.AudioMixer;
-            if (mixer != null)
+            if (_resolver.ApplyBusVolumes(
+                    muted ? -80f : 0f,
+                    LinearToDb(bgmSetting * effectiveStateMul),
+                    LinearToDb(sfxSetting),
+                    LinearToDb(sfxSetting)))
             {
-                mixer.SetFloat(ParamMasterDb, muted ? -80f : 0f);
-                mixer.SetFloat(ParamBgmDb, LinearToDb(bgmSetting * effectiveStateMul));
-                mixer.SetFloat(ParamSfxDb, LinearToDb(sfxSetting));
-                mixer.SetFloat(ParamUiDb, LinearToDb(sfxSetting));
                 _bgmPlayer?.SetVolumeMultiplier(muted ? 0f : 0.42f);
             }
             else

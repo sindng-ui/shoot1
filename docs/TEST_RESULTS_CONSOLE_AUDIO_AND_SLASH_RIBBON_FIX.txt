@@ -1,0 +1,35 @@
+=== Unity Console Warning/Error Fix Verification Result ===
+Date: 2026-12-28
+Scope:
+  1. [Warning] Exposed name does not exist: MasterVolumeDb (AudioMixer:SetFloat)
+  2. [Error]   Mesh.vertices is too small (Mesh:SetVertices)
+  3. [Error]   Mesh.uv is out of bounds (Mesh:SetUVs)
+
+Modified / Added Files & Line Counts (CI Limit <= 500 lines):
+  - Assets/Resources/Audio/HappyShootMixer.mixer (188 lines, fileIDs & .meta GUID preserved)
+  - Assets/Editor/Phase1AudioPipelineBuilder.cs (325 lines)
+  - Assets/src/HappyShoot.View/Audio/SoundClipCatalogResolver.cs (225 lines)
+  - Assets/src/HappyShoot.View/Audio/SoundManagerView.cs (472 lines, -6 lines)
+  - Assets/src/HappyShoot.View/CharacterMotion/ProceduralSlashRibbonMesh.cs (236 lines)
+  - Assets/tests/HappyShoot.View.Tests/RuntimeConsoleFixGuardTests.cs (297 lines, NEW)
+
+1) Fast-Track CI (scripts/ci_run_domain_tests.ps1):
+  - Guardrail #1 (All Assets/*.cs <= 500 lines): PASS
+  - Guardrail #2 (0 View combat/status leaks): PASS
+  - Guardrail #3 (0 UI Blur components): PASS
+  - Guardrail #4 (0 empty stub .cs files): PASS
+  - Guardrail #5 (0 duplicate skill_configs.json): PASS
+  - Guardrail #6 (0 legacy non-standard Resources/ paths): PASS
+  - Guardrail #7 (0 legacy individual skill manager Views): PASS
+  - Guardrail #8 (APP_MAP.md <= 250 lines & <= 15 KB): PASS
+  - Pure C# Domain NUnit Test Suite: 456/456 PASSED (0 Failed, 0 Skipped)
+
+2) View CI (scripts/ci_run_view_tests.ps1):
+  - Unity Editor is currently open (Temp/UnityLockfile active) -> Offline 4-Assembly Integrated Compile Check executed.
+  - Result: PASSED (0 errors across HappyShoot.Domain, HappyShoot.View, HappyShoot.Domain.Tests, HappyShoot.View.Tests; 0 warnings in modified/added files).
+  - Note: Run 'Window > General > Test Runner > EditMode' inside Unity Editor (or close Unity Editor and re-run scripts/ci_run_view_tests.ps1) to execute all 603 EditMode cases (including 3 new RuntimeConsoleFixGuardTests).
+
+3) Performance & Regression Audit:
+  - SoundClipCatalogResolver: 1-time silent GetFloat probe + float.NaN-initialized dirty-check (> 0.01f dB) eliminates redundant native AudioMixer DSP writes during ducking interpolation (0-GC).
+  - ProceduralSlashRibbonMesh: Fixed MaxVertices(44) buffer allocated once in EnsureInitialized() eliminates native/GPU vertex buffer reallocations, guarantees activeIndices < vertexCount, skips SetTriangles during fade/max-sample scroll, hides renderer until >= 2 samples (0 ghost flash), and handles EditMode DestroyImmediate cleanly.
+  - HappyShootMixer.mixer: Restored 1:1 GUID wiring (Master -> MasterVolumeDb, BGM -> BgmVolumeDb, SFX -> SfxVolumeDb, UI -> UiVolumeDb) without changing asset fileIDs, preserving AudioPackCatalog.asset references and fixing the hidden BGM-ducking-Master mixing bug.

@@ -64,6 +64,9 @@ namespace HappyShoot.Domain.Entities
 
         public event Action<PlayerEntity> OnPhoenixReviveTriggered;
 
+        public float RawCooldownHasteRatio => Math.Max(0f, Stats.CooldownReduction)
+            + _tagCdrBonus + _arcaneSurgeCdrBonus + _pylonCdrBonus + _overdriveCdrBonus + _feverCdrBonus + _mutatorCdrBonus + _relicCdrBonus;
+        public float TotalSkillHastePoints => RawCooldownHasteRatio * 100f;
         public bool HasMirrorReflector => _mirrorReflectTimer > 0f;
         public float MirrorReflectorRemaining => _mirrorReflectTimer;
         public float MirrorReflectRadius => _mirrorReflectRadius;
@@ -196,7 +199,7 @@ namespace HappyShoot.Domain.Entities
             _mirrorReflectDamageMult = Math.Max(1.0f, damageMultiplier + _relicMirrorDamageBonus);
         }
 
-        public void SetOverdriveFrenzy(float duration = 8.0f, float cdrBonus = 0.55f, float moveSpeedBonus = 0.35f, int extraProjectiles = 1)
+        public void SetOverdriveFrenzy(float duration = 8.0f, float cdrBonus = 1.00f, float moveSpeedBonus = 0.35f, int extraProjectiles = 1)
         {
             if (duration <= 0f) return;
             _overdriveTimer = Math.Max(_overdriveTimer, duration);

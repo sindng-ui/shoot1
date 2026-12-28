@@ -261,7 +261,7 @@ namespace HappyShoot.Domain.Tests
             Assert.That(triggered, Is.True);
             Assert.That(leader.CurrentHealth, Is.GreaterThan(hpAfterHit));
             Assert.That(leader.HasArcaneSurgeBuff, Is.True);
-            Assert.That(leader.EffectiveCooldownReduction, Is.GreaterThanOrEqualTo(0.10f));
+            Assert.That(leader.EffectiveCooldownReduction, Is.EqualTo(CooldownHastePolicy.ToEffectiveCdr(0.10f)).Within(0.001f));
             Assert.That(mob.IsChilled || mob.IsShocked, Is.True);
         }
 
@@ -311,7 +311,7 @@ namespace HappyShoot.Domain.Tests
             var hero = CreateHero(1, CharacterClassType.Wizard, Vector2D.Zero, null);
             hero.SetFieldPylonBuff(2.0f, 0.30f, 0.20f, 0.15f);
             Assert.That(hero.HasFieldPylonBuff, Is.True);
-            Assert.That(hero.EffectiveCooldownReduction, Is.EqualTo(0.20f).Within(0.001f));
+            Assert.That(hero.EffectiveCooldownReduction, Is.EqualTo(CooldownHastePolicy.ToEffectiveCdr(0.20f)).Within(0.001f));
 
             hero.Update(2.5f, null);
             Assert.That(hero.HasFieldPylonBuff, Is.False);

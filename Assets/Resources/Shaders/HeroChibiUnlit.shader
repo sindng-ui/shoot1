@@ -12,6 +12,7 @@ Shader "HappyShoot/HeroChibiUnlit"
         _GlintPhase ("Glint Phase", Float) = -2
         _GlintStrength ("Glint Strength", Range(0, 1.25)) = 0
         _ShearXY ("Velocity Shear XY", Vector) = (0, 0, 0, 0)
+        _ShearPivotWS ("Shear Pivot World XY (z=enabled)", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -23,6 +24,7 @@ Shader "HappyShoot/HeroChibiUnlit"
             "RenderType"="Transparent"
             "PreviewType"="Plane"
             "CanUseSpriteAtlas"="True"
+            "DisableBatching"="True"
             "RenderPipeline"="UniversalPipeline"
         }
 
@@ -69,6 +71,7 @@ Shader "HappyShoot/HeroChibiUnlit"
                 float _GlintPhase;
                 half _GlintStrength;
                 float4 _ShearXY;
+                float4 _ShearPivotWS;
             CBUFFER_END
 
             Varyings vert(Attributes input)
@@ -77,12 +80,18 @@ Shader "HappyShoot/HeroChibiUnlit"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
 
-                // Subtle clamped velocity directional shear (Zero-Blur vertex stretch)
+                // Pivot-relative velocity shear (Zero-Blur; immune to Dynamic/Sprite Batching & world-origin distance)
                 float3 posOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
-                posOS.x += posOS.y * _ShearXY.x;
-                posOS.y += posOS.x * _ShearXY.y;
+                float3 posWS = TransformObjectToWorld(posOS);
 
-                output.positionCS = TransformObjectToHClip(posOS);
+                float2 shearArm = (_ShearPivotWS.z > 0.5)
+                    ? (posWS.xy - _ShearPivotWS.xy)
+                    : posOS.xy;
+                shearArm = clamp(shearArm, -1.5, 1.5);
+                posWS.x += shearArm.y * _ShearXY.x;
+                posWS.y += shearArm.x * _ShearXY.y;
+
+                output.positionCS = TransformWorldToHClip(posWS);
                 output.uv = input.uv;
                 output.color = input.color * _Color * unity_SpriteColor;
                 return output;

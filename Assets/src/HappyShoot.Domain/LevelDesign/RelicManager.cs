@@ -16,6 +16,8 @@ namespace HappyShoot.Domain.LevelDesign
     public sealed class RelicManager
     {
         public const int MaxEquippedSlots = 3;
+        public const float ElementalConduitFeverGain = 2.5f;
+        public const float ElementalConduitIcdSeconds = 1.0f;
 
         private readonly Dictionary<string, RelicDefinition> _catalog = new Dictionary<string, RelicDefinition>(24);
         private readonly List<RelicDefinition> _catalogList = new List<RelicDefinition>(24);
@@ -31,6 +33,7 @@ namespace HappyShoot.Domain.LevelDesign
         private int _vampiricKillCounter;
         private float _echoPulseTimer = 9.0f;
         private float _overclockCoilTimer = 15.0f;
+        private float _elementalConduitIcd;
         private bool _isResolvingCorpseBlast;
 
         public IReadOnlyList<RelicDefinition> AllRelics => _catalogList;
@@ -56,7 +59,7 @@ namespace HappyShoot.Domain.LevelDesign
 
             Add(new RelicDefinition(RelicIds.ChronoPocketwatch, "크로노 회중시계", "25초마다 주변 8m 적을 2.5초간 60% 감속시킵니다.", "Act 1 클리어 시 해금", false));
             Add(new RelicDefinition(RelicIds.VampiricChalice, "흡혈의 성배", "적 15체 처치마다 최대 체력 6% 즉시 회복!", "누적 처치 1,000회 달성", false));
-            Add(new RelicDefinition(RelicIds.FeverCatalyst, "피버 촉매 코어", "피버 충전 속도 +40% & 피버 지속시간 +3초!", "Act 1 클리어 시 해금", false));
+            Add(new RelicDefinition(RelicIds.FeverCatalyst, "피버 촉매 코어", "피버 충전 속도 +25% & 피버 지속시간 +2초!", "Act 1 클리어 시 해금", false));
             Add(new RelicDefinition(RelicIds.GreedyCrown, "탐욕의 황금관", "골드 획득 +40% & 레벨업 카드 희귀도 행운 대폭 증가!", "재앙 1단계 클리어", false));
             Add(new RelicDefinition(RelicIds.MirrorCrown, "거울 군주의 왕관", "거울 반사 지속시간 +4초 & 반사 데미지 +50%!", "적 투사체 30발 반사 달성", false));
             Add(new RelicDefinition(RelicIds.TitanSlayerSigil, "거인 학살 인장", "엘리트 및 보스에게 주는 피해 +35%!", "보스 5체 처치 달성", false));
@@ -64,7 +67,7 @@ namespace HappyShoot.Domain.LevelDesign
             Add(new RelicDefinition(RelicIds.VoidEchoPrism, "공허 메아리 프리즘", "9초마다 영웅 주변 7m에 무료 공허 메아리 폭발!", "재앙 3단계 클리어", false));
 
             // Phase 19: 6 New Ancient Relics (Total 18)
-            Add(new RelicDefinition(RelicIds.ElementalConduit, "원소 공명 도관", "원소 반응 피해 +35% & 반응 발동 시 피버 +4 충전!", "누적 원소 반응 150회 달성", false));
+            Add(new RelicDefinition(RelicIds.ElementalConduit, "원소 공명 도관", "원소 반응 피해 +35% & 반응 발동 시 피버 +2.5 충전 (1초 쿨)!", "누적 원소 반응 150회 달성", false));
             Add(new RelicDefinition(RelicIds.TagResonanceBell, "교대 공명의 종", "영웅 교대 쿨타임 -0.8초 & 교대 후 4초간 공격력 +22%!", "영웅 교대 30회 달성", false));
             Add(new RelicDefinition(RelicIds.ShatterCoreRing, "파쇄핵 반지", "보스 브레이크 축적 +35% & 그로기 보스 추가 피해 +20%!", "Act 2 클리어 시 해금", false));
             Add(new RelicDefinition(RelicIds.PhoenixEmberFeather, "불사조 잿빛 깃털", "치명 피해 시 런당 1회 HP 45% 부활 + 6m 화염 충격파!", "Act 3 클리어 시 해금", false, RelicRarity.Legendary));
@@ -142,6 +145,7 @@ namespace HappyShoot.Domain.LevelDesign
             _vampiricKillCounter = 0;
             _echoPulseTimer = 9.0f;
             _overclockCoilTimer = 15.0f;
+            _elementalConduitIcd = 0f;
         }
 
         public bool TryEquipLegendaryRelic(PlayerEntity player = null, FeverGaugeSystem fever = null)
@@ -233,17 +237,18 @@ namespace HappyShoot.Domain.LevelDesign
             if (fever != null)
             {
                 bool hasCatalyst = HasEquipped(RelicIds.FeverCatalyst);
-                fever.ChargeRateMultiplier = hasCatalyst ? 1.40f : 1.0f;
-                fever.BonusDurationSeconds = hasCatalyst ? 3.0f : 0f;
+                fever.ChargeRateMultiplier = hasCatalyst ? 1.25f : 1.0f;
+                fever.BonusDurationSeconds = hasCatalyst ? 2.0f : 0f;
             }
         }
 
         public void OnElementalReactionTriggered(PlayerEntity leader, FeverGaugeSystem fever)
         {
             if (leader == null || leader.IsDead || fever == null) return;
-            if (HasEquipped(RelicIds.ElementalConduit))
+            if (HasEquipped(RelicIds.ElementalConduit) && _elementalConduitIcd <= 0f)
             {
-                fever.AddBonusCharge(4.0f, leader);
+                _elementalConduitIcd = ElementalConduitIcdSeconds;
+                fever.AddBonusCharge(ElementalConduitFeverGain, leader);
             }
         }
 
@@ -337,7 +342,12 @@ namespace HappyShoot.Domain.LevelDesign
 
         public void Update(float deltaTime, PlayerEntity leader, ISpatialGrid2D monsterGrid)
         {
-            if (deltaTime <= 0f || leader == null || leader.IsDead || monsterGrid == null) return;
+            if (deltaTime <= 0f) return;
+            if (_elementalConduitIcd > 0f)
+            {
+                _elementalConduitIcd = Math.Max(0f, _elementalConduitIcd - deltaTime);
+            }
+            if (leader == null || leader.IsDead || monsterGrid == null) return;
 
             if (HasEquipped(RelicIds.ChronoPocketwatch))
             {

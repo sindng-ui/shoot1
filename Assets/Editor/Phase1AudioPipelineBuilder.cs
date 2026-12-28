@@ -124,8 +124,11 @@ namespace HappyShoot.Editor
             if (reloaded != null)
             {
                 var groups = reloaded.FindMatchingGroups(string.Empty);
-                bool hasParam = reloaded.GetFloat("BgmVolumeDb", out float val);
-                Debug.Log($"[Phase1AssetPipeline] Built AudioMixer '{MixerPath}': Groups={groups?.Length ?? 0}, BgmVolumeDbExposed={hasParam} ({val:F1} dB)");
+                bool hasMaster = reloaded.GetFloat("MasterVolumeDb", out float masterVal);
+                bool hasBgm = reloaded.GetFloat("BgmVolumeDb", out float bgmVal);
+                bool hasSfx = reloaded.GetFloat("SfxVolumeDb", out float sfxVal);
+                bool hasUi = reloaded.GetFloat("UiVolumeDb", out float uiVal);
+                Debug.Log($"[Phase1AssetPipeline] Built AudioMixer '{MixerPath}': Groups={groups?.Length ?? 0}, Master={hasMaster}({masterVal:F1}dB), BGM={hasBgm}({bgmVal:F1}dB), SFX={hasSfx}({sfxVal:F1}dB), UI={hasUi}({uiVal:F1}dB)");
             }
             return reloaded;
         }
@@ -145,6 +148,19 @@ namespace HappyShoot.Editor
             if (getGuidMethod == null) return;
 
             var guid = getGuidMethod.Invoke(group, null);
+            var exposedProp = ctrlType.GetProperty("exposedParameters", BindingFlags.Public | BindingFlags.Instance);
+            if (exposedProp == null) return;
+
+            var elemType = exposedProp.PropertyType.GetElementType();
+            var guidField = elemType?.GetField("guid", BindingFlags.Public | BindingFlags.Instance);
+            var nameField = elemType?.GetField("name", BindingFlags.Public | BindingFlags.Instance);
+
+            var existing = exposedProp.GetValue(controller) as Array;
+            if (TryRenameExposedParameterByGuid(controller, exposedProp, existing, guidField, nameField, guid, exposedName))
+            {
+                return;
+            }
+
             var addExposedMethod = ctrlType.GetMethod("AddExposedParameter", BindingFlags.Public | BindingFlags.Instance);
             bool addedViaMethod = false;
 
@@ -174,23 +190,9 @@ namespace HappyShoot.Editor
                 }
             }
 
-            var exposedProp = ctrlType.GetProperty("exposedParameters", BindingFlags.Public | BindingFlags.Instance);
-            if (exposedProp == null) return;
-
-            var existing = exposedProp.GetValue(controller) as Array;
-            var elemType = exposedProp.PropertyType.GetElementType();
-
-            if (addedViaMethod && existing != null && existing.Length > 0)
+            existing = exposedProp.GetValue(controller) as Array;
+            if (addedViaMethod && TryRenameExposedParameterByGuid(controller, exposedProp, existing, guidField, nameField, guid, exposedName))
             {
-                int lastIdx = existing.Length - 1;
-                object boxed = existing.GetValue(lastIdx);
-                var nameField = elemType.GetField("name", BindingFlags.Public | BindingFlags.Instance);
-                if (nameField != null)
-                {
-                    nameField.SetValue(boxed, exposedName);
-                    existing.SetValue(boxed, lastIdx);
-                    exposedProp.SetValue(controller, existing);
-                }
                 return;
             }
 
@@ -201,11 +203,38 @@ namespace HappyShoot.Editor
                 if (existing != null && oldLen > 0) Array.Copy(existing, nextArr, oldLen);
 
                 object entry = Activator.CreateInstance(elemType);
-                elemType.GetField("guid", BindingFlags.Public | BindingFlags.Instance)?.SetValue(entry, guid);
-                elemType.GetField("name", BindingFlags.Public | BindingFlags.Instance)?.SetValue(entry, exposedName);
+                guidField?.SetValue(entry, guid);
+                nameField?.SetValue(entry, exposedName);
                 nextArr.SetValue(entry, oldLen);
                 exposedProp.SetValue(controller, nextArr);
             }
+        }
+
+        private static bool TryRenameExposedParameterByGuid(
+            object controller,
+            PropertyInfo exposedProp,
+            Array existing,
+            FieldInfo guidField,
+            FieldInfo nameField,
+            object targetGuid,
+            string exposedName)
+        {
+            if (existing == null || guidField == null || nameField == null || targetGuid == null) return false;
+
+            for (int i = 0; i < existing.Length; i++)
+            {
+                object boxed = existing.GetValue(i);
+                object entryGuid = guidField.GetValue(boxed);
+                if (Equals(entryGuid, targetGuid))
+                {
+                    nameField.SetValue(boxed, exposedName);
+                    existing.SetValue(boxed, i);
+                    exposedProp.SetValue(controller, existing);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void TrySetSnapshotGroupVolume(object snapshot, object group, float db)

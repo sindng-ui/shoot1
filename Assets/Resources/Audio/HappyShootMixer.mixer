@@ -98,9 +98,9 @@ AudioMixerController:
   m_UpdateMode: 0
   m_ExposedParameters:
   - guid: d8e75807dd088ec40abc464e83e5227b
-    name: MyExposedParam
-  - guid: 92d38b2e5eac26945bcf64bfda5f0120
     name: BgmVolumeDb
+  - guid: 92d38b2e5eac26945bcf64bfda5f0120
+    name: MasterVolumeDb
   - guid: 7c97ea4f1586b49498f0be77c855a19d
     name: SfxVolumeDb
   - guid: 8da9cc7810ff50d4aa62c86c76057e17

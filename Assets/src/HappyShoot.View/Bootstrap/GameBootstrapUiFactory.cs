@@ -112,6 +112,7 @@ namespace HappyShoot.View.Bootstrap
 
             var pauseView = new GameObject("PauseMenuUI").AddComponent<PauseMenuUiView>();
             pauseView.SetSettingsDialog(settingsDialogView);
+            pauseView.SetPlayerView(playerView);
             pauseView.Initialize(gameSession, eventBus);
 
             var gameOverView = new GameObject("GameOverUI").AddComponent<GameOverResultUiView>();
@@ -274,8 +275,9 @@ namespace HappyShoot.View.Bootstrap
             challengeView.Initialize(unifiedSaveManager, desc => hubCtrl.LaunchSeededChallenge(desc));
             ctx.SeededChallengeView = challengeView;
 
-            new GameObject("OffscreenIndicatorOverlayUI").AddComponent<OffscreenIndicatorOverlayView>()
-                .Initialize(spawnerView, chestView, ctx.LevelDesign?.EventManagerView, ctx.Campaign?.FieldObjectView, gameSession);
+            var offscreenIndicator = new GameObject("OffscreenIndicatorOverlayUI").AddComponent<OffscreenIndicatorOverlayView>();
+            offscreenIndicator.Initialize(spawnerView, chestView, ctx.LevelDesign?.EventManagerView, ctx.Campaign?.FieldObjectView, gameSession);
+            offscreenIndicator.SetDimensionPortalProvider(act1Ctrl.TryGetActiveDimensionPortalPosition);
 
             var bossPatternDispatcher = new Monsters.BossPatternDispatcher();
             var balthazarPatternCtrl = new GameObject("BalthazarBossPatternController")
@@ -288,6 +290,7 @@ namespace HappyShoot.View.Bootstrap
                 playerView, spawnerView, sys.EnemyProjManagerView, levelSystem,
                 skillTreeManager, victoryView, flowDirector, eventBus, bossPatternDispatcher);
             act1Ctrl.SetPartySwitchController(partySwitchCtrl);
+            act1Ctrl.SetGemManager(sys.GemManagerView?.DomainManager);
             ctx.Campaign?.Act3Ctrl?.SetBossPatternDispatcher(bossPatternDispatcher);
             ctx.Campaign?.Act4Ctrl?.SetBossPatternDispatcher(bossPatternDispatcher);
             ctx.Campaign?.EndlessCtrl?.SetBossPatternDispatcher(bossPatternDispatcher, sys.EnemyProjManagerView);

@@ -26,10 +26,16 @@ namespace HappyShoot.View.UI
         private EventBus _eventBus;
         private SettingsDialogUiView _settingsDialog;
         private CodexUiView _codexView;
+        private Player.PlayerView _playerView;
+        private TMP_Text _combatStatsSummaryText;
+        private GameObject _combatStatsBadgeGo;
         private Action _onReturnToHub;
+
+        public string CombatStatsSummaryText => _combatStatsSummaryText != null ? _combatStatsSummaryText.text : string.Empty;
 
         public void SetSettingsDialog(SettingsDialogUiView dialog) => _settingsDialog = dialog;
         public void SetCodexView(CodexUiView codexView) => _codexView = codexView;
+        public void SetPlayerView(Player.PlayerView playerView) => _playerView = playerView;
         public void SetReturnToHubCallback(Action onReturnToHub) => _onReturnToHub = onReturnToHub;
 
         public void ResetAndHide()
@@ -100,9 +106,29 @@ namespace HappyShoot.View.UI
 
         public void ShowPauseMenu()
         {
+            RefreshCombatStatsSummary();
             if (_panelRoot != null) _panelRoot.SetActive(true);
             Utils.HitStopManager.Instance?.CancelHitStop();
             Utils.TimeScaleManager.PushPause("pause_menu");
+        }
+
+        public void RefreshCombatStatsSummary()
+        {
+            if (_combatStatsSummaryText == null) return;
+            var entity = _playerView != null ? _playerView.Entity : null;
+            if (entity == null)
+            {
+                if (_combatStatsBadgeGo != null) _combatStatsBadgeGo.SetActive(false);
+                _combatStatsSummaryText.text = string.Empty;
+                return;
+            }
+
+            if (_combatStatsBadgeGo != null) _combatStatsBadgeGo.SetActive(true);
+            float haste = entity.TotalSkillHastePoints;
+            float effCdrPct = entity.EffectiveCooldownReduction * 100f;
+            float castRate = Domain.Combat.CooldownHastePolicy.ToCastRateMultiplier(entity.EffectiveCooldownReduction);
+            float capPct = Domain.Combat.CooldownHastePolicy.MaxEffectiveCdr * 100f;
+            _combatStatsSummaryText.text = $"스킬 가속 {haste:0} · 실효 쿨감 {effCdrPct:0.0}% (상한 {capPct:0}%) · {castRate:0.00}x";
         }
 
         public void HidePauseMenu()
@@ -161,7 +187,7 @@ namespace HappyShoot.View.UI
             var dialogRt = dialogGo.GetComponent<RectTransform>();
             dialogRt.anchorMin = new Vector2(0.5f, 0.5f);
             dialogRt.anchorMax = new Vector2(0.5f, 0.5f);
-            dialogRt.sizeDelta = new Vector2(480f, 580f);
+            dialogRt.sizeDelta = new Vector2(480f, 628f);
             var dialogImg = dialogGo.AddComponent<Image>();
             dialogImg.sprite = Utils.SpriteHelper.GetOrCreateWhiteSprite();
             dialogImg.color = new Color(0.12f, 0.15f, 0.22f, 0.96f);
@@ -173,14 +199,28 @@ namespace HappyShoot.View.UI
                 dialogGo.transform, "Title", UiIconRichText.WithIcon(UiIconRichText.Pause, "게임 일시정지"),
                 32f, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -46f), new Vector2(420f, 48f), Color.white, FontStyles.Bold, withOutline: true);
+                new Vector2(0f, -38f), new Vector2(420f, 44f), Color.white, FontStyles.Bold, withOutline: true);
 
-            _resumeButton = CreateButton(dialogGo.transform, "ResumeBtn", UiIconRichText.WithIcon(UiIconRichText.Play, "계속하기"), new Vector2(0f, 162f), new Color(0.2f, 0.6f, 0.9f, 1f), OnResumeClicked);
-            CreateButton(dialogGo.transform, "CodexBtn", UiIconRichText.WithIcon(UiIconRichText.Star, "도감 / 진화표"), new Vector2(0f, 92f), new Color(0.24f, 0.52f, 0.68f, 1f), () => _codexView?.Show(CodexTabKind.Evolutions));
-            CreateButton(dialogGo.transform, "SettingsBtn", UiIconRichText.WithIcon(UiIconRichText.Settings, "환경 설정"), new Vector2(0f, 22f), new Color(0.32f, 0.42f, 0.60f, 1f), () => _settingsDialog?.Show());
-            CreateButton(dialogGo.transform, "ReturnHubBtn", UiIconRichText.WithIcon(UiIconRichText.Portal, "성역으로 귀환 (허브)"), new Vector2(0f, -48f), new Color(0.46f, 0.28f, 0.78f, 1f), OnReturnToHubClicked);
-            _restartButton = CreateButton(dialogGo.transform, "RestartBtn", UiIconRichText.WithIcon(UiIconRichText.Restart, "처음부터 재시작"), new Vector2(0f, -118f), new Color(0.3f, 0.7f, 0.4f, 1f), OnRestartClicked);
-            _quitButton = CreateButton(dialogGo.transform, "QuitBtn", UiIconRichText.WithIcon(UiIconRichText.Exit, "게임 종료"), new Vector2(0f, -188f), new Color(0.85f, 0.25f, 0.25f, 1f), OnQuitClicked);
+            _combatStatsBadgeGo = new GameObject("CombatStatsBadge", typeof(RectTransform));
+            _combatStatsBadgeGo.transform.SetParent(dialogGo.transform, false);
+            var statsRt = _combatStatsBadgeGo.GetComponent<RectTransform>();
+            statsRt.anchorMin = statsRt.anchorMax = statsRt.pivot = new Vector2(0.5f, 1f);
+            statsRt.anchoredPosition = new Vector2(0f, -90f);
+            statsRt.sizeDelta = new Vector2(428f, 34f);
+            var statsImg = _combatStatsBadgeGo.AddComponent<Image>();
+            statsImg.sprite = Utils.SpriteHelper.GetOrCreateWhiteSprite();
+            statsImg.color = new Color(0.08f, 0.11f, 0.18f, 0.92f);
+            statsImg.raycastTarget = false;
+            _combatStatsSummaryText = UiTextFactory.CreateStretch(
+                _combatStatsBadgeGo.transform, "CombatStatsText", string.Empty, 14.5f, new Color(0.66f, 0.90f, 1.0f, 1f));
+            _combatStatsSummaryText.raycastTarget = false;
+
+            _resumeButton = CreateButton(dialogGo.transform, "ResumeBtn", UiIconRichText.WithIcon(UiIconRichText.Play, "계속하기"), new Vector2(0f, 140f), new Color(0.2f, 0.6f, 0.9f, 1f), OnResumeClicked);
+            CreateButton(dialogGo.transform, "CodexBtn", UiIconRichText.WithIcon(UiIconRichText.Star, "도감 / 진화표"), new Vector2(0f, 72f), new Color(0.24f, 0.52f, 0.68f, 1f), () => _codexView?.Show(CodexTabKind.Evolutions));
+            CreateButton(dialogGo.transform, "SettingsBtn", UiIconRichText.WithIcon(UiIconRichText.Settings, "환경 설정"), new Vector2(0f, 4f), new Color(0.32f, 0.42f, 0.60f, 1f), () => _settingsDialog?.Show());
+            CreateButton(dialogGo.transform, "ReturnHubBtn", UiIconRichText.WithIcon(UiIconRichText.Portal, "성역으로 귀환 (허브)"), new Vector2(0f, -64f), new Color(0.46f, 0.28f, 0.78f, 1f), OnReturnToHubClicked);
+            _restartButton = CreateButton(dialogGo.transform, "RestartBtn", UiIconRichText.WithIcon(UiIconRichText.Restart, "처음부터 재시작"), new Vector2(0f, -132f), new Color(0.3f, 0.7f, 0.4f, 1f), OnRestartClicked);
+            _quitButton = CreateButton(dialogGo.transform, "QuitBtn", UiIconRichText.WithIcon(UiIconRichText.Exit, "게임 종료"), new Vector2(0f, -200f), new Color(0.85f, 0.25f, 0.25f, 1f), OnQuitClicked);
         }
 
         private Button CreateButton(Transform parent, string name, string label, Vector2 anchoredPos, Color btnColor, UnityEngine.Events.UnityAction onClick)

@@ -58,8 +58,7 @@ namespace HappyShoot.Domain.Entities
         private float _pylonCdrBonus;
         private float _pylonMoveSpeedBonus;
 
-        public float EffectiveCooldownReduction => Math.Clamp(
-            Stats.CooldownReduction + _tagCdrBonus + _arcaneSurgeCdrBonus + _pylonCdrBonus + _overdriveCdrBonus + _feverCdrBonus + _mutatorCdrBonus + _relicCdrBonus, 0f, 0.85f);
+        public float EffectiveCooldownReduction => Combat.CooldownHastePolicy.ToEffectiveCdr(RawCooldownHasteRatio);
         public bool HasActiveTagSynergyBuff => _tagBuffTimer > 0f;
         public bool HasCompanionAegis => _companionAegisReduction > 0f;
         public bool HasArcaneSurgeBuff => _arcaneSurgeTimer > 0f;

@@ -199,14 +199,21 @@ namespace HappyShoot.View.LevelDesign
             var fever = _eventView?.FeverSystem;
             if (fever == null || _feverFillImg == null || _feverLabel == null) return;
 
-            _feverFillImg.fillAmount = fever.NormalizedCharge;
             if (fever.IsFeverActive)
             {
+                _feverFillImg.fillAmount = fever.NormalizedCharge;
                 _feverFillImg.color = new Color(1.0f, 0.88f, 0.22f, 1f);
                 _feverLabel.text = $"{UiIconRichText.Tag(UiIconRichText.Star)} 각성 피버! {fever.FeverRemaining:0.0}s";
             }
+            else if (fever.IsOnCooldown)
+            {
+                _feverFillImg.fillAmount = fever.NormalizedCooldown;
+                _feverFillImg.color = new Color(0.38f, 0.56f, 0.78f, 0.85f);
+                _feverLabel.text = $"피버 냉각 중 {fever.CooldownRemaining:0.0}s";
+            }
             else
             {
+                _feverFillImg.fillAmount = fever.NormalizedCharge;
                 _feverFillImg.color = new Color(1.0f, 0.52f, 0.16f, 0.92f);
                 _feverLabel.text = $"FEVER {(int)(fever.NormalizedCharge * 100f)}%";
             }

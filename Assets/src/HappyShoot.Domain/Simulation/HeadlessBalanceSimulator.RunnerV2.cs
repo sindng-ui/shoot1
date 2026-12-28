@@ -123,7 +123,7 @@ namespace HappyShoot.Domain.Simulation
             var expCfg = cfg.Exp ?? new ExpConfig();
             var levelSystem = new LevelSystem(eventBus, startingLevel: 1, config: expCfg);
             var session = new GameSessionEntity(eventBus);
-            var fever = new FeverGaugeSystem(eventBus);
+            var fever = new FeverGaugeSystem(eventBus) { ActiveMonsterGrid = grid };
             var relics = new RelicManager(eventBus, opt.Seed);
             var trinity = new TrinityBurstSystem(null, eventBus);
             var fieldObjects = new FieldObjectManager(eventBus, opt.Seed) { SpawnIntervalMultiplier = mutators.FieldObjectIntervalMultiplier };

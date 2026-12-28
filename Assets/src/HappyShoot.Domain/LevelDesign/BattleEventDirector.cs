@@ -289,9 +289,9 @@ namespace HappyShoot.Domain.LevelDesign
                     break;
 
                 case BattleRuleBreakerType.OverdriveFrenzy:
-                    leader.SetOverdriveFrenzy(OverdriveDuration, cdrBonus: 0.55f, moveSpeedBonus: 0.35f, extraProjectiles: 1);
+                    leader.SetOverdriveFrenzy(OverdriveDuration, cdrBonus: 1.00f, moveSpeedBonus: 0.35f, extraProjectiles: 1);
                     _eventBus?.Publish(new RuleBreakerActivatedEvent(type, pos, OverdriveDuration));
-                    _eventBus?.Publish(new BattleBannerEvent("과충전 폭주 발동!", "8초간 쿨다운 -55% · 이동속도 +35% · 투사체 +1!", "lightning", 2.2f, colorTheme: 4));
+                    _eventBus?.Publish(new BattleBannerEvent("과충전 폭주 발동!", "8초간 스킬 가속 +100 · 이동속도 +35% · 투사체 +1!", "lightning", 2.2f, colorTheme: 4));
                     _eventBus?.Publish(new PlaySoundEvent(SoundEffectType.WeaponEvolve, 1.0f));
                     break;
 

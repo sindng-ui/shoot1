@@ -5,12 +5,12 @@
 
 ---
 
-## 📊 현재 프로젝트 스냅샷 (`2026-12-28`)
+## 📊 현재 프로젝트 스냅샷 (`2026-12-29`)
 
 | 항목 | 현재 상태 |
 | :--- | :--- |
 | **아키텍처 기준** | **Phase 13~20 전체 완료 (`v2.0.0`)** (난이도 SSOT · 영웅/트라이니티 · 몬스터 8역할군 · 보스 3페이즈/처형 · Act 3·4/야영지 · 재앙 1~10/성물 18/도감/룬초월/시드챌린지 · **HeadlessBalanceSimulator v2 & 최종 밸런스 폴리싱 12/12 KPI PASS**) |
-| **자동화 테스트** | **600/600 ALL PASS** (99파일: Domain 456 + View 144 · Unity 6 Batchmode 4.02s) |
+| **자동화 테스트** | **615케이스 (103파일: Domain 460/460 PASS + View 155 · 스킬 가속/피버/차원문/Pause HUD 가드 8종 추가 · 4-어셈블리 컴파일 0에러 · 밸런스 매트릭스 12/12 KPI PASS)** |
 | **View 싱글톤** | **8개** (`23 → 11 → 8`, 리플렉션 래칫 `<= 8` LIVE PASS) |
 | **정적 CI 가드레일** | **8/8 PASS** (500줄 · 전투누수 0 · Blur 0 · 스텁 0 · SSOT · Resources · 구 스킬뷰 0 · APP_MAP 경량화) |
 | **밸런스 시뮬레이터 v2** | `pwsh -File scripts/run_balance_sim.ps1 -Matrix -GateCheck -Seeds 3 -ReportOut docs/REPORT_PHASE20_BALANCE_MATRIX.md` (**12/12 KPI PASS**) |
@@ -56,7 +56,7 @@ flowchart LR
 | **🧭 View Core & Modes** | [**`VIEW_CORE_AND_MODES_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_CORE_AND_MODES_MAP.md) | 부트스트랩·`GameFlowDirector` 9모드·허브/요새/마차/횡스크롤·영웅 리그 전략 3종/동료·몬스터 & 9종 보스 패턴 디스패처 |
 | **✨ View VFX / Assets / Audio** | [**`VIEW_VFX_AUDIO_ASSETS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_VFX_AUDIO_ASSETS_MAP.md) | 4종 통합 비-싱글톤 스킬 VFX·타격감(Game Juice)·통합 아트 레지스트리·바이옴/셰이더/카메라·오디오 버스 |
 | **🖥️ View UI & Sandbox** | [**`VIEW_UI_AND_SANDBOX_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/VIEW_UI_AND_SANDBOX_MAP.md) | 4계층 Canvas·9-Slice·TMP SDF·`F3` 텔레메트리·인게임 HUD(보스 브레이크 바/처형 컷인)·모달/성좌/대장간·샌드박스 |
-| **🧪 Tests & Tools** | [**`TESTS_AND_TOOLS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/TESTS_AND_TOOLS_MAP.md) | NUnit 600개(99파일)·CI 8대 가드레일·Unity 6 EditMode 러너·CLI 밸런스 시뮬레이터 v2(`-Matrix -GateCheck`)·에디터 파이프라인·GitHub Actions |
+| **🧪 Tests & Tools** | [**`TESTS_AND_TOOLS_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/TESTS_AND_TOOLS_MAP.md) | NUnit 615개(103파일)·CI 8대 가드레일·Unity 6 EditMode 러너·CLI 밸런스 시뮬레이터 v2(`-Matrix -GateCheck`)·에디터 파이프라인·GitHub Actions |
 | **📚 Docs & History** | [**`DOCS_AND_HISTORY_MAP.md`**](file:///k:/unityprojects/shoot1/shoot1/docs/app_map/DOCS_AND_HISTORY_MAP.md) | Phase 13 종합 보고서·Stage 0~5 계획/결과서·활성 기능 계획서·7일 경과 아카이브(`docs/history/`) |
 
 ---

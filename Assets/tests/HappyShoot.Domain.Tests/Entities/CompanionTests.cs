@@ -110,8 +110,8 @@ namespace HappyShoot.Domain.Tests.Entities
             float expectedAp = 1.0f + (0.30f * (1f / 3f));
             Assert.That(companion.GetEffectiveAttackPowerMultiplier(), Is.EqualTo(expectedAp).Within(0.001f));
 
-            // CDR 1/3 of 30% -> 10% CDR
-            float expectedCdr = 0.30f * (1f / 3f);
+            // Haste 1/3 of 30 -> 10 Haste -> Ability Haste diminishing returns (~9.09% effective CDR)
+            float expectedCdr = Combat.CooldownHastePolicy.ToEffectiveCdr(0.30f * (1f / 3f));
             Assert.That(companion.GetEffectiveCooldownReduction(), Is.EqualTo(expectedCdr).Within(0.001f));
 
             // Area 1/3 of 30% -> +10% Area (Total 1.10)

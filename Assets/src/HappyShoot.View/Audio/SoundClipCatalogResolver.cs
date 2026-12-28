@@ -12,6 +12,11 @@ namespace HappyShoot.View.Audio
     /// </summary>
     public sealed class SoundClipCatalogResolver
     {
+        public const string ParamMasterDb = "MasterVolumeDb";
+        public const string ParamBgmDb = "BgmVolumeDb";
+        public const string ParamSfxDb = "SfxVolumeDb";
+        public const string ParamUiDb = "UiVolumeDb";
+
         public AudioPackCatalogAsset Catalog { get; private set; }
         public AudioMixer AudioMixer { get; private set; }
         public AudioMixerGroup BgmGroup { get; private set; }
@@ -19,6 +24,16 @@ namespace HappyShoot.View.Audio
         public AudioMixerGroup UiGroup { get; private set; }
         public AudioMixerSnapshot NormalSnapshot { get; private set; }
         public AudioMixerSnapshot PausedSnapshot { get; private set; }
+
+        public bool HasMasterVolumeParam { get; private set; }
+        public bool HasBgmVolumeParam { get; private set; }
+        public bool HasSfxVolumeParam { get; private set; }
+        public bool HasUiVolumeParam { get; private set; }
+
+        private float _lastMasterDb = float.NaN;
+        private float _lastBgmDb = float.NaN;
+        private float _lastSfxDb = float.NaN;
+        private float _lastUiDb = float.NaN;
 
         private readonly Dictionary<SoundEffectType, AudioClip> _clipCache = new Dictionary<SoundEffectType, AudioClip>(32);
         private readonly Dictionary<BgmTrackType, AudioClip> _bgmCache = new Dictionary<BgmTrackType, AudioClip>(8);
@@ -43,6 +58,11 @@ namespace HappyShoot.View.Audio
                 AudioMixer = Resources.Load<AudioMixer>("Audio/HappyShootMixer");
             }
 
+            _lastMasterDb = float.NaN;
+            _lastBgmDb = float.NaN;
+            _lastSfxDb = float.NaN;
+            _lastUiDb = float.NaN;
+
             if (AudioMixer != null)
             {
                 if (BgmGroup == null) BgmGroup = FindFirstGroup(AudioMixer, "BGM");
@@ -50,6 +70,38 @@ namespace HappyShoot.View.Audio
                 if (UiGroup == null) UiGroup = FindFirstGroup(AudioMixer, "UI");
                 if (NormalSnapshot == null) NormalSnapshot = AudioMixer.FindSnapshot("Normal");
                 if (PausedSnapshot == null) PausedSnapshot = AudioMixer.FindSnapshot("Paused");
+
+                HasMasterVolumeParam = AudioMixer.GetFloat(ParamMasterDb, out _);
+                HasBgmVolumeParam = AudioMixer.GetFloat(ParamBgmDb, out _);
+                HasSfxVolumeParam = AudioMixer.GetFloat(ParamSfxDb, out _);
+                HasUiVolumeParam = AudioMixer.GetFloat(ParamUiDb, out _);
+            }
+            else
+            {
+                HasMasterVolumeParam = false;
+                HasBgmVolumeParam = false;
+                HasSfxVolumeParam = false;
+                HasUiVolumeParam = false;
+            }
+        }
+
+        public bool ApplyBusVolumes(float masterDb, float bgmDb, float sfxDb, float uiDb)
+        {
+            if (AudioMixer == null) return false;
+            TrySetParamIfChanged(HasMasterVolumeParam, ParamMasterDb, masterDb, ref _lastMasterDb);
+            TrySetParamIfChanged(HasBgmVolumeParam, ParamBgmDb, bgmDb, ref _lastBgmDb);
+            TrySetParamIfChanged(HasSfxVolumeParam, ParamSfxDb, sfxDb, ref _lastSfxDb);
+            TrySetParamIfChanged(HasUiVolumeParam, ParamUiDb, uiDb, ref _lastUiDb);
+            return true;
+        }
+
+        private void TrySetParamIfChanged(bool hasParam, string paramName, float db, ref float lastDb)
+        {
+            if (!hasParam) return;
+            if (!(Mathf.Abs(db - lastDb) <= 0.01f))
+            {
+                AudioMixer.SetFloat(paramName, db);
+                lastDb = db;
             }
         }
 
