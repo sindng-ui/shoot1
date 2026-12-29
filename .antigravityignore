@@ -1,0 +1,25 @@
+# Antigravity context exclusion rules for Unity (HappyShoot)
+Library/
+Temp/
+Obj/
+obj/
+Logs/
+Builds/
+build/
+.utmp/
+UserSettings/
+ArtArchive/
+Zxe/
+scratch/
+.git/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.log

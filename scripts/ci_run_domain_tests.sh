@@ -89,6 +89,76 @@ if [ "$LEGACY_RES_FAIL" -ne 0 ]; then
 fi
 echo "[PASS] 0 legacy non-standard Resources/ paths (Drops/Skills/Vfx/Battle/DarkKnight clean)."
 
+# 7. Stage 5 legacy 11 individual skill manager deletion guardrail
+LEGACY_MANAGERS=(
+  "FireballSkillManagerView.cs"
+  "MeteorStrikeManagerView.cs"
+  "BlizzardManagerView.cs"
+  "GlacialCataclysmManagerView.cs"
+  "ArrowRainManagerView.cs"
+  "WindGlaiveManagerView.cs"
+  "BloodEaterManagerView.cs"
+  "GroundStompManagerView.cs"
+  "WhirlwindManagerView.cs"
+  "MagicSkillManagerView.cs"
+  "StormBowManagerView.cs"
+)
+LEGACY_MGR_FAIL=0
+for mgr in "${LEGACY_MANAGERS[@]}"; do
+  found_mgr=$(find Assets/src/HappyShoot.View -name "$mgr" -print)
+  if [ -n "$found_mgr" ]; then
+    echo "[FAIL] Legacy individual skill manager re-introduced: $found_mgr"
+    LEGACY_MGR_FAIL=1
+  fi
+done
+if [ "$LEGACY_MGR_FAIL" -ne 0 ]; then
+  exit 1
+fi
+echo "[PASS] 0 legacy individual skill manager Views (Stage 5 4-archetype VFX pipeline intact)."
+
+# 8. APP_MAP 2-Depth integrity guardrail (hub <= 120L/12KB, sub-maps <= 150L/30KB, 0 file:///, orphans, backlinks)
+APP_MAP_FAIL=0
+if [ ! -f "APP_MAP.md" ]; then
+  echo "[FAIL] APP_MAP.md not found at repo root."
+  exit 1
+fi
+hub_lines=$(wc -l < "APP_MAP.md" | tr -d ' ')
+hub_bytes=$(wc -c < "APP_MAP.md" | tr -d ' ')
+if [ "$hub_lines" -gt 120 ] || [ "$hub_bytes" -gt 12288 ]; then
+  echo "[FAIL] APP_MAP.md exceeded hub budget (lines=${hub_lines}/120, bytes=${hub_bytes}/12288)."
+  APP_MAP_FAIL=1
+fi
+if grep -q 'file:///' "APP_MAP.md"; then
+  echo "[FAIL] Hardcoded file:/// link found in APP_MAP.md."
+  APP_MAP_FAIL=1
+fi
+for sub in docs/app_map/*.md; do
+  [ -f "$sub" ] || continue
+  sub_base=$(basename "$sub")
+  sub_lines=$(wc -l < "$sub" | tr -d ' ')
+  sub_bytes=$(wc -c < "$sub" | tr -d ' ')
+  if [ "$sub_lines" -gt 150 ] || [ "$sub_bytes" -gt 30720 ]; then
+    echo "[FAIL] ${sub} exceeded sub-map budget (lines=${sub_lines}/150, bytes=${sub_bytes}/30720)."
+    APP_MAP_FAIL=1
+  fi
+  if grep -q 'file:///' "$sub"; then
+    echo "[FAIL] Hardcoded file:/// link found in ${sub}."
+    APP_MAP_FAIL=1
+  fi
+  if ! grep -q "docs/app_map/${sub_base}" "APP_MAP.md"; then
+    echo "[FAIL] Orphan sub-map not linked from APP_MAP.md: ${sub}"
+    APP_MAP_FAIL=1
+  fi
+  if ! grep -q '\.\./\.\./APP_MAP\.md' "$sub"; then
+    echo "[FAIL] Missing ../../APP_MAP.md backlink in ${sub}"
+    APP_MAP_FAIL=1
+  fi
+done
+if [ "$APP_MAP_FAIL" -ne 0 ]; then
+  exit 1
+fi
+echo "[PASS] APP_MAP 2-Depth integrity verified (hub=${hub_lines}L/${hub_bytes}B, all sub-maps <= 150L/30KB, relative links & backlinks intact)."
+
 echo "=== [Fast-Track CI] 2/2 Pure C# Domain NUnit Test Suite ==="
 
 TMP_DIR="$(mktemp -d)"

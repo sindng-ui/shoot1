@@ -1,0 +1,60 @@
+================================================================================
+HappyShoot — APP_MAP 2-Depth 고도화 & final-check 스킬 검증 결과서
+Date: 2026-12-29
+================================================================================
+
+1. 실행된 검증 명령 및 결과 요약
+--------------------------------------------------------------------------------
+[1] pwsh -File scripts/check_app_map.ps1
+    - Result: PASS (ExitCode 0, 소요시간 89~135ms)
+    - Checked: 8 map files & 31 infra/tool targets
+    - Verified: 용량/줄수 상한, file:/// 0건, 깨진 링크 0건, 고아 맵 0건, 복귀 링크 100%, 인프라/도구 커버리지 100%
+
+[2] pwsh -File scripts/ci_run_domain_tests.ps1
+    - Result: PASS (ExitCode 0)
+    - Static Guardrails: 8/8 PASS
+      #1 All C# files under Assets/ <= 500 lines: PASS
+      #2 0 View combat/status leaks: PASS
+      #3 0 UI Blur components: PASS
+      #4 0 empty stub .cs files: PASS
+      #5 0 duplicate skill_configs.json (SSOT clean): PASS
+      #6 0 legacy non-standard Resources/ paths: PASS
+      #7 0 legacy individual skill manager Views: PASS
+      #8 APP_MAP 2-Depth integrity (check_app_map.ps1): PASS
+    - Pure C# Domain NUnit Suite: Total 460 | Passed 460 | Failed 0 | Skipped 0
+
+[3] bash -n scripts/ci_run_domain_tests.sh
+    - Result: PASS (ExitCode 0, LF 개행 검증 완료, CR 바이트 없음)
+    - Synced Guardrails #7 (구 11개 개별 스킬 매니저 차단) & #8 (APP_MAP 2-Depth 검증)
+
+[4] pwsh -File scripts/archive_old_plans.ps1 (-DryRun -> 실행 -> 재검증 -DryRun)
+    - Archived (2026-12-22, 7일 경과 2건):
+      - docs/PLAN_PHASE5_CONTENT_AND_EXPANSION.md -> docs/history/PLAN_PHASE5_CONTENT_AND_EXPANSION.md
+      - docs/PLAN_PHASE6_GAME_JUICE_OVERHAUL.md -> docs/history/PLAN_PHASE6_GAME_JUICE_OVERHAUL.md
+    - Re-check -DryRun: PASS (0 archivable plan files remaining)
+
+[5] .agents/skills/final-check/SKILL.md 규격 검증
+    - YAML frontmatter (`name: final-check`, `description` 트리거 키워드 포함) 정상
+    - Unity 6 / Pure C# Domain / URP 2D 4축 정밀 감사 + 자동 검증 스크립트 연동 확인
+
+2. APP_MAP 2-Depth 파일별 크기 및 경량화 결과
+--------------------------------------------------------------------------------
+  [OK  ] APP_MAP.md                                   76 lines    6.9 KB  (<= 120L / 12KB)
+  [OK  ] docs/app_map/DOCS_AND_HISTORY_MAP.md         65 lines    9.6 KB  (<= 150L / 30KB)
+  [OK  ] docs/app_map/DOMAIN_CORE_MAP.md              77 lines   13.5 KB  (<= 150L / 30KB)
+  [OK  ] docs/app_map/DOMAIN_META_MAP.md              65 lines   10.4 KB  (<= 150L / 30KB)
+  [OK  ] docs/app_map/TESTS_AND_TOOLS_MAP.md          73 lines   15.8 KB  (<= 150L / 30KB)  [Before: 52.8 KB -> After: 15.8 KB, -70.1%]
+  [OK  ] docs/app_map/VIEW_CORE_AND_MODES_MAP.md      55 lines   10.2 KB  (<= 150L / 30KB)
+  [OK  ] docs/app_map/VIEW_UI_AND_SANDBOX_MAP.md      58 lines    7.0 KB  (<= 150L / 30KB)
+  [OK  ] docs/app_map/VIEW_VFX_AUDIO_ASSETS_MAP.md    56 lines    6.9 KB  (<= 150L / 30KB)
+
+3. 리그레션 & 성능 체크
+--------------------------------------------------------------------------------
+- Assets/src/ 및 Assets/tests/ 변경 파일: 0건 (게임 로직 리그레션 0)
+- check_app_map.ps1 실행 성능: ~89~135ms (단일 패스 파일 스캔, CI 오버헤드 무시 가능)
+- 신규 생성 파일 줄 수:
+  - .agents/skills/final-check/SKILL.md: <= 110 lines
+  - important/performance_and_arch_guardrails.md: <= 75 lines
+  - scripts/check_app_map.ps1: <= 200 lines
+  - scripts/archive_old_plans.ps1: <= 100 lines
+  - 모든 파일 500줄/900줄 상한 여유 충족

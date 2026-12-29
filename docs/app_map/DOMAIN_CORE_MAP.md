@@ -1,6 +1,6 @@
 # ⚙️ HappyShoot Domain Core Map (`DOMAIN_CORE_MAP`)
 
-[🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
+> [← 전체 지도 (`APP_MAP.md`)](../../APP_MAP.md) · 관련 맵: [Domain Meta](DOMAIN_META_MAP.md) · [View Core & Modes](VIEW_CORE_AND_MODES_MAP.md) · [Tests & Tools](TESTS_AND_TOOLS_MAP.md)
 
 > **경로**: `Assets/src/HappyShoot.Domain` (`noEngineReferences: true`)  
 > **범위**: 엔티티·파티·몬스터/웨이브·스킬·`SkillFieldSimulation`·전투 리졸버·`HeadlessBalanceSimulator`·이벤트·공간분할

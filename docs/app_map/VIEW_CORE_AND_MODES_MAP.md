@@ -1,6 +1,6 @@
 # 🧭 HappyShoot View Core, Modes, Rigs & Bosses Map (`VIEW_CORE_AND_MODES_MAP`)
 
-[🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
+> [← 전체 지도 (`APP_MAP.md`)](../../APP_MAP.md) · 관련 맵: [Domain Core](DOMAIN_CORE_MAP.md) · [View VFX & Assets](VIEW_VFX_AUDIO_ASSETS_MAP.md) · [View UI & Sandbox](VIEW_UI_AND_SANDBOX_MAP.md)
 
 > **경로**: `Assets/src/HappyShoot.View/{Bootstrap,Flow,Modes,Hub,Bastion,SideScroll,Player,CharacterMotion,Companion,Monsters,Save}`  
 > **범위**: 부트스트랩·`GameFlowDirector` 9모드 오케스트레이션·허브/요새/마차/횡스크롤·영웅/동료 리그 전략·몬스터 & 7종 보스 패턴 디스패처
@@ -14,12 +14,12 @@
 | `Bootstrap/GameBootstrap.cs` + `SystemsFactory` + `UiFactory` + `CampaignFactory` + `LevelDesignFactory` | `GameBootstrap`, `BootstrappedSystems` | 단일 진입점(5분할 <= 500줄). `SkillFieldSimulation` + 4종 통합 VFX + `BossPatternDispatcher` + `GameRuntimeContext` + `GameFlowDirector` 일괄 조립 |
 | `Bootstrap/SkillRegistryHelper.cs`, `ExpeditionPartyBuilder.cs` | `SkillRegistryHelper`, `ExpeditionPartyBuilder` | `SkillIds` 기반 스킬/패시브/**11대 진화(`FrostNova`·`BlizzardNova`·`SolarWheel` 포함, `PassiveIgnition` 시너지 연결)** 등록 & 리더별 시작 스킬 원정대 빌더 |
 | `Save/FileUnifiedSaveStorage.cs` | `FileUnifiedSaveStorage` | `.tmp → .bak → replace` 원자적 파일 세이브 + 구 PlayerPrefs 자동 마이그레이션 |
-| `Flow/GameRuntimeContext.cs`, `IGameModeController.cs`, `GameFlowDirector.cs`, `Phase19RunCoordinator.cs`, `LevelDesign/AscensionRuntimeApplier.cs` | `GameRuntimeContext`, `IGameModeController`, `GameFlowDirector`, `Phase19RunCoordinator`, `AscensionRuntimeApplier` | **Stage 3/5 · Phase 14 · Phase 19 (비-싱글톤)**: 9개 모드 O(1) 단일 `Tick(dt)` + `SkillFieldSimulation.Tick`, 0-리로드 `ReturnToHub()`, Act 2~4 스타터 드래프트, **Phase 19 재앙 1~10단 런타임 적용(BattleEventManagerView 경량화)·Act별 보석 분포 동기화·도감 보너스/저장 플러시·재앙 클리어·시드 챌린지 정산** |
+| `Flow/GameRuntimeContext.cs`, `IGameModeController.cs`, `GameFlowDirector.cs`, `Phase19RunCoordinator.cs`, `LevelDesign/AscensionRuntimeApplier.cs`, `LevelDesign/StrategicEventWorldView.cs` | `GameRuntimeContext`, `IGameModeController`, `GameFlowDirector`, `Phase19RunCoordinator`, `AscensionRuntimeApplier`, `StrategicEventWorldView` | **Stage 3/5 · Phase 14 · Phase 18~19 (비-싱글톤)**: 9개 모드 O(1) 단일 `Tick(dt)` + `SkillFieldSimulation.Tick`, 0-리로드 `ReturnToHub()`, Act 2~4 스타터 드래프트, 전략 이벤트 월드 오브젝트 뷰, **Phase 19 재앙 1~10단 런타임 적용·Act별 보석 분포 동기화·도감 보너스/저장 플러시·재앙 클리어·시드 챌린지 정산** |
 
 ### 등록된 9개 `IGameModeController`
 | 모드 | 컨트롤러 및 주요 보조 파일 | 핵심 기능 |
 | :--- | :--- | :--- |
-| **HubSanctuary** | `Hub/HubSanctuaryController.cs` + `SessionHelper`, `WorldVisualBuilder`, `CampNpcView`, `InteractableView`, `HudView`, `HudTopBarBuilder`, `PortalGateUiView`, `SquadLoadoutUiView`, `ExpeditionPreferences`, `CustomArtLoader`, `TerrainSpriteFactory`, `FacilitySpriteFactory` | 경계의 세계수 섬(시안 C 9종 PNG, 9-Slice HUD, 6목적지 포탈 + **Phase 19 전장별 보석 힌트·무한 보석 축복·시드 챌린지 진입·확장 석단/`[B]` 도감 오픈**) |
+| **HubSanctuary** | `Hub/HubSanctuaryController.cs` + `SessionHelper`, `WorldVisualBuilder`, `CampNpcView`, `InteractableView`, `HudView`, `HudTopBarBuilder`, `PortalGateUiView`, `HubAscensionSectionBuilder`, `SquadLoadoutUiView`, `ExpeditionPreferences`, `CustomArtLoader`, `TerrainSpriteFactory`, `FacilitySpriteFactory` | 경계의 세계수 섬(시안 C 9종 PNG, 9-Slice HUD, 6목적지 포탈 + **Phase 19 전장별 보석 힌트·재앙 선택 섹션·무한 보석 축복·시드 챌린지 진입·확장 석단/`[B]` 도감 오픈**) |
 | **Act1Survival** | `Modes/Act1SurvivalModeController.cs` | Act 1 웨이브·3페이즈 보스·**2026-12-29 `StageClear`/차원문 활성 시 스폰 즉시 억제·보스 3 안전망·안내 배너·`GemManager.TriggerScreenVacuum(null)` 자동 전리품 회수·`TryGetActiveDimensionPortalPosition` 0-GC 노출**·게스트 전사·전술 스쿼드 |
 | **SideScroll** | `SideScroll/SideScrollModeController.cs` + `PlatformManager`, `BackgroundView`, `MonsterSpawner`, `DimensionPortalView`, `UnstableVoidCrystalView`, `SpeedBoostRingView`, `SideScrollGoldCoinView`, `DimensionalVoidCoreView` | 300m 횡스크롤 차원 회랑(**`DimensionPortalView` `SortingLayerHelper` `GroundDecalId`/`VfxProjectilesId`/`WorldUiId` 부유 안내 라벨 적용으로 VFX 매몰 방지**, 허브 단독 출격, `FindObjectsByType`/`Invoke` 0건, 5단 발판, 2목숨, 차원의 핵 보스) |
 | **BastionDefense** | `Bastion/BastionDefenseController.cs` + `ArcaneCoreView`, `AuraRingView`, `HealthBarView`, `SpriteFactory`, `WarningVignetteView` | Act 2 120초 요새 수호, 3공전 포탑, 5.5m 오라 버프, 슈퍼노바 전환 |

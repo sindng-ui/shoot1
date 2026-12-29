@@ -1,6 +1,6 @@
 # ✨ HappyShoot View VFX, Audio, Assets & Biomes Map (`VIEW_VFX_AUDIO_ASSETS_MAP`)
 
-[🔙 메인 APP_MAP으로 돌아가기](../../APP_MAP.md)
+> [← 전체 지도 (`APP_MAP.md`)](../../APP_MAP.md) · 관련 맵: [View Core & Modes](VIEW_CORE_AND_MODES_MAP.md) · [View UI & Sandbox](VIEW_UI_AND_SANDBOX_MAP.md) · [Domain Core](DOMAIN_CORE_MAP.md)
 
 > **경로**: `Assets/src/HappyShoot.View/{Projectiles,Effects,Assets,Background,Cameras,Audio,LevelDesign,World,Gems,Utils}` + `Assets/Resources/Shaders/`  
 > **범위**: 4종 통합 비-싱글톤 스킬 VFX · 타격감(Game Juice) · 통합 아트 레지스트리 · 바이옴/셰이더/카메라 · 오디오
@@ -52,5 +52,5 @@
 | 영역 | 파일명 | 요약 |
 | :--- | :--- | :--- |
 | **Background & Camera** | `Background/BackgroundManager.cs`, `BackgroundTileView.cs`, `BackgroundSpriteHelper.cs`, `BackgroundAmbientDustView.cs`, `BiomePropSystemView.cs`, `BiomeAtmosphereOverlayView.cs`, `Cameras/CameraFollowView.cs` | 3×3 심리스 타일, `BiomeThemeChangedEvent` 발행, 48슬롯 무한 프롭, 28개 부유 먼지 검압 반응, 드리프트 분리 `trauma²` Perlin 쉐이크 & 줌 펀치 |
-| **URP 2D HLSL Shaders** | `Resources/Shaders/{SpriteUnlitHitFlash,HeroChibiUnlit,ScreenShockwaveDistortion,HubCosmicVoid,BattleBiomeAtmosphere}.shader` | 전량 Zero-Blur · 1-Pass (`HeroChibiUnlit`: `"DisableBatching"="True"` + `_ShearPivotWS` 월드-피벗 기준 전단 + `clamp(-1.5, 1.5)` 3중 안전망으로 원거리 파츠 분리/순간이동 원천 차단; 기타 셰이더 SRP-Batcher `Core2D.hlsl` 유지) |
-| **Audio** | `Audio/SoundManagerView.cs`, `SoundClipCatalogResolver.cs`, `SoundTensionController.cs`, `AudioPackCatalogAsset.cs`, `BgmCrossfadePlayer.cs`, `BiomeAmbiencePlayer.cs`, `ProceduralAudioHelper.cs`, `ProceduralSkillAudioHelper.cs`, `ProceduralAmbienceSynthHelper.cs`, `BattleAudioEventCoordinator.cs` | 4버스 `AudioMixer`(`Master`/`BGM`/`SFX`/`UI` 노출 파라미터 1:1 GUID 정합성 + `SoundClipCatalogResolver` 1회 프로브 캐시 & Dirty-Check `ApplyBusVolumes`), 32+4 SFX 풀, 임팩트 덕킹, 듀얼 BGM/앰비언스 크로스페이드, `BiomeThemeChangedEvent` 연동 (`Phase11DAudio*` 호환 파사드 유지) |
+| **URP 2D HLSL Shaders** | `Resources/Shaders/SpriteUnlitHitFlash.shader`, `HeroChibiUnlit.shader`, `ScreenShockwaveDistortion.shader`, `HubCosmicVoid.shader`, `BattleBiomeAtmosphere.shader` | 전량 Zero-Blur · 1-Pass (`HeroChibiUnlit`: `"DisableBatching"="True"` + `_ShearPivotWS` 월드-피벗 기준 전단 + `clamp(-1.5, 1.5)` 3중 안전망으로 원거리 파츠 분리/순간이동 원천 차단; 기타 셰이더 SRP-Batcher `Core2D.hlsl` 유지) |
+| **Audio** | `Audio/SoundManagerView.cs`, `SoundClipCatalogResolver.cs`, `SoundTensionController.cs`, `AudioPackCatalogAsset.cs`, `BgmCrossfadePlayer.cs`, `BiomeAmbiencePlayer.cs`, `ProceduralAudioHelper.cs`, `ProceduralSkillAudioHelper.cs`, `ProceduralAmbienceSynthHelper.cs`, `BattleAudioEventCoordinator.cs`, `Phase11DAudioCoordinator.cs` | 4버스 `AudioMixer`(`Master`/`BGM`/`SFX`/`UI` 노출 파라미터 1:1 GUID 정합성 + `SoundClipCatalogResolver` 1회 프로브 캐시 & Dirty-Check `ApplyBusVolumes`), 32+4 SFX 풀, 임팩트 덕킹, 듀얼 BGM/앰비언스 크로스페이드, `BiomeThemeChangedEvent` 연동 (`Phase11DAudio*` 호환 파사드 유지) |

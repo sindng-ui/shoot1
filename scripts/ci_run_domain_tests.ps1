@@ -118,19 +118,16 @@ if ($foundLegacyManagers) {
 }
 Write-Host "[PASS] 0 legacy individual skill manager Views (Stage 5 4-archetype VFX pipeline intact)." -ForegroundColor Green
 
-# 8. APP_MAP.md lightweight hub guardrail (must stay <= 250 lines and <= 15 KB)
-$appMapPath = Join-Path $RepoRoot "APP_MAP.md"
-if (-not (Test-Path $appMapPath)) {
-    Write-Host "[FAIL] APP_MAP.md not found at repo root." -ForegroundColor Red
+# 8. APP_MAP 2-Depth integrity guardrail (hub <= 120L/12KB, sub-maps <= 150L/30KB, relative links, orphans, coverage)
+$checkAppMapScript = Join-Path $PSScriptRoot "check_app_map.ps1"
+if (-not (Test-Path $checkAppMapScript)) {
+    Write-Host "[FAIL] scripts/check_app_map.ps1 not found." -ForegroundColor Red
     exit 1
 }
-$appMapLines = (Get-Content $appMapPath).Count
-$appMapBytes = (Get-Item $appMapPath).Length
-if ($appMapLines -gt 250 -or $appMapBytes -gt 15360) {
-    Write-Host "[FAIL] APP_MAP.md exceeded lightweight hub budget (lines=$appMapLines/250, bytes=$appMapBytes/15360). Move details into docs/app_map/ category maps." -ForegroundColor Red
-    exit 1
+& $checkAppMapScript
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
 }
-Write-Host "[PASS] APP_MAP.md lightweight hub check ($appMapLines lines, $appMapBytes bytes <= 15 KB)." -ForegroundColor Green
 
 Write-Host "=== [Fast-Track CI] 2/2 Pure C# Domain NUnit Test Suite ===" -ForegroundColor Cyan
 
